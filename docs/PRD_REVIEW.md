@@ -320,3 +320,206 @@ All changes are in `docs/PRD.md`. Split cards are numbered 2.5a/b, 2.7a/b,
 25 to 33 (minor): applied, all trivial. 26 is noted on card 1A.1; D3 is unchanged.
 
 Disputed: none. Open for the owner: Q1 (M-Pesa pass prices), Q2 (ad reward proof).
+
+## Round 2 (reviewer, 2026-12-07)
+
+Read: the whole PRD, round 1, `docs/BRIEF.md`, `docs/REFERENCES.md`, the tech
+spec v3, `scripts/verify.sh`, `scripts/run-tasks.sh`, and the prototype's
+`game.js`, `geo.js`, `play.js`, `rooms.js`, `archive.js`, `stats.js` and
+`data/README.md`. Facts looked up are marked "Fact".
+Not checked: whether Docker, pnpm and the Stripe CLI are installed
+(`docker`, `pnpm`, `stripe` and `node` were all blocked in this session
+again), so finding 23 of round 1 still rests on the human precondition.
+
+Round 1's fixes are all in the PRD and hold together. Round 1's Q1 and Q2
+are still open and are not repeated (see finding 4).
+
+### Must
+
+1. `[must]` **A guess has nowhere to live before it is made, and a practice
+   play has nowhere to keep its five entries.** §3.3, §3.5, cards 2.5a,
+   2.6, 2.7a, 5.2, 8.1. `shownAt` and `hinted` are columns of `guesses`,
+   but §3.5 says `guess` "saves the guess", so between `nextEntry` and
+   `guess` there is no row to hold the clock start (D16 resume, the 33 s
+   check), the spent hint (2.7a), or the restarted clock (D17). Separately,
+   `plays.roundId` is null for practice and no column holds the picked
+   entries, so `nextEntry` cannot know what entry 2 of a practice play is.
+   Nothing stops `guess` being sent twice for one index either.
+   Fix: say in §3.5 that `nextEntry` inserts the guess row (`shownAt` set,
+   the rest null), `hint` sets `hinted` on it, `guess` fills it once and
+   refuses a row already filled; add unique `(playId, idx)` to §3.3. Add
+   `plays.entryIds` (int[5], nullable; set by `startRound` for practice,
+   null where `roundId` gives the entries) and list it under "Changes from
+   the spec's model", as the brief requires for any model change.
+
+2. `[must]` **`dailyUsage` is tested before it exists, and no card creates
+   it.** §3.6, cards 4.2, 5.2. 4.2's done criterion says "usage is added",
+   but the first card that needs the table is 5.2 (phase 5), and no card
+   names creating it. 4.2 cannot pass as written.
+   Fix: 5.2 creates `dailyUsage` and extends guest linking with the "added
+   together" rule and its test; drop `dailyUsage` from 4.2's task and done
+   line (as 4.2 already does for room results, "and later").
+
+3. `[must]` **Seven cards create a table without being told to read its
+   columns.** §3.3, cards 2.7b (`reports`), 3.1 (`auditLog`), 4.6
+   (`entryStats`, `dailyStats`), 5.2 (`dailyUsage`), 6.2 (`payments`), 7.2
+   (`rooms`), 7.4 (`roomResults`). AGENTS.md has the builder read only the
+   sections on the card, so each of these would invent its schema.
+   Fix: add §3.3 to the Read column of those seven cards, and name the
+   table in the task text where it is missing (3.1, 4.6, 5.2, 6.2, 7.2,
+   7.4).
+
+### Should
+
+4. `[should]` **Round 1's owner questions live only in this file.** §3.5,
+   §3.7, §9.2, cards 6.5, 8.1. §3.7 still gives the M-Pesa passes no
+   price, card 6.5 has no precondition for it, and §3.5 and 8.1 point at
+   "Q2 in `docs/PRD_REVIEW.md`", a section the builder never reads.
+   Fix: copy Q1 and Q2 into §9.2 as OQ11 and OQ12 (and Q3 below as OQ13);
+   point §3.5 and 8.1 at OQ12; add "Precondition (human): OQ11 answered"
+   to 6.5 and §9 to its Read column.
+
+5. `[should]` **Delete and stale-guest rules must be re-applied by every
+   later table, and only 7.4 says so.** §3.3, §3.6, cards 4.3, 4.6, 5.1,
+   5.2, 6.2, 7.2, 7.4. 4.3 and 4.6 are built in phase 4; `entitlements`,
+   `dailyUsage`, `payments`, `rooms` and `roomResults` arrive later, and
+   nothing tells those cards to revisit delete.
+   Fix: state the §3.6 rules in §3.3 as foreign key actions (`on delete set
+   null` for `plays`, `guesses`, `payments`, `roomResults`, `rooms.hostId`;
+   `on delete cascade` for `entitlements`, `reports`, `dailyUsage`). Then
+   each table carries its own rule, 4.3 and the nightly delete are one
+   `delete from user`, and each later card adds one line to the delete
+   test.
+
+6. `[should]` **2.1's main check is circular, and misses cannot fail it.**
+   §3.3, cards 2.1, 3.3, 3.4. "Every entry's own coordinates hit its
+   stored region" is always true when the region was just assigned by that
+   hit. Fact: `hit` returns null for a point more than about 30 km from any
+   land outline, and a feature with an empty region for a country drawn as
+   one shape (`geo.js` lines 57 to 59 and 98 to 105). The PRD does not say
+   what the seed stores in either case.
+   Fix: the seed stops with a list when an entry's coordinates (base or
+   origin) hit nothing, or hit a country other than the file's; an empty
+   region is allowed only where the map has no regions for that country.
+   Done criterion: those two counts are zero, plus named fixtures (Atlanta
+   is Georgia, Porto is Porto). Card 3.4: the CSV import recomputes
+   `region` and `originRegion` with `hit` and never trusts the column, and
+   applies the same two refusals per row.
+
+7. `[should]` **Nothing says where the data and the built map live, or how
+   the browser and the two images get the map.** §3.11, §4, cards 1A.2,
+   1A.5, 1A.7, 2.1, 7.2. Fact: `entries.json` and `borders.topojson` exist
+   only under `docs/reference/made-in-prototype/data/`; §4 puts them in
+   `data/`, and no card copies them. The built map must be a file the
+   browser fetches (cached long, 8.5) and that the app server and the rooms
+   service load from disk, and the plan does not say whether it is
+   committed or built in the Dockerfile.
+   Fix: 1A.5 copies `borders.topojson` to `data/`, writes the built map to
+   one committed path, and serves it as a static file with a content hash
+   in its name; 2.1 copies `entries.json` to `data/`; both Dockerfiles copy
+   the built map. Committing it keeps the image build free of the map
+   tooling.
+
+8. `[should]` **Room codes run out.** §3.3, §3.8, card 7.2. Fact: the
+   prototype's code is one of 4 words and a number from 10 to 99, so 360
+   codes (`rooms.js` line 8). With `rooms.code` unique over all rows,
+   `createRoom` fails for good after 360 rooms, and a stranger can try
+   every code in a minute.
+   Fix: keep the `WORD-NN` look with a word list of at least 200 (18,000
+   codes); make the code unique among open rooms only (`closedAt` is
+   null); `createRoom` retries on a clash.
+
+9. `[should]` **Rooms: five cases a card would guess.** §3.8, cards 7.2,
+   7.3, 7.5.
+   - A player's connection drops (a phone locks). Fix: reconnecting with
+     the same token rejoins the same seat; entries missed score 0.
+   - Someone joins while a game is running. Fix: they wait in the lobby
+     and play from the next game.
+   - How many players to start. Fix: 2, as the prototype (`rooms.js` line
+     17).
+   - A Plus host's category or label round. Fix: five entries drawn at
+     random from that category or label, no tier mix, the three-day window
+     still excluded (OQ9); the choice is refused if fewer than five are
+     left.
+   - A Plus host's "past daily round". Fix: only a round whose date is past
+     everywhere (UTC−12), the same line as the archive rule, or a room
+     shows today's answers.
+
+10. `[should]` **A hint for a brand with two countries.** §3.4, §3.5, card
+    2.7a. "Returns the country" does not say which. Fact: the prototype
+    shows every right answer's country, "X or Y", and jumps the map to the
+    first (`game.js` line 20, `play.js` lines 56 and 74).
+    Fix: `hint` returns the list of distinct countries; say so in §3.4 and
+    §3.5.
+
+11. `[should]` **Archive replays and the score the list shows.** §3.4,
+    §3.5, card 5.1. `plays` is unique only for daily, so an archive round
+    can be played many times; `listArchive` returns "their scores" without
+    saying which. Fact: the prototype keeps a played row tappable
+    (`archive.js` lines 9 to 10 and 16 to 19).
+    Fix: replays are allowed; the list shows the score of the user's first
+    finished play of that round (the daily one if there is one), so a
+    replay with known answers does not raise it.
+
+12. `[should]` **How the owner's content reaches production.** §3.9,
+    §3.13, card 8.4. From M3 the admin is "the only way to change entries",
+    so by M8 the true content (entries, categories, settings, locked
+    rounds) is in the owner's local database. 8.4 only checks health, and
+    a fresh seed in production would lose every edit.
+    Fix: 8.4 loads production from a dump of the local database's content
+    tables (`entries`, `categories`, `rounds`, `settings`); done when the
+    production entry count and a spot-checked edited entry match local.
+    Also move the launch preconditions that the risk table hangs on 8.4
+    into its precondition line: Google OAuth production client and
+    verification, live webhook endpoints in Stripe and Paystack, the
+    Resend sending domain.
+
+13. `[should]` **Payments: three things 6.2 to 6.4 would guess.** §3.3,
+    §3.7, cards 4.6, 6.2, 6.3, 6.4.
+    - "Idempotent on `providerRef`" covers one event, not a renewal. Fix:
+      one `entitlements` row per subscription (`providerRef` is the
+      subscription id; a renewal moves `activeUntil`); one `payments` row
+      per charge (`providerRef` is the charge or invoice id).
+    - OQ10's recommended answer has the refund webhook revoke Plus, but no
+      card handles or tests a refund or a chargeback. Fix: add both events
+      to 6.3 and 6.4 with a test each (applies if OQ10 is "yes").
+    - `dailyStats.revenue` is one number over several currencies. Fix:
+      store it in US cents, other currencies converted at the rate held in
+      settings on the day.
+
+14. `[should]` **Categories: the link between the two tables is not
+    stated.** §3.3, cards 2.1, 3.2. Fact: `entries.json` holds `category`
+    as a display name ("Cars and transport"; all 746 athletes are
+    "Sport"). If `entries.category` keeps the name, 3.2's rename must
+    rewrite every entry.
+    Fix: the seed creates one `categories` row per distinct name;
+    `entries.category` holds the category's slug, which a rename does not
+    change.
+
+15. `[should]` **The leaderboard leaves three choices open.** §3.5, §3.6,
+    cards 4.1, 4.5. Fix: equal totals rank by the earlier `finishedAt`;
+    the response is the top 50 plus the caller's own row and rank; a new
+    account's nickname defaults to the Google name or the email's first
+    part, can be changed in Your account (4.3), and need not be unique.
+
+### Minor
+
+16. `[minor]` Read columns: 1B.3 cites "every component in §3.1" but reads
+    only §3.12 (add §3.1 and §2 D9); 2.5a builds the IP-country interface
+    described in §3.7 and §3.13 (add §3.13).
+17. `[minor]` S4 says "one daily play per local date"; the rule (§3.4) is
+    one per round. An account that moves its date can play two rounds in
+    one real day. Word S4 as the rule.
+18. `[minor]` §3.8 and §3.13: name the two rooms variables (the service's
+    address for the app, and the public WebSocket address for the browser)
+    next to `ROOMS_SECRET`, so 7.2 and 8.5 use the same names.
+19. `[minor]` §3.5 `leaderboard({ date })`: say the date passes the same
+    "exists somewhere now" check as `startRound`, or D20's "today only" is
+    not enforced.
+
+### Owner
+
+❓ Q3 - Home stickers can be harvested: `homeStickers` sends about 60 names with their true positions per call, so calling it again and again collects the answer to nearly every entry, including rounds already scheduled for next week (D21 only keeps out three days). Make the set the same for everyone for a whole UTC day, and also leave out every entry in a round that is already scheduled?
+➡️ Yes; the home screen looks the same, a caller learns at most 60 answers a day, and none of them is in a coming round.
+
+must: 3, should: 12, minor: 4, owner: 1
