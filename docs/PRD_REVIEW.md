@@ -546,3 +546,195 @@ All changes are in `docs/PRD.md`.
 16 to 19 (minor): applied, all trivial. The rooms variables are `ROOMS_URL` and `ROOMS_WS_URL`.
 
 Disputed: none. Open for the owner: OQ11 (Q1, M-Pesa pass prices), OQ12 (Q2, ad reward proof), OQ13 (Q3, home stickers), alongside OQ1 to OQ10.
+
+## Round 3 (reviewer, 2026-12-07)
+
+Read: the whole PRD, round 2, `AGENTS.md`, `docs/REFERENCES.md`,
+`scripts/verify.sh`, `scripts/run-tasks.sh`, the prototype's `game.js`,
+`geo.js` (lines 50 to 110), `data/README.md`, `pipeline/build-map.js`,
+`pipeline/group.sh`, and counts taken from `entries.json`. Facts looked up are
+marked "Fact"; anything from memory and not looked up is marked "Unverified".
+Not checked: whether Docker, pnpm and the Stripe CLI are installed (`docker`
+and `pnpm` needed approval in this session, a third time), and nothing here
+was run: the seed finding (3) is reasoned from the files, not measured.
+
+Round 2's fixes are all in the PRD and hold together. OQ1 to OQ13 stand as
+written and are not repeated. Nothing found blocks a card outright; the
+findings below are things a card would otherwise guess.
+
+### Should
+
+1. `[should]` **The athlete cap and the 180 day rule cannot both hold for
+   long, and the fallback does not say which one gives.** §3.4, D19, §9.1,
+   card 2.3. Fact: by tier, `entries.json` has 320 world famous (172
+   athletes, 148 brands), 474 well known (217 and 257) and 532 local heroes
+   (357 and 175). "At most 2 athletes" means at least 3 brands a day, so
+   540 different brands every 180 days out of 580. A random picker runs a
+   tier out of brands long before that. D19 only covers "a tier's pool is
+   empty"; it is silent when the pool still has athletes but the round
+   already has two.
+   Fix: say in §3.4 that the cap and the tier mix always hold and the 180
+   day rule is the one that gives: the fallback takes the longest-unused
+   entry of that tier that keeps the cap, and flags the day. Add that case
+   to 2.3's tests, and run 2.3's "1,000 picks" as 1,000 consecutive days so
+   the test logs how often a day is flagged. Change the §9.1 row and 8.7's
+   "360 world-famous entries": the tight pool is brands (580 for 540
+   slots), not only tier 1.
+
+2. `[should]` **No function returns a play's own results.** §3.5, cards 2.6,
+   4.4, 5.1. Today's "See today's result", the pips and score chip after a
+   resume, the Results screen after a reload, and the share text all need
+   the finished guesses of a play. `startRound` returns only an id and an
+   index; `guess` returns one reveal once.
+   Fix: add `playResult({ playId })`, owner only: the reveal of every
+   filled guess row and the total; nothing for a row not yet filled. Add it
+   to the §5 no-leak scan and to 2.6's task.
+
+3. `[should]` **The seed stops on a refused entry, and nothing says what
+   the card does next.** §3.3, D18, cards 1A.7, 2.1. Fact:
+   `borders.topojson` is the simplified file (5%, islands under 150 km²
+   removed, `group.sh` line 16); the prototype assigned regions with the
+   full-detail borders, which are not in the repo. Entries sit in Monaco,
+   Hong Kong (3), Singapore (5), Luxembourg (2), Antigua and Barbuda,
+   Barbados and Saint Lucia, the places most likely to miss or to snap to a
+   neighbour. If one does, 2.1's "no entry misses land or hits another
+   country" cannot be met, and a `reuse` card may not edit the data.
+   Fix: measure it early: 1A.7 gets a test that runs `hit` on all 1,326
+   entries (base and origin) and logs the count that miss or land in
+   another country. In 2.1 a refused entry is imported with `status =
+   'review'` and listed, not a stop: it stays out of rounds and the owner
+   moves its pin in the admin (3.3). 2.1's done line becomes: 1,326 loaded,
+   the refused ones are `review` and listed on the card, and the named
+   fixtures pass.
+
+4. `[should]` **The browser is never told how much time is left.** §3.5,
+   cards 2.5a, 2.5b, 2.6, 8.1. `nextEntry` returns the entry but no clock.
+   On a resume in the middle of an entry (D16) the timer bar has to start
+   part-way, and after an ad hint it has to restart (D17).
+   Fix: `nextEntry` and `hint` return `msLeft` from the server's clock; the
+   timer bar counts down from that, never from the browser's own start
+   time. 2.6's resume test checks `msLeft` is under 30 s after a wait.
+
+5. `[should]` **The test clock: frozen or offset, and how the timer tests
+   pass.** §6, cards 2.5a, 2.5b, 2.8a, 3.6. "Fix or advance the date" lets
+   a card freeze time, which stops the 30 s check, pg-boss and session
+   expiry from behaving.
+   Fix: the override is an offset added to the real clock, so time keeps
+   running. For "at zero the reveal says Out of time" (2.5b), the test
+   advances the server offset and the page's clock (Playwright's clock API)
+   by 31 s instead of waiting.
+
+6. `[should]` **End-to-end tests cannot read a magic link from the
+   console.** §3.9, §6, cards 3.1, 4.1. Both cards sign in "with the
+   console link"; Playwright does not see the server's output.
+   Fix: the local side of the mail interface also keeps the last message
+   per address in memory, and the test-only route (behind `TEST_CLOCK=1`,
+   which then wants a wider name such as `TEST_MODE=1`) returns it.
+
+7. `[should]` **`smoke.sh` starting and stopping the app by hand is fragile
+   on this machine.** §5, card 1B.2. Fact: the repo runs under Git Bash on
+   Windows 11 (`run-tasks.sh` line 15). Unverified: killing `pnpm` there
+   leaves its child `node` holding the port, so a second run fails.
+   Fix: Playwright's `webServer` setting starts and stops the app (built,
+   with the test mode on); `smoke.sh` only creates and migrates its
+   database, seeds it once the seed exists (2.1), and runs `playwright
+   test`.
+
+8. `[should]` **Integration tests share one database.** §5, §6, card 1A.2.
+   Vitest runs test files in parallel by default, so two files writing
+   `plays` or `rounds` at once fail at random.
+   Fix: one line in §5: integration test files run one at a time (or one
+   database per worker), and each test cleans the tables it writes.
+
+9. `[should]` **Plus perks are granted in M5 and M6 but only the archive is
+   tested.** §1.4 S6, §3.4, cards 2.7a, 5.1, 5.2, 8.1. 2.7a is built before
+   `isPlus` exists (5.1), and no later card checks that Plus lifts the hint
+   limit, the practice limit, or hides ads.
+   Fix: 2.7a stubs the Plus check behind `isPlus` and logs the stub. 5.1
+   adds: with an entitlement a second hint is granted. 5.2 adds: with an
+   entitlement the fourth practice round starts. 8.1 adds: a Plus player is
+   never offered an ad.
+
+10. `[should]` **Which day a daily count belongs to.** §3.3, §3.4, cards
+    2.7b, 4.6, 5.2, 8.1. `dailyUsage.date` (practice rounds, ad hints), the
+    report limit and `dailyStats.date` each say "a day" without saying
+    whose.
+    Fix: the limits use the player's local date, the same checked
+    `clientDate` as the round (a player who moves their date gains at most
+    two extra days of allowance; accepted, like the second guest session).
+    `dailyStats.date` is the UTC day of `startedAt`; the 03:00 job rolls up
+    the UTC day that just ended and writes it with an upsert, so a re-run
+    changes nothing.
+
+11. `[should]` **Where the plan prices live at the providers.** §3.7, §3.9,
+    cards 5.4, 6.2, 6.4. Stripe subscriptions need Price objects and
+    Paystack subscriptions need Plans; nothing creates them, and the admin
+    setting "prices shown" could then differ from what is charged.
+    Fix: 6.2 and 6.4 each ship an idempotent setup command that creates the
+    products, prices or plans in the account the keys point at (Stripe by
+    lookup key, Paystack by plan name), and checkout finds them by that
+    key. The prices shown come from one plan table in code, not settings;
+    drop "prices shown" from the Settings screen. Only the M-Pesa rate
+    stays in settings (OQ11).
+
+12. `[should]` **A Paystack card subscriber has no way to cancel.** §3.5,
+    §3.7, cards 6.1, 6.4. `billingPortal` returns a Stripe portal link "or
+    pass details for Paystack"; 6.4 tests a renewal but no cancel.
+    Unverified: Paystack has a call that returns a hosted "manage
+    subscription" link.
+    Fix: 6.1 confirms that call and adds it to its findings; `billingPortal`
+    returns that link for a Paystack subscription; 6.4 adds a test that a
+    cancel event keeps Plus to the period end.
+
+13. `[should]` **How the rooms service is built is not said.** §3.1, §4,
+    cards 1A.1, 7.2. `rooms/` imports `src/core` and `src/shared/geo`, has
+    its own Dockerfile and no database, but nothing says whether it is a
+    second package or a second entry point, or which WebSocket library.
+    Fix: one package and one lockfile; `rooms/` is a second entry point
+    with its own build script that bundles core and the geo engine into one
+    file for its image; the library is `ws`. Say it in §4.
+
+14. `[should]` **7.2 is two sessions.** Card 7.2 holds the table, two
+    server functions, codes, tokens and the signed fetch, and also the new
+    service, its Dockerfile, its Compose entry and the lobby screen.
+    Fix: 7.2a, the app side (table, `createRoom`, `joinRoom`, codes,
+    tokens, `/api/rooms/room`), keeps the integration tests that need no
+    service. 7.2b, the service and the lobby, keeps "the rooms image holds
+    the map" and the two-browser check.
+
+15. `[should]` **The backup is built before the host is known.** §3.13,
+    cards 8.3, 8.4, OQ6. 8.3 does not say what makes the backup. A pg-boss
+    job needs `pg_dump` of the right version inside the app image.
+    Unverified: Dokploy has scheduled database backups to S3-compatible
+    storage, which would cover R2 with no code.
+    Fix: move the backup half of 8.3 after 8.4. If the host is Dokploy, use
+    its backup, and Overview's "last backup" reads the newest object in the
+    bucket through the storage interface; build the job only if the host
+    has none.
+
+### Minor
+
+16. `[minor]` §3.9 Overview lists database size and job queue under M3, but
+    3.9 only tests "counts". Add them to 3.9's task and done line.
+17. `[minor]` §5 says the conventions (zod, money, dates) live in "AGENTS.md
+    gotchas", which is empty and has no card. 1A.1 adds the three lines.
+18. `[minor]` §3.11: the server "loads the same file from disk", but the
+    path differs between `pnpm dev` (`public/map/`) and the built app. Name
+    one variable (for example `MAP_DIR`, default `public/map`) that both
+    Dockerfiles set.
+19. `[minor]` §5 `smoke.sh` row says "its own seeded database" from 1B.2;
+    there is no seed until 2.1. Say "seeded once 2.1 exists".
+20. `[minor]` 2.4 starts pg-boss "from a server start hook". Unverified
+    whether Start's Nitro build runs a start hook in `pnpm dev`. Let the
+    card fall back to starting it once from the server entry, guarded by a
+    global, and log which it used.
+
+### Owner
+
+❓ Q4 - Launch day is Round 1: card 8.4 copies your local settings and rounds to production, so the first public round would carry whatever number local testing had reached by M8, and the share text shows it. Reset at launch, so the first public day is Round 1 and the rounds from local testing are dropped?
+➡️ Yes; "#1" on the first shared results reads as a launch, and it is one step in 8.4.
+
+❓ Q5 - The clock while an ad plays: D17 says nothing pauses the 30 s and a verified ad hint restarts it, but the ad itself takes time, so the entry can time out (score 0) before the reward arrives. Hold the entry open while an ad is playing (one ad per entry, for at most 60 s), then restart its 30 s when the reward is granted, or time it out if the ad is abandoned?
+➡️ Yes; otherwise the ad hint fails whenever the ad outlasts the time left, and one ad per entry with a 60 s limit keeps it from becoming a pause button.
+
+must: 0, should: 15, minor: 5, owner: 2
