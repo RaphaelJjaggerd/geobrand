@@ -21,14 +21,20 @@ reference. You fill in Path; `/vet` fills in the rest.
 - Vetted: <date, filled by /vet> -> docs/references/<name>.md
 -->
 
-## made-in-prototype
+## made-in-engine
+- Path: docs/reference/made-in-prototype/src/
+- Mode: reuse
+- Scope: geo.js, map-view.js, skin.js (the globe engine and its colours) and game.js (scoring, round mix, places). Copied into TypeScript with types added; behaviour unchanged except the defects the PRD's do-not-port table names.
+- Vetted:
+
+## made-in-ui
 - Path: docs/reference/made-in-prototype/
 - Mode: port
-- Scope: src/ (geo.js, game.js, map-view.js, skin.js, features/), styles/ (sticker.css tokens), index.html (screens). Plain JS rebuilt in React + TanStack Start; the prototype README has the file-to-file map.
+- Scope: index.html (every screen and sheet), styles/base.css and styles/sticker.css (layout and the Sticker map look), src/app.js and src/features/ (player flow), tools/play-through.py (the flow checks, rebuilt as end-to-end tests). Rebuilt in React; the look and flow must match.
 - Vetted:
 
 ## made-in-data
-- Path: docs/reference/made-in-prototype/data/
+- Path: docs/reference/made-in-prototype/data/ and docs/reference/made-in-prototype/factcheck.mjs
 - Mode: reuse
-- Scope: entries.json (seeds the entries table), borders.topojson (static file), pipeline/ and source/ (how the data was built).
+- Scope: entries.json (seeds the entries table), borders.topojson (the map source), pipeline/ (how the data and map were built; build-map.js is the base for the map build), factcheck.mjs (Wikidata check; identical copy in pipeline/).
 - Vetted:
