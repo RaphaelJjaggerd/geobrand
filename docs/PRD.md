@@ -721,6 +721,12 @@ Answer "yes" to accept the recommendation, or one line to change it.
 ❓ **OQ15 - The clock while an ad plays** (needed by 8.1): D17 says nothing pauses the 30 s and a verified ad hint restarts it, but the ad takes time, so the entry can time out before the reward arrives. Hold the entry open while an ad is playing (one ad per entry, at most 60 s), then restart its 30 s when the reward is granted, or time it out if the ad is abandoned?
 ➡️ Yes; otherwise the ad hint fails whenever the ad outlasts the time left, and one ad per entry with a 60 s limit keeps it from becoming a pause button.
 
+❓ **OQ16 - Which rule gives way when the pool is short** (needed by 2.3; written into §3.4 by review round 2, an agent's call until you confirm): at most 2 athletes a round means at least 540 brand slots every 180 days, and there are 580 brands, so the 180 day rule will often be unmeetable. Keep the tier mix and the athlete cap always, and let the 180 day rule give (longest-unused entry, day flagged)?
+➡️ Yes; the mix is what players feel every day, a repeat after 150 days is rarely noticed, and the flag tells you which tier to top up.
+
+❓ **OQ17 - Prices in code, not in Settings** (needed by 5.4; changed by review round 3): the spec lists "prices shown" as an admin setting. Keep plan prices in one table in code that both the plans page and checkout read, so the shown price can never differ from the charged one, and drop the setting?
+➡️ Yes; a price change is rare and touches the provider dashboards anyway, so a deploy is no extra cost.
+
 ---
 
-Tier: full. Next: `scripts/prd-review.sh`.
+Tier: full. Review converged (`docs/PRD_REVIEW.md`, 3 rounds). Next: `/tasks` once the owner has answered §9.2 (OQ3 and OQ4 are answered later by cards 6.1 and 7.1).
