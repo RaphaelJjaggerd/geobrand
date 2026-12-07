@@ -20,11 +20,18 @@ friends, rewarded-ad hints and a super-admin.
 - Data model: spec section 4, unless a real problem is found; problems are listed, not silently changed.
 - Globe: port `src/geo.js` and `src/map-view.js` as one typed, framework-free module in `src/shared/geo` plus a small React wrapper. Port, do not redesign.
 - Data: `entries.json` seeds the database once; `borders.topojson` is the map source; the pipeline is kept for the first import only.
-- Process: potato-eng, tier full. No app code before the PRD is reviewed by the owner; `docs/TASKS.md` only after that review.
-- Leaving a daily round (Q1): a started daily round is resumed, never restarted. An entry whose 30 s ran out while away scores zero. The quit sheet says so.
-- Everything is a brand (Q3): companies and athletes are all brands in their own right. No `isPerson`, no `brand|athlete` kind, no `sport` column. An entry has a `category` (athletes are category Sport) and a `label`, the descriptor the play card shows ("Soft drinks", "Football"). Wording ("born" or "founded") and the at-most-2-per-round cap key off category Sport, as the prototype already does.
-- Sign-in (Q4): social first. The sign-in sheet leads with Google and Facebook, then email by magic link, then email and password. All four in v1.
-- Map regions (Q5): the map is built once from `borders.topojson` with regions for every country. Each entry's region is assigned with the same hit test the server scores with, at seed time and in the admin.
+- Process: potato-eng, tier full. No app code before the PRD is reviewed.
+- Leaving a daily round (Q1): a started daily round is resumed, never restarted. An entry whose 30 s ran out while away scores 0. The quit sheet says so.
+- Two right answers (Q2): the pin is scored against each right answer and the best points win; a tie goes to the shorter distance (the prototype rule). The repo's spec section 5 still says "the closer one" and is out of date on this.
+- Entry kind (Q3): `kind` is `brand|athlete`. A new `label` column holds the descriptor the play card shows ("Soft drinks"; the sport for athletes). `sport` and `isPerson` are dropped. (Replaces an earlier partial answer that made everything a brand.)
+- Sign-in (Q4): magic link plus Google, no passwords. In dev the magic link is logged to the console, so Resend is not needed until M4. (Replaces an earlier partial answer that listed Facebook and passwords.)
+- Map regions (Q5): regions for every country, built from `borders.topojson`; each entry's region is assigned with the same hit test the server scores with. Condition: measure the gzipped map. If it is much bigger than today's (254 KB gzipped for 101 countries' regions), ship countries in the main file and load a country's regions when the player zooms in or the reveal needs them. The server always uses the full file.
+- Ad hint clock (Q6): nothing pauses the clock. A verified ad hint restarts that entry's 30 s and caps it at 500. Lands in M8.
+- Pool runs dry (Q7): auto-fill falls back to the longest-unused entry of that tier and flags the day in the admin Rounds calendar.
+- Leaderboards (Q8): today only in v1.
+- Home globe stickers (Q9): the server sends a sticker set (name and position only) that excludes yesterday's, today's and tomorrow's rounds, because players in other time zones are on a different day.
+- Files (Q10): a storage interface with local disk now and R2 in M8. CSV import parses the upload directly.
+- Process update: after these answers the owner asked for the PRD and then `docs/TASKS.md` in one go.
 - Deferred to the PRD's open questions (cannot be settled now): the final name; logos at launch; Paystack's current recurring-payment rules (before M6); rooms inside Start or as a separate service (Nitro WebSocket check, before M7); Ad Manager approval timing (ads flag stays off until then).
 
 ## Facts found while reading (not decisions)
@@ -40,11 +47,6 @@ friends, rewarded-ad hints and a super-admin.
 - The spec's stack says "email + password"; its ops section says Resend sends "sign in links".
 - The home globe's stickers need entry names and coordinates on the client; the spec says the client never gets coordinates.
 - The spec's leaderboard has a `scope`, but only "today" exists in the prototype.
+- Map size today: the packed prototype map is 254 KB gzipped (2,248 regions in 101 countries). `borders.topojson` with all 3,781 regions in 224 countries is 339 KB gzipped (1.3x), though topojson shares arcs and the packed format does not, so the packed all-region size has to be built to be known.
 
 ## Open
-- Q2 Scoring with two right answers (asked again with an example)
-- Q6 The clock while a hint ad plays
-- Q7 Running out of world-famous entries
-- Q8 Leaderboard scopes in v1
-- Q9 Home globe stickers and coordinates
-- Q10 File storage before M8
