@@ -287,3 +287,36 @@ Sources for the facts above:
 - [Chargebee's Paystack page (currency note, may be dated)](https://chargebee.com/docs/payments/2.0/paystack.html)
 
 must: 5, should: 19, minor: 9, owner: 2
+
+## Round 1 (author, 2026-12-07)
+
+All changes are in `docs/PRD.md`. Split cards are numbered 2.5a/b, 2.7a/b,
+2.8a/b and 4.8a/b, so other card numbers did not move.
+
+1. Applied: magic link and `ADMIN_EMAILS` in 3.1; 4.1 keeps the player sheet and Google.
+2. Applied: Playwright and `smoke.sh` move to 1B.2.
+3. Applied: S3 and the §5 scan reworded.
+4. Applied: tokens carry no entries; signed calls in §3.5 and §3.8. Added to the fix: the service also fetches the room (mode, size, timer) when first opened, since it must enforce the size in the lobby and the token does not carry it.
+5. Applied: `plays.ipCountry`; the IP-country interface moves to 2.5a.
+6. Applied.
+7. Applied: `now()` source; the override is a test-only route behind `TEST_CLOCK=1`.
+8. Applied. Two changes to the fix: the rounds step fills from yesterday (UTC), because players behind UTC need that round on a fresh database; and S5 in 3.6 swaps into the day after tomorrow and advances the test clock, because the new read-only rule blocks "tomorrow". The seed sets the round 1 date to the day before seeding.
+9. Applied. "Any play" is worded "any other play", so resuming the daily still works.
+10. Applied.
+11. Applied. The Google flow in 4.2's test runs the real callback with only the token exchange stubbed, so it can run unattended.
+12. Applied. `dailyUsage` is deleted too, and `rooms.hostId` is nulled.
+13. Applied.
+14. Applied. D13's "Ported" is left as it is (locked decision); §3.11 states the mode.
+15. Applied: `topojson-client` replaces `mapshaper`; the split is card 1A.5b, added only if needed.
+16. Applied.
+17. Applied.
+18. Applied.
+19. Applied: `finishPlaces` is the call that saves the total.
+20. Applied.
+21. Applied the facts and the consent check. How a web reward is accepted is left to Q2, now a precondition of 8.1.
+22. Applied. 3.9 no longer tests through `startRound`'s practice check, which does not exist until 5.2.
+23. Applied.
+24. Applied.
+25 to 33 (minor): applied, all trivial. 26 is noted on card 1A.1; D3 is unchanged.
+
+Disputed: none. Open for the owner: Q1 (M-Pesa pass prices), Q2 (ad reward proof).
