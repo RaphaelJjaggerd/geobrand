@@ -738,3 +738,28 @@ findings below are things a card would otherwise guess.
 ➡️ Yes; otherwise the ad hint fails whenever the ad outlasts the time left, and one ad per entry with a 60 s limit keeps it from becoming a pause button.
 
 must: 0, should: 15, minor: 5, owner: 2
+
+## Round 3 (author, 2026-12-07)
+
+All changes are in `docs/PRD.md`.
+
+1. Applied: the mix and cap always hold, the 180 day rule gives; 2.3, the §9.1 row and 8.7 updated.
+2. Applied: `playResult`. The no-leak scan now covers the play's unguessed entries, since a reveal holds answers by design.
+3. Applied. Two additions: the review queue (§3.9, 3.7) also lists `review` entries, or a refused entry with no reports would never appear; and 1A.7 raises a question if the map lacks a country altogether, since no pin could then be saved there.
+4. Applied.
+5. Applied.
+6. Applied: the variable is now `TEST_MODE`.
+7. Applied.
+8. Applied: one file at a time.
+9. Applied.
+10. Applied. To count reports by local day, `reports.clientDate` is added (listed under model changes) and `reportAnswer` takes `date`.
+11. Applied. This departs from the tech spec, which lists "prices shown" under Settings; §3.7 says so.
+12. Applied: 6.1 confirms the Paystack call, which is still unverified.
+13. Applied.
+14. Applied: 7.2a and 7.2b.
+15. Applied: 8.3 is R2 storage only; the backup is 8.4b, after the deploy. Dokploy's backup feature is still unverified, so 8.4b checks it.
+16 to 20 (minor): applied, all trivial.
+
+Q4 and Q5 are not answered. They are copied into §9.2 as OQ14 and OQ15, with preconditions on 8.4 and 8.1, as round 2 did for earlier questions.
+
+Disputed: none. Open for the owner: OQ1 to OQ15.
