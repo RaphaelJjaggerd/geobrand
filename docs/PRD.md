@@ -62,7 +62,6 @@ Each is checked by a test or by the owner.
 - Brand logos uploaded by anyone but the owner, and sponsored entries.
 - More than one rooms server, or more than one app server.
 - Spectating rooms, chat, or friends lists.
-- Facebook sign-in and passwords.
 
 ---
 
@@ -75,8 +74,8 @@ Each is checked by a test or by the owner.
 | D3 | App framework | TanStack Start (React), `node-server` target, server functions for game and admin, server routes for plain HTTP | Spec |
 | D4 | Database | Postgres with the postgres-js driver; Drizzle ORM; migrations from `drizzle-kit generate`, run on start | Spec |
 | D5 | Jobs | pg-boss inside the app process, queue in Postgres | Spec; no extra service |
-| D6 | Auth | Better Auth with the Drizzle adapter: anonymous plugin (guests), Google, magic link by email, admin plugin (roles, bans). No passwords, no Facebook | Brief Q4 |
-| D7 | Email | Resend from M4. In development the magic link is printed to the server console | Brief Q4 |
+| D6 | Auth | Better Auth with the Drizzle adapter: anonymous plugin (guests), Google, magic link by email, email and password (verified email, reset, change), Facebook behind the `facebook` flag (off by default, so Meta's app review cannot block launch), admin plugin (roles, bans) | Brief Q4, widened by the owner on 2026-12-07 (passwords and Facebook added) |
+| D7 | Email | Resend from M4. In development every auth email (magic link, verification, password reset) is printed to the server console | Brief Q4 |
 | D8 | Payments | Stripe (cards worldwide) and Paystack (M-Pesa and African cards) | Spec |
 | D9 | Styling | Tailwind v4; the Sticker map tokens come from the prototype's stylesheet | Spec + D2 |
 | D10 | Errors | Sentry from M1; with no DSN set it does nothing | Spec |
@@ -93,7 +92,7 @@ Each is checked by a test or by the owner.
 | D21 | Home globe stickers | The server sends a sticker set (name and position only), one per UTC day for everyone, excluding yesterday's round and every round already scheduled | Brief Q9, tightened by OQ13 |
 | D22 | Files | A storage interface: local disk now, R2 in M8. CSV import parses the upload directly | Brief Q10 |
 | D23 | Package manager and tests | pnpm; Vitest for unit and integration tests; Playwright for end-to-end; ESLint for lint and module boundaries | Setup |
-| D24 | Logos at launch | Brands show a logo from launch: the owner's upload first, else logo.dev looked up by the brand's website domain, else the initials. Athletes show initials. The browser only ever gets a logo address on our own server, never the domain | OQ2 (owner: "logos at launch, whichever way possible") |
+| D24 | Logos at launch | Brands show a logo from launch: the owner's upload first, else logo.dev looked up by the brand's website domain, else the initials. Athletes show initials, never photos (owner confirmed). The browser only ever gets a logo address on our own server, never the domain | OQ2 (owner: "logos at launch, whichever way possible") |
 | D25 | Prices | Every price the plans page shows and checkout charges is an admin setting, one value per plan and currency, read by both | OQ17 (owner) |
 | D26 | M-Pesa | M-Pesa passes are offered only to players in Kenya, priced in KES in settings | OQ11 (owner) |
 
@@ -134,7 +133,7 @@ Better Auth owns `user` (with `isAnonymous`, `role`, `banned`, `banReason`,
 entries: id, name, initials, kind ('brand'|'athlete'), label, category, tier (1|2|3), year,
   city, lat, lon, country, region,                                 -- based in, or born in
   originCity, originLat, originLon, originCountry, originRegion,   -- nullable: founded elsewhere
-  domain (nullable), logoKey (nullable), status ('live'|'review'|'hidden'), checkedAt, notes, createdAt, updatedAt
+  domain (nullable), logoKey (nullable), logoHidden (bool, default false), status ('live'|'review'|'hidden'), checkedAt, notes, createdAt, updatedAt
 categories: id, name, slug (unique), sortOrder       -- entries.category holds the slug
 rounds: id, date (unique, YYYY-MM-DD), number, entryIds (int[5]), source ('auto'|'manual'),
   locked, flagged (bool: auto-fill had to break the 180 day rule), createdAt
@@ -166,6 +165,7 @@ auditLog: id, adminId, action, target, before (json), after (json), createdAt
 | `entries.kind` stays `brand|athlete`; new `label`; `sport` and `isPerson` removed | Brief Q3. The data's descriptor ("Soft drinks", "Football") had no column; `isPerson` duplicated `kind` |
 | `rounds.flagged` added | D19: the Rounds calendar must show days where auto-fill broke the 180 day rule |
 | `entitlements.provider` gains `'admin'` | The admin grants Plus by hand (gifts, refunds); the spec's enum had no value for it (OQ7, accepted) |
+| `entries.logoHidden` added | D24: the owner can pull one brand's logo at once (initials show instead); the switch is audited |
 | `entries.domain` added | D24: logo.dev finds a logo by the brand's website domain (`safaricom.co.ke`). Never sent to the browser, since a domain often names the country |
 | `guesses.shownAt` moves to the reward time on a verified ad hint | D17 restarts the entry's clock without a new column |
 | `plays.ipCountry` added | Analytics shows where players are from; `startRound` sets it through the IP-country interface |
@@ -267,7 +267,7 @@ index and the user, valid 60 s (§3.4 Timing); the browser posts it to
 the daily cap in `dailyUsage`, and that the caller is not Plus. The daily cap
 is the limit on abuse.
 
-Logos (D24): `/api/logo/<entryId>` serves, in order, the owner's upload
+Logos (D24): `/api/logo/<entryId>` returns 404 for an entry with `logoHidden` set, and `nextEntry` then returns no logo. Otherwise it serves, in order, the owner's upload
 (`logoKey`, through the storage interface), else the logo.dev image for the
 entry's `domain` (fetched by the server with `LOGO_DEV_TOKEN`, asking for a
 404 rather than a generated monogram, passed through, not written to disk,
@@ -279,7 +279,8 @@ commercial use). The rooms service shows the same path.
 
 ### 3.6 Accounts
 - On first load the browser creates an anonymous user (`signIn.anonymous()`, §3.2). Guests play the daily round, practice and join rooms with a nickname.
-- An account (Google or magic link) is needed to keep progress across devices, keep a streak, appear on the leaderboard, host a room and buy Plus. The sign-in sheet opens with a line saying why it is being asked for (prototype wording), then Google, then email.
+- Sign-in methods (D6): Google, magic link, email and password, and Facebook when its flag is on. Email and password: sign up sends a verification email and password sign-in works only once the email is verified (so nobody can claim someone else's address); forgot password sends a one-time reset link that expires; change password in Your account needs the current password. An email that already has an account links to it whatever the method (Better Auth's account linking, for Google and Facebook only when the provider reports the email verified).
+- An account (any sign-in method) is needed to keep progress across devices, keep a streak, appear on the leaderboard, host a room and buy Plus. The sign-in sheet opens with a line saying why it is being asked for (prototype wording), then Google, then Facebook (when on), then email (magic link, or password).
 - Signing up links the guest: `plays`, `guesses`, `reports` and `roomResults` move to the new user and `dailyUsage` is added together. Where both have a daily play of the same round, or a report on the same entry, the account's row wins and the guest's is deleted (a deleted play takes its guesses).
 - A new account's nickname defaults to the Google name or the first part of the email. It can be changed in Your account and need not be unique.
 - Roles: `user` and `admin` (admin plugin). The owner is the only admin: a user created with an email listed in `ADMIN_EMAILS` gets `admin`. Bans use the same plugin; banned users can still play as guests but never appear on leaderboards.
@@ -328,7 +329,7 @@ with a magic link (printed to the console in development).
 | Screen | Does | Milestone |
 |---|---|---|
 | Overview | Today's players, plays, finish rate, average score, signups, Plus buys, revenue; 30 day charts from `dailyStats`; open reports; server health (database size, job queue, last backup) | M3 (counts), M4 (charts), M8 (backup) |
-| Entries | Search and filter (kind, category, label, tier, country, status, brands with no logo). Logo preview, the domain field and a logo upload on each brand. Create and edit with a map picker for the location and an optional founding location; region assigned by `hit`. Hide, or send to review. CSV import with a preview and errors before saving. Export CSV. Run the factcheck on one or all | M3 |
+| Entries | Search and filter (kind, category, label, tier, country, status, brands with no logo). Logo preview, the domain field, a logo upload and a "hide logo" switch (initials instead, audited) on each brand. Create and edit with a map picker for the location and an optional founding location; region assigned by `hit`. Hide, or send to review. CSV import with a preview and errors before saving. Export CSV. Run the factcheck on one or all | M3 |
 | Categories | Add, rename, order | M3 |
 | Rounds | Calendar of the next 60 days; each day's five; swap an entry, lock a day, regenerate a day; warnings for a broken tier mix, the 180 day rule, or a locked day holding a `review` or `hidden` entry; flagged days (D19). Days past the filled 14 show empty; a swap or lock on one creates the round. A round dated today + 1 (UTC) or earlier is read-only | M3 |
 | Review queue | Entries with status `review` or open reports, or `checkedAt` older than a year; reports and factcheck result side by side; fix the entry or reject the report in one step | M3 |
@@ -336,7 +337,7 @@ with a magic link (printed to the console in development).
 | Payments | The `payments` log filtered by provider and status; links to the Stripe and Paystack dashboards | M6 |
 | Rooms | Live rooms and player counts; close a room | M7 |
 | Analytics | Entries most players get right or wrong, which countries' entries players know best, hardest and easiest rounds, where players are from (IP country), day 1 and day 7 return | M4 |
-| Settings | Timer, hint caps, practice limit, room sizes, feature flags (ads, rooms, Paystack, logos; logos on by default, D24), exchange rates, prices per plan and currency (D25; the screen gains the price fields in M5); apply without a deploy | M3 |
+| Settings | Timer, hint caps, practice limit, room sizes, feature flags (ads, rooms, Paystack, logos, Facebook; logos on and Facebook off by default), exchange rates, prices per plan and currency (D25; the screen gains the price fields in M5); apply without a deploy | M3 |
 | Audit log | Who changed what, when, before and after | M3 |
 
 The first import of `entries.json` is done by a seed script; after that the
@@ -415,7 +416,7 @@ flag is on.
 
 | Where | How |
 |---|---|
-| Local | Docker Compose runs Postgres (and from M7 the rooms service); the app runs with `pnpm dev`; magic links print to the console; IP country comes from a development override; files go to a local folder; `ADMIN_EMAILS` names the owner; `LOGO_DEV_TOKEN` (optional: without it only uploaded logos show) |
+| Local | Docker Compose runs Postgres (and from M7 the rooms service); the app runs with `pnpm dev`; magic links print to the console; IP country comes from a development override; files go to a local folder; `ADMIN_EMAILS` names the owner; `LOGO_DEV_TOKEN` (optional: without it only uploaded logos show); `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` (optional, with the flag) |
 | Production (any host) | One app image built from the Dockerfile: runs migrations, then starts the server; a second image for the rooms service from M7; environment variables as spec section 13, plus `ADMIN_EMAILS` and `LOGO_DEV_TOKEN` |
 | Host, edge, backups | M8: the host (Dokploy on one European VPS, OQ6), Cloudflare (DNS, SSL, caching, WebSockets, IP country), R2 storage, nightly backups to R2 kept 14 days (the host's own backup feature where it has one), uptime checks |
 
@@ -512,7 +513,7 @@ the page's clock (Playwright's clock API) by 31 s instead of waiting.
 
 The local side of the mail interface also keeps the last message per address in
 memory, and a test-only route behind the same variable returns it; end-to-end
-tests read magic links there, not from the console.
+tests read magic links, verification links and reset links there, not from the console.
 
 | What | Test kind | Notes |
 |---|---|---|
@@ -591,7 +592,7 @@ the log. Human-only steps are preconditions.
 | 3.2 | Entries list with search and filters, and the Categories screen | §3.9, §3.3 | Integration: filters combine correctly; a category rename and reorder persist, and a rename leaves its entries in the category. Runtime (end-to-end): the owner filters to tier 1 athletes in Kenya |
 | 3.3 | Entry create and edit with the map picker (base and founding place), region assigned by `hit`; hide and send to review | §3.9, §3.11, §3.3 | Integration: a saved entry's region equals `hit` at its coordinates; a point at sea or in another country is refused; hidden entries leave future auto-fills. Runtime (end-to-end): create an entry by picking a map point |
 | 3.4 | CSV import (preview and row errors before saving) and CSV export | §3.9, §2 D22, §3.3 | Integration: a file with one bad row saves nothing and reports the row; export then import round-trips unchanged; a wrong `region` column is recomputed; a row that misses land or hits another country is reported |
-| 3.5 | Logos (D24): storage interface (local disk), `entries.domain`, logo upload, domain field, logo preview and the no-logo filter in the entry editor, `/api/logo/<entryId>` (upload, else logo.dev, else 404), the logo on the play card with initials as the fallback, the Logo.dev attribution line, the logos flag (on) | §2 D22 D24, §3.3, §3.5, §3.9, §3.13 | Precondition (human): a logo.dev account and its token in the local env. Integration (logo.dev stubbed): an upload wins over logo.dev; a brand with a domain gets the logo.dev image; an unknown domain or an athlete gets 404; nothing is written to disk for a logo.dev image; the no-leak scan finds no domain in any play response; with the flag off `nextEntry` returns no logo. Runtime (end-to-end): the play card shows a logo for a brand that has one and initials for one that has none |
+| 3.5 | Logos (D24): storage interface (local disk), `entries.domain`, logo upload, domain field, logo preview and the no-logo filter in the entry editor, `/api/logo/<entryId>` (upload, else logo.dev, else 404), the per-entry "hide logo" switch (audited), the logo on the play card with initials as the fallback, the Logo.dev attribution line, the logos flag (on) | §2 D22 D24, §3.3, §3.5, §3.9, §3.13 | Precondition (human): a logo.dev account and its token in the local env. Integration (logo.dev stubbed): an upload wins over logo.dev; a brand with a domain gets the logo.dev image; an unknown domain or an athlete gets 404; nothing is written to disk for a logo.dev image; the no-leak scan finds no domain in any play response; with the flag off `nextEntry` returns no logo; with "hide logo" on, `/api/logo` returns 404, `nextEntry` returns no logo, and the audit log holds the change. Runtime (end-to-end): the play card shows a logo for a brand that has one and initials for one that has none |
 | 3.6 | Rounds calendar: next 60 days, swap, lock, regenerate, warnings, flagged days, read-only near days | §3.9, §3.4, §6 | Integration: swap keeps five entries and warns on a broken mix; regenerate skips locked; a change to a round dated today + 1 or earlier is refused; a lock on day 30 creates the round. Runtime (end-to-end, S5): an entry created in 3.3 and swapped into the day after tomorrow shows in that round once the test clock reaches it |
 | 3.7 | Review queue: `review` entries, open reports and stale `checkedAt`; fix or reject in one step | §3.9 | Integration: fixing resolves every open report for the entry and returns it to `live` |
 | 3.8 | Factcheck as a pg-boss job and a command, results in the review queue; it fills a missing brand `domain` from Wikidata's official website | §3.9, §3.10 | Ref: made-in-data. Integration with recorded Wikidata responses: a known mismatch lands in the queue; the cache prevents a second request; a brand with no domain gets the recorded website's domain, and a domain the owner set is left alone. The card logs how many brands got a domain from the first full run |
@@ -602,8 +603,10 @@ the log. Human-only steps are preconditions.
 
 | # | Task | Read | Done when |
 |---|---|---|---|
-| 4.1 | Player sign-in: the Save your progress sheet with the reason line, Google, then the magic link from 3.1; ask-on-need flow | §3.6, §6 | Precondition (human): Google OAuth client ID and secret in the local env. Runtime (end-to-end): a magic link, read from the test-only route, signs in; the reason line matches the trigger; a new account has the default nickname |
-| 4.2 | Guest linking: plays, guesses, reports move on sign-up (later cards add usage and room results), with the conflict rules | §3.6 | Integration, signing in through the real magic link endpoint and the real Google callback (Google's token exchange stubbed), never by calling the move function: a guest's daily play and report belong to the new account; where both have the same round or report, the account's row stays |
+| 4.1a | Player sign-in: the Save your progress sheet with the reason line, Google, then the magic link from 3.1; ask-on-need flow | §2 D6, §3.6, §6 | Precondition (human): Google OAuth client ID and secret in the local env. Runtime (end-to-end): a magic link, read from the test-only route, signs in; the reason line matches the trigger; a new account has the default nickname |
+| 4.1b | Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account | §2 D6 D7, §3.6, §6 | Integration: password sign-in is refused until the email is verified; a wrong password is refused; a reset link works once and not after it expires; change password refuses a wrong current password; signing up with an email that already has an account does not create a second user. Runtime (end-to-end): sign up, verify through the link from the test-only route, sign out, reset the password through its link, sign in with the new one |
+| 4.1c | Facebook sign-in behind the `facebook` flag (off by default) | §2 D6, §3.6, §3.9 | Precondition (human): Facebook app ID and secret in the local env. Integration (Facebook's token exchange stubbed): with the flag off there is no Facebook button and the Facebook sign-in route refuses; with it on the callback creates a user, and signs in the existing user for a verified email that already has an account. Runtime (end-to-end): the button shows only with the flag on |
+| 4.2 | Guest linking: plays, guesses, reports move on sign-up (later cards add usage and room results), with the conflict rules | §3.6 | Integration, signing in through the real magic link endpoint, the real email-and-password sign-up and the real Google callback (Google's token exchange stubbed), never by calling the move function: a guest's daily play and report belong to the new account; where both have the same round or report, the account's row stays |
 | 4.3 | Your account sheet: nickname, sign out, delete account (subscription cancel stubbed until M6) | §3.6 | Integration: after delete the user is gone, plays and guesses remain with no user, reports and entitlements (where those tables exist) are gone |
 | 4.4 | Streaks and Stats: `myStats`, tiles, last-rounds bars | §3.4, §3.12 | Integration: streak counts consecutive local days, breaks on a gap, guests have none. Runtime (end-to-end): Stats renders for an account |
 | 4.5 | Today's leaderboard (accounts only, no banned) and "better than x%" on results | §2 D20, §3.5, §3.6 | Integration: guests and banned users never appear; percentile is hidden with no other players; equal totals rank by the earlier finish; a caller outside the top 50 gets their own row; an impossible date is refused |
@@ -617,7 +620,7 @@ the log. Human-only steps are preconditions.
 | 4.7 | Admin Players: search, plays, reports, ban, unban, delete | §3.9 | Integration: a banned user drops off the leaderboard but can still play as a guest |
 | 4.8a | Admin Analytics | §3.9 | Integration: each analytics query matches a fixture |
 | 4.8b | Overview 30 day charts from `dailyStats` | §3.9 | Integration: the chart data matches a fixture |
-| 4.9 | Email through Resend for magic links when a key is set | §2 D7 | Precondition (human): Resend API key and a sending domain or test address. Integration: with a key set the mailer calls Resend, without one it prints the link. Precondition (human): the owner signs off that a magic link email arrived |
+| 4.9 | Email through Resend for every auth email (magic link, verification, password reset) when a key is set | §2 D7 | Precondition (human): Resend API key and a sending domain or test address. Integration: with a key set the mailer calls Resend, without one it prints the link. Precondition (human): the owner signs off that a magic link email arrived |
 | 4B.G | Phase 4B gate | | Gate steps logged |
 
 ### Phase 5: M5 archive and practice
@@ -677,7 +680,6 @@ the log. Human-only steps are preconditions.
 | Item | Trigger that brings it back |
 |---|---|
 | Weekly and all-time leaderboards | Players ask for them, or day-7 return drops after the first month |
-| Facebook sign-in and passwords | Sign-in sheet analytics show people abandoning it |
 | Rooms on Cloudflare Durable Objects | One rooms server is not enough |
 | App on Cloudflare Workers | Traffic grows across many regions |
 | Hono API and a mobile app | A mobile app is planned |

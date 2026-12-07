@@ -1,0 +1,872 @@
+# Tasks
+
+Source of truth for progress. `/task` takes the first `todo`. One task per session.
+Status: `todo` | `in-progress` | `blocked` | `done`.
+Generated from PRD §7. A `Precondition (human)` blocks `/task` until a dated
+sign-off line from the owner is in that card's Log, e.g.
+`2026-01-01: owner: checked, passes.`
+
+<!-- /review appends "Review: approved <date>" or "Review: returned <date>" with
+     Spec: and Standards: findings to Log. A returned card goes back to todo and
+     Retries goes up; after 2 returns it is blocked. -->
+
+<!-- Log entry shape, written by /task on close:
+     YYYY-MM-DD: built X, Y. Decisions the PRD left open: ... Stubs: ...
+     Wish: <anything the project should have had> -->
+
+# Phase 1A: M1 platform and engine
+
+## 1A.1 Scaffold: TanStack Start (node-server: the Nitro preset set through the Nitro Vite plugin, built to `.output/server/index.mjs`), TypeScript strict, Tailwind v4, Vitest, ESLint with the section 4 boundary rules, `/api/health`, the three convention lines of §5 in AGENTS.md gotchas
+- Read: PRD §3.1, §4, §5
+- Done when: `verify.sh` passes; runtime: `pnpm dev` serves `/api/health` with 200; a lint test file importing React from core fails lint
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1A.2 Local services and the production image: Docker Compose with Postgres, Drizzle client and migrations, health checks the database, Sentry wired (no-op without a DSN), production Dockerfile, the Postgres check in `verify.sh`
+- Precondition (human): Docker Desktop installed and running. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §2 D4 D10 D11, §3.13, §5
+- Done when: Runtime: with Compose up, health reports the database; the built image starts, runs migrations and answers health against the Compose Postgres; integration test setup creates the test database; with Postgres stopped, `verify.sh` fails with "start Docker Compose first"
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1A.3 Guests: Better Auth with the Drizzle adapter, anonymous plugin, admin plugin, `nickname` on user, the client's one-time `signIn.anonymous()`
+- Read: PRD §2 D6, §3.2, §3.6
+- Done when: Integration test: a page request with no cookie creates no user; anonymous sign-in creates a user and a session; with a session the client does not sign in again
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1A.4 Vet `made-in-data`
+- Read: PRD §3.3, §3.11
+- Done when: `/vet made-in-data` report written; a verdict that needs the owner is logged as a question and blocks only the cards that use that file
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1A.5 Map build: copy `borders.topojson` to `data/`; build the packed map from `borders.topojson` with regions for every country; measure gzipped size against 254 KB; if over 381 KB gzipped (1.5× today's, OQ8), add card 1A.5b (country-only main file, one regions file per country, lazy loading)
+- Read: PRD §2 D18, §3.11, §4
+- Ref: made-in-data
+- Done when: Build test: every country with regions in the borders file has them in the output; the measured sizes are logged on the card; 1A.5b is added only if the threshold is passed; the map is committed under `public/map/`, is served as a static file with its hash in the name, and is in the app image
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1A.6 Vet `made-in-engine`
+- Read: PRD §3.11, §3.14
+- Done when: `/vet made-in-engine` report written; a verdict that needs the owner is logged as a question and blocks only the cards that use that file
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1A.7 Geo engine, copied into TypeScript: projection, km, `hit` with coastal snap, country centres, map loading; typed, DOM-free
+- Read: PRD §3.1, §3.11, §3.14
+- Ref: made-in-engine
+- Done when: A test runs `hit` on all 1,326 entries in `docs/reference/made-in-prototype/data/entries.json` (base and origin) and logs on the card how many miss land or hit another country; a country the map lacks altogether is logged as a question for the owner, since no pin could be saved there. Unit tests in a Node environment: Atlanta hits Georgia, United States; Porto hits Porto, Portugal; a pin 10 km off a coast snaps to land; open ocean returns nothing
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1A.G Phase 1A gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 1B: M1 globe and UI kit
+
+## 1B.1 Vet `made-in-ui`
+- Read: PRD §3.12, §3.14
+- Done when: `/vet made-in-ui` report written; a verdict that needs the owner is logged as a question and blocks only the cards that use that file
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1B.2 Geo view, copied into TypeScript, and the Globe component, on a development page with Globe/Flat and zoom buttons; install Playwright and write `smoke.sh`
+- Read: PRD §3.1, §3.11, §3.14, §5
+- Ref: made-in-engine
+- Done when: Unit test: `destroy()` leaves no listeners or frames. Runtime (`smoke.sh`): tapping a known screen point returns its lat/lon within 1°; zooming out goes below the fit size; switching to flat keeps the centre
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1B.3 UI kit: Sticker map tokens in the Tailwind theme and every component in §3.1, shown on a development gallery page
+- Read: PRD §3.12, §3.1, §2 D9
+- Ref: made-in-ui
+- Done when: Runtime (end-to-end): the gallery renders every component at both viewports with no sideways scroll
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1B.4 App shell and Today: views, tabs pill, sheets, toast, phone and web layouts, home globe spinning with flick
+- Read: PRD §3.12, §5
+- Ref: made-in-ui
+- Done when: Runtime: `smoke.sh` passes with the new tests: Today renders at both viewports, the How to play sheet opens and closes, the globe fits the hero
+- Status: todo
+- Retries: 0
+- Log:
+
+## 1B.G Phase 1B gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 2A: M2 daily round, rules and one entry
+
+## 2.1 Entries, categories and rounds schema; copy `entries.json` to `data/`; the seed script (descriptor to `label`, `isPerson` to `kind`, one category row per name with entries holding the slug, regions re-assigned by `hit`, differences printed); default settings row (with the round 1 date); add the seed step to `smoke.sh`
+- Read: PRD §3.3, §3.4, §3.10, §4
+- Ref: made-in-data
+- Done when: Integration test: the seed loads 1,326 entries and is idempotent; every entry that misses land or hits a country other than the file's (base or origin) is `review` and listed on the card; Atlanta is in Georgia and Porto in Porto
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2.2 Core scoring: `scoreGuess`, answers, points, 25 km rule, two answers best points (D15), hint cap, timeout, no pin
+- Read: PRD §3.4
+- Ref: made-in-engine
+- Done when: Unit tests: the S2 fixtures; Danone pinned at Perpignan (42.6986, 2.8956) scores against Paris (633); a tie goes to the shorter distance
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2.3 Core picking and dates: tier mix, at most 2 athletes, 180 day rule, longest-unused fallback with a flag, local-date check, ISO dates
+- Read: PRD §3.4
+- Done when: Unit tests: 1,000 consecutive days of seeded picks never break the mix or the cap, and the test logs how many days are flagged; an empty tier pool falls back and flags; a tier with only athletes left, in a round that has two, takes the longest-unused brand of that tier and flags; dates at UTC−12 and UTC+14 accepted, one past rejected
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2.4 Rounds step: pg-boss from a server start hook, auto-fill yesterday to 14 days ahead (nightly and at start), round numbers, skip locked days, re-pick `review` or `hidden` entries
+- Read: PRD §3.10
+- Done when: Integration test: after a run on an empty table the rounds from yesterday to 14 days ahead exist with consecutive numbers; a locked day is unchanged; a second run changes nothing; a hidden entry is replaced in an editable round
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2.5a `plays` and `guesses` schema; `startRound` (daily), `nextEntry`, `guess`; the `now()` source and the test clock (§6); the IP-country interface (development override locally); a bare page that pins and shows the points
+- Read: PRD §3.3, §3.4, §3.5, §6, §3.7, §3.13
+- Done when: Integration: no-leak scan; a guess at 34 s scores 0; claimed points ignored; a second `guess` for one index is refused; `ipCountry` is stored. Runtime (end-to-end): a guest pins entry 1 and sees its points
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2.5b The play screen and reveal for one entry: entry card, timer, pin, Lock it in, auto-lock at zero, reveal with marks, line and fit
+- Read: PRD §3.4, §3.12, §6
+- Ref: made-in-ui
+- Done when: Runtime (end-to-end): a guest pins entry 1 and sees its reveal; with the server offset and page clock advanced 31 s and no pin, the reveal says "Out of time"
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2A.G Phase 2A gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 2B: M2 daily round, the full round
+
+## 2.6 The full round: five entries, pips, score chip, results (title, rows, grades), share text, Today's "See today's result", resume and the quit sheet (D16), `playResult`
+- Read: PRD §3.4, §3.5, §3.12, §5
+- Done when: Integration: second `startRound` returns the same play and the next unguessed index; an entry left past its time scores 0; after a wait, `nextEntry` on a shown entry returns `msLeft` under 30 s; `playResult` is owner only and passes the no-leak scan. Runtime (end-to-end): a guest plays 5 entries, sees results, copies the share text; leaving and returning resumes
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2.7a Hint: the free hint, then the Out of free hints sheet pointing to Plus. The Plus check is a stub `isPlus` that returns false, logged; 5.1 replaces it
+- Read: PRD §3.4, §3.5, §3.3
+- Done when: Integration: a second hint without Plus is refused; a hinted right region scores 500; the no-leak scan covers `hint`; a brand with two countries returns both. Runtime (end-to-end): hint shows the country
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2.7b Report: the `reports` table, the sheet, `reportAnswer`, 3 open reports move an entry to review
+- Read: PRD §3.4, §3.5, §3.3
+- Done when: Integration: the third report flips status; the daily count limit refuses the next one. Runtime (end-to-end): the report button is used up after sending
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2.8a Rollover: round number and date, next-round countdown, local-date check on start, How to play with credits, footer credits
+- Read: PRD §3.4, §3.12
+- Done when: Integration: a client date outside the window is refused. Runtime (end-to-end): with the test clock past local midnight, Today shows the next round number
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2.8b Home stickers from `homeStickers` (D21: one set per UTC day, no entry from yesterday's or any scheduled round)
+- Read: PRD §2 D21, §3.5, §3.12
+- Ref: made-in-ui
+- Done when: Integration: no sticker from yesterday's round or any scheduled round; two callers on one UTC day get the same set. Runtime (end-to-end): stickers pop on the home globe, scatter on a hard flick and return
+- Status: todo
+- Retries: 0
+- Log:
+
+## 2B.G Phase 2B gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 3: M3 super-admin
+
+## 3.1 Admin shell: magic link sign-in at `/admin/sign-in`, `ADMIN_EMAILS`, role guard on every admin function, the `auditLog` table, audit log writer and the Audit log screen
+- Read: PRD §3.6, §3.9, §3.13, §3.3, §6
+- Done when: Integration: the data-driven refusal test covers every admin function; one change writes before and after; a listed email gets `admin`, another does not. Runtime (end-to-end): the owner signs in with the magic link read from the test-only route; a non-admin gets no admin page
+- Status: todo
+- Retries: 0
+- Log:
+
+## 3.2 Entries list with search and filters, and the Categories screen
+- Read: PRD §3.9, §3.3
+- Done when: Integration: filters combine correctly; a category rename and reorder persist, and a rename leaves its entries in the category. Runtime (end-to-end): the owner filters to tier 1 athletes in Kenya
+- Status: todo
+- Retries: 0
+- Log:
+
+## 3.3 Entry create and edit with the map picker (base and founding place), region assigned by `hit`; hide and send to review
+- Read: PRD §3.9, §3.11, §3.3
+- Done when: Integration: a saved entry's region equals `hit` at its coordinates; a point at sea or in another country is refused; hidden entries leave future auto-fills. Runtime (end-to-end): create an entry by picking a map point
+- Status: todo
+- Retries: 0
+- Log:
+
+## 3.4 CSV import (preview and row errors before saving) and CSV export
+- Read: PRD §3.9, §2 D22, §3.3
+- Done when: Integration: a file with one bad row saves nothing and reports the row; export then import round-trips unchanged; a wrong `region` column is recomputed; a row that misses land or hits another country is reported
+- Status: todo
+- Retries: 0
+- Log:
+
+## 3.5 Logos (D24): storage interface (local disk), `entries.domain`, logo upload, domain field, logo preview and the no-logo filter in the entry editor, `/api/logo/<entryId>` (upload, else logo.dev, else 404), the per-entry "hide logo" switch (audited), the logo on the play card with initials as the fallback, the Logo.dev attribution line, the logos flag (on)
+- Precondition (human): a logo.dev account and its token in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §2 D22 D24, §3.3, §3.5, §3.9, §3.13
+- Done when: Integration (logo.dev stubbed): an upload wins over logo.dev; a brand with a domain gets the logo.dev image; an unknown domain or an athlete gets 404; nothing is written to disk for a logo.dev image; the no-leak scan finds no domain in any play response; with the flag off `nextEntry` returns no logo; with "hide logo" on, `/api/logo` returns 404, `nextEntry` returns no logo, and the audit log holds the change. Runtime (end-to-end): the play card shows a logo for a brand that has one and initials for one that has none
+- Status: todo
+- Retries: 0
+- Log:
+
+## 3.6 Rounds calendar: next 60 days, swap, lock, regenerate, warnings, flagged days, read-only near days
+- Read: PRD §3.9, §3.4, §6
+- Done when: Integration: swap keeps five entries and warns on a broken mix; regenerate skips locked; a change to a round dated today + 1 or earlier is refused; a lock on day 30 creates the round. Runtime (end-to-end, S5): an entry created in 3.3 and swapped into the day after tomorrow shows in that round once the test clock reaches it
+- Status: todo
+- Retries: 0
+- Log:
+
+## 3.7 Review queue: `review` entries, open reports and stale `checkedAt`; fix or reject in one step
+- Read: PRD §3.9
+- Done when: Integration: fixing resolves every open report for the entry and returns it to `live`
+- Status: todo
+- Retries: 0
+- Log:
+
+## 3.8 Factcheck as a pg-boss job and a command, results in the review queue; it fills a missing brand `domain` from Wikidata's official website
+- Read: PRD §3.9, §3.10
+- Ref: made-in-data
+- Done when: Integration with recorded Wikidata responses: a known mismatch lands in the queue; the cache prevents a second request; a brand with no domain gets the recorded website's domain, and a domain the owner set is left alone. The card logs how many brands got a domain from the first full run
+- Status: todo
+- Retries: 0
+- Log:
+
+## 3.9 Settings screen (live, no deploy) and Overview counts, database size and job queue
+- Read: PRD §3.9, §3.2
+- Done when: Integration: a changed practice limit is what the next settings read returns, without a restart (5.2 enforces it); Overview counts match a fixture; database size and job queue are shown
+- Status: todo
+- Retries: 0
+- Log:
+
+## 3.G Phase 3 gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 4A: M4 accounts
+
+## 4.1a Player sign-in: the Save your progress sheet with the reason line, Google, then the magic link from 3.1; ask-on-need flow
+- Precondition (human): Google OAuth client ID and secret in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §2 D6, §3.6, §6
+- Done when: Runtime (end-to-end): a magic link, read from the test-only route, signs in; the reason line matches the trigger; a new account has the default nickname
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.1b Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account
+- Read: PRD §2 D6 D7, §3.6, §6
+- Done when: Integration: password sign-in is refused until the email is verified; a wrong password is refused; a reset link works once and not after it expires; change password refuses a wrong current password; signing up with an email that already has an account does not create a second user. Runtime (end-to-end): sign up, verify through the link from the test-only route, sign out, reset the password through its link, sign in with the new one
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.1c Facebook sign-in behind the `facebook` flag (off by default)
+- Precondition (human): Facebook app ID and secret in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §2 D6, §3.6, §3.9
+- Done when: Integration (Facebook's token exchange stubbed): with the flag off there is no Facebook button and the Facebook sign-in route refuses; with it on the callback creates a user, and signs in the existing user for a verified email that already has an account. Runtime (end-to-end): the button shows only with the flag on
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.2 Guest linking: plays, guesses, reports move on sign-up (later cards add usage and room results), with the conflict rules
+- Read: PRD §3.6
+- Done when: Integration, signing in through the real magic link endpoint, the real email-and-password sign-up and the real Google callback (Google's token exchange stubbed), never by calling the move function: a guest's daily play and report belong to the new account; where both have the same round or report, the account's row stays
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.3 Your account sheet: nickname, sign out, delete account (subscription cancel stubbed until M6)
+- Read: PRD §3.6
+- Done when: Integration: after delete the user is gone, plays and guesses remain with no user, reports and entitlements (where those tables exist) are gone
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.4 Streaks and Stats: `myStats`, tiles, last-rounds bars
+- Read: PRD §3.4, §3.12
+- Done when: Integration: streak counts consecutive local days, breaks on a gap, guests have none. Runtime (end-to-end): Stats renders for an account
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.5 Today's leaderboard (accounts only, no banned) and "better than x%" on results
+- Read: PRD §2 D20, §3.5, §3.6
+- Done when: Integration: guests and banned users never appear; percentile is hidden with no other players; equal totals rank by the earlier finish; a caller outside the top 50 gets their own row; an impossible date is refused
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4A.G Phase 4A gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 4B: M4 stats and admin players
+
+## 4.6 Nightly stats: the `entryStats` and `dailyStats` tables (revenue stays 0 until 6.2), the crowd line on the reveal, stale guest deletion
+- Read: PRD §3.6, §3.10, §3.3
+- Done when: Integration: rollup numbers match a hand-made fixture; a second run changes nothing; guests whose last play, or creation if they never played, is 91 days old are deleted with the §3.6 treatment; one who played 10 days ago is kept
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.7 Admin Players: search, plays, reports, ban, unban, delete
+- Read: PRD §3.9
+- Done when: Integration: a banned user drops off the leaderboard but can still play as a guest
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.8a Admin Analytics
+- Read: PRD §3.9
+- Done when: Integration: each analytics query matches a fixture
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.8b Overview 30 day charts from `dailyStats`
+- Read: PRD §3.9
+- Done when: Integration: the chart data matches a fixture
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4.9 Email through Resend for every auth email (magic link, verification, password reset) when a key is set
+- Precondition (human): Resend API key and a sending domain or test address. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §2 D7
+- Done when: Integration: with a key set the mailer calls Resend, without one it prints the link. Owner sign-off (human, after the build; a dated line in Log): the owner signs off that a magic link email arrived.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 4B.G Phase 4B gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 5: M5 archive and practice
+
+## 5.1 Entitlements table and core `isPlus`; Archive list and replay with the 7 day rule
+- Read: PRD §3.3, §3.4, §3.5
+- Done when: Integration: day 8 is locked without Plus and open with an `admin` entitlement; archive plays never count for streaks or the leaderboard. Runtime (end-to-end): replay a 3 day old round. Integration: the list keeps the first finished score after a replay; deleting a user removes their entitlements; with an entitlement a second hint in a round is granted
+- Status: todo
+- Retries: 0
+- Log:
+
+## 5.2 Brands practice: server picked and scored, the exclusion window (OQ9), 3 a day via the new `dailyUsage` table, which guest linking adds together
+- Read: PRD §3.4, §3.3, §3.6
+- Done when: Integration: the fourth practice round in a day is refused without Plus; no practice entry is in yesterday's, today's or tomorrow's round; signing up adds the guest's usage to the account's; deleting a user removes their usage; with an entitlement the fourth practice round starts
+- Status: todo
+- Retries: 0
+- Log:
+
+## 5.3 Places practice: `placesSet`, `startRound` for places with the daily limit, core places scoring, `finishPlaces`, 1 country, 2 regions, 2 cities
+- Read: PRD §3.4, §3.5
+- Ref: made-in-engine
+- Done when: Unit: a pin inside Kenya scores 1,000 for the Kenya card. Integration: places rounds count towards the 3 a day. Runtime (end-to-end): a places round finishes with no hint on the country card
+- Status: todo
+- Retries: 0
+- Log:
+
+## 5.4 Free-limit surfaces: Practice sheet with rounds left, locked archive rows to the Plus page, Plus page (prices read from the price settings, buying stubbed until M6); the price fields on the Settings screen
+- Read: PRD §3.12, §3.7, §3.9
+- Done when: Integration: a price changed in Settings is the price the next Plus page read returns, and the change is in the audit log. Runtime (end-to-end): the Practice sheet shows rounds left; the fourth round opens Plus; a locked archive row opens Plus; buying as a guest asks for an account
+- Status: todo
+- Retries: 0
+- Log:
+
+## 5.G Phase 5 gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 6: M6 Plus
+
+## 6.1 Paystack recurring rules: look up the current rules, write the findings, including which currency Kenya, Nigeria, Ghana and South Africa are each charged in, and whether a Paystack call returns a hosted manage-subscription link, and a recommendation into OQ3
+- Read: PRD §3.7, §9
+- Done when: OQ3 holds the findings with sources and a recommendation; precondition for 6.4: the owner's answer is logged
+- Status: todo
+- Retries: 0
+- Log:
+
+## 6.2 Stripe checkout and webhook: monthly, yearly, lifetime; the `payments` table, writes to it and `entitlements`, idempotent; revenue (US cents) and Plus buys in the nightly rollup; the Stripe setup command; the checkout amount from the price settings (inline `price_data`)
+- Precondition (human): Stripe test keys and the Stripe CLI logged in. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §3.7, §3.3, §3.10
+- Done when: Integration: running the setup command twice (Stripe stubbed) creates the product once; after a price change in settings the next checkout session carries the new amount; a replayed webhook creates one entitlement; deleting a user keeps their payments with no user; a non-dollar payment rolls up in US cents. Owner sign-off (human, after the build; a dated line in Log): the owner signs off that a test-mode purchase unlocks the archive (S6).
+- Status: todo
+- Retries: 0
+- Log:
+
+## 6.3 Stripe billing portal and subscription lifecycle (renew, cancel, expire), refunds and chargebacks (refunds issued in the Stripe dashboard, OQ10)
+- Read: PRD §3.7, §3.3
+- Done when: Integration with signed sample events: a renewal moves `activeUntil` on the same entitlement and adds one payment; a refund and a chargeback each revoke Plus; cancel keeps Plus to period end; expiry removes it; deleting an account cancels its subscription first
+- Status: todo
+- Retries: 0
+- Log:
+
+## 6.4 Paystack checkout and webhook: card subscriptions and lifetime; the Paystack setup command; a plan per price (found by name or created); the manage-subscription link in `billingPortal`
+- Precondition (human): Paystack test keys, OQ3 answered. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §3.7, §3.3, §9
+- Done when: Integration: running the setup command twice (Paystack stubbed) creates each plan once; after a price change the next checkout uses a plan with the new amount and running subscriptions keep theirs; a cancel event keeps Plus to the period end; a renewal moves `activeUntil` on the same entitlement; a refund and a chargeback each revoke Plus; replayed webhook is idempotent; verify-on-return and the webhook together create one entitlement; deleting an account cancels its subscription first. Owner sign-off (human, after the build; a dated line in Log): the owner signs off that a test-mode purchase unlocks Plus (S6).
+- Status: todo
+- Retries: 0
+- Log:
+
+## 6.5 M-Pesa passes (30 and 365 days, Kenya only, KES prices from settings), nightly expiry and the 3-day reminder email
+- Read: PRD §2 D26, §3.7, §3.10
+- Done when: Integration: a pass ends on its day; the reminder is sent once, 3 days before; a pass checkout from outside Kenya is refused; with no KES price set, no pass is offered
+- Status: todo
+- Retries: 0
+- Log:
+
+## 6.6 Provider by country with the switch on the plans page
+- Read: PRD §3.7
+- Done when: Integration: KE, NG, GH, ZA see Paystack, others Stripe; the switch overrides; M-Pesa passes show for KE only, whatever the switch says
+- Status: todo
+- Retries: 0
+- Log:
+
+## 6.7 Admin Payments log; grant and revoke Plus by hand (`admin` provider, OQ7)
+- Read: PRD §3.9
+- Done when: Integration: a grant shows in `isPlus` and the audit log; revoke ends it
+- Status: todo
+- Retries: 0
+- Log:
+
+## 6.G Phase 6 gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 7: M7 rooms
+
+## 7.1 Rooms host check: is TanStack Start (Nitro) WebSocket support stable? Write the findings into OQ4 and offer `/decide`
+- Read: PRD §3.8
+- Done when: OQ4 holds the findings and a recommendation; the owner's answer is logged before 7.2a
+- Status: todo
+- Retries: 0
+- Log:
+
+## 7.2a Create and join, app side: the `rooms` table, `createRoom`, `joinRoom`, room codes, tokens, the signed room fetch (`/api/rooms/room`)
+- Read: PRD §3.8, §3.3, §3.5
+- Done when: Integration: a guest cannot host; a fifth player cannot join a Free room; a code clash is retried and a closed room's code can be reused; deleting the host keeps the room with no host; an unsigned room fetch is refused
+- Status: todo
+- Retries: 0
+- Log:
+
+## 7.2b The rooms service and the lobby: the service and its Dockerfile (in Compose unless OQ4 says otherwise), lobby with live player list and invite link
+- Read: PRD §3.8, §3.11, §4
+- Done when: Integration: the rooms image holds the map. Runtime (end-to-end): two browsers meet in a lobby
+- Status: todo
+- Retries: 0
+- Log:
+
+## 7.3 Live play: the signed round fetch, service-held timer and entries, scoring with core, the per-entry scoreboard on the reveal
+- Read: PRD §3.8, §3.4
+- Done when: Integration (service with two clients): both get the same entries; a late pin scores 0; a dropped player rejoins the same seat; a mid-game joiner waits for the next game; one player cannot start
+- Status: todo
+- Retries: 0
+- Log:
+
+## 7.4 Results: final standings, signed post to `/api/rooms/result`, the `roomResults` table, Play again (fetches a new round); guest linking covers room results
+- Read: PRD §3.8, §3.3
+- Done when: Integration: an unsigned post is refused; deleting a user keeps their results with no user. Runtime (end-to-end, S7): two browsers finish a room and see the standings
+- Status: todo
+- Retries: 0
+- Log:
+
+## 7.5 Room rules: host hand-off, 30 minute empty close with the signed "closed" post, Plus size 12 and round choice (category, label, places, past daily)
+- Read: PRD §3.8
+- Done when: Integration: host leaving promotes the next player; a Plus host's category round only has that category; a category with fewer than five eligible entries is refused; a past round not yet past everywhere is refused
+- Status: todo
+- Retries: 0
+- Log:
+
+## 7.6 Admin Rooms (live rooms and close, through the signed calls to the service) and the nightly close step
+- Read: PRD §3.8, §3.9, §3.10
+- Done when: Integration: closing a room disconnects its players
+- Status: todo
+- Retries: 0
+- Log:
+
+## 7.G Phase 7 gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 8: M8 ads and launch
+
+## 8.1 Rewarded ad hints behind the ads flag: the one-time ad token from `hint`, `/api/ads/reward`, daily cap in `dailyUsage`, the 60 s hold while the ad plays and the restarted 30 s (D17, OQ12, OQ15); a test ad provider for development. First check Google's consent requirements for showing ads to players in Europe and log them
+- Read: PRD §3.4, §3.5, §2 D17
+- Done when: Integration: a reused, expired or other player's token is refused; a second ad on one entry is refused; the cap holds; an accepted reward restarts the 30 s; an ad abandoned past 60 s times the entry out; the consent findings are logged; a Plus player is never offered an ad. Live ads wait on OQ5
+- Status: todo
+- Retries: 0
+- Log:
+
+## 8.2 Legal pages (privacy, terms, refunds) and footer links
+- Read: PRD §3.12
+- Done when: Runtime: pages render at both viewports Owner sign-off (human, after the build; a dated line in Log): the owner approves the texts.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 8.3 R2 storage behind the interface
+- Precondition (human): R2 bucket and keys. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §2 D22, §3.13
+- Done when: Runtime: a file uploads to R2 and is served through the interface
+- Status: todo
+- Retries: 0
+- Log:
+
+## 8.4 Host and deploy: the services on the chosen host (OQ6), migrations on deploy; load the content tables (`entries`, `categories`, `rounds`, `settings`) from a dump of the owner's local database, replacing what is there
+- Precondition (human): host account and server, Google OAuth production client with verification submitted, live webhook endpoints in Stripe and Paystack, the Resend sending domain. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §3.13, §3.9, §9
+- Done when: Launch is Round 1 (OQ14): the loaded `rounds` are dropped and the round 1 date is set to the launch day, so the nightly step fills Round 1 onward. Runtime: health answers on the public URL; the production entry count and one spot-checked edited entry match local; the launch day's round is numbered 1
+- Status: todo
+- Retries: 0
+- Log:
+
+## 8.4b Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface
+- Read: PRD §3.13, §3.9, §9
+- Done when: Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Owner sign-off (human, after the build; a dated line in Log): one restore tested and signed off.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 8.5 Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface
+- Precondition (human): domain and Cloudflare account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §3.13
+- Done when: Runtime: response headers show the cache rules; the IP-country interface reads the header
+- Status: todo
+- Retries: 0
+- Log:
+
+## 8.6 Monitoring: Sentry in production, uptime checks on health and the rooms service
+- Precondition (human): Sentry project and uptime account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §3.13
+- Done when: Runtime: a test error reaches Sentry
+- Status: todo
+- Retries: 0
+- Log:
+
+## 8.7 Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, live payments with one real purchase each and refund, restore tested, legal pages, ads approved or flag off, the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, 20 people first
+- Read: PRD §9
+- Done when: Owner sign-off (human, after the build; a dated line in Log): each item signed off by the owner (S9).
+- Status: todo
+- Retries: 0
+- Log:
+
+## 8.G Phase 8 gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
