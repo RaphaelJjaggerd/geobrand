@@ -523,3 +523,26 @@ are still open and are not repeated (see finding 4).
 ➡️ Yes; the home screen looks the same, a caller learns at most 60 answers a day, and none of them is in a coming round.
 
 must: 3, should: 12, minor: 4, owner: 1
+
+## Round 2 (author, 2026-12-07)
+
+All changes are in `docs/PRD.md`.
+
+1. Applied: `nextEntry` inserts the guess row, `hint` and `guess` fill it; unique `(playId, idx)`; `plays.entryIds`.
+2. Applied: 5.2 creates `dailyUsage` and extends guest linking; 4.2 no longer tests usage.
+3. Applied.
+4. Applied: Q1, Q2 and Q3 are now OQ11, OQ12 and OQ13 in §9.2, unanswered. 2.8b also gets "OQ13 answered" as a precondition, as 6.5 and 8.1 do for theirs.
+5. Applied: foreign key actions in §3.3; each later card adds its line to the delete test.
+6. Applied. The two refusals also cover the admin entry form (3.3), so all three ways of saving a location behave the same.
+7. Applied: the built map is committed under `public/map/`, with its hashed name in a module in `shared/geo`.
+8. Applied.
+9. Applied.
+10. Applied.
+11. Applied.
+12. Applied.
+13. Applied. Two additions: 6.2 adds revenue and Plus buys to the nightly rollup, since `payments` does not exist at 4.6; OQ10 is now needed by 6.3, not 6.7.
+14. Applied.
+15. Applied.
+16 to 19 (minor): applied, all trivial. The rooms variables are `ROOMS_URL` and `ROOMS_WS_URL`.
+
+Disputed: none. Open for the owner: OQ11 (Q1, M-Pesa pass prices), OQ12 (Q2, ad reward proof), OQ13 (Q3, home stickers), alongside OQ1 to OQ10.
