@@ -1,0 +1,49 @@
+# geobrand
+
+Read this first. `docs/PRD.md` is the spec, `docs/TASKS.md` is the state,
+`GLOSSARY.md` holds the terms, `docs/STANDARDS.md` is read at review only,
+`docs/REFERENCES.md` lists existing code to reuse, port or study (vet reports
+in `docs/references/`).
+
+Tier: full
+<!-- jam | full. jam skips PRD review rounds, /review, gates and the scout. -->
+
+## Working method (potato-eng)
+
+One task per session. `/task` picks the first `todo` card, reads only the
+PRD sections the card lists, does that task, runs `scripts/verify.sh`,
+commits, stops. `/review` on the checker model follows. Two returns wake
+`/advise` on the advisor model. Phase gates run the retro. Scripts:
+`scripts/run-tasks.sh` (the loop), `scripts/prd-review.sh` (plan review).
+Models: `scripts/models.env`.
+
+## Rules
+
+- Read the PRD by section, never whole.
+- Prefer Grep and targeted Read; a `scout` agent for anything over five
+  files.
+- Build only the card. Stub later work behind an interface and log it.
+- A card with `Ref:` follows that reference's mode. `reuse` means copy the
+  vetted code and change only what is wrong; never rewrite it for taste.
+- A locked PRD decision is never worked around. Set the card `blocked`
+  and say why.
+- Mechanical rules are checks in `verify.sh`; judgement calls are lines in
+  `docs/STANDARDS.md`. Do not add rules here.
+- Every closed card logs: built, open decisions taken, stubs, wishes.
+
+## Navigation
+
+<!-- One line per thing agents keep searching for. Added by gates and /audit. -->
+
+## Commands
+
+- Verify: `scripts/verify.sh`
+- Loop: `scripts/run-tasks.sh`
+- Plan: `/prd` (grills into `docs/BRIEF.md` first), then `scripts/prd-review.sh`
+- Package manager: pnpm, run from the repo root. `package.json` defines
+  `typecheck`, `test`, `lint`; verify runs those three.
+- Prototype to click through: open `docs/reference/made-in-prototype/index.html`.
+
+## Gotchas
+
+<!-- Conventions no config confesses. One line each. -->

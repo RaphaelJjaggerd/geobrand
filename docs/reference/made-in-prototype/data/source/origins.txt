@@ -1,0 +1,98 @@
+# Brands founded somewhere other than where they are based now. Either place is a right answer.
+# name | founding city (,state code where ambiguous) | country code
+Alfa Romeo|Milan|IT
+Luxottica|Agordo|IT
+Moncler|Monestier-de-Clermont=44.9167;5.6333|FR
+Piaggio|Genoa|IT
+Peroni|Vigevano|IT
+Campari|Novara|IT
+Danone|Barcelona|ES
+L'Oréal|Paris|FR
+Ubisoft|Carentoir|FR
+Carrefour|Annecy|FR
+TotalEnergies|Paris|FR
+Lacoste|Troyes|FR
+Haribo|Bonn|DE
+Allianz|Berlin|DE
+Deutsche Bank|Berlin|DE
+Siemens|Berlin|DE
+Bosch|Stuttgart|DE
+Audi|Zwickau|DE
+Zeiss|Jena|DE
+BASF|Mannheim|DE
+HSBC|Hong Kong|HK
+Burberry|Basingstoke|GB
+Rolls-Royce|Manchester|GB
+Bentley|London|GB
+Aston Martin|London|GB
+Jaguar|Blackpool|GB
+Mini|Birmingham|GB
+Dr. Martens|Wollaston|GB
+Unilever|Rotterdam|NL
+Shell|The Hague|NL
+Tesco|London|GB
+Marks & Spencer|Leeds|GB
+Twinings|London|GB
+Ryanair|Waterford|IE
+Philips|Eindhoven|NL
+KLM|The Hague|NL
+Rolex|London|GB
+Omega|La Chaux-de-Fonds|CH
+TAG Heuer|Saint-Imier|CH
+SEAT|Madrid|ES
+Santander|Santander|ES
+Maersk|Svendborg|DK
+H&M|Västerås|SE
+Saab|Trollhättan|SE
+Scania|Malmö|SE
+Nokia|Tampere|FI
+Honda|Hamamatsu|JP
+Sharp|Tokyo|JP
+Hitachi|Hitachi|JP
+Konami|Osaka|JP
+Uniqlo|Hiroshima|JP
+Asahi|Osaka|JP
+Kirin|Yokohama|JP
+Sapporo|Sapporo|JP
+Bridgestone|Kurume|JP
+Roland|Osaka|JP
+LG|Busan|KR
+Lotte|Tokyo|JP
+Geely|Taizhou|CN
+Infosys|Pune|IN
+Royal Enfield|Redditch|GB
+Hero MotoCorp|Ludhiana|IN
+Wipro|Amalner|IN
+Titan|Hosur|IN
+Razer|San Diego,CA|US
+Grab|Kuala Lumpur|MY
+Tiger Balm|Yangon|MM
+Microsoft|Albuquerque,NM|US
+McDonald's|San Bernardino,CA|US
+Boeing|Seattle,WA|US
+SpaceX|El Segundo,CA|US
+Tesla|San Carlos,CA|US
+Oracle|Santa Clara,CA|US
+Pepsi|New Bern,NC|US
+Meta|Cambridge,MA|US
+Mars|Tacoma,WA|US
+Gibson|Kalamazoo,MI|US
+Fender|Fullerton,CA|US
+Victoria's Secret|Palo Alto,CA|US
+The North Face|Berkeley,CA|US
+Jeep|Toledo,OH|US
+Warner Bros.|New York City,NY|US
+Epic Games|Potomac,MD|US
+Smith & Wesson|Springfield,MA|US
+Caterpillar|Peoria,IL|US
+American Airlines|Chicago,IL|US
+FedEx|Little Rock,AR|US
+UPS|Seattle,WA|US
+Rivian|Rockledge,FL|US
+Tim Hortons|Hamilton,08|CA
+Circle K|El Paso,TX|US
+Vale|Itabira|BR
+JBS|Anápolis|BR
+Mercado Libre|Buenos Aires|AR
+BHP|Broken Hill,02|AU
+Qantas|Winton,04|AU

@@ -1,0 +1,775 @@
+# Athletes, each born in the country they represent. One right answer: where they were born.
+# name | sport | born | birth city (,state code where ambiguous) | country code | difficulty
+# FOOTBALL
+Cristiano Ronaldo|Football|1985|Funchal|PT|1
+Lionel Messi|Football|1987|Rosario|AR|1
+Neymar|Football|1992|Mogi das Cruzes|BR|1
+Kylian Mbappé|Football|1998|Paris|FR|1
+Mohamed Salah|Football|1992|Basyoun|EG|1
+Zlatan Ibrahimović|Football|1981|Malmö|SE|1
+Luka Modrić|Football|1985|Zadar|HR|1
+Kevin De Bruyne|Football|1991|Ghent|BE|1
+Robert Lewandowski|Football|1988|Warsaw|PL|1
+Harry Kane|Football|1993|London|GB|1
+Pelé|Football|1940|Três Corações|BR|1
+Diego Maradona|Football|1960|Lanús|AR|1
+Zinedine Zidane|Football|1972|Marseille|FR|1
+Ronaldinho|Football|1980|Porto Alegre|BR|1
+Ronaldo Nazário|Football|1976|Rio de Janeiro|BR|1
+David Beckham|Football|1975|London|GB|1
+Wayne Rooney|Football|1985|Liverpool|GB|2
+Thierry Henry|Football|1977|Les Ulis|FR|1
+Johan Cruyff|Football|1947|Amsterdam|NL|1
+Franz Beckenbauer|Football|1945|Munich|DE|1
+Andrés Iniesta|Football|1984|Albacete|ES|2
+Xavi|Football|1980|Terrassa|ES|2
+Sergio Ramos|Football|1986|Camas|ES|2
+Iker Casillas|Football|1981|Madrid|ES|2
+Gianluigi Buffon|Football|1978|Carrara|IT|1
+Andrea Pirlo|Football|1979|Brescia|IT|2
+Francesco Totti|Football|1976|Rome|IT|2
+Paolo Maldini|Football|1968|Milan|IT|2
+Roberto Baggio|Football|1967|Caldogno=45.6111;11.5040|IT|2
+Alessandro Del Piero|Football|1974|Conegliano|IT|2
+Karim Benzema|Football|1987|Lyon|FR|1
+Antoine Griezmann|Football|1991|Mâcon|FR|2
+N'Golo Kanté|Football|1991|Paris|FR|2
+Paul Pogba|Football|1993|Lagny-sur-Marne|FR|2
+Ousmane Dembélé|Football|1997|Vernon|FR|2
+Michel Platini|Football|1955|Jœuf|FR|2
+Eric Cantona|Football|1966|Marseille|FR|2
+Vinícius Júnior|Football|2000|São Gonçalo|BR|1
+Kaká|Football|1982|Brasília|BR|2
+Romário|Football|1966|Rio de Janeiro|BR|2
+Marta|Football|1986|Dois Riachos|BR|2
+Jude Bellingham|Football|2003|Stourbridge|GB|1
+Bukayo Saka|Football|2001|London|GB|2
+Marcus Rashford|Football|1997|Manchester|GB|2
+Phil Foden|Football|2000|Stockport|GB|2
+Steven Gerrard|Football|1980|Liverpool|GB|2
+Frank Lampard|Football|1978|Romford|GB|2
+Gareth Bale|Football|1989|Cardiff|GB|1
+Ryan Giggs|Football|1973|Cardiff|GB|2
+Son Heung-min|Football|1992|Chuncheon|KR|1
+Hidetoshi Nakata|Football|1977|Kofu|JP|3
+Takefusa Kubo|Football|2001|Kawasaki|JP|3
+Didier Drogba|Football|1978|Abidjan|CI|1
+Yaya Touré|Football|1983|Bouaké|CI|2
+Samuel Eto'o|Football|1981|Yaoundé|CM|2
+Sadio Mané|Football|1992|Sédhiou|SN|2
+Victor Osimhen|Football|1998|Lagos|NG|2
+Jay-Jay Okocha|Football|1973|Enugu|NG|2
+George Weah|Football|1966|Monrovia|LR|2
+Michael Essien|Football|1982|Accra|GH|2
+Victor Wanyama|Football|1991|Nairobi|KE|3
+Luis Suárez|Football|1987|Salto|UY|1
+Edinson Cavani|Football|1987|Salto|UY|2
+Diego Forlán|Football|1979|Montevideo|UY|3
+Radamel Falcao|Football|1986|Santa Marta|CO|2
+James Rodríguez|Football|1991|Cúcuta|CO|2
+Carlos Valderrama|Football|1961|Santa Marta|CO|2
+Alexis Sánchez|Football|1988|Tocopilla|CL|2
+Javier Hernández|Football|1988|Guadalajara|MX|2
+Hugo Sánchez|Football|1958|Mexico City|MX|3
+Christian Pulisic|Football|1998|Hershey,PA|US|2
+Megan Rapinoe|Football|1985|Redding,CA|US|2
+Christian Eriksen|Football|1992|Middelfart|DK|2
+Peter Schmeichel|Football|1963|Copenhagen|DK|3
+Arjen Robben|Football|1984|Bedum|NL|2
+Virgil van Dijk|Football|1991|Breda|NL|1
+Ruud Gullit|Football|1962|Amsterdam|NL|2
+Eden Hazard|Football|1991|La Louvière|BE|1
+Romelu Lukaku|Football|1993|Antwerp|BE|2
+Thibaut Courtois|Football|1992|Bree|BE|2
+Manuel Neuer|Football|1986|Gelsenkirchen|DE|1
+Thomas Müller|Football|1989|Weilheim in Oberbayern|DE|2
+Toni Kroos|Football|1990|Greifswald|DE|1
+Jamal Musiala|Football|2003|Stuttgart|DE|2
+Bastian Schweinsteiger|Football|1984|Kolbermoor|DE|2
+Gerd Müller|Football|1945|Nördlingen|DE|2
+Lothar Matthäus|Football|1961|Erlangen|DE|2
+Luís Figo|Football|1972|Almada|PT|2
+Bruno Fernandes|Football|1994|Maia|PT|2
+Bernardo Silva|Football|1994|Lisbon|PT|2
+João Félix|Football|1999|Viseu|PT|3
+Rafael Leão|Football|1999|Almada|PT|3
+Pavel Nedvěd|Football|1972|Cheb|CZ|2
+Petr Čech|Football|1982|Pilsen|CZ|2
+Hristo Stoichkov|Football|1966|Plovdiv|BG|2
+Davor Šuker|Football|1968|Osijek|HR|3
+Dušan Vlahović|Football|2000|Belgrade|RS|3
+Nemanja Vidić|Football|1981|Užice|RS|3
+Arda Güler|Football|2005|Ankara|TR|3
+Hakan Şükür|Football|1971|Adapazarı|TR|3
+Khvicha Kvaratskhelia|Football|2001|Tbilisi|GE|2
+Ali Daei|Football|1969|Ardabil|IR|3
+Sam Kerr|Football|1993|Perth,08|AU|2
+Alexia Putellas|Football|1994|Mollet del Vallès|ES|2
+Aitana Bonmatí|Football|1998|Sant Pere de Ribes|ES|3
+Lamine Yamal|Football|2007|Esplugues de Llobregat|ES|1
+Pedri|Football|2002|San Cristóbal de La Laguna|ES|3
+Rodri|Football|1996|Madrid|ES|2
+Gavi|Football|2004|Los Palacios y Villafranca|ES|3
+Fernando Torres|Football|1984|Fuenlabrada|ES|2
+Raúl|Football|1977|Madrid|ES|2
+Martin Ødegaard|Football|1998|Drammen|NO|2
+# BASKETBALL
+LeBron James|Basketball|1984|Akron,OH|US|1
+Michael Jordan|Basketball|1963|New York City,NY|US|1
+Kobe Bryant|Basketball|1978|Philadelphia,PA|US|1
+Stephen Curry|Basketball|1988|Akron,OH|US|1
+Kevin Durant|Basketball|1988|Washington,DC|US|1
+Shaquille O'Neal|Basketball|1972|Newark,NJ|US|1
+Magic Johnson|Basketball|1959|Lansing,MI|US|1
+Larry Bird|Basketball|1956|Bedford,IN|US|2
+Kareem Abdul-Jabbar|Basketball|1947|New York City,NY|US|2
+Carmelo Anthony|Basketball|1984|New York City,NY|US|2
+Dwyane Wade|Basketball|1982|Chicago,IL|US|2
+Allen Iverson|Basketball|1975|Hampton,VA|US|2
+Wilt Chamberlain|Basketball|1936|Philadelphia,PA|US|2
+Jayson Tatum|Basketball|1998|St. Louis,MO|US|2
+Anthony Edwards|Basketball|2001|Atlanta,GA|US|2
+Caitlin Clark|Basketball|2002|Des Moines,IA|US|2
+Dirk Nowitzki|Basketball|1978|Würzburg|DE|1
+Giannis Antetokounmpo|Basketball|1994|Athens|GR|1
+Nikola Jokić|Basketball|1995|Sombor|RS|1
+Luka Dončić|Basketball|1999|Ljubljana|SI|1
+Victor Wembanyama|Basketball|2004|Le Chesnay|FR|1
+Yao Ming|Basketball|1980|Shanghai|CN|1
+Manu Ginóbili|Basketball|1977|Bahía Blanca|AR|2
+Pau Gasol|Basketball|1980|Barcelona|ES|2
+Shai Gilgeous-Alexander|Basketball|1998|Toronto,08|CA|2
+Rui Hachimura|Basketball|1998|Toyama|JP|3
+Arvydas Sabonis|Basketball|1964|Kaunas|LT|3
+Dražen Petrović|Basketball|1964|Šibenik|HR|3
+# TENNIS
+Roger Federer|Tennis|1981|Basel|CH|1
+Rafael Nadal|Tennis|1986|Manacor|ES|1
+Novak Djokovic|Tennis|1987|Belgrade|RS|1
+Serena Williams|Tennis|1981|Saginaw,MI|US|1
+Venus Williams|Tennis|1980|Lynwood,CA|US|2
+Carlos Alcaraz|Tennis|2003|Murcia|ES|1
+Jannik Sinner|Tennis|2001|San Candido|IT|1
+Andy Murray|Tennis|1987|Glasgow|GB|1
+Maria Sharapova|Tennis|1987|Nyagan|RU|2
+Naomi Osaka|Tennis|1997|Osaka|JP|1
+Iga Świątek|Tennis|2001|Warsaw|PL|1
+Aryna Sabalenka|Tennis|1998|Minsk|BY|1
+Coco Gauff|Tennis|2004|Delray Beach,FL|US|1
+Pete Sampras|Tennis|1971|Washington,DC|US|2
+Andre Agassi|Tennis|1970|Las Vegas,NV|US|2
+Steffi Graf|Tennis|1969|Mannheim|DE|1
+Boris Becker|Tennis|1967|Leimen|DE|2
+Björn Borg|Tennis|1956|Stockholm|SE|1
+Kei Nishikori|Tennis|1989|Matsue|JP|2
+Li Na|Tennis|1982|Wuhan|CN|2
+Daniil Medvedev|Tennis|1996|Moscow|RU|2
+Stefanos Tsitsipas|Tennis|1998|Athens|GR|2
+Alexander Zverev|Tennis|1997|Hamburg|DE|2
+Ons Jabeur|Tennis|1994|Ksar Hellal|TN|2
+Juan Martín del Potro|Tennis|1988|Tandil|AR|3
+Stan Wawrinka|Tennis|1985|Lausanne|CH|2
+Rod Laver|Tennis|1938|Rockhampton,04|AU|2
+Ash Barty|Tennis|1996|Ipswich,04|AU|2
+Nick Kyrgios|Tennis|1995|Canberra,01|AU|2
+# MOTOR RACING
+Lewis Hamilton|Formula 1|1985|Stevenage|GB|1
+Michael Schumacher|Formula 1|1969|Hürth|DE|1
+Ayrton Senna|Formula 1|1960|São Paulo|BR|1
+Fernando Alonso|Formula 1|1981|Oviedo|ES|1
+Charles Leclerc|Formula 1|1997|Monte-Carlo|MC|1
+Sebastian Vettel|Formula 1|1987|Heppenheim|DE|1
+Kimi Räikkönen|Formula 1|1979|Espoo|FI|2
+Kimi Antonelli|Formula 1|2006|Bologna|IT|2
+Lando Norris|Formula 1|1999|Bristol|GB|1
+Oscar Piastri|Formula 1|2001|Melbourne,07|AU|2
+Carlos Sainz|Formula 1|1994|Madrid|ES|2
+George Russell|Formula 1|1998|King's Lynn|GB|2
+Sergio Pérez|Formula 1|1990|Guadalajara|MX|2
+Alain Prost|Formula 1|1955|Lorette|FR|2
+Niki Lauda|Formula 1|1949|Vienna|AT|1
+Nico Rosberg|Formula 1|1985|Wiesbaden|DE|2
+Mika Häkkinen|Formula 1|1968|Vantaa|FI|2
+Jenson Button|Formula 1|1980|Frome|GB|2
+Nigel Mansell|Formula 1|1953|Worcester|GB|3
+Yuki Tsunoda|Formula 1|2000|Sagamihara|JP|3
+Valtteri Bottas|Formula 1|1989|Lahti|FI|3
+Daniel Ricciardo|Formula 1|1989|Perth,08|AU|2
+Juan Manuel Fangio|Formula 1|1911|Balcarce|AR|2
+Emerson Fittipaldi|Formula 1|1946|São Paulo|BR|3
+Zhou Guanyu|Formula 1|1999|Shanghai|CN|3
+Valentino Rossi|Motorcycling|1979|Urbino|IT|1
+Marc Márquez|Motorcycling|1993|Cervera|ES|2
+# ATHLETICS, SWIMMING, GYMNASTICS
+Usain Bolt|Athletics|1986|Falmouth|JM|1
+Shelly-Ann Fraser-Pryce|Athletics|1986|Kingston|JM|2
+Elaine Thompson-Herah|Athletics|1992|Mandeville|JM|3
+Eliud Kipchoge|Athletics|1984|Kapsabet|KE|1
+David Rudisha|Athletics|1988|Kilgoris=-1.0045;34.8775|KE|2
+Carl Lewis|Athletics|1961|Birmingham,AL|US|1
+Jesse Owens|Athletics|1913|Decatur,AL|US|2
+Florence Griffith Joyner|Athletics|1959|Los Angeles,CA|US|2
+Michael Johnson|Athletics|1967|Dallas,TX|US|2
+Noah Lyles|Athletics|1997|Gainesville,FL|US|2
+Sydney McLaughlin-Levrone|Athletics|1999|New Brunswick,NJ|US|3
+Haile Gebrselassie|Athletics|1973|Asella=7.9500;39.1333|ET|2
+Kenenisa Bekele|Athletics|1982|Bekoji=7.5333;39.2500|ET|3
+Wayde van Niekerk|Athletics|1992|Cape Town|ZA|2
+Caster Semenya|Athletics|1991|Polokwane|ZA|3
+Jakob Ingebrigtsen|Athletics|2000|Sandnes|NO|2
+Sebastian Coe|Athletics|1956|London|GB|2
+Paavo Nurmi|Athletics|1897|Turku|FI|3
+Neeraj Chopra|Athletics|1997|Panipat|IN|2
+Michael Phelps|Swimming|1985|Baltimore,MD|US|1
+Katie Ledecky|Swimming|1997|Washington,DC|US|2
+Ian Thorpe|Swimming|1982|Sydney,02|AU|2
+Léon Marchand|Swimming|2002|Toulouse|FR|2
+Simone Biles|Gymnastics|1997|Columbus,OH|US|1
+Nadia Comăneci|Gymnastics|1961|Onești|RO|1
+Kim Yuna|Figure skating|1990|Bucheon|KR|2
+# FIGHTING
+Muhammad Ali|Boxing|1942|Louisville,KY|US|1
+Mike Tyson|Boxing|1966|New York City,NY|US|1
+Floyd Mayweather|Boxing|1977|Grand Rapids,MI|US|1
+Manny Pacquiao|Boxing|1978|Malaybalay|PH|1
+Canelo Álvarez|Boxing|1990|Guadalajara|MX|1
+Anthony Joshua|Boxing|1989|Watford|GB|2
+Tyson Fury|Boxing|1988|Manchester|GB|2
+Conor McGregor|MMA|1988|Dublin|IE|1
+Khabib Nurmagomedov|MMA|1988|Makhachkala|RU|1
+# CRICKET
+Sachin Tendulkar|Cricket|1973|Mumbai|IN|1
+Virat Kohli|Cricket|1988|New Delhi|IN|1
+MS Dhoni|Cricket|1981|Ranchi|IN|1
+Rohit Sharma|Cricket|1987|Nagpur|IN|2
+Imran Khan|Cricket|1952|Lahore|PK|1
+Babar Azam|Cricket|1994|Lahore|PK|2
+Shane Warne|Cricket|1969|Melbourne,07|AU|2
+Don Bradman|Cricket|1908|Cootamundra,02|AU|2
+Brian Lara|Cricket|1969|Santa Cruz=10.7167;-61.4667|TT|2
+Kumar Sangakkara|Cricket|1977|Matale|LK|3
+Shakib Al Hasan|Cricket|1987|Magura|BD|3
+Rashid Khan|Cricket|1998|Jalalabad|AF|3
+# GOLF, CYCLING, RUGBY
+Tiger Woods|Golf|1975|Cypress,CA|US|1
+Jack Nicklaus|Golf|1940|Columbus,OH|US|2
+Scottie Scheffler|Golf|1996|Ridgewood,NJ|US|2
+Seve Ballesteros|Golf|1957|Santander|ES|2
+Tadej Pogačar|Cycling|1998|Komenda|SI|1
+Eddy Merckx|Cycling|1945|Tienen|BE|1
+Jonas Vingegaard|Cycling|1996|Thisted|DK|2
+Wout van Aert|Cycling|1994|Herentals|BE|2
+Bernard Hinault|Cycling|1954|Saint-Brieuc|FR|3
+Jonah Lomu|Rugby|1975|Auckland|NZ|1
+Richie McCaw|Rugby|1980|Oamaru|NZ|2
+Siya Kolisi|Rugby|1991|Port Elizabeth|ZA|2
+Antoine Dupont|Rugby|1996|Tarbes|FR|2
+Jonny Wilkinson|Rugby|1979|Frimley|GB|3
+# US SPORTS AND ICE HOCKEY
+Tom Brady|American football|1977|San Mateo,CA|US|1
+Patrick Mahomes|American football|1995|Tyler,TX|US|1
+Travis Kelce|American football|1989|Westlake,OH|US|2
+Peyton Manning|American football|1976|New Orleans,LA|US|2
+Babe Ruth|Baseball|1895|Baltimore,MD|US|1
+Shohei Ohtani|Baseball|1994|Oshu|JP|1
+Ichiro Suzuki|Baseball|1973|Kasugai|JP|2
+Wayne Gretzky|Ice hockey|1961|Brantford,08|CA|1
+Connor McDavid|Ice hockey|1997|Richmond Hill,08|CA|2
+Sidney Crosby|Ice hockey|1987|Halifax,07|CA|2
+Alexander Ovechkin|Ice hockey|1985|Moscow|RU|2
+# ---- expansion: more sports, more countries ----
+# CRICKET
+Ricky Ponting|Cricket|1974|Launceston|AU|1
+Steve Smith|Cricket|1989|Sydney|AU|2
+Pat Cummins|Cricket|1993|Sydney|AU|2
+Glenn McGrath|Cricket|1970|Dubbo|AU|2
+David Warner|Cricket|1986|Sydney|AU|2
+Ellyse Perry|Cricket|1990|Sydney|AU|3
+Kapil Dev|Cricket|1959|Chandigarh|IN|1
+Sunil Gavaskar|Cricket|1949|Mumbai|IN|1
+Rahul Dravid|Cricket|1973|Indore|IN|1
+Sourav Ganguly|Cricket|1972|Kolkata|IN|1
+Jasprit Bumrah|Cricket|1993|Ahmedabad|IN|1
+Hardik Pandya|Cricket|1993|Surat|IN|2
+Ravindra Jadeja|Cricket|1988|Jamnagar|IN|2
+Yuvraj Singh|Cricket|1981|Chandigarh|IN|2
+Virender Sehwag|Cricket|1978|New Delhi|IN|2
+Anil Kumble|Cricket|1970|Bengaluru|IN|2
+Smriti Mandhana|Cricket|1996|Mumbai|IN|3
+Shubman Gill|Cricket|1999|Fazilka|IN|2
+Wasim Akram|Cricket|1966|Lahore|PK|1
+Shoaib Akhtar|Cricket|1975|Rawalpindi|PK|1
+Javed Miandad|Cricket|1957|Karachi|PK|3
+Inzamam-ul-Haq|Cricket|1970|Multan|PK|3
+Muttiah Muralitharan|Cricket|1972|Kandy|LK|1
+Sanath Jayasuriya|Cricket|1969|Matara|LK|2
+Mahela Jayawardene|Cricket|1977|Colombo|LK|3
+Lasith Malinga|Cricket|1983|Galle|LK|2
+Chris Gayle|Cricket|1979|Kingston|JM|1
+Andre Russell|Cricket|1988|Kingston|JM|3
+Viv Richards|Cricket|1952|St. John's=17.1210;-61.8447|AG|1
+Garfield Sobers|Cricket|1936|Bridgetown|BB|2
+Joe Root|Cricket|1990|Sheffield|GB|1
+James Anderson|Cricket|1982|Burnley|GB|2
+Stuart Broad|Cricket|1986|Nottingham|GB|3
+Jos Buttler|Cricket|1990|Taunton|GB|3
+Kane Williamson|Cricket|1990|Tauranga|NZ|2
+Brendon McCullum|Cricket|1981|Dunedin|NZ|3
+Richard Hadlee|Cricket|1951|Christchurch|NZ|3
+Jacques Kallis|Cricket|1975|Cape Town|ZA|1
+AB de Villiers|Cricket|1984|Pretoria|ZA|1
+Dale Steyn|Cricket|1983|Phalaborwa|ZA|3
+Kagiso Rabada|Cricket|1995|Johannesburg|ZA|3
+Mushfiqur Rahim|Cricket|1987|Bogra|BD|3
+Tamim Iqbal|Cricket|1989|Chittagong|BD|3
+Heath Streak|Cricket|1974|Bulawayo|ZW|3
+# TENNIS
+Jimmy Connors|Tennis|1952|Belleville,IL|US|2
+Billie Jean King|Tennis|1943|Long Beach,CA|US|1
+Chris Evert|Tennis|1954|Fort Lauderdale,FL|US|1
+Arthur Ashe|Tennis|1943|Richmond,VA|US|1
+Andy Roddick|Tennis|1982|Omaha,NE|US|1
+Jim Courier|Tennis|1970|Sanford,FL|US|3
+Taylor Fritz|Tennis|1997|San Diego,CA|US|3
+Frances Tiafoe|Tennis|1998|Hyattsville,MD|US|3
+Madison Keys|Tennis|1995|Rock Island,IL|US|3
+Jessica Pegula|Tennis|1994|Buffalo,NY|US|3
+Gustavo Kuerten|Tennis|1976|Florianópolis|BR|2
+Marcelo Ríos|Tennis|1975|Santiago|CL|3
+Gabriela Sabatini|Tennis|1970|Buenos Aires|AR|2
+Guillermo Vilas|Tennis|1952|Buenos Aires|AR|3
+Kim Clijsters|Tennis|1983|Bilzen|BE|1
+Justine Henin|Tennis|1982|Liège|BE|2
+Petra Kvitová|Tennis|1990|Bílovec|CZ|3
+Yannick Noah|Tennis|1960|Sedan|FR|3
+Amélie Mauresmo|Tennis|1979|Saint-Germain-en-Laye|FR|3
+Gaël Monfils|Tennis|1986|Paris|FR|3
+Mats Wilander|Tennis|1964|Växjö|SE|3
+Stefan Edberg|Tennis|1966|Västervik|SE|3
+Goran Ivanišević|Tennis|1971|Split|HR|3
+Victoria Azarenka|Tennis|1989|Minsk|BY|3
+Elina Svitolina|Tennis|1994|Odessa|UA|3
+Lleyton Hewitt|Tennis|1981|Adelaide|AU|1
+Ken Rosewall|Tennis|1934|Sydney|AU|3
+Evonne Goolagong|Tennis|1951|Griffith|AU|3
+Alex de Minaur|Tennis|1999|Sydney|AU|3
+Casper Ruud|Tennis|1998|Oslo|NO|3
+Holger Rune|Tennis|2003|Gentofte=55.7500;12.5500|DK|3
+Caroline Wozniacki|Tennis|1990|Odense|DK|2
+Leander Paes|Tennis|1973|Kolkata|IN|3
+Sania Mirza|Tennis|1986|Mumbai|IN|3
+Arantxa Sánchez Vicario|Tennis|1971|Barcelona|ES|3
+Marat Safin|Tennis|1980|Moscow|RU|1
+Yevgeny Kafelnikov|Tennis|1974|Sochi|RU|3
+Ana Ivanović|Tennis|1987|Belgrade|RS|3
+Jelena Janković|Tennis|1985|Belgrade|RS|3
+Dominic Thiem|Tennis|1993|Wiener Neustadt|AT|3
+Hubert Hurkacz|Tennis|1997|Wrocław|PL|3
+Agnieszka Radwańska|Tennis|1989|Kraków|PL|3
+Lorenzo Musetti|Tennis|2002|Carrara|IT|3
+Matteo Berrettini|Tennis|1996|Rome|IT|3
+Francesca Schiavone|Tennis|1980|Milan|IT|3
+Zheng Qinwen|Tennis|2002|Shiyan|CN|3
+# BASKETBALL
+Kevin Garnett|Basketball|1976|Greenville,SC|US|1
+Russell Westbrook|Basketball|1988|Long Beach,CA|US|1
+James Harden|Basketball|1989|Los Angeles,CA|US|1
+Kawhi Leonard|Basketball|1991|Los Angeles,CA|US|1
+Chris Paul|Basketball|1985|Winston-Salem,NC|US|2
+Damian Lillard|Basketball|1990|Oakland,CA|US|2
+Devin Booker|Basketball|1996|Grand Rapids,MI|US|3
+Charles Barkley|Basketball|1963|Leeds,AL|US|1
+Scottie Pippen|Basketball|1965|Hamburg,AR|US|1
+Dennis Rodman|Basketball|1961|Trenton,NJ|US|1
+Bill Russell|Basketball|1934|Monroe,LA|US|1
+Klay Thompson|Basketball|1990|Los Angeles,CA|US|3
+Draymond Green|Basketball|1990|Saginaw,MI|US|3
+Sabrina Ionescu|Basketball|1997|Walnut Creek,CA|US|3
+A'ja Wilson|Basketball|1996|Columbia,SC|US|3
+Diana Taurasi|Basketball|1982|Glendale,CA|US|3
+Lisa Leslie|Basketball|1972|Gardena,CA|US|3
+Pascal Siakam|Basketball|1994|Douala|CM|3
+Lauri Markkanen|Basketball|1997|Vantaa|FI|3
+Toni Kukoč|Basketball|1968|Split|HR|3
+Vlade Divac|Basketball|1968|Prijepolje|RS|3
+Oscar Schmidt|Basketball|1958|Natal|BR|3
+Andrei Kirilenko|Basketball|1981|Izhevsk|RU|3
+Šarūnas Marčiulionis|Basketball|1964|Kaunas|LT|3
+Alperen Şengün|Basketball|2002|Giresun|TR|3
+Franz Wagner|Basketball|2001|Berlin|DE|3
+Dennis Schröder|Basketball|1993|Braunschweig|DE|3
+Patty Mills|Basketball|1988|Canberra|AU|3
+Luis Scola|Basketball|1980|Buenos Aires|AR|3
+# ATHLETICS
+Paula Radcliffe|Athletics|1973|Davenham=53.2336;-2.5136|GB|2
+Jessica Ennis-Hill|Athletics|1986|Sheffield|GB|3
+Kelly Holmes|Athletics|1970|Pembury|GB|3
+Daley Thompson|Athletics|1958|London|GB|3
+Tirunesh Dibaba|Athletics|1985|Bekoji=7.5333;39.2500|ET|2
+Derartu Tulu|Athletics|1972|Bekoji=7.5333;39.2500|ET|3
+Yelena Isinbayeva|Athletics|1982|Volgograd|RU|1
+Sergey Bubka|Athletics|1963|Luhansk|UA|1
+Renaud Lavillenie|Athletics|1986|Barbezieux-Saint-Hilaire|FR|3
+Allyson Felix|Athletics|1985|Los Angeles,CA|US|1
+Jackie Joyner-Kersee|Athletics|1962|East Saint Louis,IL|US|3
+Edwin Moses|Athletics|1955|Dayton,OH|US|3
+Christian Coleman|Athletics|1996|Atlanta,GA|US|3
+Fred Kerley|Athletics|1995|Taylor,TX|US|3
+Grant Holloway|Athletics|1997|Chesapeake,VA|US|3
+Asafa Powell|Athletics|1982|Spanish Town|JM|3
+Yohan Blake|Athletics|1989|Montego Bay|JM|3
+Julien Alfred|Athletics|2001|Castries|LC|3
+Karsten Warholm|Athletics|1996|Ulsteinvik|NO|3
+Femke Bol|Athletics|2000|Amersfoort|NL|3
+Hicham El Guerrouj|Athletics|1974|Berkane|MA|1
+Noureddine Morceli|Athletics|1970|Ténès=36.5122;1.3044|DZ|3
+Akani Simbine|Athletics|1993|Kempton Park=-26.1000;28.2333|ZA|3
+Mutaz Essa Barshim|Athletics|1991|Doha|QA|3
+Valerie Adams|Athletics|1984|Rotorua|NZ|3
+# FOOTBALL
+Mohamed Aboutrika|Football|1978|Giza|EG|3
+Nwankwo Kanu|Football|1976|Owerri|NG|3
+Emmanuel Adebayor|Football|1984|Lomé|TG|3
+Roger Milla|Football|1952|Yaoundé|CM|3
+Asamoah Gyan|Football|1985|Accra|GH|3
+Mohammed Kudus|Football|2000|Accra|GH|3
+Dennis Oliech|Football|1985|Nairobi|KE|3
+McDonald Mariga|Football|1987|Nairobi|KE|3
+Michael Olunga|Football|1994|Nairobi|KE|3
+Mbwana Samatta|Football|1992|Dar es Salaam|TZ|3
+Khama Billiat|Football|1990|Harare|ZW|3
+Benni McCarthy|Football|1977|Cape Town|ZA|3
+Lucas Radebe|Football|1969|Soweto|ZA|3
+Youssef En-Nesyri|Football|1997|Fes|MA|3
+Kim Min-jae|Football|1996|Tongyeong=34.8544;128.4331|KR|3
+Keisuke Honda|Football|1986|Settsu|JP|3
+Shinji Kagawa|Football|1989|Kobe|JP|3
+Kaoru Mitoma|Football|1997|Kawasaki|JP|3
+Takumi Minamino|Football|1995|Izumisano|JP|3
+Mehdi Taremi|Football|1992|Bushehr|IR|3
+Sardar Azmoun|Football|1995|Gonbad-e Kavus|IR|3
+Salem Al-Dawsari|Football|1991|Riyadh|SA|3
+Wu Lei|Football|1991|Nanjing|CN|3
+Lautaro Martínez|Football|1997|Bahía Blanca|AR|2
+Julián Álvarez|Football|2000|Calchín=-31.6667;-63.2000|AR|2
+Emiliano Martínez|Football|1992|Mar del Plata|AR|2
+Ángel Di María|Football|1988|Rosario|AR|1
+Gabriel Batistuta|Football|1969|Reconquista|AR|1
+Sergio Agüero|Football|1988|Quilmes|AR|1
+Mario Kempes|Football|1954|Bell Ville|AR|3
+Federico Valverde|Football|1998|Montevideo|UY|2
+Darwin Núñez|Football|1999|Artigas|UY|3
+Ronald Araújo|Football|1999|Rivera|UY|3
+Raphinha|Football|1996|Porto Alegre|BR|2
+Rodrygo|Football|2001|Osasco|BR|3
+Casemiro|Football|1992|São José dos Campos|BR|1
+Thiago Silva|Football|1984|Rio de Janeiro|BR|2
+Alisson Becker|Football|1992|Novo Hamburgo|BR|2
+Roberto Carlos|Football|1973|Garça|BR|1
+Cafu|Football|1970|São Paulo|BR|1
+Rivaldo|Football|1972|Recife|BR|1
+Zico|Football|1953|Rio de Janeiro|BR|1
+Garrincha|Football|1933|Magé=-22.6528;-43.0406|BR|3
+Sócrates|Football|1954|Belém|BR|3
+Luis Díaz|Football|1997|Barrancas|CO|2
+René Higuita|Football|1966|Medellín|CO|3
+Arturo Vidal|Football|1987|Santiago|CL|3
+Iván Zamorano|Football|1967|Santiago|CL|3
+Paolo Guerrero|Football|1984|Lima|PE|3
+Teófilo Cubillas|Football|1949|Lima|PE|3
+Miguel Almirón|Football|1994|Asunción|PY|3
+José Luis Chilavert|Football|1965|Luque=-25.2700;-57.4872|PY|3
+Rafael Márquez|Football|1979|Zamora|MX|3
+Guillermo Ochoa|Football|1985|Guadalajara|MX|3
+Hirving Lozano|Football|1995|Mexico City|MX|3
+Landon Donovan|Football|1982|Ontario,CA|US|3
+Clint Dempsey|Football|1983|Nacogdoches,TX|US|3
+Alex Morgan|Football|1989|San Dimas,CA|US|3
+Mia Hamm|Football|1972|Selma,AL|US|3
+Joško Gvardiol|Football|2002|Zagreb|HR|3
+Henrik Larsson|Football|1971|Helsingborg|SE|3
+Alexander Isak|Football|1999|Stockholm|SE|3
+Michael Laudrup|Football|1964|Frederiksberg|DK|3
+Ole Gunnar Solskjær|Football|1973|Kristiansund|NO|3
+Jari Litmanen|Football|1971|Lahti|FI|3
+Gheorghe Hagi|Football|1965|Săcele=44.4936;28.6556|RO|2
+Oleksandr Zinchenko|Football|1996|Radomyshl|UA|3
+Lev Yashin|Football|1929|Moscow|RU|1
+Ferenc Puskás|Football|1927|Budapest|HU|1
+Dominik Szoboszlai|Football|2000|Székesfehérvár|HU|3
+Wojciech Szczęsny|Football|1990|Warsaw|PL|3
+Zbigniew Boniek|Football|1956|Bydgoszcz|PL|3
+Marek Hamšík|Football|1987|Banská Bystrica|SK|3
+Ian Rush|Football|1961|St Asaph=53.2575;-3.4419|GB|3
+Kenny Dalglish|Football|1951|Glasgow|GB|2
+Andy Robertson|Football|1994|Glasgow|GB|3
+George Best|Football|1946|Belfast|GB|1
+Roy Keane|Football|1971|Cork|IE|2
+Robbie Keane|Football|1980|Dublin|IE|3
+Bobby Charlton|Football|1937|Ashington|GB|1
+Gary Lineker|Football|1960|Leicester|GB|1
+Alan Shearer|Football|1970|Newcastle upon Tyne|GB|1
+Paul Scholes|Football|1974|Salford|GB|2
+Declan Rice|Football|1999|London|GB|2
+Cole Palmer|Football|2002|Manchester|GB|2
+Trent Alexander-Arnold|Football|1998|Liverpool|GB|2
+John Terry|Football|1980|London|GB|2
+Rio Ferdinand|Football|1978|London|GB|2
+Michael Owen|Football|1979|Chester|GB|2
+Sergio Busquets|Football|1988|Sabadell|ES|2
+David Villa|Football|1981|Langreo=43.3047;-5.6886|ES|2
+Nico Williams|Football|2002|Pamplona|ES|3
+Fabio Cannavaro|Football|1973|Naples|IT|1
+Christian Vieri|Football|1973|Bologna|IT|3
+Giorgio Chiellini|Football|1984|Pisa|IT|2
+Gianluigi Donnarumma|Football|1999|Castellammare di Stabia|IT|3
+Nicolò Barella|Football|1997|Cagliari|IT|3
+Leonardo Bonucci|Football|1987|Viterbo|IT|3
+Daniele De Rossi|Football|1983|Rome|IT|3
+Franck Ribéry|Football|1983|Boulogne-sur-Mer|FR|1
+Hugo Lloris|Football|1986|Nice|FR|3
+Olivier Giroud|Football|1986|Chambéry|FR|2
+Raphaël Varane|Football|1993|Lille|FR|3
+William Saliba|Football|2001|Bondy|FR|3
+Didier Deschamps|Football|1968|Bayonne|FR|3
+Marco van Basten|Football|1964|Utrecht|NL|1
+Dennis Bergkamp|Football|1969|Amsterdam|NL|1
+Frenkie de Jong|Football|1997|Arkel=51.8650;4.9950|NL|3
+Robin van Persie|Football|1983|Rotterdam|NL|1
+Wesley Sneijder|Football|1984|Utrecht|NL|3
+Cody Gakpo|Football|1999|Eindhoven|NL|3
+Jan Oblak|Football|1993|Škofja Loka|SI|3
+Florian Wirtz|Football|2003|Pulheim|DE|2
+Philipp Lahm|Football|1983|Munich|DE|1
+Oliver Kahn|Football|1969|Karlsruhe|DE|2
+Michael Ballack|Football|1976|Görlitz|DE|2
+Jürgen Klinsmann|Football|1964|Göppingen|DE|3
+Kai Havertz|Football|1999|Aachen|DE|3
+David Alaba|Football|1992|Vienna|AT|3
+Granit Xhaka|Football|1992|Basel|CH|3
+Rúben Dias|Football|1997|Amadora|PT|3
+Vitinha|Football|2000|Santo Tirso|PT|3
+Edin Džeko|Football|1986|Sarajevo|BA|3
+Miralem Pjanić|Football|1990|Tuzla|BA|3
+Dimitar Berbatov|Football|1981|Blagoevgrad|BG|3
+Giorgos Karagounis|Football|1977|Pyrgos|GR|3
+# AMERICAN FOOTBALL
+Jerry Rice|American football|1962|Starkville,MS|US|1
+Aaron Rodgers|American football|1983|Chico,CA|US|1
+Josh Allen|American football|1996|Firebaugh,CA|US|3
+Lamar Jackson|American football|1997|Pompano Beach,FL|US|2
+Jalen Hurts|American football|1998|Houston,TX|US|3
+Joe Burrow|American football|1996|Ames,IA|US|3
+Drew Brees|American football|1979|Austin,TX|US|1
+Dan Marino|American football|1961|Pittsburgh,PA|US|2
+John Elway|American football|1960|Port Angeles,WA|US|2
+Walter Payton|American football|1953|Columbia,MS|US|3
+Emmitt Smith|American football|1969|Pensacola,FL|US|3
+Barry Sanders|American football|1968|Wichita,KS|US|3
+Deion Sanders|American football|1967|Fort Myers,FL|US|1
+Randy Moss|American football|1977|Charleston,WV|US|3
+Lawrence Taylor|American football|1959|Williamsburg,VA|US|3
+Christian McCaffrey|American football|1996|Castle Rock,CO|US|3
+Saquon Barkley|American football|1997|New York City,NY|US|3
+J. J. Watt|American football|1989|Waukesha,WI|US|3
+Russell Wilson|American football|1988|Cincinnati,OH|US|3
+Eli Manning|American football|1981|New Orleans,LA|US|3
+# BASEBALL
+Aaron Judge|Baseball|1992|Linden,CA|US|2
+Mike Trout|Baseball|1991|Vineland,NJ|US|1
+Mookie Betts|Baseball|1992|Nashville,TN|US|3
+Jackie Robinson|Baseball|1919|Cairo,GA|US|1
+Hank Aaron|Baseball|1934|Mobile,AL|US|1
+Lou Gehrig|Baseball|1903|New York City,NY|US|2
+Joe DiMaggio|Baseball|1914|Martinez,CA|US|2
+Ken Griffey Jr.|Baseball|1969|Donora,PA|US|3
+Barry Bonds|Baseball|1964|Riverside,CA|US|2
+Clayton Kershaw|Baseball|1988|Dallas,TX|US|3
+Mariano Rivera|Baseball|1969|Panama City|PA|2
+David Ortiz|Baseball|1975|Santo Domingo|DO|1
+Albert Pujols|Baseball|1980|Santo Domingo|DO|2
+Juan Soto|Baseball|1998|Santo Domingo|DO|3
+Roberto Clemente|Baseball|1934|Carolina|PR|2
+Miguel Cabrera|Baseball|1983|Maracay|VE|3
+José Altuve|Baseball|1990|Puerto Cabello|VE|3
+Ronald Acuña Jr.|Baseball|1997|La Guaira|VE|3
+Yu Darvish|Baseball|1986|Habikino|JP|3
+Yoshinobu Yamamoto|Baseball|1998|Bizen|JP|3
+Roki Sasaki|Baseball|2001|Rikuzentakata|JP|3
+# ICE HOCKEY
+Mario Lemieux|Ice hockey|1965|Montreal|CA|1
+Bobby Orr|Ice hockey|1948|Parry Sound|CA|2
+Maurice Richard|Ice hockey|1921|Montreal|CA|3
+Jaromír Jágr|Ice hockey|1972|Kladno|CZ|1
+Dominik Hašek|Ice hockey|1965|Pardubice|CZ|3
+Teemu Selänne|Ice hockey|1970|Helsinki|FI|3
+Nicklas Lidström|Ice hockey|1970|Västerås|SE|3
+Peter Forsberg|Ice hockey|1973|Örnsköldsvik|SE|3
+Pavel Datsyuk|Ice hockey|1978|Yekaterinburg|RU|3
+Evgeni Malkin|Ice hockey|1986|Magnitogorsk|RU|3
+Nikita Kucherov|Ice hockey|1993|Maykop|RU|3
+Auston Matthews|Ice hockey|1997|San Ramon,CA|US|3
+Patrick Kane|Ice hockey|1988|Buffalo,NY|US|3
+Nathan MacKinnon|Ice hockey|1995|Halifax|CA|3
+Leon Draisaitl|Ice hockey|1995|Cologne|DE|3
+Anže Kopitar|Ice hockey|1987|Jesenice|SI|3
+Cale Makar|Ice hockey|1998|Calgary|CA|3
+# GOLF
+Rory McIlroy|Golf|1989|Holywood|GB|1
+Phil Mickelson|Golf|1970|San Diego,CA|US|1
+Arnold Palmer|Golf|1929|Latrobe,PA|US|1
+Gary Player|Golf|1935|Johannesburg|ZA|1
+Ernie Els|Golf|1969|Johannesburg|ZA|2
+Jon Rahm|Golf|1994|Barrika=43.4033;-2.9606|ES|2
+Sergio García|Golf|1980|Borriol|ES|3
+Jordan Spieth|Golf|1993|Dallas,TX|US|3
+Brooks Koepka|Golf|1990|West Palm Beach,FL|US|3
+Nick Faldo|Golf|1957|Welwyn Garden City|GB|3
+Greg Norman|Golf|1955|Mount Isa|AU|2
+Adam Scott|Golf|1980|Adelaide|AU|3
+Hideki Matsuyama|Golf|1992|Matsuyama|JP|3
+Collin Morikawa|Golf|1997|Los Angeles,CA|US|3
+Annika Sörenstam|Golf|1970|Bro|SE|3
+Nelly Korda|Golf|1998|Bradenton,FL|US|3
+Ludvig Åberg|Golf|1999|Eslöv|SE|3
+Viktor Hovland|Golf|1997|Oslo|NO|3
+Shane Lowry|Golf|1987|Mullingar=53.5260;-7.3381|IE|3
+Padraig Harrington|Golf|1971|Dublin|IE|3
+Ángel Cabrera|Golf|1969|Córdoba|AR|3
+Vijay Singh|Golf|1963|Lautoka|FJ|3
+Tommy Fleetwood|Golf|1991|Southport|GB|3
+# CYCLING
+Geraint Thomas|Cycling|1986|Cardiff|GB|3
+Primož Roglič|Cycling|1989|Trbovlje|SI|3
+Remco Evenepoel|Cycling|2000|Dilbeek|BE|2
+Miguel Induráin|Cycling|1964|Villava=42.8333;-1.6167|ES|3
+Marco Pantani|Cycling|1970|Cesena|IT|3
+Egan Bernal|Cycling|1997|Bogotá|CO|3
+Peter Sagan|Cycling|1990|Žilina|SK|3
+Greg LeMond|Cycling|1961|Lakewood,CA|US|3
+Fabian Cancellara|Cycling|1981|Bern|CH|3
+Jacques Anquetil|Cycling|1934|Mont-Saint-Aignan|FR|3
+Julian Alaphilippe|Cycling|1992|Saint-Amand-Montrond|FR|3
+Biniam Girmay|Cycling|2000|Asmara|ER|3
+# SWIMMING AND DIVING
+Mark Spitz|Swimming|1950|Modesto,CA|US|1
+Ryan Lochte|Swimming|1984|Rochester,NY|US|3
+Caeleb Dressel|Swimming|1996|Green Cove Springs,FL|US|3
+Missy Franklin|Swimming|1995|Pasadena,CA|US|3
+Adam Peaty|Swimming|1994|Uttoxeter|GB|3
+Ariarne Titmus|Swimming|2000|Launceston|AU|3
+Emma McKeon|Swimming|1994|Wollongong|AU|3
+Kaylee McKeown|Swimming|2001|Maroochydore|AU|3
+Dawn Fraser|Swimming|1937|Sydney|AU|3
+Federica Pellegrini|Swimming|1988|Mirano|IT|3
+Sun Yang|Swimming|1991|Hangzhou|CN|3
+Pan Zhanle|Swimming|2004|Wenzhou|CN|3
+Kosuke Kitajima|Swimming|1982|Tokyo|JP|3
+Summer McIntosh|Swimming|2006|Toronto|CA|3
+Kristóf Milák|Swimming|2000|Budapest|HU|3
+Katinka Hosszú|Swimming|1989|Pécs|HU|3
+Chad le Clos|Swimming|1992|Durban|ZA|3
+Tom Daley|Diving|1994|Plymouth|GB|2
+Greg Louganis|Diving|1960|El Cajon,CA|US|3
+Quan Hongchan|Diving|2007|Zhanjiang|CN|3
+# FIGHTING
+Joe Louis|Boxing|1914|LaFayette,AL|US|2
+Sugar Ray Leonard|Boxing|1956|Wilmington,NC|US|1
+Gennady Golovkin|Boxing|1982|Karagandy|KZ|2
+Evander Holyfield|Boxing|1962|Atmore,AL|US|2
+George Foreman|Boxing|1949|Marshall,TX|US|1
+Joe Frazier|Boxing|1944|Beaufort,SC|US|2
+Naoya Inoue|Boxing|1993|Zama|JP|3
+Vasyl Lomachenko|Boxing|1988|Bilhorod-Dnistrovskyi|UA|3
+Terence Crawford|Boxing|1987|Omaha,NE|US|3
+Julio César Chávez|Boxing|1962|Ciudad Obregón|MX|2
+Claressa Shields|Boxing|1995|Flint,MI|US|3
+Katie Taylor|Boxing|1986|Bray|IE|3
+Roberto Durán|Boxing|1951|Panama City|PA|3
+Jon Jones|MMA|1987|Rochester,NY|US|1
+Anderson Silva|MMA|1975|São Paulo|BR|1
+Ronda Rousey|MMA|1987|Riverside,CA|US|1
+Islam Makhachev|MMA|1991|Makhachkala|RU|3
+Alex Pereira|MMA|1987|São Bernardo do Campo|BR|3
+Amanda Nunes|MMA|1988|Pojuca=-12.4303;-38.3308|BR|3
+Francis Ngannou|MMA|1986|Batié=5.2890;10.2690|CM|2
+# RUGBY
+Beauden Barrett|Rugby|1991|New Plymouth|NZ|3
+Ardie Savea|Rugby|1993|Wellington|NZ|3
+Sonny Bill Williams|Rugby|1985|Auckland|NZ|2
+Brian O'Driscoll|Rugby|1979|Dublin|IE|2
+Johnny Sexton|Rugby|1985|Dublin|IE|3
+Martin Johnson|Rugby|1970|Solihull|GB|3
+Alun Wyn Jones|Rugby|1985|Swansea|GB|3
+Owen Farrell|Rugby|1991|Wigan|GB|3
+Maro Itoje|Rugby|1994|London|GB|3
+Bryan Habana|Rugby|1983|Johannesburg|ZA|3
+Francois Pienaar|Rugby|1967|Vereeniging|ZA|3
+Eben Etzebeth|Rugby|1991|Cape Town|ZA|3
+Cheslin Kolbe|Rugby|1993|Cape Town|ZA|3
+David Campese|Rugby|1962|Queanbeyan|AU|3
+Michael Hooper|Rugby|1991|Sydney|AU|3
+Agustín Pichot|Rugby|1974|Buenos Aires|AR|3
+# MOTOR RACING
+Damon Hill|Formula 1|1960|London|GB|3
+Graham Hill|Formula 1|1929|London|GB|3
+Nelson Piquet|Formula 1|1952|Rio de Janeiro|BR|3
+Rubens Barrichello|Formula 1|1972|São Paulo|BR|3
+Jack Brabham|Formula 1|1926|Sydney|AU|3
+Mark Webber|Formula 1|1976|Queanbeyan|AU|3
+Gilles Villeneuve|Formula 1|1950|Saint-Jean-sur-Richelieu|CA|3
+Jacques Villeneuve|Formula 1|1971|Saint-Jean-sur-Richelieu|CA|3
+Pierre Gasly|Formula 1|1996|Rouen|FR|3
+Esteban Ocon|Formula 1|1996|Évreux|FR|3
+Nico Hülkenberg|Formula 1|1987|Emmerich|DE|3
+Kevin Magnussen|Formula 1|1992|Roskilde|DK|3
+Lance Stroll|Formula 1|1998|Montreal|CA|3
+Franco Colapinto|Formula 1|2003|Pilar|AR|3
+Gabriel Bortoleto|Formula 1|2004|Osasco|BR|3
+Oliver Bearman|Formula 1|2005|Chelmsford|GB|3
+Casey Stoner|Motorcycling|1985|Southport|AU|3
+Jorge Lorenzo|Motorcycling|1987|Palma|ES|3
+Francesco Bagnaia|Motorcycling|1997|Turin|IT|3
+Giacomo Agostini|Motorcycling|1942|Brescia|IT|3
+Fabio Quartararo|Motorcycling|1999|Nice|FR|3
+Kenan Sofuoğlu|Motorcycling|1984|Adapazarı|TR|3
+Sébastien Loeb|Rally|1974|Haguenau|FR|3
+Kalle Rovanperä|Rally|2000|Jyväskylä|FI|3
+# WINTER SPORTS
+Lindsey Vonn|Skiing|1984|Saint Paul,MN|US|1
+Mikaela Shiffrin|Skiing|1995|Vail,CO|US|2
+Alberto Tomba|Skiing|1966|Bologna|IT|3
+Shaun White|Snowboarding|1986|San Diego,CA|US|1
+Chloe Kim|Snowboarding|2000|Long Beach,CA|US|3
+Marit Bjørgen|Cross-country skiing|1980|Trondheim|NO|3
+Ole Einar Bjørndalen|Biathlon|1974|Drammen|NO|3
+Johannes Thingnes Bø|Biathlon|1993|Stryn|NO|3
+Yuzuru Hanyu|Figure skating|1994|Sendai|JP|1
+# RACKET SPORTS, CUE SPORTS, DARTS, CHESS
+Lin Dan|Badminton|1983|Longyan|CN|1
+Lee Chong Wei|Badminton|1982|Bagan Serai|MY|2
+Viktor Axelsen|Badminton|1994|Odense|DK|3
+P. V. Sindhu|Badminton|1995|Hyderabad|IN|2
+Saina Nehwal|Badminton|1990|Hisar|IN|3
+Carolina Marín|Badminton|1993|Huelva|ES|3
+Taufik Hidayat|Badminton|1981|Bandung|ID|3
+Ma Long|Table tennis|1988|Anshan|CN|2
+Fan Zhendong|Table tennis|1997|Guangzhou|CN|3
+Timo Boll|Table tennis|1981|Erbach|DE|3
+Ronnie O'Sullivan|Snooker|1975|Wordsley=52.4833;-2.1667|GB|1
+Judd Trump|Snooker|1989|Bristol|GB|3
+Ding Junhui|Snooker|1987|Yixing|CN|3
+Stephen Hendry|Snooker|1969|Edinburgh|GB|3
+Phil Taylor|Darts|1960|Stoke-on-Trent|GB|3
+Luke Littler|Darts|2007|Warrington|GB|2
+Michael van Gerwen|Darts|1989|Boxtel|NL|3
+Magnus Carlsen|Chess|1990|Tønsberg|NO|1
+Gukesh Dommaraju|Chess|2006|Chennai|IN|3
+# VOLLEYBALL, HANDBALL, GYMNASTICS
+Giba|Volleyball|1976|Londrina|BR|3
+Karch Kiraly|Volleyball|1960|Jackson,MI|US|3
+Zhu Ting|Volleyball|1994|Dengfeng=34.4536;113.0281|CN|3
+Mikkel Hansen|Handball|1987|Helsingør|DK|3
+Kohei Uchimura|Gymnastics|1989|Kitakyushu|JP|3
+Rebeca Andrade|Gymnastics|1999|Guarulhos|BR|3
+Suni Lee|Gymnastics|2003|Saint Paul,MN|US|3

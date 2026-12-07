@@ -1,0 +1,98 @@
+/* Made In: layout every skin shares. Structure only: no colours, fonts or borders in here. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,p{margin:0}
+.device{display:contents}
+/* app shell: fixed height, each view scrolls inside it. --full is the height the app may use. */
+.app{--full:100dvh;height:var(--full);display:flex;flex-direction:column;position:relative;overflow:hidden;container:app / inline-size}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+.view > *{flex-shrink:0}
+.view:not(.play) > *{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+.view.play{overflow:hidden}
+.view.play > .map{flex-shrink:1}
+.app[data-at="play"] .tabs{display:none}
+
+/* the map fills what the dock leaves; overlays sit on top and never block a tap on the map itself */
+.map{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.map canvas{position:absolute;left:0;top:0;display:block}
+.pin{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2}
+.play-top{position:absolute;left:12px;right:12px;top:12px;z-index:3;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.play-top [data-map-ui]{pointer-events:auto}
+.play-bar{display:flex;align-items:center;gap:10px}
+.pips{display:flex;gap:6px;flex:1}
+.entry{display:flex;align-items:center;gap:12px}
+.entry .who{flex:1;min-width:0;display:flex;flex-direction:column}
+.timer{display:flex;align-items:center;gap:10px}
+.timer .bar{flex:1;overflow:hidden}
+.timer .bar i{display:block;height:100%;width:100%}
+/* play: the map fills the whole screen; the cards float over it and the map fits into the space between them.
+   The map buttons sit in one row just above the dock (--dock-h is set by play.js). */
+.view.play{position:relative}
+.view.play > .map{position:absolute;inset:0}
+.view.play > .dock{position:absolute;left:0;right:0;bottom:0;z-index:4}
+.map-tools{position:absolute;right:12px;bottom:calc(var(--dock-h,190px) + 10px);z-index:3;display:flex;gap:8px}
+.map-mode{position:absolute;left:12px;bottom:calc(var(--dock-h,190px) + 10px);z-index:3;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.dock-guess{display:flex;flex-direction:column;gap:12px}
+.dock-row{display:flex;align-items:center;gap:10px}
+.dock-row .grow{flex:1;min-width:0}
+.reveal{display:flex;flex-direction:column;gap:12px}
+.rv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.rv-head > div{display:flex;flex-direction:column}
+.rv-pts{align-items:flex-end;text-align:right;flex:none}
+.meter{overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.rv-actions{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px}
+.row{display:flex;align-items:center;gap:12px}
+.row .who{flex:1;min-width:0;display:flex;flex-direction:column}
+.row .nm,.row .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .pts{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+/* main nav: a floating pill at the bottom on a phone, in the header row on web */
+.tabs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;display:flex}
+.tabs a{display:flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.app:not([data-at="play"]) .view{padding-bottom:84px}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:20;max-width:min(88vw,420px);text-align:center;white-space:pre-line}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.entry .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- web: once the app itself is 900px wide the phone column opens into a two-column page, and play becomes a full-window map ---- */
+@container app (min-width:900px){
+  .view:not(.play) > *{max-width:none;margin-left:0;margin-right:0}
+  .tabs{top:36px;bottom:auto}
+  .app:not([data-at="play"]) .view{padding-bottom:0}
+  .view.today,.view.results{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,440px);column-gap:56px;align-content:center;width:100%;max-width:1120px;margin:0 auto;padding:24px 40px}
+  .view.today > *{grid-column:2}
+  .view.today > .top{grid-column:1 / -1}
+  .view.today > .hero{grid-column:1;grid-row:2 / span 8;min-height:min(70vh,640px)}
+  .view.today .globe{width:min(42vw,62vh,560px)}
+  .view.results{grid-template-columns:minmax(0,420px) minmax(0,1fr);grid-template-areas:"top top" "score rows" "stats rows" "actions rows";grid-template-rows:auto auto auto 1fr;align-content:start;row-gap:8px}
+  .view.results > .top{grid-area:top}
+  .view.results > .score{grid-area:score}
+  .view.results > .stats,.view.results > .legend{grid-area:stats}
+  .view.results > .rows{grid-area:rows;align-self:start}
+  .view.results > .actions{grid-area:actions;align-self:start}
+  /* play: the entry card and the dock sit in the middle, top and bottom */
+  .play-top{left:50%;right:auto;top:20px;transform:translateX(-50%);width:min(460px,calc(100% - 40px))}
+  .view.play > .dock{left:50%;right:auto;bottom:20px;transform:translateX(-50%);width:min(460px,calc(100% - 40px))}
+  .map-tools{right:20px;top:20px;bottom:auto;flex-direction:column}
+  .map-mode{left:20px;bottom:20px}
+}
+
+/* ---- sheets: slide up from the bottom on a phone, sit in the middle on web ---- */
+.scrim{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.modal{width:100%;max-height:88%;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+@container app (min-width:900px){ .scrim{align-items:center} .modal{max-width:460px} }
+
+/* ---- phone frame and the Phone / Web switch (only on screens wide enough to need them) ---- */
+.viewswitch{display:none}
+@media (min-width:700px){
+  .viewswitch{position:fixed;left:50%;transform:translateX(-50%);z-index:50;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+  body.framed .viewswitch{top:12px} body:not(.framed) .viewswitch{bottom:12px}
+  body.framed{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:64px 0 20px}
+  body.framed .device{display:block;padding:12px;border-radius:56px}
+  body.framed .app{width:390px;--full:min(844px,calc(100dvh - 120px));border-radius:44px}
+}

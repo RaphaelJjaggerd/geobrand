@@ -1,0 +1,607 @@
+# name | what it makes | founded | home city (,state code where the name is ambiguous) | country code | difficulty 1 world famous, 2 well known, 3 local hero
+# ITALY
+Ferrari|Sports cars|1947|Maranello|IT|1
+Fiat|Cars|1899|Turin|IT|1
+Maserati|Sports cars|1914|Modena|IT|1
+Lamborghini|Sports cars|1963|Sant'Agata Bolognese|IT|1
+Alfa Romeo|Cars|1910|Turin|IT|1
+Lancia|Cars|1906|Turin|IT|2
+Ducati|Motorcycles|1926|Bologna|IT|1
+Piaggio|Scooters|1884|Pontedera|IT|2
+Pirelli|Tyres|1872|Milan|IT|1
+Gucci|Luxury fashion|1921|Florence|IT|1
+Prada|Luxury fashion|1913|Milan|IT|1
+Armani|Luxury fashion|1975|Milan|IT|1
+Versace|Luxury fashion|1978|Milan|IT|1
+Dolce & Gabbana|Luxury fashion|1985|Milan|IT|1
+Valentino|Luxury fashion|1960|Rome|IT|2
+Fendi|Luxury fashion|1925|Rome|IT|2
+Bvlgari|Jewellery|1884|Rome|IT|2
+Moncler|Luxury fashion|1952|Milan|IT|2
+Benetton|Fashion|1965|Ponzano Veneto=45.7100;12.2200|IT|2
+Diesel|Fashion|1978|Breganze|IT|2
+Luxottica|Eyewear|1961|Milan|IT|2
+Barilla|Pasta|1877|Parma|IT|2
+Ferrero|Chocolate|1946|Alba|IT|1
+Lavazza|Coffee|1895|Turin|IT|2
+illy|Coffee|1933|Trieste|IT|2
+Peroni|Beer|1846|Rome|IT|2
+Campari|Wine and spirits|1860|Sesto San Giovanni|IT|2
+Martini|Wine and spirits|1863|Chieri|IT|2
+Eni|Oil and gas|1953|Rome|IT|2
+Enel|Electricity|1962|Rome|IT|3
+Generali|Insurance|1831|Trieste|IT|2
+Intesa Sanpaolo|Bank|2007|Turin|IT|3
+Beretta|Firearms|1526|Gardone Val Trompia|IT|2
+Leonardo|Defence|1948|Rome|IT|3
+Iveco|Trucks|1975|Turin|IT|3
+Bianchi|Bicycles|1885|Treviglio|IT|2
+# FRANCE
+Louis Vuitton|Luxury fashion|1854|Paris|FR|1
+Hermès|Luxury fashion|1837|Paris|FR|1
+Dior|Luxury fashion|1946|Paris|FR|1
+Yves Saint Laurent|Luxury fashion|1961|Paris|FR|2
+Lacoste|Fashion|1933|Paris|FR|1
+L'Oréal|Cosmetics|1909|Clichy|FR|1
+Renault|Cars|1899|Boulogne-Billancourt|FR|1
+Bugatti|Sports cars|1909|Molsheim|FR|2
+Michelin|Tyres|1889|Clermont-Ferrand|FR|1
+Airbus|Aircraft|1970|Blagnac|FR|1
+Danone|Dairy|1919|Paris|FR|1
+Evian|Drinks|1826|Évian-les-Bains|FR|2
+Perrier|Drinks|1863|Vergèze|FR|2
+Moët & Chandon|Wine and spirits|1743|Épernay|FR|2
+Hennessy|Wine and spirits|1765|Cognac|FR|2
+Ubisoft|Video games|1986|Saint-Mandé|FR|1
+Carrefour|Supermarkets|1959|Massy|FR|2
+Decathlon|Sportswear|1976|Villeneuve-d'Ascq|FR|2
+TotalEnergies|Oil and gas|1924|Courbevoie|FR|2
+BIC|Stationery|1945|Clichy|FR|2
+Air France|Airline|1933|Tremblay-en-France|FR|2
+Le Creuset|Household goods|1925|Fresnoy-le-Grand|FR|3
+# GERMANY
+Volkswagen|Cars|1937|Wolfsburg|DE|1
+BMW|Cars|1916|Munich|DE|1
+Mercedes-Benz|Cars|1926|Stuttgart|DE|1
+Porsche|Sports cars|1931|Stuttgart|DE|1
+Audi|Cars|1909|Ingolstadt|DE|1
+Opel|Cars|1862|Rüsselsheim|DE|2
+Adidas|Sportswear|1949|Herzogenaurach|DE|1
+Puma|Sportswear|1948|Herzogenaurach|DE|1
+Siemens|Electronics|1847|Munich|DE|1
+Bosch|Electronics|1886|Gerlingen|DE|1
+SAP|Software|1972|Walldorf|DE|2
+Allianz|Insurance|1890|Munich|DE|2
+Deutsche Bank|Bank|1870|Frankfurt am Main|DE|2
+Lufthansa|Airline|1953|Cologne|DE|2
+Haribo|Sweets|1920|Grafschaft=50.5667;7.0833|DE|2
+Nivea|Cosmetics|1911|Hamburg|DE|1
+Miele|Home appliances|1899|Gütersloh|DE|2
+Lidl|Supermarkets|1973|Neckarsulm|DE|1
+Hugo Boss|Fashion|1924|Metzingen|DE|2
+Montblanc|Stationery|1906|Hamburg|DE|2
+Beck's|Beer|1873|Bremen|DE|2
+Paulaner|Beer|1634|Munich|DE|2
+Jägermeister|Wine and spirits|1935|Wolfenbüttel|DE|2
+Ritter Sport|Chocolate|1912|Waldenbuch|DE|3
+Dr. Oetker|Food|1891|Bielefeld|DE|3
+Leica|Cameras|1869|Wetzlar|DE|2
+Zeiss|Optics|1846|Oberkochen|DE|3
+Bayer|Pharmaceuticals|1863|Leverkusen|DE|2
+BASF|Chemicals|1865|Ludwigshafen am Rhein|DE|3
+Birkenstock|Shoes|1774|Linz am Rhein|DE|2
+Playmobil|Toys|1974|Zirndorf|DE|2
+Steiff|Toys|1880|Giengen an der Brenz|DE|3
+Rimowa|Luggage|1898|Cologne|DE|3
+# UNITED KINGDOM
+Aston Martin|Sports cars|1913|Gaydon=52.1880;-1.4860|GB|2
+Rolls-Royce|Cars|1906|Chichester|GB|1
+Bentley|Cars|1919|Crewe|GB|2
+Jaguar|Cars|1922|Coventry|GB|1
+Land Rover|Cars|1948|Coventry|GB|1
+Mini|Cars|1959|Oxford|GB|2
+McLaren|Sports cars|1985|Woking|GB|2
+Burberry|Fashion|1856|London|GB|1
+Dr. Martens|Shoes|1960|London|GB|2
+Cadbury|Chocolate|1824|Birmingham|GB|1
+Unilever|Household goods|1929|London|GB|2
+Shell|Oil and gas|1907|London|GB|1
+BP|Oil and gas|1909|London|GB|1
+HSBC|Bank|1865|London|GB|1
+Barclays|Bank|1690|London|GB|2
+Tesco|Supermarkets|1919|Welwyn Garden City|GB|2
+Marks & Spencer|Retail|1884|London|GB|2
+Vodafone|Mobile network|1991|Newbury|GB|1
+Arm|Chips|1990|Cambridge|GB|2
+Rockstar North|Video games|1988|Edinburgh|GB|3
+Glenfiddich|Whiskey|1887|Dufftown|GB|2
+Twinings|Tea|1706|Andover|GB|3
+Raleigh|Bicycles|1885|Nottingham|GB|3
+Lush|Cosmetics|1995|Poole|GB|2
+British Airways|Airline|1974|Harmondsworth=51.4870;-0.4800|GB|1
+Aardman|Animation studio|1972|Bristol|GB|2
+BBC|Media|1922|London|GB|1
+# IRELAND
+Guinness|Beer|1759|Dublin|IE|1
+Ryanair|Airline|1984|Swords|IE|1
+Jameson|Whiskey|1780|Dublin|IE|2
+Baileys|Wine and spirits|1974|Dublin|IE|2
+Kerrygold|Dairy|1962|Dublin|IE|3
+# NETHERLANDS
+Heineken|Beer|1864|Amsterdam|NL|1
+ASML|Chip machines|1984|Veldhoven|NL|2
+Philips|Electronics|1891|Amsterdam|NL|1
+KLM|Airline|1919|Amstelveen|NL|2
+Booking.com|Internet|1996|Amsterdam|NL|1
+ING|Bank|1991|Amsterdam|NL|2
+Gazelle|Bicycles|1892|Dieren|NL|3
+Albert Heijn|Supermarkets|1887|Zaandam|NL|3
+TomTom|Consumer tech|1991|Amsterdam|NL|2
+Grolsch|Beer|1615|Enschede|NL|3
+Guerrilla Games|Video games|2000|Amsterdam|NL|3
+# BELGIUM
+Stella Artois|Beer|1926|Leuven|BE|2
+Hoegaarden|Beer|1966|Hoegaarden|BE|2
+Duvel|Beer|1871|Puurs|BE|3
+Leonidas|Chocolate|1913|Brussels|BE|3
+Callebaut|Chocolate|1911|Wieze=50.9900;4.0800|BE|3
+Lotus Bakeries|Snacks|1932|Lembeke=51.1900;3.6300|BE|3
+# SWITZERLAND
+Nestlé|Food|1866|Vevey|CH|1
+Rolex|Watches|1905|Geneva|CH|1
+Swatch|Watches|1983|Biel/Bienne|CH|1
+Omega|Watches|1848|Biel/Bienne|CH|1
+TAG Heuer|Watches|1860|La Chaux-de-Fonds|CH|2
+Patek Philippe|Watches|1839|Geneva|CH|2
+Lindt|Chocolate|1845|Kilchberg|CH|1
+Toblerone|Chocolate|1908|Bern|CH|1
+Victorinox|Knives|1884|Schwyz|CH|2
+Novartis|Pharmaceuticals|1996|Basel|CH|2
+Roche|Pharmaceuticals|1896|Basel|CH|2
+UBS|Bank|1862|Zurich|CH|2
+Logitech|Computers|1981|Lausanne|CH|2
+Swiss|Airline|2002|Basel|CH|3
+On|Shoes|2010|Zurich|CH|2
+# AUSTRIA
+Red Bull|Energy drinks|1984|Fuschl am See|AT|1
+Swarovski|Jewellery|1895|Wattens|AT|2
+KTM|Motorcycles|1934|Mattighofen|AT|2
+Manner|Sweets|1890|Vienna|AT|3
+Glock|Firearms|1963|Deutsch-Wagram|AT|2
+Austrian Airlines|Airline|1957|Schwechat|AT|3
+# SPAIN
+Zara|Fashion|1975|Arteixo|ES|1
+Mango|Fashion|1984|Palau-solità i Plegamans=41.5833;2.1833|ES|2
+SEAT|Cars|1950|Martorell|ES|2
+Telefónica|Mobile network|1924|Madrid|ES|2
+Santander|Bank|1857|Boadilla del Monte|ES|2
+Iberia|Airline|1927|Madrid|ES|2
+Chupa Chups|Sweets|1958|Barcelona|ES|1
+Estrella Damm|Beer|1876|Barcelona|ES|2
+Mahou|Beer|1890|Madrid|ES|3
+Desigual|Fashion|1984|Barcelona|ES|3
+Loewe|Luxury fashion|1846|Madrid|ES|2
+Freixenet|Wine and spirits|1914|Sant Sadurní d'Anoia|ES|3
+Camper|Shoes|1975|Inca|ES|3
+Repsol|Oil and gas|1987|Madrid|ES|3
+# PORTUGAL
+Super Bock|Beer|1927|Matosinhos|PT|3
+Sagres|Beer|1940|Vialonga|PT|3
+TAP Air Portugal|Airline|1945|Lisbon|PT|2
+Galp|Oil and gas|1999|Lisbon|PT|3
+Delta Cafés|Coffee|1961|Campo Maior|PT|3
+Vista Alegre|Household goods|1824|Ílhavo|PT|3
+# DENMARK
+LEGO|Toys|1932|Billund|DK|1
+Carlsberg|Beer|1847|Copenhagen|DK|2
+Pandora|Jewellery|1982|Copenhagen|DK|1
+Maersk|Shipping|1904|Copenhagen|DK|2
+Novo Nordisk|Pharmaceuticals|1923|Bagsværd=55.7600;12.4500|DK|2
+Bang & Olufsen|Audio|1925|Struer|DK|2
+Vestas|Engineering|1945|Aarhus|DK|3
+Arla|Dairy|2000|Aarhus|DK|3
+ECCO|Shoes|1963|Bredebro=55.0600;8.8300|DK|3
+# SWEDEN
+Volvo|Cars|1927|Gothenburg|SE|1
+IKEA|Furniture|1943|Älmhult|SE|1
+H&M|Fashion|1947|Stockholm|SE|1
+Spotify|Music streaming|2006|Stockholm|SE|1
+Ericsson|Telecoms equipment|1876|Stockholm|SE|2
+Saab|Defence|1937|Stockholm|SE|2
+Scania|Trucks|1891|Södertälje|SE|2
+Electrolux|Home appliances|1919|Stockholm|SE|2
+Absolut|Wine and spirits|1879|Åhus|SE|2
+Mojang|Video games|2009|Stockholm|SE|1
+King|Video games|2003|Stockholm|SE|2
+DICE|Video games|1992|Stockholm|SE|3
+Polestar|Electric cars|2017|Gothenburg|SE|3
+Koenigsegg|Sports cars|1994|Ängelholm|SE|2
+# NORWAY, FINLAND, ICELAND
+Equinor|Oil and gas|1972|Stavanger|NO|3
+Helly Hansen|Fashion|1877|Oslo|NO|2
+Kongsberg|Defence|1814|Kongsberg|NO|3
+Nokia|Telecoms equipment|1865|Espoo|FI|1
+Rovio|Video games|2003|Espoo|FI|2
+Supercell|Video games|2010|Helsinki|FI|2
+Fazer|Chocolate|1891|Helsinki|FI|3
+Marimekko|Fashion|1951|Helsinki|FI|3
+Finnair|Airline|1923|Vantaa|FI|3
+Fiskars|Household goods|1649|Helsinki|FI|3
+Kone|Engineering|1910|Espoo|FI|3
+Icelandair|Airline|1937|Reykjavik|IS|3
+# CENTRAL AND EASTERN EUROPE
+Škoda|Cars|1895|Mladá Boleslav|CZ|2
+Pilsner Urquell|Beer|1842|Pilsen|CZ|2
+Budweiser Budvar|Beer|1895|České Budějovice|CZ|3
+Avast|Software|1988|Prague|CZ|3
+Becherovka|Wine and spirits|1807|Karlovy Vary|CZ|3
+CD Projekt|Video games|1994|Warsaw|PL|2
+LOT|Airline|1929|Warsaw|PL|3
+Żywiec|Beer|1856|Żywiec|PL|3
+Wedel|Chocolate|1851|Warsaw|PL|3
+Allegro|E-commerce|1999|Poznań|PL|3
+Orlen|Oil and gas|1999|Płock|PL|3
+Unicum|Wine and spirits|1840|Budapest|HU|3
+Gedeon Richter|Pharmaceuticals|1901|Budapest|HU|3
+Dacia|Cars|1966|Mioveni|RO|2
+Bitdefender|Software|2001|Bucharest|RO|3
+Rimac|Electric cars|2009|Sveta Nedelja=45.7950;15.7800|HR|3
+Podravka|Food|1934|Koprivnica|HR|3
+Gorenje|Home appliances|1950|Velenje|SI|3
+Kaspersky|Software|1997|Moscow|RU|2
+Lada|Cars|1966|Tolyatti|RU|2
+Aeroflot|Airline|1923|Moscow|RU|2
+Gazprom|Oil and gas|1989|Saint Petersburg|RU|2
+Yandex|Search|1997|Moscow|RU|3
+Kalashnikov|Firearms|1807|Izhevsk|RU|2
+GSC Game World|Video games|1995|Kyiv|UA|3
+Roshen|Chocolate|1996|Kyiv|UA|3
+Antonov|Aircraft|1946|Kyiv|UA|2
+Aegean Airlines|Airline|1987|Athens|GR|3
+Korres|Cosmetics|1996|Athens|GR|3
+Bolt|Ride hailing|2013|Tallinn|EE|2
+airBaltic|Airline|1995|Riga|LV|3
+ArcelorMittal|Steel|2006|Luxembourg|LU|3
+RTL|Media|1931|Luxembourg|LU|3
+# TURKEY AND MIDDLE EAST
+Turkish Airlines|Airline|1933|Istanbul|TR|2
+Beko|Home appliances|1955|Istanbul|TR|2
+Ülker|Snacks|1944|Istanbul|TR|3
+Efes|Beer|1969|Istanbul|TR|3
+LC Waikiki|Fashion|1988|Istanbul|TR|3
+Baykar|Defence|1984|Istanbul|TR|3
+Emirates|Airline|1985|Dubai|AE|1
+Etihad|Airline|2003|Abu Dhabi|AE|2
+Careem|Ride hailing|2012|Dubai|AE|3
+Aramco|Oil and gas|1933|Dhahran|SA|2
+Almarai|Dairy|1977|Riyadh|SA|3
+Saudia|Airline|1945|Jeddah|SA|3
+Qatar Airways|Airline|1993|Doha|QA|1
+Al Jazeera|Media|1996|Doha|QA|2
+Teva|Pharmaceuticals|1901|Tel Aviv|IL|3
+Wix|Software|2006|Tel Aviv|IL|2
+Check Point|Software|1993|Tel Aviv|IL|3
+Mobileye|Chips|1999|Jerusalem|IL|2
+Royal Jordanian|Airline|1963|Amman|JO|3
+Air Astana|Airline|2001|Almaty|KZ|3
+# AFRICA
+EgyptAir|Airline|1932|Cairo|EG|3
+Royal Air Maroc|Airline|1957|Casablanca|MA|3
+Dangote|Cement|1981|Lagos|NG|3
+Paystack|Payments|2015|Lagos|NG|3
+Kasapreko|Wine and spirits|1989|Accra|GH|3
+Safaricom|Mobile network|1997|Nairobi|KE|3
+Kenya Airways|Airline|1977|Nairobi|KE|3
+Tusker|Beer|1922|Nairobi|KE|3
+Ethiopian Airlines|Airline|1945|Addis Ababa|ET|3
+MTN|Mobile network|1994|Johannesburg|ZA|3
+Nando's|Restaurants|1987|Johannesburg|ZA|2
+Castle Lager|Beer|1895|Johannesburg|ZA|3
+Amarula|Wine and spirits|1989|Stellenbosch|ZA|3
+Naspers|Internet|1915|Cape Town|ZA|3
+# JAPAN
+Toyota|Cars|1937|Toyota|JP|1
+Honda|Cars|1948|Tokyo|JP|1
+Nissan|Cars|1933|Yokohama|JP|1
+Mazda|Cars|1920|Hiroshima|JP|2
+Subaru|Cars|1953|Tokyo|JP|1
+Suzuki|Cars|1909|Hamamatsu|JP|1
+Mitsubishi Motors|Cars|1970|Tokyo|JP|1
+Lexus|Cars|1989|Nagoya|JP|1
+Yamaha|Musical instruments|1887|Hamamatsu|JP|1
+Yamaha Motor|Motorcycles|1955|Iwata|JP|2
+Sony|Electronics|1946|Tokyo|JP|1
+Panasonic|Electronics|1918|Kadoma|JP|1
+Toshiba|Electronics|1875|Tokyo|JP|2
+Sharp|Electronics|1912|Sakai|JP|2
+Hitachi|Electronics|1910|Tokyo|JP|2
+Canon|Cameras|1937|Tokyo|JP|1
+Nikon|Cameras|1917|Tokyo|JP|1
+Fujifilm|Cameras|1934|Tokyo|JP|2
+Casio|Watches|1946|Tokyo|JP|2
+Seiko|Watches|1881|Tokyo|JP|2
+Nintendo|Video games|1889|Kyoto|JP|1
+Sega|Video games|1960|Tokyo|JP|1
+Capcom|Video games|1979|Osaka|JP|2
+Square Enix|Video games|1975|Tokyo|JP|2
+Bandai Namco|Video games|1950|Tokyo|JP|2
+Konami|Video games|1969|Tokyo|JP|2
+FromSoftware|Video games|1986|Tokyo|JP|2
+Studio Ghibli|Anime studio|1985|Koganei|JP|2
+Kyoto Animation|Anime studio|1981|Uji|JP|2
+Toei Animation|Anime studio|1948|Tokyo|JP|2
+Sanrio|Toys|1960|Tokyo|JP|1
+The Pokémon Company|Toys|1998|Tokyo|JP|1
+Uniqlo|Fashion|1984|Yamaguchi|JP|1
+Asics|Shoes|1949|Kobe|JP|2
+Shiseido|Cosmetics|1872|Tokyo|JP|2
+Kikkoman|Food|1917|Noda|JP|3
+Asahi|Beer|1889|Tokyo|JP|2
+Kirin|Beer|1907|Tokyo|JP|2
+Sapporo|Beer|1876|Tokyo|JP|2
+Suntory|Wine and spirits|1899|Osaka|JP|2
+Yakult|Dairy|1935|Tokyo|JP|3
+Nissin|Instant noodles|1948|Osaka|JP|2
+Glico|Snacks|1922|Osaka|JP|3
+Muji|Retail|1980|Tokyo|JP|2
+Bridgestone|Tyres|1931|Tokyo|JP|2
+Daikin|Home appliances|1924|Osaka|JP|3
+Japan Airlines|Airline|1951|Tokyo|JP|2
+ANA|Airline|1952|Tokyo|JP|3
+SoftBank|Mobile network|1981|Tokyo|JP|2
+Rakuten|E-commerce|1997|Tokyo|JP|2
+Shimano|Bicycles|1921|Sakai|JP|2
+Roland|Musical instruments|1972|Hamamatsu|JP|3
+# SOUTH KOREA
+Samsung Electronics|Electronics|1969|Suwon|KR|1
+Hyundai|Cars|1967|Seoul|KR|1
+Kia|Cars|1944|Seoul|KR|1
+LG|Electronics|1947|Seoul|KR|1
+SK Hynix|Chips|1983|Icheon|KR|2
+HYBE|Music label|2005|Seoul|KR|2
+SM Entertainment|Music label|1995|Seoul|KR|3
+Korean Air|Airline|1969|Seoul|KR|2
+Nongshim|Instant noodles|1965|Seoul|KR|3
+Lotte|Conglomerate|1967|Seoul|KR|3
+Naver|Search|1999|Seongnam|KR|3
+Krafton|Video games|2007|Seoul|KR|3
+Amorepacific|Cosmetics|1945|Seoul|KR|3
+Hite Jinro|Wine and spirits|1924|Seoul|KR|3
+# CHINA AND HONG KONG
+Huawei|Telecoms equipment|1987|Shenzhen|CN|1
+Alibaba|E-commerce|1999|Hangzhou|CN|1
+ByteDance|Apps|2012|Beijing|CN|2
+Tencent|Internet|1998|Shenzhen|CN|1
+Xiaomi|Consumer tech|2010|Beijing|CN|1
+Lenovo|Computers|1984|Beijing|CN|1
+BYD|Electric cars|1995|Shenzhen|CN|1
+DJI|Drones|2006|Shenzhen|CN|1
+Haier|Home appliances|1984|Qingdao|CN|2
+Tsingtao|Beer|1903|Qingdao|CN|2
+Geely|Cars|1986|Hangzhou|CN|2
+NIO|Electric cars|2014|Shanghai|CN|2
+Baidu|Search|2000|Beijing|CN|2
+JD.com|E-commerce|1998|Beijing|CN|2
+miHoYo|Video games|2012|Shanghai|CN|2
+Li-Ning|Sportswear|1990|Beijing|CN|3
+Anta|Sportswear|1991|Jinjiang|CN|3
+Moutai|Wine and spirits|1951|Renhuai|CN|3
+Air China|Airline|1988|Beijing|CN|3
+Oppo|Consumer tech|2004|Dongguan|CN|2
+Vivo|Consumer tech|2009|Dongguan|CN|3
+Hisense|Electronics|1969|Qingdao|CN|3
+CATL|Batteries|2011|Ningde|CN|3
+Midea|Home appliances|1968|Foshan|CN|3
+Cathay Pacific|Airline|1946|Hong Kong|HK|2
+Vitasoy|Drinks|1940|Hong Kong|HK|3
+# TAIWAN
+TSMC|Chips|1987|Hsinchu|TW|2
+Giant|Bicycles|1972|Taichung|TW|2
+Acer|Computers|1976|New Taipei|TW|2
+ASUS|Computers|1989|Taipei|TW|1
+Foxconn|Electronics|1974|New Taipei|TW|2
+MediaTek|Chips|1997|Hsinchu|TW|2
+HTC|Consumer tech|1997|Taoyuan|TW|2
+EVA Air|Airline|1989|Taoyuan|TW|3
+Delta Electronics|Electronics|1971|Taipei|TW|3
+Realtek|Chips|1987|Hsinchu|TW|3
+Kymco|Scooters|1963|Kaohsiung|TW|3
+AUO|Electronics|1996|Hsinchu|TW|3
+Innolux|Electronics|2003|Zhunan=24.6900;120.8800|TW|3
+Merida|Bicycles|1972|Yuanlin|TW|3
+# SOUTH AND SOUTHEAST ASIA
+Infosys|IT services|1981|Bengaluru|IN|2
+Tata|Conglomerate|1868|Mumbai|IN|2
+Tata Motors|Cars|1945|Mumbai|IN|2
+Mahindra|Cars|1945|Mumbai|IN|2
+Royal Enfield|Motorcycles|1901|Chennai|IN|2
+Bajaj|Motorcycles|1945|Pune|IN|3
+Hero MotoCorp|Motorcycles|1984|New Delhi|IN|3
+Reliance|Conglomerate|1966|Mumbai|IN|2
+Wipro|IT services|1945|Bengaluru|IN|3
+Flipkart|E-commerce|2007|Bengaluru|IN|3
+Amul|Dairy|1946|Anand|IN|3
+Air India|Airline|1932|Gurgaon|IN|3
+Paytm|Payments|2010|Noida|IN|3
+Yash Raj Films|Film studio|1970|Mumbai|IN|3
+Titan|Watches|1984|Bengaluru|IN|3
+PIA|Airline|1946|Karachi|PK|3
+Dilmah|Tea|1988|Colombo|LK|3
+VinFast|Electric cars|2017|Haiphong|VN|2
+Vietnam Airlines|Airline|1956|Hanoi|VN|3
+Trung Nguyên|Coffee|1996|Ho Chi Minh City|VN|3
+Singha|Beer|1933|Bangkok|TH|2
+Chang|Beer|1995|Bangkok|TH|3
+Krating Daeng|Energy drinks|1975|Bangkok|TH|3
+Thai Airways|Airline|1960|Bangkok|TH|3
+Indomie|Instant noodles|1972|Jakarta|ID|3
+Gojek|Ride hailing|2010|Jakarta|ID|3
+Kopiko|Sweets|1982|Jakarta|ID|3
+Petronas|Oil and gas|1974|Kuala Lumpur|MY|2
+AirAsia|Airline|2001|Sepang|MY|2
+Singapore Airlines|Airline|1972|Singapore|SG|2
+Grab|Ride hailing|2012|Singapore|SG|2
+Razer|Computers|2005|Singapore|SG|2
+Shopee|E-commerce|2015|Singapore|SG|2
+Tiger Balm|Personal care|1870|Singapore|SG|3
+Jollibee|Fast food|1978|Pasig|PH|2
+San Miguel|Beer|1890|Mandaluyong|PH|2
+Philippine Airlines|Airline|1941|Pasay|PH|3
+# UNITED STATES
+Walmart|Retail|1962|Bentonville,AR|US|1
+Apple|Consumer tech|1976|Cupertino,CA|US|1
+Microsoft|Software|1975|Redmond,WA|US|1
+Coca-Cola|Soft drinks|1892|Atlanta,GA|US|1
+Pepsi|Soft drinks|1893|Harrison,NY|US|1
+Nike|Sportswear|1964|Beaverton,OR|US|1
+Ford|Cars|1903|Dearborn,MI|US|1
+General Motors|Cars|1908|Detroit,MI|US|1
+Chevrolet|Cars|1911|Detroit,MI|US|1
+Cadillac|Cars|1902|Detroit,MI|US|1
+Jeep|Cars|1941|Auburn Hills,MI|US|1
+Tesla|Electric cars|2003|Austin,TX|US|1
+Rivian|Electric cars|2009|Irvine,CA|US|3
+Harley-Davidson|Motorcycles|1903|Milwaukee,WI|US|1
+Boeing|Aircraft|1916|Arlington,VA|US|1
+SpaceX|Rockets|2002|Brownsville,TX|US|1
+Disney|Film studio|1923|Burbank,CA|US|1
+Warner Bros.|Film studio|1923|Burbank,CA|US|1
+Pixar|Animation studio|1986|Emeryville,CA|US|1
+DreamWorks Animation|Animation studio|1994|Glendale,CA|US|2
+Netflix|Media|1997|Los Gatos,CA|US|1
+Amazon|E-commerce|1994|Seattle,WA|US|1
+Google|Search|1998|Mountain View,CA|US|1
+Meta|Social media|2004|Menlo Park,CA|US|1
+Snapchat|Social media|2011|Santa Monica,CA|US|2
+Intel|Chips|1968|Santa Clara,CA|US|1
+Nvidia|Chips|1993|Santa Clara,CA|US|1
+AMD|Chips|1969|Santa Clara,CA|US|2
+HP|Computers|1939|Palo Alto,CA|US|1
+Dell|Computers|1984|Round Rock,TX|US|1
+IBM|IT services|1911|Armonk,NY|US|1
+Oracle|Software|1977|Austin,TX|US|2
+Adobe|Software|1982|San Jose,CA|US|1
+Salesforce|Software|1999|San Francisco,CA|US|2
+Zoom|Software|2011|San Jose,CA|US|2
+Uber|Ride hailing|2009|San Francisco,CA|US|1
+Airbnb|Internet|2008|San Francisco,CA|US|1
+PayPal|Payments|1998|San Jose,CA|US|1
+Visa|Payments|1958|San Francisco,CA|US|1
+Starbucks|Coffee|1971|Seattle,WA|US|1
+McDonald's|Fast food|1955|Chicago,IL|US|1
+Burger King|Fast food|1953|Miami,FL|US|1
+Taco Bell|Fast food|1962|Irvine,CA|US|2
+Wendy's|Fast food|1969|Dublin,OH|US|2
+Chick-fil-A|Fast food|1946|Atlanta,GA|US|2
+Domino's|Restaurants|1960|Ann Arbor,MI|US|1
+Krispy Kreme|Restaurants|1937|Charlotte,NC|US|2
+Dunkin'|Coffee|1950|Canton,MA|US|2
+Kellogg's|Food|1906|Battle Creek,MI|US|1
+Heinz|Food|1869|Pittsburgh,PA|US|1
+Hershey|Chocolate|1894|Hershey,PA|US|2
+Mars|Chocolate|1911|McLean,VA|US|2
+Ben & Jerry's|Dairy|1978|South Burlington,VT|US|2
+Budweiser|Beer|1876|St. Louis,MO|US|1
+Jack Daniel's|Whiskey|1866|Lynchburg,TN|US|2
+Monster Energy|Energy drinks|2002|Corona,CA|US|2
+Levi's|Fashion|1853|San Francisco,CA|US|1
+Ralph Lauren|Fashion|1967|New York City,NY|US|1
+Calvin Klein|Fashion|1968|New York City,NY|US|1
+Tiffany & Co.|Jewellery|1837|New York City,NY|US|1
+Converse|Shoes|1908|Boston,MA|US|1
+Under Armour|Sportswear|1996|Baltimore,MD|US|2
+Gap|Fashion|1969|San Francisco,CA|US|2
+The North Face|Fashion|1966|Denver,CO|US|2
+Vans|Shoes|1966|Costa Mesa,CA|US|2
+Crocs|Shoes|2002|Broomfield,CO|US|2
+Patagonia|Fashion|1973|Ventura,CA|US|2
+Victoria's Secret|Fashion|1977|Reynoldsburg,OH|US|2
+Estée Lauder|Cosmetics|1946|New York City,NY|US|2
+Mattel|Toys|1945|El Segundo,CA|US|1
+Electronic Arts|Video games|1982|Redwood City,CA|US|1
+Activision|Video games|1979|Santa Monica,CA|US|2
+Valve|Video games|1996|Bellevue,WA|US|2
+Epic Games|Video games|1991|Cary,NC|US|2
+Rockstar Games|Video games|1998|New York City,NY|US|2
+Blizzard|Video games|1991|Irvine,CA|US|2
+Riot Games|Video games|2006|Los Angeles,CA|US|2
+Gibson|Musical instruments|1902|Nashville,TN|US|2
+Fender|Musical instruments|1946|Scottsdale,AZ|US|2
+GoPro|Cameras|2002|San Mateo,CA|US|2
+Kodak|Cameras|1888|Rochester,NY|US|2
+Delta Air Lines|Airline|1925|Atlanta,GA|US|2
+American Airlines|Airline|1930|Fort Worth,TX|US|2
+United Airlines|Airline|1926|Chicago,IL|US|2
+Southwest Airlines|Airline|1967|Dallas,TX|US|3
+FedEx|Shipping|1971|Memphis,TN|US|2
+UPS|Shipping|1907|Atlanta,GA|US|2
+ExxonMobil|Oil and gas|1999|Spring,TX|US|2
+JPMorgan Chase|Bank|2000|New York City,NY|US|2
+Goldman Sachs|Bank|1869|New York City,NY|US|2
+Johnson & Johnson|Personal care|1886|New Brunswick,NJ|US|2
+Procter & Gamble|Household goods|1837|Cincinnati,OH|US|2
+Colgate|Personal care|1806|New York City,NY|US|2
+3M|Household goods|1902|Saint Paul,MN|US|2
+Caterpillar|Engineering|1925|Irving,TX|US|2
+John Deere|Engineering|1837|Moline,IL|US|2
+Lockheed Martin|Defence|1995|Bethesda,MD|US|3
+Smith & Wesson|Firearms|1852|Maryville,TN|US|3
+# CANADA
+Shopify|E-commerce|2006|Ottawa,08|CA|2
+Lululemon|Sportswear|1998|Vancouver,02|CA|2
+Cirque du Soleil|Circus shows|1984|Montreal,10|CA|2
+Tim Hortons|Coffee|1964|Toronto,08|CA|1
+Canada Goose|Fashion|1957|Toronto,08|CA|2
+Air Canada|Airline|1937|Montreal,10|CA|2
+BlackBerry|Consumer tech|1984|Waterloo,08|CA|2
+Bombardier|Aircraft|1942|Montreal,10|CA|2
+Molson|Beer|1786|Montreal,10|CA|3
+Circle K|Retail|1980|Laval,10|CA|3
+McCain|Food|1957|Florenceville-Bristol,04|CA|3
+Roots|Fashion|1973|Toronto,08|CA|3
+# LATIN AMERICA AND CARIBBEAN
+Corona|Beer|1925|Mexico City|MX|2
+Bimbo|Food|1945|Mexico City|MX|2
+Cemex|Cement|1906|Monterrey|MX|2
+Jose Cuervo|Wine and spirits|1795|Tequila|MX|1
+Televisa|Media|1955|Mexico City|MX|3
+Aeroméxico|Airline|1934|Mexico City|MX|3
+Telcel|Mobile network|1984|Mexico City|MX|3
+Embraer|Aircraft|1969|São José dos Campos|BR|2
+Havaianas|Flip-flops|1962|São Paulo|BR|2
+Petrobras|Oil and gas|1953|Rio de Janeiro|BR|2
+Vale|Mining|1942|Rio de Janeiro|BR|3
+Natura|Cosmetics|1969|São Paulo|BR|3
+Itaú|Bank|1924|São Paulo|BR|3
+Nubank|Bank|2013|São Paulo|BR|2
+Guaraná Antarctica|Soft drinks|1921|São Paulo|BR|3
+JBS|Food|1953|São Paulo|BR|3
+Azul|Airline|2008|Barueri|BR|3
+Quilmes|Beer|1888|Quilmes|AR|3
+Mercado Libre|E-commerce|1999|Buenos Aires|AR|2
+Aerolíneas Argentinas|Airline|1950|Buenos Aires|AR|3
+Havanna|Sweets|1947|Mar del Plata|AR|3
+Arcor|Sweets|1951|Córdoba|AR|3
+LATAM|Airline|2016|Santiago|CL|2
+Concha y Toro|Wine and spirits|1883|Santiago|CL|2
+Juan Valdez|Coffee|1958|Bogotá|CO|2
+Avianca|Airline|1919|Bogotá|CO|3
+Postobón|Soft drinks|1904|Medellín|CO|3
+Inca Kola|Soft drinks|1935|Lima|PE|3
+Havana Club|Wine and spirits|1934|Havana|CU|2
+Red Stripe|Beer|1928|Kingston|JM|3
+# OCEANIA
+Atlassian|Software|2002|Sydney,02|AU|2
+Canva|Software|2012|Sydney,02|AU|2
+Qantas|Airline|1920|Sydney,02|AU|1
+Billabong|Fashion|1973|Gold Coast,04|AU|2
+Rip Curl|Fashion|1969|Torquay,07|AU|2
+BHP|Mining|1885|Melbourne,07|AU|2
+Foster's|Beer|1888|Melbourne,07|AU|2
+Penfolds|Wine and spirits|1844|Adelaide,05|AU|3
+Arnott's|Snacks|1865|Sydney,02|AU|3
+Weta Workshop|Film effects studio|1987|Wellington|NZ|3
+Air New Zealand|Airline|1940|Auckland|NZ|2
+Fonterra|Dairy|2001|Auckland|NZ|3
+Xero|Software|2006|Wellington|NZ|3
+Bacardi|Wine and spirits|1862|Santiago de Cuba|CU|1

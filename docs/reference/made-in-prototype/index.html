@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Made In · Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/sticker.css">
+</head>
+<body>
+<!-- prototype only: look at the app in a phone frame or as the full web page -->
+<div class="viewswitch seg" role="group" aria-label="Preview size">
+  <button type="button" data-preview="phone" aria-pressed="true">Phone</button>
+  <button type="button" data-preview="web" aria-pressed="false">Web</button>
+</div>
+
+<div class="device">
+<main class="app" id="app">
+
+  <!-- TODAY -->
+  <section class="view today" data-view="today">
+    <header class="top">
+      <span class="logo">made in</span>
+      <span class="top-right">
+        <button type="button" class="icon-btn" data-act="help" aria-label="How to play"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.200-1.500 2.400M12 18h.01"/></svg></button>
+        <button type="button" class="chip" data-act="account" id="accountChip" aria-label="Account"><span id="accountName">Sign in</span></button>
+        <span class="chip sun"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2.5-5 .5 1.5 1.3 2 2 2C6 5 6 3 7 1z" fill="#ff5a1f" stroke="#111" stroke-width="1.5"/></svg><span data-bind="streak">12</span><span class="sr">day streak</span></span>
+      </span>
+    </header>
+    <div class="hero">
+      <div id="homeGlobe" class="globe"></div>
+    </div>
+    <div class="card-big">
+      <div class="lead">
+        <h1>Round <span data-bind="round">142</span></h1>
+        <span class="tag-date" data-bind="date">Sat 5 Dec</span>
+      </div>
+      <p class="intro" id="tIntro">Five brands and athletes. Drop a pin where each one is from.</p>
+      <button type="button" class="btn primary" data-act="daily" id="btnDaily">Play today</button>
+      <div class="pair">
+        <button type="button" class="btn lime" data-act="practice">Practice</button>
+        <button type="button" class="btn sun" data-act="friends">Play friends</button>
+      </div>
+      <div class="foot-row">
+        <span>Next round in <span data-bind="next">00:00:00</span></span>
+        <button type="button" class="link" data-act="plus" id="plusLink">Go Plus</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAY -->
+  <section class="view play" data-view="play" hidden>
+    <div class="map" id="map">
+      <div class="play-top">
+        <div class="play-bar">
+          <button type="button" class="icon-btn" data-act="quit" data-map-ui aria-label="Leave the round"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <div class="pips" id="pips"></div>
+          <span class="chip"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l2 4.5 5 .5-3.800 3.300 1.100 4.900L8 11.700 3.700 14.200l1.100-4.900L1 6l5-.5z" fill="#ffd43b" stroke="#111" stroke-width="1.2"/></svg><span id="pScore">0</span></span>
+        </div>
+        <div class="entry panel">
+          <span class="avatar" id="pAvatar">SK</span>
+          <span class="who"><span class="name" id="pName">Name</span><span class="meta" id="pMeta">Kind</span></span>
+          <span class="tier" id="pTier">Well known</span>
+        </div>
+        <div class="timer" id="timer"><div class="bar"><i id="timerBar"></i></div><span id="timerNum">30</span></div>
+      </div>
+      <div class="map-mode seg" data-map-ui role="group" aria-label="Map view">
+        <button type="button" data-act="globe" aria-pressed="true">Globe</button>
+        <button type="button" data-act="flat" aria-pressed="false">Flat</button>
+      </div>
+      <div class="map-tools" data-map-ui>
+        <button type="button" class="icon-btn" data-act="zin" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" class="icon-btn" data-act="zout" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" class="icon-btn" data-act="reset" aria-label="Show the whole world"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+    </div>
+    <div class="dock sheet">
+      <div class="dock-guess" id="dockGuess">
+        <div class="dock-row"><span class="grow label" id="pinLabel">Tap the map to drop a pin</span><button type="button" class="btn small" id="btnHint" data-act="hint">Hint</button></div>
+        <button type="button" class="btn primary" id="btnConfirm" data-act="confirm" disabled>Lock it in</button>
+      </div>
+      <div class="reveal" id="reveal" hidden>
+        <div class="rv-head">
+          <div><span class="status" id="rvStatus">Right country</span><span class="small" id="rvLabel">From</span><b class="place" id="rvPlace">City</b><span id="rvRegion">Region, Country</span></div>
+          <div class="rv-pts"><span class="points" id="rvPts">+0</span><span class="small" id="rvKm">0 km away</span></div>
+        </div>
+        <div class="meter"><i id="rvBar"></i></div>
+        <p class="small" id="rvCrowd"></p>
+        <div class="room-live" id="rvRoom" hidden></div>
+        <div class="rv-actions">
+          <button type="button" class="btn" data-act="report" id="btnReport" aria-label="Report this answer"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16V3M4 3h9l-2 3.500 2 3.500H4"/></svg></button>
+          <button type="button" class="btn primary" id="btnNext" data-act="next">Next</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="view results" data-view="results" hidden>
+    <header class="top">
+      <span class="round-tag" id="rsTag">Round 142</span>
+      <span class="chip"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2.5-5 .5 1.5 1.3 2 2 2C6 5 6 3 7 1z" fill="#ff5a1f" stroke="#111" stroke-width="1.5"/></svg><span data-bind="streak">12</span> day streak</span>
+    </header>
+    <div class="score">
+      <div class="score-badge"><h1 id="rsTotal">0</h1></div>
+      <span class="score-title" id="rsTitle">Brand master!</span>
+      <span class="small" id="rsSub">of 5,000</span>
+    </div>
+    <div class="rows standings" id="rsRoom" hidden></div>
+    <p class="legend"><span class="dot good"></span>Region <span class="dot close"></span>Country <span class="dot bad"></span>Missed</p>
+    <div class="rows" id="rsRows"></div>
+    <div class="actions">
+      <button type="button" class="btn blue" data-act="share"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 12V2M5 6l4-4 4 4M3 11v4h12v-4"/></svg>Share result</button>
+      <div class="pair">
+        <button type="button" class="btn lime" data-act="again" id="btnAgain">Practice</button>
+        <button type="button" class="btn" data-act="home">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHIVE -->
+  <section class="view page" data-view="archive" hidden>
+    <header class="top"><h1>Archive</h1><span class="chip" id="archChip">7 days free</span></header>
+    <p class="page-note" id="archNote">Replay any past round. The last 7 days are free, older ones come with Plus.</p>
+    <div class="rows" id="archList"></div>
+  </section>
+
+  <!-- STATS -->
+  <section class="view page" data-view="stats" hidden>
+    <header class="top"><h1>Stats</h1></header>
+    <div class="tiles">
+      <div class="tile sun"><b data-bind="streak">12</b><span>Day streak</span></div>
+      <div class="tile lime"><b data-bind="best">4,620</b><span>Best score</span></div>
+      <div class="tile"><b data-bind="played">141</b><span>Rounds played</span></div>
+      <div class="tile pink"><b data-bind="accuracy">64%</b><span>Right region</span></div>
+    </div>
+    <h2 class="sub-head">Your last rounds</h2>
+    <div class="panel bars" id="stBars" role="img" aria-label="Scores of your last rounds"></div>
+    <h2 class="sub-head">Today's leaderboard</h2>
+    <div class="rows" id="stBoard"></div>
+    <p class="page-note" id="stNote"></p>
+  </section>
+
+  <!-- PLUS -->
+  <section class="view page" data-view="plus" hidden>
+    <header class="top"><h1>Made In Plus</h1><button type="button" class="icon-btn" data-act="home" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="panel perks">
+      <p><span class="dot good"></span>No ads</p>
+      <p><span class="dot good"></span>Unlimited practice (free: 3 a day)</p>
+      <p><span class="dot good"></span>Every past round (free: last 7 days)</p>
+      <p><span class="dot good"></span>Unlimited hints</p>
+      <p><span class="dot good"></span>Rooms for 12, and you pick the round</p>
+    </div>
+    <div class="plans" id="plans" role="group" aria-label="Plan"></div>
+    <div class="actions">
+      <button type="button" class="btn blue" data-act="buy" id="btnBuy">Get Plus</button>
+      <p class="page-note center" id="plusNote">Prototype: no payment is taken.</p>
+    </div>
+  </section>
+
+  <!-- ROOM: start or join, then the lobby -->
+  <section class="view page" data-view="room" hidden>
+    <header class="top"><h1>Play friends</h1><button type="button" class="icon-btn" data-act="room-leave" aria-label="Leave"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div id="roomHome">
+      <div class="panel pad stack">
+        <b class="big">Start a room</b>
+        <span class="small">Everyone pins the same five at the same time. Friends join with a link, no account needed.</span>
+        <button type="button" class="btn primary" data-act="room-new">Start a room</button>
+      </div>
+      <div class="panel pad stack">
+        <b class="big">Join a room</b>
+        <label class="small" for="roomCode">Room code</label>
+        <input id="roomCode" class="field" placeholder="LIME-42" autocomplete="off" spellcheck="false" maxlength="12">
+        <button type="button" class="btn sun" data-act="room-join">Join</button>
+      </div>
+    </div>
+    <div id="roomLobby" hidden>
+      <div class="panel pad stack center">
+        <span class="small">Room code</span>
+        <b class="code" id="roomCodeShow">LIME-42</b>
+        <button type="button" class="btn small" data-act="room-copy">Copy invite link</button>
+      </div>
+      <h2 class="sub-head">Players <span id="roomCount"></span></h2>
+      <div class="rows" id="roomPlayers"></div>
+      <p class="page-note">Prototype: the other players are bots, so you can see how a room feels.</p>
+      <div class="actions"><button type="button" class="btn primary" data-act="room-start" id="btnRoomStart">Start the game</button></div>
+    </div>
+  </section>
+
+  <nav class="tabs" aria-label="Main">
+    <a href="#" data-act="tab" data-tab="today" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Today</a>
+    <a href="#" data-act="tab" data-tab="archive"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Archive</a>
+    <a href="#" data-act="tab" data-tab="stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Stats</a>
+  </nav>
+
+  <!-- SHEETS -->
+  <div class="scrim" id="scrim" hidden>
+    <div class="modal sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="modal-head"><b class="big" id="sheetTitle">Title</b><button type="button" class="icon-btn" data-act="close-sheet" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+      <div data-sheet="help" data-title="How to play" class="stack">
+        <p>You get five brands and athletes, one at a time, 30 seconds each.</p>
+        <p>Drop a pin where each one is from, then lock it in.</p>
+        <p><span class="dot good"></span><b>Right region:</b> 1,000 points.</p>
+        <p><span class="dot close"></span><b>Right country:</b> 100 to 990, more the closer you are.</p>
+        <p><span class="dot bad"></span><b>Wrong country:</b> nothing.</p>
+        <p>One free hint per round shows the country, but that entry then scores 500 at most. A brand that moved has two right answers: where it was founded and where it is now.</p>
+        <button type="button" class="link" data-act="reset-demo">Reset this prototype</button>
+      </div>
+
+      <div data-sheet="practice" data-title="Practice" class="stack">
+        <p class="small" id="practiceLeft">3 free rounds left today.</p>
+        <button type="button" class="btn lime" data-act="practice-brands">Brands and athletes</button>
+        <button type="button" class="btn sun" data-act="practice-places">Places: countries, regions, cities</button>
+      </div>
+
+      <div data-sheet="hints" data-title="Out of free hints" class="stack">
+        <p>You get one free hint per round.</p>
+        <button type="button" class="btn sun" data-act="hint-ad" id="btnAd">Watch a short ad for a hint</button>
+        <button type="button" class="btn primary" data-act="plus">Unlimited hints with Plus</button>
+      </div>
+
+      <div data-sheet="report" data-title="Report this answer" class="stack">
+        <p class="small" id="repWho"></p>
+        <div class="choices" id="repWhy" role="group" aria-label="What is wrong">
+          <button type="button" aria-pressed="true">Wrong country</button>
+          <button type="button" aria-pressed="false">Wrong region or city</button>
+          <button type="button" aria-pressed="false">Founded elsewhere</button>
+          <button type="button" aria-pressed="false">Something else</button>
+        </div>
+        <label class="small" for="repNote">Anything to add? (optional)</label>
+        <textarea id="repNote" class="field" rows="2" maxlength="300"></textarea>
+        <button type="button" class="btn primary" data-act="report-send">Send report</button>
+      </div>
+
+      <div data-sheet="signin" data-title="Save your progress" class="stack">
+        <p class="small" id="signinWhy">An account keeps your streak, puts you on the leaderboard and lets you host rooms. Playing never needs one.</p>
+        <label class="small" for="signinName">Your name</label>
+        <input id="signinName" class="field" placeholder="Name" autocomplete="off" maxlength="20">
+        <button type="button" class="btn primary" data-act="signin-go">Continue</button>
+        <p class="small center">Prototype: nothing is sent anywhere.</p>
+      </div>
+
+      <div data-sheet="account" data-title="Your account" class="stack">
+        <p>Signed in as <b id="accountWho"></b>.</p>
+        <p class="small" id="accountPlan"></p>
+        <button type="button" class="btn" data-act="signout">Sign out</button>
+      </div>
+
+      <div data-sheet="quit" data-title="Leave this round?" class="stack">
+        <p id="quitWhy">Your pins so far will be lost.</p>
+        <button type="button" class="btn primary" data-act="close-sheet">Keep playing</button>
+        <button type="button" class="btn" data-act="quit-yes">Leave</button>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script src="data/data.js"></script>
+<script src="src/geo.js"></script>
+<script src="src/game.js"></script>
+<script src="src/map-view.js"></script>
+<script src="src/skin.js"></script>
+<script src="src/app.js"></script>
+<script src="src/features/play.js"></script>
+<script src="src/features/results.js"></script>
+<script src="src/features/archive.js"></script>
+<script src="src/features/stats.js"></script>
+<script src="src/features/plus.js"></script>
+<script src="src/features/account.js"></script>
+<script src="src/features/rooms.js"></script>
+<script src="src/features/home.js"></script>
+<script src="src/boot.js"></script>
+</body>
+</html>
