@@ -90,9 +90,12 @@ Each is checked by a test or by the owner.
 | D18 | Map regions | Regions for every country, built from `borders.topojson`; every entry's region is assigned with the same hit test the server scores with. If the gzipped map is much bigger than today's 254 KB, countries ship in the main file and a country's regions load on zoom or reveal. The server always loads the full map | Brief Q5 |
 | D19 | Pool runs dry | Auto-fill falls back to the longest-unused entry of that tier and flags the day in the admin Rounds calendar | Brief Q7 |
 | D20 | Leaderboards | Today only, accounts only | Brief Q8 |
-| D21 | Home globe stickers | The server sends a sticker set (name and position only) excluding yesterday's, today's and tomorrow's rounds | Brief Q9 |
+| D21 | Home globe stickers | The server sends a sticker set (name and position only), one per UTC day for everyone, excluding yesterday's round and every round already scheduled | Brief Q9, tightened by OQ13 |
 | D22 | Files | A storage interface: local disk now, R2 in M8. CSV import parses the upload directly | Brief Q10 |
 | D23 | Package manager and tests | pnpm; Vitest for unit and integration tests; Playwright for end-to-end; ESLint for lint and module boundaries | Setup |
+| D24 | Logos at launch | Brands show a logo from launch: the owner's upload first, else logo.dev looked up by the brand's website domain, else the initials. Athletes show initials. The browser only ever gets a logo address on our own server, never the domain | OQ2 (owner: "logos at launch, whichever way possible") |
+| D25 | Prices | Every price the plans page shows and checkout charges is an admin setting, one value per plan and currency, read by both | OQ17 (owner) |
+| D26 | M-Pesa | M-Pesa passes are offered only to players in Kenya, priced in KES in settings | OQ11 (owner) |
 
 ---
 
@@ -131,7 +134,7 @@ Better Auth owns `user` (with `isAnonymous`, `role`, `banned`, `banReason`,
 entries: id, name, initials, kind ('brand'|'athlete'), label, category, tier (1|2|3), year,
   city, lat, lon, country, region,                                 -- based in, or born in
   originCity, originLat, originLon, originCountry, originRegion,   -- nullable: founded elsewhere
-  logoKey (nullable), status ('live'|'review'|'hidden'), checkedAt, notes, createdAt, updatedAt
+  domain (nullable), logoKey (nullable), status ('live'|'review'|'hidden'), checkedAt, notes, createdAt, updatedAt
 categories: id, name, slug (unique), sortOrder       -- entries.category holds the slug
 rounds: id, date (unique, YYYY-MM-DD), number, entryIds (int[5]), source ('auto'|'manual'),
   locked, flagged (bool: auto-fill had to break the 180 day rule), createdAt
@@ -162,7 +165,8 @@ auditLog: id, adminId, action, target, before (json), after (json), createdAt
 |---|---|
 | `entries.kind` stays `brand|athlete`; new `label`; `sport` and `isPerson` removed | Brief Q3. The data's descriptor ("Soft drinks", "Football") had no column; `isPerson` duplicated `kind` |
 | `rounds.flagged` added | D19: the Rounds calendar must show days where auto-fill broke the 180 day rule |
-| `entitlements.provider` gains `'admin'` | The admin grants Plus by hand (gifts, refunds); the spec's enum had no value for it. **Open question OQ7** |
+| `entitlements.provider` gains `'admin'` | The admin grants Plus by hand (gifts, refunds); the spec's enum had no value for it (OQ7, accepted) |
+| `entries.domain` added | D24: logo.dev finds a logo by the brand's website domain (`safaricom.co.ke`). Never sent to the browser, since a domain often names the country |
 | `guesses.shownAt` moves to the reward time on a verified ad hint | D17 restarts the entry's clock without a new column |
 | `plays.ipCountry` added | Analytics shows where players are from; `startRound` sets it through the IP-country interface |
 | `userId` is nullable on `plays`, `guesses`, `payments`, `roomResults`; so is `rooms.hostId` | Deleting a user keeps these rows (§3.6) |
@@ -211,11 +215,11 @@ owner moves its pin in the admin (3.3).
 | Two answers | Score each; best points win; tie goes to the shorter distance (D15) |
 | Sea pins | A pin within about 30 km of a coastline belongs to that land (the prototype's snap) |
 | Hints | 1 free per round. A hint shows the country of every right answer ("X or Y" when they differ; the map jumps to the first) and caps that entry at 500. More hints: Plus (unlimited) or a rewarded ad (M8, capped per day in settings; see §3.5 on verification). No hints in rooms. No hint on a "pin this country" places item |
-| Timing | A guess more than 30 s + 3 s grace after `shownAt` scores 0. Nothing pauses the clock (D17). The timer bar counts down from the server's `msLeft`, never from the browser's own start time. At zero the browser locks a placed pin, or sends a guess with no pin (timed out, 0) |
+| Timing | A guess more than 30 s + 3 s grace after `shownAt` scores 0. Nothing pauses the clock (D17), with one exception for ad hints (OQ15): from the moment the server issues an ad token for an entry, that entry is held open for at most 60 s; a granted reward restarts its 30 s, an abandoned ad times it out once the 60 s are up. One ad per entry. The timer bar counts down from the server's `msLeft`, never from the browser's own start time. At zero the browser locks a placed pin, or sends a guess with no pin (timed out, 0) |
 | Day | Each player's round flips at their local midnight. The client sends its local date; the server accepts it only if that date exists somewhere on Earth now (UTC−12 h to UTC+14 h) |
 | Daily once | One daily play per user per round; a started one resumes (D16). A daily play is refused if the user already has any other play of that round. An archive play is refused until the round's date is past everywhere (UTC−12). A second guest session gets round this; the spec accepts that (its 7.3). An archive round can be replayed; the score shown for a round is the user's first finished play of it (the daily one if there is one) |
 | Streak | Finishing the daily round on consecutive local days. Accounts only |
-| Practice | Brands: server picked and scored, excluding entries in yesterday's, today's and tomorrow's rounds (**OQ9**). Places: 1 country, 2 regions, 2 cities; regions only from countries with at least 12 entries; client scored; a pin anywhere inside the country or region counts. The places scoring lives in core, so the browser and the rooms service run the same function |
+| Practice | Brands: server picked and scored, excluding entries in yesterday's, today's and tomorrow's rounds (OQ9, accepted). Places: 1 country, 2 regions, 2 cities; regions only from countries with at least 12 entries; client scored; a pin anywhere inside the country or region counts. The places scoring lives in core, so the browser and the rooms service run the same function |
 | Which day | Daily limits (practice rounds, ad hints, reports) count the player's local date, checked like the round's `clientDate`. A player who moves their date gains at most two extra days of allowance (accepted, like the second guest session). `dailyStats.date` is the UTC day of `startedAt` |
 | Free limits | Practice 3 rounds a day (brands and places together). Archive: last 7 days. Rooms: host needs an account, up to 4 players |
 | Plus | Unlimited practice, every past round, unlimited hints, no ads, rooms up to 12 with the round chosen. `isPlus(entitlements, now)` is the only check anywhere |
@@ -232,14 +236,14 @@ play belongs to the caller.
 | Function | Who | Does |
 |---|---|---|
 | `startRound({ mode, date? })` | anyone | Creates a play, or returns the unfinished daily play for that date (D16). Applies the daily-once and archive rules (§3.4). Practice and places: `date` is the player's local date; checks that day's limit unless Plus, and counts the round. Archive: older than 7 days needs Plus. Sets `ipCountry`. Returns the play id and the index to resume at, never an entry |
-| `nextEntry({ playId })` | owner | The only call that shows an entry and starts its clock: it inserts the guess row for that index (`shownAt` set, the rest null), once. First closes a shown entry whose time has passed as `timedOut` (D16). Returns the index, name, initials, kind, label, year, tier, logo, and `msLeft` (time left on the server's clock). Never coordinates, country or region |
+| `nextEntry({ playId })` | owner | The only call that shows an entry and starts its clock: it inserts the guess row for that index (`shownAt` set, the rest null), once. First closes a shown entry whose time has passed as `timedOut` (D16). Returns the index, name, initials, kind, label, year, tier, logo (a `/api/logo/<entryId>` path, or none; D24), and `msLeft` (time left on the server's clock). Never coordinates, country or region |
 | `guess({ playId, idx, lat?, lon? })` | owner | Scores the pin (no `lat, lon` = timed out, 0), fills the guess row once (a filled row is refused), returns the reveal (answers, km, points, grade, crowd numbers if stats exist) |
-| `hint({ playId, idx, adToken? })` | owner | Spends the free hint, Plus, or an ad reward; sets `hinted` on the guess row; returns the distinct countries of the right answers, and `msLeft` |
+| `hint({ playId, idx, ad? })` | owner | Spends the free hint or Plus; sets `hinted` on the guess row; returns the distinct countries of the right answers, and `msLeft`. With `ad: true` it instead returns a one-time ad token (OQ12, below); the hint is granted by `/api/ads/reward` |
 | `finishPlaces({ playId, total })` | owner | Saves a places round's total, as reported by the client and untrusted |
 | `playResult({ playId })` | owner | The reveal of every filled guess row of the play, and the total; nothing for a row not yet filled. Used after a resume, on Results after a reload, for "See today's result" and the share text |
 | `listArchive({ before? })` | anyone | Past rounds up to the caller's local date, the score of the caller's first finished play of each (the daily one if there is one), which ones are locked, and which cannot be replayed yet (not past everywhere) |
 | `reportAnswer({ entryId, reason, note, date })` | anyone | One per user per entry, daily count limit |
-| `homeStickers()` | anyone | About 60 entries, name and position only, never from yesterday's, today's or tomorrow's rounds (D21) |
+| `homeStickers()` | anyone | About 60 entries, name and position only. One set per UTC day, the same for every caller, never holding an entry from yesterday's round or from any round already scheduled (D21, tightened by OQ13) |
 | `placesSet()` | anyone | Countries, regions and cities for places practice; no entry names |
 | `myStats()`, `leaderboard({ date })`, `crowdStats({ roundId })` | anyone | Read only. The leaderboard lists accounts only and never banned users; its `date` passes the same "exists somewhere now" check as `startRound`; equal totals rank by the earlier `finishedAt`; it returns the top 50 plus the caller's own row and rank |
 | `createRoom({ mode, size, roundSpec })` | signed in | Checks Free or Plus limits; returns the code and a host token |
@@ -248,6 +252,7 @@ play belongs to the caller.
 | `billingPortal()` | signed in | Stripe portal link; for a Paystack card subscription, Paystack's hosted manage-subscription link (confirmed by 6.1); for a pass, its details |
 
 Routes: `/api/health` (app up and database reachable), `/api/auth/*`,
+`/api/logo/<entryId>` (D24, below),
 `/api/stripe/webhook`, `/api/paystack/webhook`, `/api/ads/reward`, and the
 rooms service's calls `/api/rooms/room`, `/api/rooms/round`,
 `/api/rooms/result` and `/api/rooms/closed` (§3.8, signed with
@@ -255,8 +260,22 @@ rooms service's calls `/api/rooms/room`, `/api/rooms/round`,
 
 Ad rewards: Google offers server-side verification for apps only; on the web
 the reward is the browser event `rewardedSlotGranted`. So `/api/ads/reward`
-cannot be a Google callback. How the server accepts a web reward is OQ12
-(§9.2), needed before 8.1.
+cannot be a Google callback. Accepted answer (OQ12): before showing an ad,
+`hint` with `{ ad: true }` issues a one-time token bound to the play, the
+index and the user, valid 60 s (§3.4 Timing); the browser posts it to
+`/api/ads/reward` on `rewardedSlotGranted`; the server checks the token once,
+the daily cap in `dailyUsage`, and that the caller is not Plus. The daily cap
+is the limit on abuse.
+
+Logos (D24): `/api/logo/<entryId>` serves, in order, the owner's upload
+(`logoKey`, through the storage interface), else the logo.dev image for the
+entry's `domain` (fetched by the server with `LOGO_DEV_TOKEN`, asking for a
+404 rather than a generated monogram, passed through, not written to disk,
+sent with a 24 h browser cache), else 404, and the card shows the initials.
+Athletes never get a logo. With the logos flag off, `nextEntry` returns no
+logo. When a logo.dev logo can show, the footer and How to play carry "Logos
+provided by Logo.dev" with a link (the free plan's attribution rule for
+commercial use). The rooms service shows the same path.
 
 ### 3.6 Accounts
 - On first load the browser creates an anonymous user (`signIn.anonymous()`, §3.2). Guests play the daily round, practice and join rooms with a nickname.
@@ -269,18 +288,20 @@ cannot be a Google callback. How the server accepts a web reward is OQ12
 
 ### 3.7 Plans and payments
 
+Prices below are the spec's, and are the seed values of the price settings.
+
 | Plan | Price | Stripe | Paystack |
 |---|---|---|---|
 | Plus monthly | $2.99 | Subscription | Subscription (cards only) |
 | Plus yearly | $24 | Subscription | Subscription (cards only) |
 | Plus lifetime | $50 | One-off | One-off |
-| M-Pesa pass | 30 or 365 days | n/a | One-off pass; reminder email 3 days before it ends |
+| M-Pesa pass (Kenya only) | 30 or 365 days, KES set in settings | n/a | One-off pass; reminder email 3 days before it ends |
 
 - Both webhooks are verified, write `payments` and `entitlements`, and are idempotent on `providerRef`. `entitlements` has one row per subscription (`providerRef` is the subscription id; a renewal moves `activeUntil`) or per one-off purchase (the charge id). `payments` has one row per charge (`providerRef` is the charge or invoice id).
-- If OQ10 is accepted, a refund or chargeback webhook marks the payment and revokes the Plus it bought.
-- The plan prices live in one plan table in code, which the plans page shows. They are not a setting, so what is shown cannot differ from what is charged (the spec listed "prices shown" under Settings). Only the M-Pesa rate is in settings (OQ11).
-- 6.2 and 6.4 each ship an idempotent setup command that creates the products and prices (Stripe, found by lookup key) or plans (Paystack, found by plan name) in the account the keys point at; checkout finds them by that key.
-- The price of the M-Pesa passes is OQ11.
+- Refunds are issued in the Stripe and Paystack dashboards, not in the admin (OQ10); the refund or chargeback webhook marks the payment and revokes the Plus it bought.
+- Prices are admin settings (D25, OQ17): one amount per plan and currency (USD for Stripe; the Paystack currencies 6.1 finds; KES for the two M-Pesa passes). The plans page and `startCheckout` read the same setting, so what is shown is what is charged. Stripe checkout sends the amount inline (`price_data`), so no Stripe price has to exist beforehand. Paystack subscriptions need a plan per amount: checkout finds the plan named for plan, currency and amount, or creates it. A price change applies to new purchases; running subscriptions keep the price they started at. Every price change is in the audit log.
+- 6.2 and 6.4 each ship an idempotent setup command that creates the product (Stripe, found by lookup key) or the plans for the current prices (Paystack, found by name) in the account the keys point at.
+- M-Pesa passes (D26, OQ11) are offered only when the player's IP country is Kenya, whatever the provider switch says; `startCheckout` refuses a pass from anywhere else. Their KES prices are settings like the rest; they start empty, and passes stay hidden until the owner sets them.
 - On return from Paystack checkout the app also confirms the purchase with Paystack's verify-transaction call (same idempotent write), so a local run needs no webhook. Locally, Stripe webhooks arrive through `stripe listen`.
 - Stripe and Paystack send the receipts; the app sends none.
 - Paystack shows to players in Kenya, Nigeria, Ghana and South Africa, by an IP-country lookup behind an interface (Cloudflare's header in production, a development override locally), with a switch on the plans page. Everyone else sees Stripe.
@@ -307,7 +328,7 @@ with a magic link (printed to the console in development).
 | Screen | Does | Milestone |
 |---|---|---|
 | Overview | Today's players, plays, finish rate, average score, signups, Plus buys, revenue; 30 day charts from `dailyStats`; open reports; server health (database size, job queue, last backup) | M3 (counts), M4 (charts), M8 (backup) |
-| Entries | Search and filter (kind, category, label, tier, country, status). Create and edit with a map picker for the location and an optional founding location; region assigned by `hit`. Hide, or send to review. CSV import with a preview and errors before saving. Export CSV. Run the factcheck on one or all | M3 |
+| Entries | Search and filter (kind, category, label, tier, country, status, brands with no logo). Logo preview, the domain field and a logo upload on each brand. Create and edit with a map picker for the location and an optional founding location; region assigned by `hit`. Hide, or send to review. CSV import with a preview and errors before saving. Export CSV. Run the factcheck on one or all | M3 |
 | Categories | Add, rename, order | M3 |
 | Rounds | Calendar of the next 60 days; each day's five; swap an entry, lock a day, regenerate a day; warnings for a broken tier mix, the 180 day rule, or a locked day holding a `review` or `hidden` entry; flagged days (D19). Days past the filled 14 show empty; a swap or lock on one creates the round. A round dated today + 1 (UTC) or earlier is read-only | M3 |
 | Review queue | Entries with status `review` or open reports, or `checkedAt` older than a year; reports and factcheck result side by side; fix the entry or reject the report in one step | M3 |
@@ -315,7 +336,7 @@ with a magic link (printed to the console in development).
 | Payments | The `payments` log filtered by provider and status; links to the Stripe and Paystack dashboards | M6 |
 | Rooms | Live rooms and player counts; close a room | M7 |
 | Analytics | Entries most players get right or wrong, which countries' entries players know best, hardest and easiest rounds, where players are from (IP country), day 1 and day 7 return | M4 |
-| Settings | Timer, hint caps, practice limit, room sizes, feature flags (ads, rooms, Paystack, logos); apply without a deploy | M3 |
+| Settings | Timer, hint caps, practice limit, room sizes, feature flags (ads, rooms, Paystack, logos; logos on by default, D24), exchange rates, prices per plan and currency (D25; the screen gains the price fields in M5); apply without a deploy | M3 |
 | Audit log | Who changed what, when, before and after | M3 |
 
 The first import of `entries.json` is done by a seed script; after that the
@@ -329,7 +350,7 @@ admin is the only way to change entries.
 | nightly | 03:00 UTC | Roll guesses into `entryStats`, and the UTC day that just ended into `dailyStats` with an upsert, so a re-run changes nothing; delete stale guests | M4 |
 | nightly | 03:00 UTC | Expire passes and send reminder emails | M6 |
 | nightly | 03:00 UTC | Close rooms left open for more than a day (a service restart lost them) | M7 |
-| factcheck | on demand (admin) and from the command line | Check entries against Wikidata; results land in the review queue | M3 |
+| factcheck | on demand (admin) and from the command line | Check entries against Wikidata; results land in the review queue. For a brand with no `domain`, fill it from the matched item's official website (Wikidata P856); a filled domain is never overwritten | M3 |
 
 The app runs as a single instance, so pg-boss's schedule runs once. pg-boss
 starts from a server start hook, guarded so a `pnpm dev` reload does not start
@@ -394,9 +415,9 @@ flag is on.
 
 | Where | How |
 |---|---|
-| Local | Docker Compose runs Postgres (and from M7 the rooms service); the app runs with `pnpm dev`; magic links print to the console; IP country comes from a development override; files go to a local folder; `ADMIN_EMAILS` names the owner |
-| Production (any host) | One app image built from the Dockerfile: runs migrations, then starts the server; a second image for the rooms service from M7; environment variables as spec section 13, plus `ADMIN_EMAILS` |
-| Host, edge, backups | M8: the host (Dokploy on one VPS per the spec, unless OQ6 changes it), Cloudflare (DNS, SSL, caching, WebSockets, IP country), R2 storage, nightly backups to R2 kept 14 days (the host's own backup feature where it has one), uptime checks |
+| Local | Docker Compose runs Postgres (and from M7 the rooms service); the app runs with `pnpm dev`; magic links print to the console; IP country comes from a development override; files go to a local folder; `ADMIN_EMAILS` names the owner; `LOGO_DEV_TOKEN` (optional: without it only uploaded logos show) |
+| Production (any host) | One app image built from the Dockerfile: runs migrations, then starts the server; a second image for the rooms service from M7; environment variables as spec section 13, plus `ADMIN_EMAILS` and `LOGO_DEV_TOKEN` |
+| Host, edge, backups | M8: the host (Dokploy on one European VPS, OQ6), Cloudflare (DNS, SSL, caching, WebSockets, IP country), R2 storage, nightly backups to R2 kept 14 days (the host's own backup feature where it has one), uptime checks |
 
 ### 3.14 Do not port
 
@@ -412,7 +433,7 @@ by the named task and proven by the named test.
 | Scoring runs in the browser | Server scores (places practice excepted) | 2.5a | Integration test: the client's claimed points are ignored; S3 |
 | Hard-coded daily list and round number from a fixed date | Rounds table, auto-filled | 2.4 | Integration test: 14 future rounds exist after the job |
 | Sample streak, best score, history, leaderboard, crowd and percentile numbers | Real numbers or hidden | 2.6, 4.4, 4.5, 4.6 | Tests on empty and filled stats |
-| Home stickers drawn from every entry on the client | Server sticker set (D21) | 2.8b | Integration test: no sticker is in yesterday's, today's or tomorrow's round |
+| Home stickers drawn from every entry on the client | Server sticker set (D21) | 2.8b | Integration test: no sticker is in yesterday's round or any scheduled round; two callers on one UTC day get the same set |
 | Entry regions assigned with full-detail borders, pins judged with simplified ones | Same hit test for both (D18) | 2.1 | Seed test: an entry that misses land or hits another country is `review`; Atlanta is in Georgia, Porto in Porto |
 | Map draws regions only for countries that had entries | Regions for every country (D18) | 1A.5 | Build test: every country in the borders file with regions has them in the map |
 | Local date as `2026-12-7` (unpadded) | ISO `YYYY-MM-DD` | 2.3 | Unit test |
@@ -470,7 +491,7 @@ Reference rules (checked by lint, section 5):
 | Checked by `verify.sh` | Typecheck (strict); Vitest unit and integration tests; ESLint including the import-boundary rules in section 4, no `dangerouslySetInnerHTML`, no globals | `scripts/verify.sh` runs `pnpm run typecheck`, `pnpm run test`, `pnpm run lint` |
 | Checked by `smoke.sh` | Runtime criteria: health answers and the end-to-end suite passes on phone and web viewports, against its own database (seeded once 2.1 exists). Playwright's `webServer` setting starts and stops the built app with `TEST_MODE=1`; `smoke.sh` only creates and migrates the database, seeds it, and runs `playwright test` | `scripts/smoke.sh`, written in 1B.2; 2.1 adds the seed step; later cards only add tests |
 | Checked by tests | Admin authorisation: one data-driven test calls every admin server function as a guest and as a user and expects a refusal | 3.1 |
-| Checked by tests | Nothing leaks before a pin: responses of `startRound`, `nextEntry`, `hint` and `playResult` are scanned for the coordinates and region of the play's unguessed entries, and for their country except in a spent hint; `homeStickers` is checked only for holding no entry from yesterday's, today's or tomorrow's round | 2.5a, 2.6, 2.7a, 2.8b |
+| Checked by tests | Nothing leaks before a pin: responses of `startRound`, `nextEntry`, `hint` and `playResult` are scanned for the coordinates, region and domain of the play's unguessed entries, and for their country except in a spent hint; `homeStickers` is checked only for holding no entry from yesterday's round or any scheduled round | 2.5a, 2.6, 2.7a, 2.8b, 3.5 |
 | Judgement (STANDARDS) | Copy fidelity: a copied file differs from its reference only where the vet report or the PRD says; Sticker map fidelity: a screen matches the prototype at both layouts | `docs/STANDARDS.md`, added at the first gate |
 | Convention | zod at every server function boundary; money in the smallest currency unit; dates as ISO strings at boundaries | AGENTS.md gotchas |
 
@@ -511,8 +532,8 @@ are the gates; CI is parked (section 8).
 
 ## 7. Implementation plan
 
-Phases follow the milestones. M1 is split into 1A (platform and engine) and 1B
-(globe and UI kit) to keep each phase at about 10 cards. Every phase ends
+Phases follow the milestones. M1, M2 and M4 are each split in two (1A/1B,
+2A/2B, 4A/4B) to keep each phase at about 10 cards. Every phase ends
 with a gate. "Runtime" marks a criterion `/review` runs instead of trusting
 the log. Human-only steps are preconditions.
 
@@ -524,7 +545,7 @@ the log. Human-only steps are preconditions.
 | 1A.2 | Local services and the production image: Docker Compose with Postgres, Drizzle client and migrations, health checks the database, Sentry wired (no-op without a DSN), production Dockerfile, the Postgres check in `verify.sh` | §2 D4 D10 D11, §3.13, §5 | Precondition (human): Docker Desktop installed and running. Runtime: with Compose up, health reports the database; the built image starts, runs migrations and answers health against the Compose Postgres; integration test setup creates the test database; with Postgres stopped, `verify.sh` fails with "start Docker Compose first" |
 | 1A.3 | Guests: Better Auth with the Drizzle adapter, anonymous plugin, admin plugin, `nickname` on user, the client's one-time `signIn.anonymous()` | §2 D6, §3.2, §3.6 | Integration test: a page request with no cookie creates no user; anonymous sign-in creates a user and a session; with a session the client does not sign in again |
 | 1A.4 | Vet `made-in-data` | §3.3, §3.11 | `/vet made-in-data` report written; a verdict that needs the owner is logged as a question and blocks only the cards that use that file |
-| 1A.5 | Map build: copy `borders.topojson` to `data/`; build the packed map from `borders.topojson` with regions for every country; measure gzipped size against 254 KB; if over the threshold (OQ8), add card 1A.5b (country-only main file, one regions file per country, lazy loading) | §2 D18, §3.11, §4 | Ref: made-in-data. Build test: every country with regions in the borders file has them in the output; the measured sizes are logged on the card; 1A.5b is added only if the threshold is passed; the map is committed under `public/map/`, is served as a static file with its hash in the name, and is in the app image |
+| 1A.5 | Map build: copy `borders.topojson` to `data/`; build the packed map from `borders.topojson` with regions for every country; measure gzipped size against 254 KB; if over 381 KB gzipped (1.5× today's, OQ8), add card 1A.5b (country-only main file, one regions file per country, lazy loading) | §2 D18, §3.11, §4 | Ref: made-in-data. Build test: every country with regions in the borders file has them in the output; the measured sizes are logged on the card; 1A.5b is added only if the threshold is passed; the map is committed under `public/map/`, is served as a static file with its hash in the name, and is in the app image |
 | 1A.6 | Vet `made-in-engine` | §3.11, §3.14 | `/vet made-in-engine` report written; a verdict that needs the owner is logged as a question and blocks only the cards that use that file |
 | 1A.7 | Geo engine, copied into TypeScript: projection, km, `hit` with coastal snap, country centres, map loading; typed, DOM-free | §3.1, §3.11, §3.14 | Ref: made-in-engine. A test runs `hit` on all 1,326 entries in `docs/reference/made-in-prototype/data/entries.json` (base and origin) and logs on the card how many miss land or hit another country; a country the map lacks altogether is logged as a question for the owner, since no pin could be saved there. Unit tests in a Node environment: Atlanta hits Georgia, United States; Porto hits Porto, Portugal; a pin 10 km off a coast snaps to land; open ocean returns nothing |
 | 1A.G | Phase 1A gate | | Gate steps logged |
@@ -539,7 +560,7 @@ the log. Human-only steps are preconditions.
 | 1B.4 | App shell and Today: views, tabs pill, sheets, toast, phone and web layouts, home globe spinning with flick | §3.12, §5 | Ref: made-in-ui. Runtime: `smoke.sh` passes with the new tests: Today renders at both viewports, the How to play sheet opens and closes, the globe fits the hero |
 | 1B.G | Phase 1B gate (adds the first STANDARDS lines) | | Gate steps logged |
 
-### Phase 2: M2 daily round
+### Phase 2A: M2 daily round, rules and one entry
 
 | # | Task | Read | Done when |
 |---|---|---|---|
@@ -549,12 +570,18 @@ the log. Human-only steps are preconditions.
 | 2.4 | Rounds step: pg-boss from a server start hook, auto-fill yesterday to 14 days ahead (nightly and at start), round numbers, skip locked days, re-pick `review` or `hidden` entries | §3.10 | Integration test: after a run on an empty table the rounds from yesterday to 14 days ahead exist with consecutive numbers; a locked day is unchanged; a second run changes nothing; a hidden entry is replaced in an editable round |
 | 2.5a | `plays` and `guesses` schema; `startRound` (daily), `nextEntry`, `guess`; the `now()` source and the test clock (§6); the IP-country interface (development override locally); a bare page that pins and shows the points | §3.3, §3.4, §3.5, §6, §3.7, §3.13 | Integration: no-leak scan; a guess at 34 s scores 0; claimed points ignored; a second `guess` for one index is refused; `ipCountry` is stored. Runtime (end-to-end): a guest pins entry 1 and sees its points |
 | 2.5b | The play screen and reveal for one entry: entry card, timer, pin, Lock it in, auto-lock at zero, reveal with marks, line and fit | §3.4, §3.12, §6 | Ref: made-in-ui. Runtime (end-to-end): a guest pins entry 1 and sees its reveal; with the server offset and page clock advanced 31 s and no pin, the reveal says "Out of time" |
+| 2A.G | Phase 2A gate | | Gate steps logged |
+
+### Phase 2B: M2 daily round, the full round
+
+| # | Task | Read | Done when |
+|---|---|---|---|
 | 2.6 | The full round: five entries, pips, score chip, results (title, rows, grades), share text, Today's "See today's result", resume and the quit sheet (D16), `playResult` | §3.4, §3.5, §3.12, §5 | Integration: second `startRound` returns the same play and the next unguessed index; an entry left past its time scores 0; after a wait, `nextEntry` on a shown entry returns `msLeft` under 30 s; `playResult` is owner only and passes the no-leak scan. Runtime (end-to-end): a guest plays 5 entries, sees results, copies the share text; leaving and returning resumes |
 | 2.7a | Hint: the free hint, then the Out of free hints sheet pointing to Plus. The Plus check is a stub `isPlus` that returns false, logged; 5.1 replaces it | §3.4, §3.5, §3.3 | Integration: a second hint without Plus is refused; a hinted right region scores 500; the no-leak scan covers `hint`; a brand with two countries returns both. Runtime (end-to-end): hint shows the country |
 | 2.7b | Report: the `reports` table, the sheet, `reportAnswer`, 3 open reports move an entry to review | §3.4, §3.5, §3.3 | Integration: the third report flips status; the daily count limit refuses the next one. Runtime (end-to-end): the report button is used up after sending |
 | 2.8a | Rollover: round number and date, next-round countdown, local-date check on start, How to play with credits, footer credits | §3.4, §3.12 | Integration: a client date outside the window is refused. Runtime (end-to-end): with the test clock past local midnight, Today shows the next round number |
-| 2.8b | Home stickers from `homeStickers` (D21) | §3.5, §3.12, §9 | Precondition (human): OQ13 answered, and its answer applied. Ref: made-in-ui. Integration: no sticker from yesterday's, today's or tomorrow's round. Runtime (end-to-end): stickers pop on the home globe, scatter on a hard flick and return |
-| 2.G | Phase 2 gate | | Gate steps logged |
+| 2.8b | Home stickers from `homeStickers` (D21: one set per UTC day, no entry from yesterday's or any scheduled round) | §2 D21, §3.5, §3.12 | Ref: made-in-ui. Integration: no sticker from yesterday's round or any scheduled round; two callers on one UTC day get the same set. Runtime (end-to-end): stickers pop on the home globe, scatter on a hard flick and return |
+| 2B.G | Phase 2B gate | | Gate steps logged |
 
 ### Phase 3: M3 super-admin
 
@@ -564,14 +591,14 @@ the log. Human-only steps are preconditions.
 | 3.2 | Entries list with search and filters, and the Categories screen | §3.9, §3.3 | Integration: filters combine correctly; a category rename and reorder persist, and a rename leaves its entries in the category. Runtime (end-to-end): the owner filters to tier 1 athletes in Kenya |
 | 3.3 | Entry create and edit with the map picker (base and founding place), region assigned by `hit`; hide and send to review | §3.9, §3.11, §3.3 | Integration: a saved entry's region equals `hit` at its coordinates; a point at sea or in another country is refused; hidden entries leave future auto-fills. Runtime (end-to-end): create an entry by picking a map point |
 | 3.4 | CSV import (preview and row errors before saving) and CSV export | §3.9, §2 D22, §3.3 | Integration: a file with one bad row saves nothing and reports the row; export then import round-trips unchanged; a wrong `region` column is recomputed; a row that misses land or hits another country is reported |
-| 3.5 | Storage interface (local disk) and the logo field behind the logos flag (off) | §2 D22, §3.9 | Integration: upload stores and serves through the interface; with the flag off the field is absent and `nextEntry` returns no logo |
+| 3.5 | Logos (D24): storage interface (local disk), `entries.domain`, logo upload, domain field, logo preview and the no-logo filter in the entry editor, `/api/logo/<entryId>` (upload, else logo.dev, else 404), the logo on the play card with initials as the fallback, the Logo.dev attribution line, the logos flag (on) | §2 D22 D24, §3.3, §3.5, §3.9, §3.13 | Precondition (human): a logo.dev account and its token in the local env. Integration (logo.dev stubbed): an upload wins over logo.dev; a brand with a domain gets the logo.dev image; an unknown domain or an athlete gets 404; nothing is written to disk for a logo.dev image; the no-leak scan finds no domain in any play response; with the flag off `nextEntry` returns no logo. Runtime (end-to-end): the play card shows a logo for a brand that has one and initials for one that has none |
 | 3.6 | Rounds calendar: next 60 days, swap, lock, regenerate, warnings, flagged days, read-only near days | §3.9, §3.4, §6 | Integration: swap keeps five entries and warns on a broken mix; regenerate skips locked; a change to a round dated today + 1 or earlier is refused; a lock on day 30 creates the round. Runtime (end-to-end, S5): an entry created in 3.3 and swapped into the day after tomorrow shows in that round once the test clock reaches it |
 | 3.7 | Review queue: `review` entries, open reports and stale `checkedAt`; fix or reject in one step | §3.9 | Integration: fixing resolves every open report for the entry and returns it to `live` |
-| 3.8 | Factcheck as a pg-boss job and a command, results in the review queue | §3.9, §3.10 | Ref: made-in-data. Integration with recorded Wikidata responses: a known mismatch lands in the queue; the cache prevents a second request |
+| 3.8 | Factcheck as a pg-boss job and a command, results in the review queue; it fills a missing brand `domain` from Wikidata's official website | §3.9, §3.10 | Ref: made-in-data. Integration with recorded Wikidata responses: a known mismatch lands in the queue; the cache prevents a second request; a brand with no domain gets the recorded website's domain, and a domain the owner set is left alone. The card logs how many brands got a domain from the first full run |
 | 3.9 | Settings screen (live, no deploy) and Overview counts, database size and job queue | §3.9, §3.2 | Integration: a changed practice limit is what the next settings read returns, without a restart (5.2 enforces it); Overview counts match a fixture; database size and job queue are shown |
 | 3.G | Phase 3 gate | | Gate steps logged |
 
-### Phase 4: M4 accounts and stats
+### Phase 4A: M4 accounts
 
 | # | Task | Read | Done when |
 |---|---|---|---|
@@ -580,12 +607,18 @@ the log. Human-only steps are preconditions.
 | 4.3 | Your account sheet: nickname, sign out, delete account (subscription cancel stubbed until M6) | §3.6 | Integration: after delete the user is gone, plays and guesses remain with no user, reports and entitlements (where those tables exist) are gone |
 | 4.4 | Streaks and Stats: `myStats`, tiles, last-rounds bars | §3.4, §3.12 | Integration: streak counts consecutive local days, breaks on a gap, guests have none. Runtime (end-to-end): Stats renders for an account |
 | 4.5 | Today's leaderboard (accounts only, no banned) and "better than x%" on results | §2 D20, §3.5, §3.6 | Integration: guests and banned users never appear; percentile is hidden with no other players; equal totals rank by the earlier finish; a caller outside the top 50 gets their own row; an impossible date is refused |
+| 4A.G | Phase 4A gate | | Gate steps logged |
+
+### Phase 4B: M4 stats and admin players
+
+| # | Task | Read | Done when |
+|---|---|---|---|
 | 4.6 | Nightly stats: the `entryStats` and `dailyStats` tables (revenue stays 0 until 6.2), the crowd line on the reveal, stale guest deletion | §3.6, §3.10, §3.3 | Integration: rollup numbers match a hand-made fixture; a second run changes nothing; guests whose last play, or creation if they never played, is 91 days old are deleted with the §3.6 treatment; one who played 10 days ago is kept |
 | 4.7 | Admin Players: search, plays, reports, ban, unban, delete | §3.9 | Integration: a banned user drops off the leaderboard but can still play as a guest |
 | 4.8a | Admin Analytics | §3.9 | Integration: each analytics query matches a fixture |
 | 4.8b | Overview 30 day charts from `dailyStats` | §3.9 | Integration: the chart data matches a fixture |
 | 4.9 | Email through Resend for magic links when a key is set | §2 D7 | Precondition (human): Resend API key and a sending domain or test address. Integration: with a key set the mailer calls Resend, without one it prints the link. Precondition (human): the owner signs off that a magic link email arrived |
-| 4.G | Phase 4 gate | | Gate steps logged |
+| 4B.G | Phase 4B gate | | Gate steps logged |
 
 ### Phase 5: M5 archive and practice
 
@@ -594,7 +627,7 @@ the log. Human-only steps are preconditions.
 | 5.1 | Entitlements table and core `isPlus`; Archive list and replay with the 7 day rule | §3.3, §3.4, §3.5 | Integration: day 8 is locked without Plus and open with an `admin` entitlement; archive plays never count for streaks or the leaderboard. Runtime (end-to-end): replay a 3 day old round. Integration: the list keeps the first finished score after a replay; deleting a user removes their entitlements; with an entitlement a second hint in a round is granted |
 | 5.2 | Brands practice: server picked and scored, the exclusion window (OQ9), 3 a day via the new `dailyUsage` table, which guest linking adds together | §3.4, §3.3, §3.6 | Integration: the fourth practice round in a day is refused without Plus; no practice entry is in yesterday's, today's or tomorrow's round; signing up adds the guest's usage to the account's; deleting a user removes their usage; with an entitlement the fourth practice round starts |
 | 5.3 | Places practice: `placesSet`, `startRound` for places with the daily limit, core places scoring, `finishPlaces`, 1 country, 2 regions, 2 cities | §3.4, §3.5 | Ref: made-in-engine. Unit: a pin inside Kenya scores 1,000 for the Kenya card. Integration: places rounds count towards the 3 a day. Runtime (end-to-end): a places round finishes with no hint on the country card |
-| 5.4 | Free-limit surfaces: Practice sheet with rounds left, locked archive rows to the Plus page, Plus page (plans shown from the plan table, buying stubbed until M6) | §3.12, §3.7 | Runtime (end-to-end): the Practice sheet shows rounds left; the fourth round opens Plus; a locked archive row opens Plus; buying as a guest asks for an account |
+| 5.4 | Free-limit surfaces: Practice sheet with rounds left, locked archive rows to the Plus page, Plus page (prices read from the price settings, buying stubbed until M6); the price fields on the Settings screen | §3.12, §3.7, §3.9 | Integration: a price changed in Settings is the price the next Plus page read returns, and the change is in the audit log. Runtime (end-to-end): the Practice sheet shows rounds left; the fourth round opens Plus; a locked archive row opens Plus; buying as a guest asks for an account |
 | 5.G | Phase 5 gate | | Gate steps logged |
 
 ### Phase 6: M6 Plus
@@ -602,11 +635,11 @@ the log. Human-only steps are preconditions.
 | # | Task | Read | Done when |
 |---|---|---|---|
 | 6.1 | Paystack recurring rules: look up the current rules, write the findings, including which currency Kenya, Nigeria, Ghana and South Africa are each charged in, and whether a Paystack call returns a hosted manage-subscription link, and a recommendation into OQ3 | §3.7, §9 | OQ3 holds the findings with sources and a recommendation; precondition for 6.4: the owner's answer is logged |
-| 6.2 | Stripe checkout and webhook: monthly, yearly, lifetime; the `payments` table, writes to it and `entitlements`, idempotent; revenue (US cents) and Plus buys in the nightly rollup; the Stripe setup command | §3.7, §3.3, §3.10 | Precondition (human): Stripe test keys and the Stripe CLI logged in. Integration: running the setup command twice (Stripe stubbed) creates each price once; a replayed webhook creates one entitlement; deleting a user keeps their payments with no user; a non-dollar payment rolls up in US cents. Precondition (human): the owner signs off that a test-mode purchase unlocks the archive (S6) |
-| 6.3 | Stripe billing portal and subscription lifecycle (renew, cancel, expire), refunds and chargebacks | §3.7, §3.3, §9 | Precondition (human): OQ10 answered. Integration with signed sample events: a renewal moves `activeUntil` on the same entitlement and adds one payment; if OQ10 is yes, a refund and a chargeback each revoke Plus; cancel keeps Plus to period end; expiry removes it; deleting an account cancels its subscription first |
-| 6.4 | Paystack checkout and webhook: card subscriptions and lifetime; the Paystack setup command; the manage-subscription link in `billingPortal` | §3.7, §3.3, §9 | Precondition (human): Paystack test keys, OQ3 and OQ10 answered. Integration: running the setup command twice (Paystack stubbed) creates each plan once; a cancel event keeps Plus to the period end; a renewal moves `activeUntil` on the same entitlement; if OQ10 is yes, a refund and a chargeback each revoke Plus; replayed webhook is idempotent; verify-on-return and the webhook together create one entitlement; deleting an account cancels its subscription first. Precondition (human): the owner signs off that a test-mode purchase unlocks Plus (S6) |
-| 6.5 | M-Pesa passes (30 and 365 days), nightly expiry and the 3-day reminder email | §3.7, §3.10, §9 | Precondition (human): OQ11 answered. Integration: a pass ends on its day; the reminder is sent once, 3 days before |
-| 6.6 | Provider by country with the switch on the plans page | §3.7 | Integration: KE, NG, GH, ZA see Paystack, others Stripe; the switch overrides |
+| 6.2 | Stripe checkout and webhook: monthly, yearly, lifetime; the `payments` table, writes to it and `entitlements`, idempotent; revenue (US cents) and Plus buys in the nightly rollup; the Stripe setup command; the checkout amount from the price settings (inline `price_data`) | §3.7, §3.3, §3.10 | Precondition (human): Stripe test keys and the Stripe CLI logged in. Integration: running the setup command twice (Stripe stubbed) creates the product once; after a price change in settings the next checkout session carries the new amount; a replayed webhook creates one entitlement; deleting a user keeps their payments with no user; a non-dollar payment rolls up in US cents. Precondition (human): the owner signs off that a test-mode purchase unlocks the archive (S6) |
+| 6.3 | Stripe billing portal and subscription lifecycle (renew, cancel, expire), refunds and chargebacks (refunds issued in the Stripe dashboard, OQ10) | §3.7, §3.3 | Integration with signed sample events: a renewal moves `activeUntil` on the same entitlement and adds one payment; a refund and a chargeback each revoke Plus; cancel keeps Plus to period end; expiry removes it; deleting an account cancels its subscription first |
+| 6.4 | Paystack checkout and webhook: card subscriptions and lifetime; the Paystack setup command; a plan per price (found by name or created); the manage-subscription link in `billingPortal` | §3.7, §3.3, §9 | Precondition (human): Paystack test keys, OQ3 answered. Integration: running the setup command twice (Paystack stubbed) creates each plan once; after a price change the next checkout uses a plan with the new amount and running subscriptions keep theirs; a cancel event keeps Plus to the period end; a renewal moves `activeUntil` on the same entitlement; a refund and a chargeback each revoke Plus; replayed webhook is idempotent; verify-on-return and the webhook together create one entitlement; deleting an account cancels its subscription first. Precondition (human): the owner signs off that a test-mode purchase unlocks Plus (S6) |
+| 6.5 | M-Pesa passes (30 and 365 days, Kenya only, KES prices from settings), nightly expiry and the 3-day reminder email | §2 D26, §3.7, §3.10 | Integration: a pass ends on its day; the reminder is sent once, 3 days before; a pass checkout from outside Kenya is refused; with no KES price set, no pass is offered |
+| 6.6 | Provider by country with the switch on the plans page | §3.7 | Integration: KE, NG, GH, ZA see Paystack, others Stripe; the switch overrides; M-Pesa passes show for KE only, whatever the switch says |
 | 6.7 | Admin Payments log; grant and revoke Plus by hand (`admin` provider, OQ7) | §3.9 | Integration: a grant shows in `isPlus` and the audit log; revoke ends it |
 | 6.G | Phase 6 gate | | Gate steps logged |
 
@@ -627,14 +660,14 @@ the log. Human-only steps are preconditions.
 
 | # | Task | Read | Done when |
 |---|---|---|---|
-| 8.1 | Rewarded ad hints behind the ads flag: `/api/ads/reward`, daily cap in `dailyUsage`, the entry's clock restarts (D17); a test ad provider for development. First check Google's consent requirements for showing ads to players in Europe and log them | §3.4, §3.5, §2 D17, §9 | Precondition (human): OQ12 and OQ15 answered. Integration: a reward that fails the agreed check is refused; the cap holds; an accepted reward restarts the 30 s; the consent findings are logged; a Plus player is never offered an ad. Live ads wait on OQ5 |
+| 8.1 | Rewarded ad hints behind the ads flag: the one-time ad token from `hint`, `/api/ads/reward`, daily cap in `dailyUsage`, the 60 s hold while the ad plays and the restarted 30 s (D17, OQ12, OQ15); a test ad provider for development. First check Google's consent requirements for showing ads to players in Europe and log them | §3.4, §3.5, §2 D17 | Integration: a reused, expired or other player's token is refused; a second ad on one entry is refused; the cap holds; an accepted reward restarts the 30 s; an ad abandoned past 60 s times the entry out; the consent findings are logged; a Plus player is never offered an ad. Live ads wait on OQ5 |
 | 8.2 | Legal pages (privacy, terms, refunds) and footer links | §3.12 | Precondition (human): the owner approves the texts. Runtime: pages render at both viewports |
 | 8.3 | R2 storage behind the interface | §2 D22, §3.13 | Precondition (human): R2 bucket and keys. Runtime: a file uploads to R2 and is served through the interface |
-| 8.4 | Host and deploy: the services on the chosen host (OQ6), migrations on deploy; load the content tables (`entries`, `categories`, `rounds`, `settings`) from a dump of the owner's local database, replacing what is there | §3.13, §3.9, §9 | Precondition (human): OQ14 answered, and its answer applied; host account and server, Google OAuth production client with verification submitted, live webhook endpoints in Stripe and Paystack, the Resend sending domain. Runtime: health answers on the public URL; the production entry count and one spot-checked edited entry match local |
+| 8.4 | Host and deploy: the services on the chosen host (OQ6), migrations on deploy; load the content tables (`entries`, `categories`, `rounds`, `settings`) from a dump of the owner's local database, replacing what is there | §3.13, §3.9, §9 | Launch is Round 1 (OQ14): the loaded `rounds` are dropped and the round 1 date is set to the launch day, so the nightly step fills Round 1 onward. Precondition (human): host account and server, Google OAuth production client with verification submitted, live webhook endpoints in Stripe and Paystack, the Resend sending domain. Runtime: health answers on the public URL; the production entry count and one spot-checked edited entry match local; the launch day's round is numbered 1 |
 | 8.4b | Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface | §3.13, §3.9, §9 | Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Precondition (human): one restore tested and signed off |
 | 8.5 | Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface | §3.13 | Precondition (human): domain and Cloudflare account. Runtime: response headers show the cache rules; the IP-country interface reads the header |
 | 8.6 | Monitoring: Sentry in production, uptime checks on health and the rooms service | §3.13 | Precondition (human): Sentry project and uptime account. Runtime: a test error reaches Sentry |
-| 8.7 | Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, live payments with one real purchase each and refund, restore tested, legal pages, ads approved or flag off, 20 people first | §9 | Precondition (human): each item signed off by the owner (S9) |
+| 8.7 | Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, live payments with one real purchase each and refund, restore tested, legal pages, ads approved or flag off, the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, 20 people first | §9 | Precondition (human): each item signed off by the owner (S9) |
 | 8.G | Phase 8 gate | | Gate steps logged |
 
 ---
@@ -671,16 +704,12 @@ the log. Human-only steps are preconditions.
 | Paystack recurring rules differ from the spec | Checked first | 6.1 |
 | Start's WebSocket support not stable | Separate rooms service (spec default) | 7.1 |
 | Google OAuth needs app verification for production | Owner submits early in M8 | 8.4 |
+| logo.dev's free plan: 500K requests a month, no storing logos on our server (a paid-plan feature), attribution required | The 24 h browser cache keeps it to about one request per player per logo per day; uploads cover brands logo.dev lacks; past the quota, logos fall back to initials until a paid plan or more uploads | 3.5, 8.7 |
+| Local brands missing from logo.dev or Wikidata | The no-logo filter shows the gaps; the owner uploads those | 3.5, 3.8 |
 
 ### 9.2 Open questions
 
-Answer "yes" to accept the recommendation, or one line to change it.
-
-❓ **OQ1 - Final name** (needed by 8.7; the share text, logo and titles read a config value until then): what is it?
-➡️ Keep "GeoBrand" as the working title in config; decide before 8.7.
-
-❓ **OQ2 - Logos at launch** (needed by 3.5): launch with names and initials only, the logo field built but off?
-➡️ Yes, as the spec's 7.2 says; logos come back with sponsors (section 8).
+Still open (answered by the card that researches them):
 
 ❓ **OQ3 - Paystack recurring rules** (needed by 6.4): filled in by 6.1 with the current rules and a recommendation.
 ➡️ Answer after 6.1.
@@ -688,45 +717,26 @@ Answer "yes" to accept the recommendation, or one line to change it.
 ❓ **OQ4 - Rooms inside the app or a separate service** (needed by 7.2a): filled in by 7.1.
 ➡️ Separate service in Compose (the spec's default) unless 7.1 finds Start's WebSocket support stable.
 
-❓ **OQ5 - Ad Manager application** (needed by 8.1 for live ads): the spec said apply in M1, but Ad Manager wants a live site, which waits on hosting and the name. Apply as soon as a public URL exists, and ship with the ads flag off until approval?
-➡️ Yes.
+### 9.3 Answered (2026-12-07)
 
-❓ **OQ6 - Host** (needed by 8.4): Dokploy on one European VPS as the spec describes?
-➡️ Yes, unless something changes by M8; only 8.4 and 8.5 depend on it.
-
-❓ **OQ7 - The `admin` entitlement provider** (needed by 5.1 and 6.7): add `'admin'` to `entitlements.provider` for hand grants?
-➡️ Yes; without it a gift or a refund replacement has no honest provider value.
-
-❓ **OQ8 - What counts as "much bigger" for the map** (needed by 1A.5): split the map if the gzipped all-region map is more than 1.5× today's 254 KB (over 381 KB)?
-➡️ Yes; below that the extra load is less than one photo on a phone.
-
-❓ **OQ9 - Practice and the three-day window** (needed by 5.2): exclude entries in yesterday's, today's and tomorrow's rounds from brands practice and the Free room mix, for the same reason as the stickers (D21)?
-➡️ Yes; practice reveals answers, so a player a day behind would otherwise learn tomorrow's.
-
-❓ **OQ10 - Refunds "from the admin"** (needed by 6.3): the spec's launch checklist says refund a purchase from the admin. Issue refunds in the Stripe and Paystack dashboards and let the webhook revoke Plus, rather than a refund button in the admin?
-➡️ Yes; one fewer money-moving path to build and secure.
-
-❓ **OQ11 - M-Pesa pass prices** (needed by 6.5): §3.7 gives the passes no price, and neither the spec nor the prototype has one. Price the 30 day pass as the monthly plan and the 365 day pass as the yearly plan, in KES at a rate you set in settings?
-➡️ Yes; one price ladder to explain, and the rate lives in settings so it changes without a deploy.
-
-❓ **OQ12 - Ad hints without server proof** (needed by 8.1): the spec says ad rewards are verified on the server, but Google gives web pages no way to do that. Accept the browser's "reward granted" event, tied to a one-time token the server issued for that entry, with the daily cap as the limit on abuse?
-➡️ Yes; the worst a cheater gains is a few extra hints a day on entries capped at 500, and the other choice is no ad hints at all.
-
-❓ **OQ13 - Home stickers can be harvested** (needed by 2.8b): `homeStickers` sends about 60 names with their true positions per call, so calling it again and again collects the answer to nearly every entry, including rounds already scheduled for next week (D21 only keeps out three days). Make the set the same for everyone for a whole UTC day, and also leave out every entry in a round that is already scheduled?
-➡️ Yes; the home screen looks the same, a caller learns at most 60 answers a day, and none of them is in a coming round.
-
-❓ **OQ14 - Launch day is Round 1** (needed by 8.4): 8.4 copies your local settings and rounds to production, so the first public round would carry whatever number local testing had reached, and the share text shows it. Reset at launch, so the first public day is Round 1 and the rounds from local testing are dropped?
-➡️ Yes; "#1" on the first shared results reads as a launch, and it is one step in 8.4.
-
-❓ **OQ15 - The clock while an ad plays** (needed by 8.1): D17 says nothing pauses the 30 s and a verified ad hint restarts it, but the ad takes time, so the entry can time out before the reward arrives. Hold the entry open while an ad is playing (one ad per entry, at most 60 s), then restart its 30 s when the reward is granted, or time it out if the ad is abandoned?
-➡️ Yes; otherwise the ad hint fails whenever the ad outlasts the time left, and one ad per entry with a 60 s limit keeps it from becoming a pause button.
-
-❓ **OQ16 - Which rule gives way when the pool is short** (needed by 2.3; written into §3.4 by review round 2, an agent's call until you confirm): at most 2 athletes a round means at least 540 brand slots every 180 days, and there are 580 brands, so the 180 day rule will often be unmeetable. Keep the tier mix and the athlete cap always, and let the 180 day rule give (longest-unused entry, day flagged)?
-➡️ Yes; the mix is what players feel every day, a repeat after 150 days is rarely noticed, and the flag tells you which tier to top up.
-
-❓ **OQ17 - Prices in code, not in Settings** (needed by 5.4; changed by review round 3): the spec lists "prices shown" as an admin setting. Keep plan prices in one table in code that both the plans page and checkout read, so the shown price can never differ from the charged one, and drop the setting?
-➡️ Yes; a price change is rare and touches the provider dashboards anyway, so a deploy is no extra cost.
+| # | Question | Answer | Applied in |
+|---|---|---|---|
+| OQ1 | Final name | "GeoBrand" stays the working title in config; decided before 8.7 | §3.4 share text, 8.7 |
+| OQ2 | Logos at launch | Logos at launch, whichever way possible: owner upload, else logo.dev by domain, else initials (D24) | D24, §3.3, §3.5, §3.9, 3.5, 3.8 |
+| OQ5 | Ad Manager | Apply once a public URL exists; ads flag off until approved | 8.1, 8.7 |
+| OQ6 | Host | Dokploy on one European VPS | §3.13, 8.4 |
+| OQ7 | Hand-granted Plus | `admin` provider on entitlements | §3.3, 5.1, 6.7 |
+| OQ8 | Map split threshold | Split if over 381 KB gzipped (1.5× today) | 1A.5 |
+| OQ9 | Practice and the three-day window | Brands practice and the Free room mix skip yesterday's, today's and tomorrow's entries | §3.4, §3.8, 5.2 |
+| OQ10 | Refunds | In the Stripe and Paystack dashboards; the webhook revokes Plus | §3.7, 6.3, 6.4 |
+| OQ11 | M-Pesa passes | Kenya only; KES prices in settings (with OQ17 no exchange-rate pricing is needed) (D26) | D26, §3.7, 6.5, 6.6 |
+| OQ12 | Ad reward proof | One-time server token per entry, the browser's reward event, the daily cap | §3.5, 8.1 |
+| OQ13 | Sticker harvesting | One set per UTC day for everyone, never an entry from yesterday's or any scheduled round | D21, §3.5, 2.8b |
+| OQ14 | Launch numbering | Launch day is Round 1; local rounds dropped | 8.4 |
+| OQ15 | Clock during an ad | Entry held open up to 60 s while the ad plays, one ad per entry, then 30 s restart | §3.4, 8.1 |
+| OQ16 | Short pool | Mix and athlete cap always hold; the 180 day rule gives, day flagged | §3.4, 2.3 |
+| OQ17 | Prices | Admin settings, not code (owner overrode the recommendation); shown and charged from the same setting (D25) | D25, §3.7, §3.9, 5.4, 6.2, 6.4 |
 
 ---
 
-Tier: full. Review converged (`docs/PRD_REVIEW.md`, 3 rounds). Next: `/tasks` once the owner has answered §9.2 (OQ3 and OQ4 are answered later by cards 6.1 and 7.1).
+Tier: full. Review converged (`docs/PRD_REVIEW.md`, 3 rounds); owner answers applied (§9.3). Next: `scripts/run-tasks.sh` (OQ3 and OQ4 are answered later by cards 6.1 and 7.1).
