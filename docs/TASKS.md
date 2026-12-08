@@ -110,6 +110,12 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-08: wrote `docs/references/made-in-data.md`: 2 keep (`entries.json`, `borders.topojson`), 2 fix (`build-map.js`, `factcheck.mjs`), 3 reject (`geocode.js`, `group.sh`, the factcheck copy). No question for the owner. Notable: merging Kenya's counties leaves 87 sliver holes (F1, for 1A.5). `factcheck.mjs` was read, not run. Decisions the PRD left open: the report suggests every shape goes in the map's region list, single-shape countries included (1A.5 decides). Stubs: none. Wish: none.
+  Review: approved 2026-12-08
+  Checked again by the reviewer: 1,326 entries, 746 athletes, 96 with an origin, no duplicates, no empty fields; every country and region in `entries.json` matches the borders file after `NAME`/`RFIX`/`plain`; 3,781 shapes, 224 codes, 30 single-shape codes, PSX with two `admin` names, no Macao; the two `factcheck.mjs` files are byte-identical; F2 to F6 point at the right lines. F1 checked roughly by joining Kenya's once-used arcs: about 95 small rings, all under 0.001 square degrees, with islands above 0.005, so the 0.002 cut holds. `verify.sh` passes.
+  Spec:
+  - [minor] `docs/references/made-in-data.md:19,53`: the report drops `build-map.js:77` (`initials`). PRD §3.11 lists lines 51 to 80. Dropping it is right for the map build, since only the entries output used it. But it is the prototype's only rule for making initials, and `entries.initials` is a column the admin create form (3.3) and CSV import (3.4) must fill. Point those cards at line 77, or note it under Adaptation.
+  - [minor] `docs/references/made-in-data.md:39` F2: "read the entry's `kind`/`isPerson`" is ambiguous. In `entries.json`, `kind` is the descriptor ("Sports cars"). Only in the database is it `brand|athlete`. 3.8 should take `isPerson` from the file and `kind = 'athlete'` from the table.
+  Standards: nothing to flag. The diff is docs only.
 
 ## 1A.5 Map build: copy `borders.topojson` to `data/`; build the packed map from `borders.topojson` with regions for every country; measure gzipped size against 254 KB; if over 381 KB gzipped (1.5× today's, OQ8), add card 1A.5b (country-only main file, one regions file per country, lazy loading)
 - Read: PRD §2 D18, §3.11, §4
