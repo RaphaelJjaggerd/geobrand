@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 
@@ -22,6 +24,17 @@ const refused: [string, string][] = [
   ['src/features/play/x.ts', "import '../archive/list'"],
   ['src/features/play/x.ts', "import '~/features/archive/list'"],
   ['src/routes/x.tsx', "import '~/shared/db'"],
+  ['src/shared/ui/x.tsx', "import '~/shared/db'"],
+  ['src/shared/ui/x.tsx', "import 'drizzle-orm'"],
+  ['src/shared/ui/x.tsx', "import 'postgres'"],
+  ['src/shared/ui/x.tsx', "import '~/core/score'"],
+  ['src/shared/ui/x.tsx', "import '~/routes/index'"],
+  ['src/shared/ui/x.tsx', "import '~/shared/platform/mail'"],
+  ['src/routes/x.tsx', "import 'drizzle-orm'"],
+  ['src/routes/x.tsx', "import 'postgres'"],
+  ['src/routes/x.tsx', "import '~/shared/ui/button'"],
+  ['src/routes/x.tsx', "import '~/core/score'"],
+  ['src/routes/api/x.ts', "import '../../shared/db'"],
   ['rooms/x.ts', "import '../src/features/rooms'"],
   ['rooms/x.ts', "import '../src/shared/db'"],
   ['rooms/x.ts', "import 'react'"],
@@ -31,6 +44,12 @@ const allowed: [string, string][] = [
   ['src/core/x.ts', "import '~/shared/geo/engine/hit'"],
   ['src/shared/geo/view/x.ts', "import '../engine/hit'"],
   ['src/shared/ui/x.tsx', "import '~/shared/geo/view/globe'"],
+  ['src/shared/ui/x.tsx', "import '~/shared/geo/engine/hit'"],
+  ['src/shared/ui/x.tsx', "import './chip'"],
+  ['src/shared/ui/x.tsx', "import 'react'"],
+  ['src/shared/ui/x.tsx', "import './sheet.css'"],
+  ['src/routes/__root.tsx', "import '../styles.css?url'"],
+  ['src/routes/x.tsx', "import '@tanstack/react-router'"],
   ['src/features/play/x.ts', "import '~/features/archive'"],
   ['src/features/play/x.ts', "import './timer'"],
   ['src/features/play/x.ts', "import '~/shared/db'"],
@@ -45,6 +64,14 @@ describe('import boundaries (PRD section 4)', () => {
 
   it.each(allowed)('%s allows %s', async (file, code) => {
     expect(await ruleIds(file, code)).toEqual([])
+  })
+})
+
+describe('import boundaries from a subfolder', () => {
+  it('still applies when ESLint runs with src as its working directory', async () => {
+    const fromSrc = new ESLint({ cwd: path.resolve('src') })
+    const [result] = await fromSrc.lintText("import 'react'", { filePath: 'core/x.ts' })
+    expect(result!.messages.map((m) => m.ruleId)).toContain('local/boundaries')
   })
 })
 

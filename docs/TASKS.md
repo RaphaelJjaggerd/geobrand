@@ -19,7 +19,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1A.1 Scaffold: TanStack Start (node-server: the Nitro preset set through the Nitro Vite plugin, built to `.output/server/index.mjs`), TypeScript strict, Tailwind v4, Vitest, ESLint with the section 4 boundary rules, `/api/health`, the three convention lines of §5 in AGENTS.md gotchas
 - Read: PRD §3.1, §4, §5
 - Done when: `verify.sh` passes; runtime: `pnpm dev` serves `/api/health` with 200; a lint test file importing React from core fails lint
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-08: built the scaffold (TanStack Start with the Nitro Vite plugin on `node-server`, TypeScript strict, Tailwind v4, Vitest, ESLint, Prettier), a placeholder `/`, `/api/health`, the three gotcha lines. The §4 rules are one local ESLint rule, `eslint/boundaries.js`, tested in `tests/lint-boundaries.test.ts` (rule and test written together, so the test was not seen failing). Checked: `verify.sh` passes; `eslint` on a temporary `src/core` file importing React failed; `/api/health` answered 200 under `pnpm dev` and under `pnpm start` after `pnpm build`.
@@ -37,6 +37,10 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - [minor] `eslint/boundaries.js` (zones): `app` is a vague name for the predicate "may this file import this in-repo target". A name like `mayImport` would read better.
   - No other findings. The tests drive real ESLint and check behaviour, not presence.
+  2026-12-08: retry. Fixed the three `[must]` findings in `eslint/boundaries.js`: routes may now import only features, and shared/ui only itself, geo view and geo engine; both refuse the database packages, and other packages are allowed. This replaces the earlier "routes are held to the §4 table (no db)" decision; §3.1 and §4 do not disagree. Also fixed the two minors: zones resolve from the repo root, not ESLint's cwd, and `app` is now `mayImport`. The new tests were seen failing (11 cases) before the rule changed; the `src/routes/api` relative db import case already passed. Checked: `pnpm format` then `verify.sh` passes; `pnpm dev` answered `/api/health` with 200; `eslint` on a temporary `src/core` file importing React failed. `pnpm build` and `pnpm start` were not re-run.
+  Decisions the PRD left open: shared/ui and routes may import stylesheets, images and fonts (`__root.tsx` needs `../styles.css?url`); a route may not import another file under `src/routes`; shared/ui may not import `shared/platform`.
+  Stubs: nothing checks yet that server code does not import geo view (§3.1); the first card that adds server functions should add that check.
+  Wish: §4 should say where the health check lives. 1A.2 makes `/api/health` check the database, and a route can no longer import `shared/db`, so the check has to sit in a feature, and §4's feature list has none for it.
 
 ## 1A.2 Local services and the production image: Docker Compose with Postgres, Drizzle client and migrations, health checks the database, Sentry wired (no-op without a DSN), production Dockerfile, the Postgres check in `verify.sh`
 - Precondition (human): Docker Desktop installed and running. `/task` blocks here until a dated sign-off line from the owner appears in Log.
