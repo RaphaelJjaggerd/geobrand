@@ -1,5 +1,5 @@
 # The production image of the app: migrates, then serves on port 3000.
-# Needs DATABASE_URL; SENTRY_DSN is optional.
+# Needs DATABASE_URL, BETTER_AUTH_SECRET and BETTER_AUTH_URL; SENTRY_DSN is optional.
 FROM node:26-slim AS build
 WORKDIR /app
 RUN npm install --global pnpm@12.5.1

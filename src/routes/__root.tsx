@@ -1,4 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
+import { useEffect } from 'react'
+
+import { ensureGuest } from '~/features/account'
 
 import appCss from '../styles.css?url'
 
@@ -15,6 +18,11 @@ export const Route = createRootRoute({
 })
 
 function Root() {
+  // Effects run in the browser only, so a plain page request creates no user.
+  useEffect(() => {
+    ensureGuest().catch((error: unknown) => console.error(error))
+  }, [])
+
   return (
     <html lang="en">
       <head>

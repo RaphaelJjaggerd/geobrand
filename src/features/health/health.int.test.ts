@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
 
+import journal from '../../../drizzle/meta/_journal.json'
+
 import { checkHealth } from '.'
 
 describe('checkHealth', () => {
@@ -24,6 +26,6 @@ describe('checkHealth', () => {
             (select count(*)::int from drizzle.__drizzle_migrations) as migrations`,
     )
 
-    expect(row).toEqual({ name: 'geobrand_test', migrations: 1 })
+    expect(row).toEqual({ name: 'geobrand_test', migrations: journal.entries.length })
   })
 })

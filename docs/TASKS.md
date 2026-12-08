@@ -77,9 +77,19 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1A.3 Guests: Better Auth with the Drizzle adapter, anonymous plugin, admin plugin, `nickname` on user, the client's one-time `signIn.anonymous()`
 - Read: PRD §2 D6, §3.2, §3.6
 - Done when: Integration test: a page request with no cookie creates no user; anonymous sign-in creates a user and a session; with a session the client does not sign in again
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-08: built `features/account` (Better Auth with the Drizzle adapter, anonymous and admin plugins, `user.nickname`; the browser client and `ensureGuest`), the `/api/auth/## 1A.3 Guests: Better Auth with the Drizzle adapter, anonymous plugin, admin plugin, `nickname` on user, the client's one-time `signIn.anonymous()`
+- Read: PRD §2 D6, §3.2, §3.6
+- Done when: Integration test: a page request with no cookie creates no user; anonymous sign-in creates a user and a session; with a session the client does not sign in again
+- Status: done
+- Retries: 0
+ route, the one `ensureGuest()` call after load in `__root.tsx`, the `user`, `session`, `account` and `verification` tables with their migration, and `tests/guests.int.test.ts`, which runs the app under Vite's dev server against the test database. The test was seen failing before the feature existed, but only because the import did not resolve. Checked: `verify.sh` passes; on the production build, headless Chrome's first visit made 1 user and 1 session and a second visit with the same profile made no more; with `NODE_ENV=production` and no secret, anonymous sign-in answered 500 ("default secret"). The `__root.tsx` effect has no automated test. Not checked: the Docker image was not rebuilt.
+  Found and fixed: the root route importing the feature index pulled Drizzle and the server side of Better Auth into the browser bundle; `auth` is now wrapped in `createServerOnlyFn`, and the build has no drizzle or postgres URL string in it. Also, as the 1A.2 review noted, the health test's hard-coded migration count now comes from the drizzle journal.
+  Decisions the PRD left open: auth lives in `features/account`, and other code gets `auth` and `ensureGuest` from its index; guest emails end in `@guest.invalid`; `nickname` has `input: false`, so no auth request can set it; `ensureGuest` shares only an attempt already running and asks for the session on each later call, so it stays right after a sign-out; it does not sign in when the session check itself fails, and a failure is only logged to the console; production now needs `BETTER_AUTH_SECRET` and should set `BETTER_AUTH_URL` (`.env.example`, Dockerfile comment).
+  Stubs: no `ADMIN_EMAILS` role (3.1); no cookie plugin for server functions that set auth cookies (add `tanstackStartCookies` with the first one); the anonymous plugin deletes the guest on sign-up and nothing moves its rows yet (4.2).
+  Wish: `verify.sh` should check that server code stays out of the browser bundle; today only a manual grep of the build does.
 
 ## 1A.4 Vet `made-in-data`
 - Read: PRD §3.3, §3.11
