@@ -41,6 +41,12 @@ sign-off line from the owner is in that card's Log, e.g.
   Decisions the PRD left open: shared/ui and routes may import stylesheets, images and fonts (`__root.tsx` needs `../styles.css?url`); a route may not import another file under `src/routes`; shared/ui may not import `shared/platform`.
   Stubs: nothing checks yet that server code does not import geo view (§3.1); the first card that adds server functions should add that check.
   Wish: §4 should say where the health check lives. 1A.2 makes `/api/health` check the database, and a route can no longer import `shared/db`, so the check has to sit in a feature, and §4's feature list has none for it.
+  Review: approved 2026-12-08
+  Checked by the reviewer: `verify.sh` passes; `pnpm dev` serves `/api/health` 200; a `src/core` file importing React fails lint. The 11 new tests fail when run against the previous `eslint/boundaries.js`, so they test the fix. ESLint run from `src/` as its working directory still applies the rule. Probe files confirmed that routes refuse `pg-boss`, dynamic `import('drizzle-orm')` and `export * from '~/shared/db'`, and that shared/ui refuses features, `shared/platform` and `import type` from `drizzle-orm`.
+  Spec: all three earlier `[must]` findings and both minors are fixed, and the new decisions are logged.
+  - [minor] `eslint/boundaries.js:52`: routes may import any file inside a feature (`~/features/play/internal/thing` passes lint). §3.1 says other code uses only what a feature exports from its index. That rule is written for features, so this is not a breach, but routes could be held to the index too, the same way `src/features` is. Decide this at the gate or in 2.5a, when the first route imports a feature.
+  - [minor] The health-check wish is real. 1A.2 has to put the database check in a feature (or log a deviation), because a route can no longer import `shared/db`. 1A.2's builder should read this log first.
+  Standards: no findings. The `app` → `mayImport` rename and `orAssets` make the zone table read as the §4 table.
 
 ## 1A.2 Local services and the production image: Docker Compose with Postgres, Drizzle client and migrations, health checks the database, Sentry wired (no-op without a DSN), production Dockerfile, the Postgres check in `verify.sh`
 - Precondition (human): Docker Desktop installed and running. `/task` blocks here until a dated sign-off line from the owner appears in Log.
