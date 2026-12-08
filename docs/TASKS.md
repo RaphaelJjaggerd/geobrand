@@ -106,9 +106,10 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1A.4 Vet `made-in-data`
 - Read: PRD §3.3, §3.11
 - Done when: `/vet made-in-data` report written; a verdict that needs the owner is logged as a question and blocks only the cards that use that file
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-08: wrote `docs/references/made-in-data.md`: 2 keep (`entries.json`, `borders.topojson`), 2 fix (`build-map.js`, `factcheck.mjs`), 3 reject (`geocode.js`, `group.sh`, the factcheck copy). No question for the owner. Notable: merging Kenya's counties leaves 87 sliver holes (F1, for 1A.5). `factcheck.mjs` was read, not run. Decisions the PRD left open: the report suggests every shape goes in the map's region list, single-shape countries included (1A.5 decides). Stubs: none. Wish: none.
 
 ## 1A.5 Map build: copy `borders.topojson` to `data/`; build the packed map from `borders.topojson` with regions for every country; measure gzipped size against 254 KB; if over 381 KB gzipped (1.5× today's, OQ8), add card 1A.5b (country-only main file, one regions file per country, lazy loading)
 - Read: PRD §2 D18, §3.11, §4

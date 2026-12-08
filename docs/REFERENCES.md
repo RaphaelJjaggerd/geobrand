@@ -37,4 +37,4 @@ reference. You fill in Path; `/vet` fills in the rest.
 - Path: docs/reference/made-in-prototype/data/ and docs/reference/made-in-prototype/factcheck.mjs
 - Mode: reuse
 - Scope: entries.json (seeds the entries table), borders.topojson (the map source), pipeline/ (how the data and map were built; build-map.js is the base for the map build), factcheck.mjs (Wikidata check; identical copy in pipeline/).
-- Vetted:
+- Vetted: 2026-12-08 -> docs/references/made-in-data.md
