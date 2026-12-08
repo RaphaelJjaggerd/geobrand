@@ -156,9 +156,14 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.1, §3.11, §3.14
 - Ref: made-in-engine
 - Done when: A test runs `hit` on all 1,326 entries in `docs/reference/made-in-prototype/data/entries.json` (base and origin) and logs on the card how many miss land or hit another country; a country the map lacks altogether is logged as a question for the owner, since no pin could be saved there. Unit tests in a Node environment: Atlanta hits Georgia, United States; Porto hits Porto, Portugal; a pin 10 km off a coast snaps to land; open ocean returns nothing
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-08: built the geo engine in `src/shared/geo/engine/`: `geo.ts` (`createGeo(map)`, copied from `geo.js`), `packed-map.ts` (the map type, which `scripts/map.ts` now imports), `load-file.ts` (`loadGeo`, disk, `MAP_DIR`), `load-url.ts` (`fetchGeo`, browser) and `geo.test.ts`.
+  Entries: 1,326 entries, 1,422 places (base and origin). None misses land; 6 hit another country: illy base (Italy -> Slovenia), Generali base (Italy -> Slovenia), Mobileye base (Israel -> West Bank), SpaceX base (United States -> Mexico), Circle K origin (United States -> Mexico), Darwin Núñez base (Uruguay -> Brazil). The map lacks no country the entries use, so there is no question for the owner. The test pins these six.
+  Checked: `verify.sh` passes. The tests were written alongside the code and not seen failing first; the one failure seen was the entries test before the six were listed. `fetchGeo` was not run (1B.2 uses it first). `pnpm build` and the Docker image were not run.
+  Differences from `geo.js`: ES module in TypeScript with types, non-null assertions and Prettier layout; no `window.MI` or `MAP` global, the map is a `createGeo` argument; `RAD`, `HALF`, `SNAP`, `vec`, `km`, `inFeature` and `edgeDist` sit at module level, the rest inside the factory, so `maxN` is per instance; a feature is created with placeholder `cv` and `rad`, set later as before; comments reworded at the top of the file; `landMask`, `isLand`, `landDots` and their exports left out (F1, for 1B.2). No other change.
+  Decisions the PRD left open: loading is two files so `node:fs` stays out of the browser; there is no engine index file, callers import the file they need. Stubs: nothing calls `loadGeo` or `fetchGeo` yet. Wish: none.
 
 ## 1A.G Phase 1A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

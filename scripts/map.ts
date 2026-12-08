@@ -4,18 +4,11 @@ import { readFileSync } from 'node:fs'
 import { feature, merge } from 'topojson-client'
 import type { MultiPolygon, Polygon, Topology } from 'topojson-specification'
 
+import type { PackedMap } from '../src/shared/geo/engine/packed-map.ts'
+
 type Shape = { admin: string; adm0_a3: string; name: string; name_en?: string; type_en?: string }
 type Area = Polygon<Shape> | MultiPolygon<Shape>
 export type Borders = Topology<{ layer: { type: 'GeometryCollection'; geometries: Area[] } }>
-export type PackedMap = {
-  W: number
-  H: number
-  top: number
-  bottom: number
-  C: [country: string, path: string][]
-  R: [country: string, region: string, type: string, path: string][]
-  O: string[]
-}
 
 export const readBorders = (): Borders =>
   JSON.parse(readFileSync(new URL('../data/borders.topojson', import.meta.url), 'utf8')) as Borders
