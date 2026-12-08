@@ -25,6 +25,10 @@ run() {
   fi
 }
 
+# Integration tests need the Compose Postgres; say so at once if it is down.
+node scripts/check-postgres.ts > Logs/postgres.log 2>&1   || { echo "postgres: FAILED: start Docker Compose first"; tail -5 Logs/postgres.log; exit 1; }
+echo "postgres: ok"
+
 run typecheck pnpm run typecheck
 run test      pnpm run test
 run lint      pnpm run lint

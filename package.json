@@ -3,21 +3,25 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.0.0"
   },
   "packageManager": "pnpm@12.5.1",
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "build": "vite build",
-    "start": "node .output/server/index.mjs",
+    "dev": "node --env-file-if-exists=.env src/shared/db/migrate-cli.ts && vite dev --port 3000",
+    "build": "vite build && esbuild src/shared/db/migrate-cli.ts --bundle --platform=node --format=esm --outfile=.output/migrate.mjs",
+    "start": "node --env-file-if-exists=.env .output/migrate.mjs && node --env-file-if-exists=.env .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@sentry/tanstackstart-react": "^11.23.0",
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "^1.170.1",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -28,6 +32,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "nitro": "3.0.261103-rc",

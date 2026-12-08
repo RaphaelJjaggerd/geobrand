@@ -38,6 +38,7 @@ Models: `scripts/models.env`.
 ## Commands
 
 - Verify: `scripts/verify.sh`
+- Local Postgres (needed by verify and dev): `docker compose up -d --wait`
 - Loop: `scripts/run-tasks.sh`
 - Plan: `/prd` (grills into `docs/BRIEF.md` first), then `scripts/prd-review.sh`
 - Package manager: pnpm, run from the repo root. `package.json` defines

@@ -3,8 +3,10 @@
 .tanstack/
 Logs/
 data/
+drizzle/
 docs/
 public/map/
 src/routeTree.gen.ts
 pnpm-lock.yaml
+pnpm-workspace.yaml
 *.md

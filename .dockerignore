@@ -1,0 +1,9 @@
+node_modules
+.output
+.tanstack
+Logs
+.git
+.claude
+docs
+.env
+.env.*

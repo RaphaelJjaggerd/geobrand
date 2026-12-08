@@ -1,0 +1,21 @@
+name: geobrand
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: geobrand
+      POSTGRES_PASSWORD: geobrand
+      POSTGRES_DB: geobrand
+    # 5433 on the host, so a Postgres already on 5432 does not clash.
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'geobrand']
+      interval: 2s
+      retries: 15
+
+volumes:
+  pgdata:

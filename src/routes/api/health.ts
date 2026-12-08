@@ -1,10 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-// 1A.2 adds the database check.
+import { checkHealth } from '~/features/health'
+
 export const Route = createFileRoute('/api/health')({
   server: {
     handlers: {
-      GET: () => Response.json({ status: 'ok' }),
+      GET: async () => {
+        const health = await checkHealth()
+        return Response.json(health, { status: health.status === 'ok' ? 200 : 503 })
+      },
     },
   },
 })
