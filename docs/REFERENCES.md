@@ -25,7 +25,7 @@ reference. You fill in Path; `/vet` fills in the rest.
 - Path: docs/reference/made-in-prototype/src/
 - Mode: reuse
 - Scope: geo.js, map-view.js, skin.js (the globe engine and its colours) and game.js (scoring, round mix, places). Copied into TypeScript with types added; behaviour unchanged except the defects the PRD's do-not-port table names.
-- Vetted:
+- Vetted: 2026-12-08 -> docs/references/made-in-engine.md
 
 ## made-in-ui
 - Path: docs/reference/made-in-prototype/

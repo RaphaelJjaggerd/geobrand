@@ -140,9 +140,10 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1A.6 Vet `made-in-engine`
 - Read: PRD §3.11, §3.14
 - Done when: `/vet made-in-engine` report written; a verdict that needs the owner is logged as a question and blocks only the cards that use that file
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-08: wrote `docs/references/made-in-engine.md`: 1 keep (`skin.js`), 3 fix (`geo.js`, `map-view.js`, `game.js`), 0 reject. No question for the owner. Notable: on the flat map a tap off the map returns out-of-range coordinates (F3) and `fit` can leave a far place off screen (F4), both for 1B.2. `geo.js` and `places()` were run on the built map in Node; `map-view.js` and `skin.js` were read, not run. Decisions the PRD left open: none taken; the report suggests the engine is a factory over a loaded map. Left as the prototype has it: 11 country centres lie outside their country. Stubs: none. Wish: none.
 
 ## 1A.7 Geo engine, copied into TypeScript: projection, km, `hit` with coastal snap, country centres, map loading; typed, DOM-free
 - Read: PRD §3.1, §3.11, §3.14
