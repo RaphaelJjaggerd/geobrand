@@ -80,12 +80,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: done
 - Retries: 0
 - Log:
-  2026-12-08: built `features/account` (Better Auth with the Drizzle adapter, anonymous and admin plugins, `user.nickname`; the browser client and `ensureGuest`), the `/api/auth/## 1A.3 Guests: Better Auth with the Drizzle adapter, anonymous plugin, admin plugin, `nickname` on user, the client's one-time `signIn.anonymous()`
-- Read: PRD §2 D6, §3.2, §3.6
-- Done when: Integration test: a page request with no cookie creates no user; anonymous sign-in creates a user and a session; with a session the client does not sign in again
-- Status: done
-- Retries: 0
- route, the one `ensureGuest()` call after load in `__root.tsx`, the `user`, `session`, `account` and `verification` tables with their migration, and `tests/guests.int.test.ts`, which runs the app under Vite's dev server against the test database. The test was seen failing before the feature existed, but only because the import did not resolve. Checked: `verify.sh` passes; on the production build, headless Chrome's first visit made 1 user and 1 session and a second visit with the same profile made no more; with `NODE_ENV=production` and no secret, anonymous sign-in answered 500 ("default secret"). The `__root.tsx` effect has no automated test. Not checked: the Docker image was not rebuilt.
+  2026-12-08: built `features/account` (Better Auth with the Drizzle adapter, anonymous and admin plugins, `user.nickname`; the browser client and `ensureGuest`), the `/api/auth/$.ts` route, the one `ensureGuest()` call after load in `__root.tsx`, the `user`, `session`, `account` and `verification` tables with their migration, and `tests/guests.int.test.ts`, which runs the app under Vite's dev server against the test database. The test was seen failing before the feature existed, but only because the import did not resolve. Checked: `verify.sh` passes; on the production build, headless Chrome's first visit made 1 user and 1 session and a second visit with the same profile made no more; with `NODE_ENV=production` and no secret, anonymous sign-in answered 500 ("default secret"). The `__root.tsx` effect has no automated test. Not checked: the Docker image was not rebuilt.
   Found and fixed: the root route importing the feature index pulled Drizzle and the server side of Better Auth into the browser bundle; `auth` is now wrapped in `createServerOnlyFn`, and the build has no drizzle or postgres URL string in it. Also, as the 1A.2 review noted, the health test's hard-coded migration count now comes from the drizzle journal.
   Decisions the PRD left open: auth lives in `features/account`, and other code gets `auth` and `ensureGuest` from its index; guest emails end in `@guest.invalid`; `nickname` has `input: false`, so no auth request can set it; `ensureGuest` shares only an attempt already running and asks for the session on each later call, so it stays right after a sign-out; it does not sign in when the session check itself fails, and a failure is only logged to the console; production now needs `BETTER_AUTH_SECRET` and should set `BETTER_AUTH_URL` (`.env.example`, Dockerfile comment).
   Stubs: no `ADMIN_EMAILS` role (3.1); no cookie plugin for server functions that set auth cookies (add `tanstackStartCookies` with the first one); the anonymous plugin deletes the guest on sign-up and nothing moves its rows yet (4.2).
@@ -175,7 +170,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1A.G Phase 1A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -201,6 +196,12 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-08: gate closed.
+  1. Wishes. 1A.1: a pinned Node version (done in 1A.2). 1A.1 retry: §4 should say where the health check lives (done, `features/health`). 1A.2: nothing checks that the production image still builds. 1A.3: `verify.sh` should check that server code stays out of the browser bundle. 1A.4 to 1A.7: none.
+  2. Parked list: nothing comes back. The only near match is CI (the image wish), and its trigger is a remote repository; `git remote -v` is empty.
+  3. Retro. One return (1A.1: the boundary rule was looser than §4, one rule relaxed on a false premise). One block (1A.2: human precondition, as designed). The boundary rule is already fixed and tested, so no check card. Two lines added to `docs/STANDARDS.md`: deviations from the PRD, and tests that prove their name. Speculative parameters came up twice and are already in the smell baseline. Open findings: none is a defect a user can hit in what this phase shipped, so no code changed. Findings that bite in later cards are noted on 1B.2, 2.5a, 3.3, 3.4, 3.8, 4.1a and 5.3; 5.3 carries a question for the owner. The six entries that hit another country (1A.7) are already covered by the done criteria of 2.1. The spliced log of 1A.3 is repaired. `src/shared/platform/sentry-server.ts` stays where it is (1A.2 review). Dropped as not user-facing: the other minor findings on tests, names, duplication, parameters, the `DATABASE_URL` fallback message and `TEST_DATABASE_URL` in `.env.example`. `AGENTS.md`: no instruction deleted (the three gotchas have no code to apply to yet); two navigation lines added.
+  4. Limits: no cards proposed. The image build and bundle checks are tooling friction (limit 2), dropped. Lines now: product 593 (`src/` without tests and the generated route tree), tooling 438 (`scripts/`, `eslint/`, `eslint.config.js`).
+  5. Decisions: no new cards, no parked item brought back, no `verify.sh` change.
 
 # Phase 1B: M1 globe and UI kit
 
@@ -218,6 +219,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-08: from 1A.G: add "two visits, one guest" to `smoke.sh` (1A.3 review). `map-view.js:156` appends `00` to the sea colour, so the ocean token must be 6-digit hex, or build the clear stop another way (1A.6 review).
 
 ## 1B.3 UI kit: Sticker map tokens in the Tailwind theme and every component in §3.1, shown on a development gallery page
 - Read: PRD §3.12, §3.1, §2 D9
@@ -303,6 +305,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-08: from 1A.G: when the first route imports a feature, decide whether routes are held to the feature index (1A.1 review). With the first server functions, add the check that server code does not import geo view (§3.1) and the `tanstackStartCookies` plugin if they set auth cookies (1A.1, 1A.3). `ensureGuest()` asks for the session on every call; decide whether to remember a completed sign-in (1A.3 review).
 
 ## 2.5b The play screen and reveal for one entry: entry card, timer, pin, Lock it in, auto-lock at zero, reveal with marks, line and fit
 - Read: PRD §3.4, §3.12, §6
@@ -432,6 +435,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-08: from 1A.G: `entries.initials` must be filled; the prototype rule is `build-map.js` line 77, which the map build dropped (1A.4 review).
 
 ## 3.4 CSV import (preview and row errors before saving) and CSV export
 - Read: PRD §3.9, §2 D22, §3.3
@@ -439,6 +443,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-08: from 1A.G: `entries.initials` must be filled; the prototype rule is `build-map.js` line 77, which the map build dropped (1A.4 review).
 
 ## 3.5 Logos (D24): storage interface (local disk), `entries.domain`, logo upload, domain field, logo preview and the no-logo filter in the entry editor, `/api/logo/<entryId>` (upload, else logo.dev, else 404), the per-entry "hide logo" switch (audited), the logo on the play card with initials as the fallback, the Logo.dev attribution line, the logos flag (on)
 - Precondition (human): a logo.dev account and its token in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.
@@ -469,6 +474,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-08: from 1A.G: in `entries.json`, `kind` is the descriptor; take `isPerson` from the file and `kind = 'athlete'` from the table (1A.4 review, report F2).
 
 ## 3.9 Settings screen (live, no deploy) and Overview counts, database size and job queue
 - Read: PRD §3.9, §3.2
@@ -516,6 +522,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-08: from 1A.G: the anonymous plugin deletes the guest on sign-up, which cascades to the guest's plays until 4.2 moves them. Set `onLinkAccount` here or land after 4.2 (1A.3 review).
 
 ## 4.1b Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account
 - Read: PRD §2 D6 D7, §3.6, §6
@@ -681,6 +688,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-08: from 1A.G: `pickPlaces` pushes `undefined` when a pool is empty (`game.js:78`); skip or refill that kind (1A.6 review). Question for the owner: 11 country centres lie outside their country (Israel's is in the West Bank, Vietnam's in Laos). Keep them, or use the centre of the largest shape?
 
 ## 5.4 Free-limit surfaces: Practice sheet with rounds left, locked archive rows to the Plus page, Plus page (prices read from the price settings, buying stubbed until M6); the price fields on the Settings screen
 - Read: PRD §3.12, §3.7, §3.9

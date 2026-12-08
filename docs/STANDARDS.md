@@ -17,6 +17,9 @@ Two rules decide what goes in this file:
 
 <!-- Added by the phase gate from repeated review findings. One line each. -->
 
+- A PRD rule is loosened only as a logged deviation that names the sections and the real reason; check they really disagree before calling it an open question.
+- A test fails when the thing it is named for breaks: no assertion that would still pass if the named case were missing (a snap test also proves the point is off land).
+
 ## Smell baseline
 
 Applies even when the list above is empty. Every item is a judgement call,

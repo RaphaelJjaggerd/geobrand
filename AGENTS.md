@@ -35,6 +35,9 @@ Models: `scripts/models.env`.
 
 <!-- One line per thing agents keep searching for. Added by gates and /audit. -->
 
+- Server and request entry points: `src/server.ts`, `src/start.ts`.
+- Geo engine: `src/shared/geo/engine/`; the geo view goes in `src/shared/geo/view/`.
+
 ## Commands
 
 - Verify: `scripts/verify.sh`
