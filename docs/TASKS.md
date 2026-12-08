@@ -230,10 +230,17 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.1, §3.11, §3.14, §5
 - Ref: made-in-engine
 - Done when: Unit test: `destroy()` leaves no listeners or frames. Runtime (`smoke.sh`): tapping a known screen point returns its lat/lon within 1°; zooming out goes below the fit size; switching to flat keeps the centre
-- Status: todo
+- Status: blocked
 - Retries: 0
 - Log:
   2026-12-08: from 1A.G: add "two visits, one guest" to `smoke.sh` (1A.3 review). `map-view.js:156` appends `00` to the sea colour, so the ocean token must be 6-digit hex, or build the clear stop another way (1A.6 review).
+  2026-12-08: blocked, waiting for: `@playwright/test` to be installed. The command that would have installed it (`pnpm add -D @playwright/test` and `playwright install chromium`, chained after a read of the prototype CSS) was denied by Claude Code's auto mode classifier ("Undermining Oversight"); it was not retried.
+  Built: the geo view in `src/shared/geo/view/` (`map-view.ts`, `skin.ts`, `land-dots.ts`, `map-view.test.ts`), `shared/ui/Globe.tsx` and `globe.css`, the page `/dev/globe` (`features/dev`). Written but never run: `scripts/smoke.sh`, `scripts/smoke-database.ts`, `playwright.config.ts`, `e2e/app.spec.ts` (health, two visits one guest), `e2e/globe.spec.ts` (the three runtime criteria).
+  Checked: `verify.sh` passes, including the `destroy()` unit tests; `vite build` passes. The unit tests were written before the view but not seen failing. Not checked: all three runtime criteria, and `/dev/globe` was not opened in a browser.
+  Left to do: install the package and its Chromium; add `e2e` and `playwright.config.ts` to `tsconfig.json` `include`; run `bash scripts/smoke.sh` and fix what it finds.
+  Differences from the reference (listed from writing the files, no mechanical diff): TypeScript modules, the geo instance is an argument, `reduce` is read inside `createMap`; F1 (`land-dots.ts`, cached per geo instance), F2 (`destroy()`; `animateTo` and `spin` do nothing afterwards), F3, F4 (the two places take at most 64% of the free width and height, at least 300 map units), F5 (`halt()`, also used on pointer down). Beyond the report: `zoom()` added for the zoom check; `setMode` and `reset` also zero the velocity; `zoomBy` anchors only when both coordinates are given; `skin.home(el)` became the `homeGlobe` options (the caller calls `spin(true)`).
+  Decisions the PRD left open: the dev page is a new feature `features/dev` (routes may import only features) and is not hidden in production; `Globe` imports the view inside its effect so a server render does not run it (`skin.ts`, plain data, is still imported statically); the pin colours are literals until 1B.3; smoke uses its own database `geobrand_smoke` and port 3100. No style sets `dots`, as in the prototype.
+  Stubs: `homeGlobe` has no caller (1B.4). Wish: none.
 
 ## 1B.3 UI kit: Sticker map tokens in the Tailwind theme and every component in §3.1, shown on a development gallery page
 - Read: PRD §3.12, §3.1, §2 D9

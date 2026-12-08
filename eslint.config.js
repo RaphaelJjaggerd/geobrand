@@ -7,7 +7,18 @@ import boundaries from './eslint/boundaries.js'
 const domOnly = Object.keys(globals.browser).filter((name) => !(name in globals.nodeBuiltin))
 
 export default tseslint.config(
-  { ignores: ['.output/', '.tanstack/', 'docs/', 'data/', 'public/', 'src/routeTree.gen.ts'] },
+  {
+    ignores: [
+      '.output/',
+      '.tanstack/',
+      'docs/',
+      'data/',
+      'public/',
+      'src/routeTree.gen.ts',
+      'test-results/',
+      'playwright-report/',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   {

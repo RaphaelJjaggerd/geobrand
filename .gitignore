@@ -2,6 +2,8 @@ node_modules/
 Logs/
 dist/
 .output/
+test-results/
+playwright-report/
 .vinxi/
 .tanstack/
 .env

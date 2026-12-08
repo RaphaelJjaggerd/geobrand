@@ -1,0 +1,62 @@
+/* The map fills its box; the canvas and the pins are placed over it. */
+.globe {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.globe canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+
+/* Pins are map-pin stickers standing on their point. 1B.3 swaps the colours for tokens. */
+.pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.pin::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: -34px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 3px solid #111;
+  background: #fff;
+}
+.pin::after {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -25px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #111;
+}
+.pin.answer::before {
+  background: #ff5fa2;
+  animation: pin-drop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes pin-drop {
+  from {
+    transform: rotate(-45deg) translate(30px, -30px);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-45deg);
+    opacity: 1;
+  }
+}
