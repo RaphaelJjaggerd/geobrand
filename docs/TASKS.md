@@ -215,9 +215,10 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1B.1 Vet `made-in-ui`
 - Read: PRD §3.12, §3.14
 - Done when: `/vet made-in-ui` report written; a verdict that needs the owner is logged as a question and blocks only the cards that use that file
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-08: wrote `docs/references/made-in-ui.md`: 13 files, all `port`, 0 reject, with do-not-port notes F1 to F17. No question for the owner. The findings come from reading the code; nothing was run, and `play-through.py` cannot run here (no Python Playwright, Linux Chrome path). No scout: every file had to be read in full anyway. Decisions the PRD left open: none taken (font hosting is left to 1B.3). Stubs: none. Wish: none.
 
 ## 1B.2 Geo view, copied into TypeScript, and the Globe component, on a development page with Globe/Flat and zoom buttons; install Playwright and write `smoke.sh`
 - Read: PRD §3.1, §3.11, §3.14, §5

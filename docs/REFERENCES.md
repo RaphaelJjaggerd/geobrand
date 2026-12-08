@@ -31,7 +31,7 @@ reference. You fill in Path; `/vet` fills in the rest.
 - Path: docs/reference/made-in-prototype/
 - Mode: port
 - Scope: index.html (every screen and sheet), styles/base.css and styles/sticker.css (layout and the Sticker map look), src/app.js and src/features/ (player flow), tools/play-through.py (the flow checks, rebuilt as end-to-end tests). Rebuilt in React; the look and flow must match.
-- Vetted:
+- Vetted: 2026-12-08 -> docs/references/made-in-ui.md
 
 ## made-in-data
 - Path: docs/reference/made-in-prototype/data/ and docs/reference/made-in-prototype/factcheck.mjs
