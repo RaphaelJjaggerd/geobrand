@@ -47,3 +47,7 @@ Models: `scripts/models.env`.
 ## Gotchas
 
 <!-- Conventions no config confesses. One line each. -->
+
+- Validate with zod at every server function boundary.
+- Money is held in the smallest currency unit.
+- Dates cross boundaries as ISO strings.

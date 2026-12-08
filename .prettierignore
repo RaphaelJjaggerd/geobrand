@@ -1,0 +1,10 @@
+.claude/
+.output/
+.tanstack/
+Logs/
+data/
+docs/
+public/map/
+src/routeTree.gen.ts
+pnpm-lock.yaml
+*.md

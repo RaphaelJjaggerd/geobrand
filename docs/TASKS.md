@@ -19,9 +19,13 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1A.1 Scaffold: TanStack Start (node-server: the Nitro preset set through the Nitro Vite plugin, built to `.output/server/index.mjs`), TypeScript strict, Tailwind v4, Vitest, ESLint with the section 4 boundary rules, `/api/health`, the three convention lines of §5 in AGENTS.md gotchas
 - Read: PRD §3.1, §4, §5
 - Done when: `verify.sh` passes; runtime: `pnpm dev` serves `/api/health` with 200; a lint test file importing React from core fails lint
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-08: built the scaffold (TanStack Start with the Nitro Vite plugin on `node-server`, TypeScript strict, Tailwind v4, Vitest, ESLint, Prettier), a placeholder `/`, `/api/health`, the three gotcha lines. The §4 rules are one local ESLint rule, `eslint/boundaries.js`, tested in `tests/lint-boundaries.test.ts` (rule and test written together, so the test was not seen failing). Checked: `verify.sh` passes; `eslint` on a temporary `src/core` file importing React failed; `/api/health` answered 200 under `pnpm dev` and under `pnpm start` after `pnpm build`.
+  Decisions the PRD left open: the geo engine is `src/shared/geo/engine/`, the geo view `src/shared/geo/view/`; `~/` means `src/`; §5 "no globals" is read as no DOM globals in core, geo engine and rooms; routes are held to the §4 table (no db), not the stricter "features only" of §3.1; `lint` also runs `prettier --check` (docs and Markdown ignored); `src/routeTree.gen.ts` is committed; TypeScript is pinned to 6.0 because typescript-eslint does not support 7; `nitro` is pinned exactly to 3.0.261103-rc, the release npm tags `latest`; zod is not installed until a server function needs it.
+  Stubs: `/api/health` does not check the database (1A.2); `/` is a placeholder (1B.4). The `src/` folders of §4 are created by the cards that fill them.
+  Wish: a pinned Node version (this machine has 26.3.1, `engines` only says >=22.12), so 1A.2's Dockerfile and local runs match.
 
 ## 1A.2 Local services and the production image: Docker Compose with Postgres, Drizzle client and migrations, health checks the database, Sentry wired (no-op without a DSN), production Dockerfile, the Postgres check in `verify.sh`
 - Precondition (human): Docker Desktop installed and running. `/task` blocks here until a dated sign-off line from the owner appears in Log.
