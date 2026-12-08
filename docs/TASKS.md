@@ -19,13 +19,24 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1A.1 Scaffold: TanStack Start (node-server: the Nitro preset set through the Nitro Vite plugin, built to `.output/server/index.mjs`), TypeScript strict, Tailwind v4, Vitest, ESLint with the section 4 boundary rules, `/api/health`, the three convention lines of §5 in AGENTS.md gotchas
 - Read: PRD §3.1, §4, §5
 - Done when: `verify.sh` passes; runtime: `pnpm dev` serves `/api/health` with 200; a lint test file importing React from core fails lint
-- Status: done
-- Retries: 0
+- Status: todo
+- Retries: 1
 - Log:
   2026-12-08: built the scaffold (TanStack Start with the Nitro Vite plugin on `node-server`, TypeScript strict, Tailwind v4, Vitest, ESLint, Prettier), a placeholder `/`, `/api/health`, the three gotcha lines. The §4 rules are one local ESLint rule, `eslint/boundaries.js`, tested in `tests/lint-boundaries.test.ts` (rule and test written together, so the test was not seen failing). Checked: `verify.sh` passes; `eslint` on a temporary `src/core` file importing React failed; `/api/health` answered 200 under `pnpm dev` and under `pnpm start` after `pnpm build`.
   Decisions the PRD left open: the geo engine is `src/shared/geo/engine/`, the geo view `src/shared/geo/view/`; `~/` means `src/`; §5 "no globals" is read as no DOM globals in core, geo engine and rooms; routes are held to the §4 table (no db), not the stricter "features only" of §3.1; `lint` also runs `prettier --check` (docs and Markdown ignored); `src/routeTree.gen.ts` is committed; TypeScript is pinned to 6.0 because typescript-eslint does not support 7; `nitro` is pinned exactly to 3.0.261103-rc, the release npm tags `latest`; zod is not installed until a server function needs it.
   Stubs: `/api/health` does not check the database (1A.2); `/` is a placeholder (1B.4). The `src/` folders of §4 are created by the cards that fill them.
   Wish: a pinned Node version (this machine has 26.3.1, `engines` only says >=22.12), so 1A.2's Dockerfile and local runs match.
+  Review: returned 2026-12-08
+  Checked by the reviewer: `verify.sh` passes; `pnpm dev` serves `/api/health` 200 `{"status":"ok"}`; the core-imports-React lint case fails as required. The findings come from running ESLint on probe files against the §4 table.
+  Spec:
+  - [must] `eslint/boundaries.js:41`: routes are not stopped from importing the database directly. The rule refuses only `src/shared/db`, so `src/routes/x.tsx` with `import 'drizzle-orm'` or `import 'postgres'` passes lint. §4 says routes "must not import db directly", and the log says routes are "held to the §4 table (no db)". The `database` package pattern already exists; apply it to the routes zone and add both cases to `refused` in `tests/lint-boundaries.test.ts`.
+  - [must] `eslint/boundaries.js:31`: the shared/ui zone implements only the "must not import" column. Per §4, shared/ui may import geo view and geo engine; today `src/shared/ui/x.tsx` can import `~/shared/db`, `drizzle-orm`, `~/core/...` and `~/routes/...` without a lint error. §3.1 says the UI kit holds "no feature logic", and the log does not mention this. For core, geo engine, geo view and rooms the "May import" column is an allowlist, so shared/ui is the odd one out. Either enforce the allowlist (packages such as React are fine; the database packages, db, core, features and routes are not) or log a reason for each loosening. Add tests either way.
+  - [must] Log, the routes decision: the log calls "routes import features only" an open question where §3.1 and §4 disagree. They agree: §4's "May import" column for routes says "features", and §3.1 says "Import from features only". Enforce it (stylesheets and other non-code assets can be exempt, and `__root.tsx` may need an exemption for `../styles.css?url`), or keep the looser rule and state it as a deliberate deviation from both sections with the real reason, for example that the 1B.4 app shell lives in shared/ui. As it stands, a spec rule was relaxed on a false premise.
+  - [minor] `eslint/boundaries.js:56`: zones are found from a path relative to `context.cwd`. If ESLint runs from a subfolder (for example an editor whose working directory is `src/`), no zone matches and every boundary check is silently off. Resolving against the folder that holds the config (`import.meta.dirname` of the rule file's parent) would remove the dependency on cwd.
+  - [minor] §3.1 says geo view is "never imported by server code", and nothing checks it yet. That is fine for this card, since §4's table does not list it, but a later card that adds server functions should add the check.
+  Standards:
+  - [minor] `eslint/boundaries.js` (zones): `app` is a vague name for the predicate "may this file import this in-repo target". A name like `mayImport` would read better.
+  - No other findings. The tests drive real ESLint and check behaviour, not presence.
 
 ## 1A.2 Local services and the production image: Docker Compose with Postgres, Drizzle client and migrations, health checks the database, Sentry wired (no-op without a DSN), production Dockerfile, the Postgres check in `verify.sh`
 - Precondition (human): Docker Desktop installed and running. `/task` blocks here until a dated sign-off line from the owner appears in Log.
