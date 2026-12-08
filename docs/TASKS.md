@@ -48,13 +48,15 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] The health-check wish is real. 1A.2 has to put the database check in a feature (or log a deviation), because a route can no longer import `shared/db`. 1A.2's builder should read this log first.
   Standards: no findings. The `app` → `mayImport` rename and `orAssets` make the zone table read as the §4 table.
 
-## 1A.2 Local services and the production image: Docker Compose with Postgres, Drizzle client and migrations, health checks the database, Sentry wired (no-op without a DSN), production Dockerfile, the Postgres check in `verify.sh`
-- Precondition (human): Docker Desktop installed and running. `/task` blocks here until a dated sign-off line from the owner appears in Log.
-- Read: PRD §2 D4 D10 D11, §3.13, §5
+## 1A.2 Local services and the production image: Docker Compose with Postgres, Drizzle client and migrations, a small `health` feature that checks the database for `/api/health`, Sentry wired (no-op without a DSN), production Dockerfile, the Postgres check in `verify.sh`
+- Precondition (human): a Docker-compatible runtime with `docker compose` running (the owner uses Kiri, not Docker Desktop). `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §2 D4 D10 D11, §3.13, §4, §5
 - Done when: Runtime: with Compose up, health reports the database; the built image starts, runs migrations and answers health against the Compose Postgres; integration test setup creates the test database; with Postgres stopped, `verify.sh` fails with "start Docker Compose first"
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-08: blocked, waiting for: Docker Desktop installed and running (human precondition, no owner sign-off yet). No work done on the card. `docker info` did answer with server version 27.5.1 on this date.
+  2026-12-08: owner: uses Kiri (Docker-compatible) instead of Docker Desktop; signed off as running. `docker compose` v5.8.0 answers. Owner also decided: the database health check lives in a new `health` feature (PRD §4).
 
 ## 1A.3 Guests: Better Auth with the Drizzle adapter, anonymous plugin, admin plugin, `nickname` on user, the client's one-time `signIn.anonymous()`
 - Read: PRD §2 D6, §3.2, §3.6
