@@ -13,8 +13,11 @@ RUN pnpm build
 FROM node:26-slim
 WORKDIR /app
 ENV NODE_ENV=production
+# The server reads the built map from disk; the browser gets its copy from .output/public.
+ENV MAP_DIR=public/map
 COPY --from=build /app/.output ./.output
 COPY --from=build /app/drizzle ./drizzle
+COPY --from=build /app/public/map ./public/map
 USER node
 EXPOSE 3000
 CMD ["sh", "-c", "node .output/migrate.mjs && exec node .output/server/index.mjs"]

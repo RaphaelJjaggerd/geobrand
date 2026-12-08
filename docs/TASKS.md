@@ -121,9 +121,14 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §2 D18, §3.11, §4
 - Ref: made-in-data
 - Done when: Build test: every country with regions in the borders file has them in the output; the measured sizes are logged on the card; 1A.5b is added only if the threshold is passed; the map is committed under `public/map/`, is served as a static file with its hash in the name, and is in the app image
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-08: built `data/borders.topojson` (byte-identical copy), `scripts/map.ts` and `scripts/build-map.ts` (`pnpm map:build`), `public/map/map.727d6b8a.json`, `src/shared/geo/engine/map-file.ts` (`MAP_FILE`), `tests/map-build.test.ts`, and `MAP_DIR` plus the `public/map` copy in the Dockerfile. Dev dependencies: `topojson-client` and two type packages.
+  Sizes: 841,799 bytes, 332,903 gzipped (325 KB at 1,024 bytes). The prototype's map measured the same way is 648,311 bytes, 259,674 gzipped (254 KB). That is 1.28 times, under the 381 KB threshold, so no 1A.5b.
+  Checked: `verify.sh` passes; in a built Docker image the file is in `public/map` and `.output/public/map`, and the running server answered `/map/map.727d6b8a.json` with 200, `application/json` and identical bytes. The image was built before a last type-only edit to `scripts/map.ts`; rerunning the map build after it gave the same hash. No long cache header is set (8.5). The map was not drawn or hit-tested (1A.7, 1B.2).
+  Differences from `build-map.js` lines 51 to 76 and 79 to 80: types, non-null assertions and Prettier layout; `ringPath` names the first and last points before comparing them; `geomPath` throws on a geometry that is not a polygon; `plain` drops `String()`; `initials` dropped; `C` is empty and every shape is in `R`, as the report suggests; `feature` and `merge` replace the `mapshaper` calls, so coordinates are no longer rounded to 0.001 degrees before packing at 0.01. F1 applied in `outline`.
+  Decisions the PRD left open: one outline per `adm0_a3`, single-shape countries included; the file hash is the first 8 hex characters of SHA-256; `MAP_FILE` lives in the geo engine; the build is split so the test can import it without writing files. Stubs: nothing reads `MAP_DIR` or `MAP_FILE` yet (1A.7). Wish: none.
 
 ## 1A.6 Vet `made-in-engine`
 - Read: PRD §3.11, §3.14
