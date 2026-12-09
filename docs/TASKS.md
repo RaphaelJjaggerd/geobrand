@@ -858,7 +858,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.1 Admin shell: magic link sign-in at `/admin/sign-in`, `ADMIN_EMAILS`, role guard on every admin function, the `auditLog` table, audit log writer and the Audit log screen
 - Read: PRD §3.6, §3.9, §3.13, §3.3, §6, §4
 - Done when: Integration: the data-driven refusal test covers every admin function; one change writes before and after; a listed email gets `admin`, another does not. Runtime (end-to-end): the owner signs in with the magic link read from the test-only route; a non-admin gets no admin page
-- Status: todo
+- Status: in-progress
 - Retries: 1
 - Log:
   2026-12-09: from 2B.G: §4 added to Read (a feature-shaped thing reads where it lives). Three features now hold their own copy of `caller` (play, report; account has the session) and of the `at`/`id`/`createdAt` column helpers (account, play, report). The admin feature is the next to need both: put `caller` behind the account index and the column helpers in `shared/db` here, and move the three copies, instead of writing a fourth (2.7b review). From 2.8b: 3.6 needs the sticker exclusion (noted there).
@@ -1074,6 +1074,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 3.1 review: the Better Auth admin plugin's own endpoints (`/api/auth/admin/*`: set role, ban, remove user, impersonate) are reachable by an admin and write no `auditLog` row (§3.9). Turn off the ones this card does not use, and route the ones it does use through `audited()`.
 
 ## 4.8a Admin Analytics
 - Read: PRD §3.9

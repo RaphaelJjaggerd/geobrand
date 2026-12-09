@@ -3,6 +3,17 @@ import { getRouteApi } from '@tanstack/react-router'
 
 const route = getRouteApi('/admin/_panel/audit')
 
+// "9 Dec 2026, 13:24 UTC": one zone for every reader of the log
+const when = (iso: string) =>
+  `${new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  })} UTC`
+
 export function AuditLog() {
   const rows = route.useLoaderData()
 
@@ -19,7 +30,7 @@ export function AuditLog() {
                 {row.action} <span className="font-normal">on {row.target}</span>
               </p>
               <p className="text-sm text-faded">
-                {row.admin ?? 'a deleted admin'}, {row.createdAt}
+                {row.admin ?? 'a deleted admin'}, {when(row.createdAt)}
               </p>
               <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
                 <pre className="overflow-x-auto rounded-lg bg-mist p-2">

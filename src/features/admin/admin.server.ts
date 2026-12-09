@@ -47,7 +47,7 @@ export const adminActions = {
   async me(db: Db, caller: AdminCaller) {
     requireAdmin(caller)
     const [row] = await db
-      .select({ id: user.id, email: user.email, nickname: user.nickname })
+      .select({ id: user.id, email: user.email })
       .from(user)
       .where(eq(user.id, caller.userId))
     if (!row) throw new Error('Not allowed')

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
@@ -50,10 +50,28 @@ describe('the admin role guard', () => {
     })
   }
 
-  it('has a server function for every action, and none without one', () => {
-    const source = readFileSync('src/features/admin/functions.ts', 'utf8')
-    const used = [...source.matchAll(/adminActions\.(\w+)\(/g)].map((match) => match[1])
+  it('has a server function for every action, and none that skips them', () => {
+    const dir = 'src/features/admin'
+    const files = readdirSync(dir)
+      .filter((name) => /\.tsx?$/.test(name) && !/\.test\.ts$/.test(name))
+      .map((name) => [name, readFileSync(`${dir}/${name}`, 'utf8')] as const)
 
+    // every server function in the feature sits in functions.ts ...
+    for (const [name, source] of files) {
+      if (name !== 'functions.ts') expect(source, name).not.toMatch(/createServerFn\b/)
+    }
+
+    // ... and each handler makes exactly one call to an action, so it cannot reach db or audited
+    const source = files.find(([name]) => name === 'functions.ts')![1]
+    const handlers = source.split(/createServerFn\(/).slice(1)
+    const used = handlers.map((handler) => {
+      const calls = [...handler.matchAll(/adminActions\.(\w+)\(/g)].map((match) => match[1])
+      expect(calls, handler).toHaveLength(1)
+      expect(handler).not.toMatch(
+        /\baudited\(|\bdb\(\)\.|\.select\(|\.insert\(|\.update\(|\.delete\(/,
+      )
+      return calls[0]
+    })
     expect(used.sort()).toEqual(Object.keys(adminActions).sort())
   })
 

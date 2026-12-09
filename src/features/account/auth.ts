@@ -9,6 +9,8 @@ import { mail } from '~/shared/platform/mail'
 
 import { roleFor } from './admin-emails'
 
+const MAGIC_LINK_MINUTES = 5
+
 const createAuth = () =>
   betterAuth({
     database: drizzleAdapter(db(), { provider: 'pg', schema }),
@@ -39,11 +41,12 @@ const createAuth = () =>
       anonymous({ emailDomainName: 'guest.invalid' }),
       admin(),
       magicLink({
+        expiresIn: MAGIC_LINK_MINUTES * 60,
         sendMagicLink: ({ email, url }) =>
           mail().send({
             to: email,
             subject: 'Your sign-in link',
-            text: `Open this link to sign in:\n${url}\n\nIt works once and expires in five minutes.`,
+            text: `Open this link to sign in:\n${url}\n\nIt works once and expires in ${MAGIC_LINK_MINUTES} minutes.`,
           }),
       }),
     ],

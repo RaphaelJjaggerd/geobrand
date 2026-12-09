@@ -5,8 +5,11 @@ import { adminMe, AdminLayout } from '~/features/admin'
 
 export const Route = createFileRoute('/admin/_panel')({
   beforeLoad: async () => ({
-    admin: await adminMe().catch(() => {
-      throw notFound()
+    admin: await adminMe().catch((error: unknown) => {
+      // only a refusal is a 404; a database outage stays an error
+      if (error instanceof Error && /^Not (allowed|signed in)$/.test(error.message))
+        throw notFound()
+      throw error
     }),
   }),
   component: function Panel() {
