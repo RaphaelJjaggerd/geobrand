@@ -302,8 +302,9 @@ describe('todayStatus', () => {
 
   it('refuses a date that is not today anywhere on Earth', async () => {
     // at 12:00 UTC the days on Earth are 10 and 11 March
-    for (const date of ['2026-03-09', '2026-03-12', 'tomorrow'])
-      await expect(todayStatus(db, as('ann'), { date })).rejects.toThrow()
+    for (const date of ['2026-03-09', '2026-03-12'])
+      await expect(todayStatus(db, as('ann'), { date })).rejects.toThrow('not today anywhere')
+    await expect(todayStatus(db, as('ann'), { date: 'tomorrow' })).rejects.toThrow()
     await expect(todayStatus(db, as('ann'), { date: '2026-03-11' })).resolves.toMatchObject({
       roundNumber: null,
     })

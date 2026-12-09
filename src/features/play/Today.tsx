@@ -81,12 +81,17 @@ export function Today() {
           data-testid="today-card"
           className="mx-auto mb-4 flex w-[calc(100%-32px)] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:gap-[18px] web:self-center web:p-7"
         >
-          <div className="flex items-baseline justify-between gap-3">
-            <h1 className="text-[34px] font-extrabold leading-none tracking-tight web:text-[44px]">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="whitespace-nowrap text-[34px] font-extrabold leading-none tracking-tight web:text-[44px]">
               {roundNumber === null ? "Today's round" : `Round ${roundNumber}`}
             </h1>
-            <span data-testid="round-date" className="text-[13px] font-extrabold">
-              {date && shortDate(date)}
+            <span
+              data-testid="round-date"
+              // empty until hydration; hidden, not removed, so the card keeps its height and the
+              // globe is not resized when the date arrives
+              className={`shrink-0 whitespace-nowrap rounded-lg border-2 border-ink bg-mist px-2 py-[3px] text-[13px] font-bold ${date ? '' : 'invisible'}`}
+            >
+              {date ? shortDate(date) : ' '}
             </span>
           </div>
           <p>Five brands and athletes. Drop a pin where each one is from.</p>

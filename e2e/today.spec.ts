@@ -156,8 +156,28 @@ test('on a phone the sheet sits 10 px from each side', async ({ page, viewport }
 })
 
 test.describe('after local midnight', () => {
+  // far from UTC, so a UTC-for-local mistake cannot pass on a UTC host
+  test.use({ timezoneId: 'Pacific/Auckland' })
+
   test.afterEach(async ({ request }) => {
     await request.post('/api/test/clock', { data: { offsetMs: 0 } })
+  })
+
+  test('Today asks again when midnight passes with the page open', async ({ page, request }) => {
+    const heading = page.getByRole('heading', { level: 1 })
+    await page.clock.install()
+    await open(page)
+    await expect(heading).toHaveText(/^Round \d+$/)
+    const number = Number((await heading.innerText()).replace('Round ', ''))
+
+    const jump = await page.evaluate(() => {
+      const d = new Date()
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 5).getTime() - d.getTime()
+    })
+    await request.post('/api/test/clock', { data: { offsetMs: jump } })
+    await page.clock.fastForward(jump)
+
+    await expect(heading).toHaveText(`Round ${number + 1}`)
   })
 
   test('Today shows the next round number, date and countdown', async ({ page, request }) => {

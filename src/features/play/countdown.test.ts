@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { shortDate, untilNextRound } from './countdown'
 
+// far from UTC, so a UTC-for-local mistake cannot pass on a UTC host
+process.env.TZ = 'Pacific/Auckland'
+
 describe('untilNextRound', () => {
   it('counts down to the next local midnight', () => {
     expect(untilNextRound(new Date(2026, 2, 10, 23, 59, 58))).toBe('00:00:02')

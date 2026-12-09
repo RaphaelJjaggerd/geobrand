@@ -748,7 +748,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2.8a Rollover: round number and date, next-round countdown, local-date check on start, How to play with credits, footer credits
 - Read: PRD §3.4, §3.12
 - Done when: Integration: a client date outside the window is refused. Runtime (end-to-end): with the test clock past local midnight, Today shows the next round number
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-09: from 1B.4: Today (`features/play/Today.tsx`) has the heading "Today's round" with no date, and a foot row holding only Go Plus; the How to play sheet is `features/help` and has no credits yet.
@@ -766,6 +766,10 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Recurring with 2.7b: another unlogged departure from the prototype on a screen card (§3.12), and again the log does not mention viewing a screenshot. The 2.7b review suggested a screen card should not be logged as done until a screenshot has been viewed at both layouts. The 2B gate should make that part of `/task`'s close-out.
   - [minor] `src/features/play/plays.int.test.ts:306`: `rejects.toThrow()` with no message also passes when the input fails for another reason (zod, a missing user). It failed correctly here when the check was removed, but match the message ('not today anywhere') like the `startRound` test at line 121 does.
   - [minor] Possible mysterious name: `countdown.ts` also holds `shortDate`, which formats a date and has nothing to do with a countdown. `CREDITS` is exported from `Credits.tsx` but nothing imports it (the e2e repeats the text). Keep it module-private, or have the test import it.
+  2026-12-09: retry. Fixed the `[must]`: the date on Today is now the prototype's `.tag-date` (mist background, 2 px ink border, 8 px radius, 3/8 px padding, weight 700) and the row is `items-center`, as `.lead`. Also fixed the minors: a new e2e test advances the page clock past local midnight with no reload and expects the next round number (it exercises the `[date]` dependency); both time-zone tests now run in a zone far from UTC (`timezoneId: 'Pacific/Auckland'` on the e2e block, `process.env.TZ` in `countdown.test.ts`); the refusal test matches 'not today anywhere' for the two real dates (`'tomorrow'` fails zod first, so it keeps a bare `toThrow`); `CREDITS` is module-private.
+  Found and fixed: with the date as a bordered tag, the "reduced motion" phone test failed because the globe was resized after hydration. Cause: the heading "Today's round" plus the tag is too wide for the phone card and wrapped until the round number arrived. The heading and the tag are now `whitespace-nowrap`, and the empty tag is hidden, not removed, so the card keeps its height. That test passed at HEAD, failed with the tag, and passes again.
+  Checked: `pnpm format`, `verify.sh` passes; `smoke.sh e2e/today.spec.ts` passed 25 (1 skipped) on phone and web. Not checked: no screenshot of Today was viewed, and the new tests were not seen failing first (the no-reload test and the time-zone pins were not broken on purpose). Not done: moving `shortDate` out of `countdown.ts` (name only); the credits-move-to-footer note is added to 8.2.
+  Wish: the screenshot-viewed and "broke X, Y failed" close-out rules the reviewer proposed for the 2B gate.
 
 ## 2.8b Home stickers from `homeStickers` (D21: one set per UTC day, no entry from yesterday's or any scheduled round)
 - Read: PRD §2 D21, §3.5, §3.12
@@ -1305,6 +1309,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 2.8a: the data credits (`features/help/Credits`) sit at the foot of the Today card; move them to the footer when it exists.
 
 ## 8.3 R2 storage behind the interface
 - Precondition (human): R2 bucket and keys. `/task` blocks here until a dated sign-off line from the owner appears in Log.
