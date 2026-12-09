@@ -1,5 +1,5 @@
 // The Entries screen (PRD §3.9): search and filters over every entry. Editing is 3.3.
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { useId, type ReactNode } from 'react'
 
 import { Button } from '~/shared/ui/Button'
@@ -57,7 +57,12 @@ export function Entries() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight">Entries</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-3xl font-extrabold tracking-tight">Entries</h1>
+        <Link to="/admin/entry/$id" params={{ id: 'new' }} className="font-bold underline">
+          New entry
+        </Link>
+      </div>
       <form
         className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
         onSubmit={(event) => {
@@ -153,7 +158,9 @@ export function Entries() {
             {rows.map((row) => (
               <tr key={row.id} className="border-b border-ink/30">
                 <th scope="row" className="px-2 py-1 font-bold">
-                  {row.name}
+                  <Link to="/admin/entry/$id" params={{ id: String(row.id) }} className="underline">
+                    {row.name}
+                  </Link>
                 </th>
                 <td className="px-2 py-1">{row.kind}</td>
                 <td className="px-2 py-1">{row.label}</td>

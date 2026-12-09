@@ -6,7 +6,15 @@ import { caller } from '~/features/account'
 import { db } from '~/shared/db/client'
 
 import { adminActions } from './admin.server'
-import { categoryAdd, categoryOrder, categoryRename, entriesFilter } from './inputs'
+import {
+  categoryAdd,
+  categoryOrder,
+  categoryRename,
+  entriesFilter,
+  entryId,
+  entrySave,
+  entryStatus,
+} from './inputs'
 
 export const adminMe = createServerFn({ method: 'GET' }).handler(async () =>
   adminActions.me(db(), await caller()),
@@ -19,6 +27,18 @@ export const adminAuditLog = createServerFn({ method: 'GET' }).handler(async () 
 export const adminEntries = createServerFn({ method: 'GET' })
   .validator(entriesFilter)
   .handler(async ({ data }) => adminActions.entries(db(), await caller(), data))
+
+export const adminEntry = createServerFn({ method: 'GET' })
+  .validator(entryId)
+  .handler(async ({ data }) => adminActions.entry(db(), await caller(), data))
+
+export const adminSaveEntry = createServerFn({ method: 'POST' })
+  .validator(entrySave)
+  .handler(async ({ data }) => adminActions.saveEntry(db(), await caller(), data))
+
+export const adminSetEntryStatus = createServerFn({ method: 'POST' })
+  .validator(entryStatus)
+  .handler(async ({ data }) => adminActions.setEntryStatus(db(), await caller(), data))
 
 export const adminCategories = createServerFn({ method: 'GET' }).handler(async () =>
   adminActions.categories(db(), await caller()),

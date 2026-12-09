@@ -4,7 +4,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
-import { auditLog, categories, settings, user } from '~/shared/db/schema'
+import { auditLog, categories, entries, settings, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, audited, type AdminCaller } from './admin.server'
@@ -24,6 +24,21 @@ beforeEach(async () => {
     { id: 'guest', name: 'Guest', email: 'g@guest.invalid', role: 'user', isAnonymous: true },
   ])
   await db.insert(categories).values({ name: 'Food', slug: 'food', sortOrder: 1 })
+  // entry 1, for the actions that take an entry
+  await db.insert(entries).values({
+    name: 'Safaricom',
+    initials: 'SA',
+    kind: 'brand',
+    label: 'Phones',
+    category: 'food',
+    tier: 1,
+    year: 1997,
+    city: 'Nairobi',
+    lat: -1.29,
+    lon: 36.82,
+    country: 'Kenya',
+    region: 'Nairobi',
+  })
   await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', timerSeconds: 30 } })
 })
 
@@ -33,6 +48,20 @@ const samples: Record<string, unknown> = {
   addCategory: { name: 'Fashion' },
   renameCategory: { id: 1, name: 'Eating' },
   orderCategories: { ids: [1] },
+  entry: { id: 1 },
+  saveEntry: {
+    name: 'Skyr',
+    kind: 'brand',
+    label: 'Dairy',
+    category: 'food',
+    tier: 3,
+    year: 1990,
+    city: 'Reykjavik',
+    lat: 64.15,
+    lon: -21.94,
+    country: 'Iceland',
+  },
+  setEntryStatus: { id: 1, status: 'hidden' },
 }
 const logRows = () => db.select().from(auditLog)
 

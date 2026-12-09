@@ -7,6 +7,26 @@ import { pickRound } from '../../core/picking.ts'
 import { entries, homeStickerSets, rounds, settings } from './schema.ts'
 
 const DAYS_AHEAD = 14
+const MIX = [1, 1, 2, 2, 3]
+const MAX_ATHLETES = 2
+
+/**
+ * An entry's tier or kind can change after a round took it (admin edit), so a kept
+ * entry stays only if it still fits the 1, 1, 2, 2, 3 mix and the athlete cap.
+ */
+function keepFitting<T extends { tier: number; kind: string }>(slots: (T | undefined)[]) {
+  const room = [...MIX]
+  let athletes = 0
+  return slots.map((entry) => {
+    if (!entry) return undefined
+    const at = room.indexOf(entry.tier)
+    const athlete = entry.kind === 'athlete'
+    if (at < 0 || (athlete && athletes >= MAX_ATHLETES)) return undefined
+    room.splice(at, 1)
+    if (athlete) athletes++
+    return entry
+  })
+}
 
 /**
  * Makes the rounds from yesterday to 14 days ahead exist, then replaces entries
@@ -57,9 +77,9 @@ export async function fillRounds(
     const tomorrow = addDays(today, 1)
     for (const round of made) {
       if (round.locked || round.date <= tomorrow) continue
-      if (round.entryIds.every((id) => liveById.has(id))) continue
+      const slots = keepFitting(round.entryIds.map((id) => liveById.get(id)))
+      if (slots.every((slot) => slot !== undefined)) continue
       const others = made.filter((other) => other !== round)
-      const slots = round.entryIds.map((id) => liveById.get(id))
       const picked = pickRound(round.date, pickable, others, random, slots)
       await tx.update(rounds).set(picked).where(eq(rounds.id, round.id))
       Object.assign(round, picked)

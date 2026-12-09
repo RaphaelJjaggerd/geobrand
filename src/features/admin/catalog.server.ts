@@ -1,8 +1,11 @@
 // The Entries list and the Categories screen (PRD §3.9). Reads and audited changes.
 import { and, asc, count, eq, ilike, isNull, max, type SQL } from 'drizzle-orm'
 
+import { checkLocation } from '~/core/location'
+import { initialsOf } from '~/core/initials'
 import { categories, entries } from '~/shared/db/schema'
 
+import { serverGeo } from './geo.server'
 import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
 import {
   ENTRIES_PAGE_SIZE,
@@ -10,7 +13,11 @@ import {
   categoryOrder,
   categoryRename,
   entriesFilter,
+  entryId,
+  entrySave,
+  entryStatus,
   type EntriesFilter,
+  type EntrySave,
 } from './inputs'
 
 const slugOf = (name: string) =>
@@ -18,6 +25,11 @@ const slugOf = (name: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
+
+const refusal = (what: string, country: string, found: string | null) =>
+  found === null
+    ? `${what} is not on land on the map`
+    : `${what} is in ${found} on the map, not ${country}`
 
 // `%` and `_` in a search are letters, not wildcards
 const literal = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`)
@@ -38,7 +50,130 @@ const distinct = async (db: Db, column: typeof entries.label | typeof entries.co
     (row) => row.value,
   )
 
+// one entry as the audit log keeps it: dates as ISO strings
+const entryState = async (db: Db, id: number) => {
+  const [row] = await db.select().from(entries).where(eq(entries.id, id))
+  return row
+    ? { ...row, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() }
+    : null
+}
+
 export const catalogActions = {
+  /** One entry for the editor (none for a new one), with the choices its fields offer. */
+  async entry(db: Db, caller: AdminCaller, input: { id?: number } = {}) {
+    requireAdmin(caller)
+    const { id } = entryId.parse(input)
+    const entry = id === undefined ? null : await entryState(db, id)
+    if (id !== undefined && !entry) throw new Error('No such entry')
+    return {
+      entry,
+      choices: {
+        categories: await categoryList(db),
+        labels: await distinct(db, entries.label),
+        countries: await distinct(db, entries.country),
+      },
+    }
+  },
+
+  /**
+   * Creates an entry (no `id`) or saves one. Each place is checked on the map: the
+   * region comes from `hit`, and a point at sea or in another country is refused (PRD §3.3).
+   * A new entry is live; saving never changes the status.
+   */
+  async saveEntry(db: Db, caller: AdminCaller, input: EntrySave) {
+    requireAdmin(caller)
+    const e = entrySave.parse(input)
+    const geo = serverGeo()
+
+    const base = checkLocation(geo, e.lat, e.lon, e.country)
+    if (!base.ok) throw new Error(refusal('The place', e.country, base.found))
+    let origin: { region: string } | null = null
+    if (e.originCountry !== undefined) {
+      const check = checkLocation(geo, e.originLat!, e.originLon!, e.originCountry)
+      if (!check.ok) throw new Error(refusal('The founding place', e.originCountry, check.found))
+      origin = check
+    }
+
+    const values = {
+      name: e.name,
+      initials: e.initials ?? (initialsOf(e.name) || e.name.slice(0, 2).toUpperCase()),
+      kind: e.kind,
+      label: e.label,
+      category: e.category,
+      tier: e.tier,
+      year: e.year,
+      city: e.city,
+      lat: e.lat,
+      lon: e.lon,
+      country: e.country,
+      region: base.region,
+      originCity: e.originCity ?? null,
+      originLat: e.originLat ?? null,
+      originLon: e.originLon ?? null,
+      originCountry: e.originCountry ?? null,
+      originRegion: origin?.region ?? null,
+      domain: e.domain ?? null,
+      notes: e.notes ?? null,
+      // the admin has just looked at it
+      checkedAt: caller.now.toISOString().slice(0, 10),
+    }
+
+    let saved = e.id ?? 0
+    return audited(db, caller, {
+      action: e.id === undefined ? 'entry.create' : 'entry.update',
+      target: e.id === undefined ? `entry ${e.name}` : `entry ${e.id}`,
+      read: async (tx) => (await entryState(tx, saved)) ?? null,
+      write: async (tx) => {
+        const [category] = await tx
+          .select({ id: categories.id })
+          .from(categories)
+          .where(eq(categories.slug, e.category))
+        if (!category) throw new Error('No such category')
+        if (e.id === undefined) {
+          const [row] = await tx.insert(entries).values(values).returning({ id: entries.id })
+          saved = row!.id
+        } else {
+          const changed = await tx
+            .update(entries)
+            .set(values)
+            .where(eq(entries.id, e.id))
+            .returning({ id: entries.id })
+          if (changed.length === 0) throw new Error('No such entry')
+        }
+        return { id: saved, region: base.region, originRegion: origin?.region ?? null }
+      },
+    })
+  },
+
+  /** Makes an entry live, hides it, or sends it to review. Hidden and review entries leave the auto-fills. */
+  async setEntryStatus(
+    db: Db,
+    caller: AdminCaller,
+    input: { id: number; status: 'live' | 'review' | 'hidden' },
+  ) {
+    requireAdmin(caller)
+    const { id, status } = entryStatus.parse(input)
+    return audited(db, caller, {
+      action: 'entry.status',
+      target: `entry ${id}`,
+      read: async (tx) => {
+        const [row] = await tx
+          .select({ id: entries.id, status: entries.status })
+          .from(entries)
+          .where(eq(entries.id, id))
+        return row ?? null
+      },
+      write: async (tx) => {
+        const changed = await tx
+          .update(entries)
+          .set({ status })
+          .where(eq(entries.id, id))
+          .returning({ id: entries.id })
+        if (changed.length === 0) throw new Error('No such entry')
+      },
+    })
+  },
+
   /** One page of entries matching every filter given, with the choices the filters offer. */
   async entries(db: Db, caller: AdminCaller, input: EntriesFilter = {}) {
     requireAdmin(caller)

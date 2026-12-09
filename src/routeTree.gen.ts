@@ -26,6 +26,7 @@ import { Route as AdminPanelEntriesRouteImport } from './routes/admin/_panel/ent
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
 import { Route as ApiTestMailRouteImport } from './routes/api/test/mail'
+import { Route as AdminPanelEntryIdRouteImport } from './routes/admin/_panel/entry.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -112,6 +113,11 @@ const ApiTestMailRoute = ApiTestMailRouteImport.update({
   path: '/api/test/mail',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminPanelEntryIdRoute = AdminPanelEntryIdRouteImport.update({
+  id: '/entry/$id',
+  path: '/entry/$id',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
   '/admin/': typeof AdminPanelIndexRoute
+  '/admin/entry/$id': typeof AdminPanelEntryIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
   '/admin': typeof AdminPanelIndexRoute
+  '/admin/entry/$id': typeof AdminPanelEntryIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
   '/admin/_panel/': typeof AdminPanelIndexRoute
+  '/admin/_panel/entry/$id': typeof AdminPanelEntryIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/api/test/clock'
     | '/api/test/mail'
     | '/admin/'
+    | '/admin/entry/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/api/test/clock'
     | '/api/test/mail'
     | '/admin'
+    | '/admin/entry/$id'
   id:
     | '__root__'
     | '/'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/api/test/clock'
     | '/api/test/mail'
     | '/admin/_panel/'
+    | '/admin/_panel/entry/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -364,6 +376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTestMailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/_panel/entry/$id': {
+      id: '/admin/_panel/entry/$id'
+      path: '/entry/$id'
+      fullPath: '/admin/entry/$id'
+      preLoaderRoute: typeof AdminPanelEntryIdRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
   }
 }
 
@@ -384,6 +403,7 @@ interface AdminPanelRouteChildren {
   AdminPanelCategoriesRoute: typeof AdminPanelCategoriesRoute
   AdminPanelEntriesRoute: typeof AdminPanelEntriesRoute
   AdminPanelIndexRoute: typeof AdminPanelIndexRoute
+  AdminPanelEntryIdRoute: typeof AdminPanelEntryIdRoute
 }
 
 const AdminPanelRouteChildren: AdminPanelRouteChildren = {
@@ -391,6 +411,7 @@ const AdminPanelRouteChildren: AdminPanelRouteChildren = {
   AdminPanelCategoriesRoute: AdminPanelCategoriesRoute,
   AdminPanelEntriesRoute: AdminPanelEntriesRoute,
   AdminPanelIndexRoute: AdminPanelIndexRoute,
+  AdminPanelEntryIdRoute: AdminPanelEntryIdRoute,
 }
 
 const AdminPanelRouteWithChildren = AdminPanelRoute._addFileChildren(

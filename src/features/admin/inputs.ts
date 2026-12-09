@@ -23,6 +23,49 @@ export const entriesFilter = z.object({
 })
 export type EntriesFilter = z.input<typeof entriesFilter>
 
+const place = {
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+}
+const requiredText = z.string().trim().min(1).max(100)
+
+/** An entry to create (no `id`) or save (PRD §3.9). Regions are never given: `hit` finds them. */
+export const entrySave = z
+  .object({
+    id: z.int().positive().optional(),
+    name: requiredText,
+    /** Left out, it is made from the name. */
+    initials: optional(z.string().trim().min(1).max(4)),
+    kind: z.enum(['brand', 'athlete']),
+    label: requiredText,
+    category: requiredText,
+    tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    year: z.int().min(1000).max(2100),
+    city: requiredText,
+    ...place,
+    country: requiredText,
+    // founded elsewhere: all four, or none
+    originCity: optional(requiredText),
+    originLat: place.lat.optional(),
+    originLon: place.lon.optional(),
+    originCountry: optional(requiredText),
+    domain: optional(z.string().trim().max(100)),
+    notes: optional(z.string().trim().max(1000)),
+  })
+  .refine(
+    (e) =>
+      [e.originCity, e.originLat, e.originLon, e.originCountry].every((v) => v === undefined) ||
+      [e.originCity, e.originLat, e.originLon, e.originCountry].every((v) => v !== undefined),
+    { message: 'The founding place needs a city, a country and a point' },
+  )
+export type EntrySave = z.input<typeof entrySave>
+
+export const entryId = z.object({ id: z.int().positive().optional() })
+export const entryStatus = z.object({
+  id: z.int().positive(),
+  status: z.enum(['live', 'review', 'hidden']),
+})
+
 const categoryName = z.string().trim().min(1).max(60)
 export const categoryAdd = z.object({ name: categoryName })
 export const categoryRename = z.object({ id: z.int().positive(), name: categoryName })

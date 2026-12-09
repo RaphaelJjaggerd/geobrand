@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { inArray, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
@@ -91,6 +91,33 @@ describe('rounds step', () => {
     expect(after.entryIds).not.toContain(review)
     expect([after.entryIds[0], after.entryIds[2], after.entryIds[3]]).toEqual([a, c, d])
     expect(after.number).toBe(before.number)
+  })
+
+  it('re-picks when an edit changed an entry so the round breaks the tier mix or the athlete cap', async () => {
+    await content()
+    await fillRounds(db, now, random)
+    const before = await on('2026-03-12')
+    const tierOf = async (ids: number[]) =>
+      (await db.select().from(entries).where(inArray(entries.id, ids))).map((e) => e.tier).sort()
+    expect(await tierOf(before.entryIds)).toEqual([1, 1, 2, 2, 3])
+
+    // the second entry moves from tier 1 to tier 3 and stays live
+    await db.execute(sql`update entries set tier = 3 where id = ${before.entryIds[1]!}`)
+    await fillRounds(db, now, () => 0.999)
+    const after = await on('2026-03-12')
+    expect(await tierOf(after.entryIds)).toEqual([1, 1, 2, 2, 3])
+    expect(after.entryIds).not.toEqual(before.entryIds)
+
+    // three athletes break the cap of two
+    await db
+      .update(entries)
+      .set({ kind: 'athlete' })
+      .where(inArray(entries.id, after.entryIds.slice(0, 3)))
+    await fillRounds(db, now, () => 0.999)
+    const last = await on('2026-03-12')
+    const kinds = await db.select().from(entries).where(inArray(entries.id, last.entryIds))
+    expect(kinds.filter((e) => e.kind === 'athlete').length).toBeLessThanOrEqual(2)
+    expect(await tierOf(last.entryIds)).toEqual([1, 1, 2, 2, 3])
   })
 
   it('leaves a locked day, and every day up to tomorrow, unchanged', async () => {
