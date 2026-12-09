@@ -384,6 +384,13 @@ sign-off line from the owner is in that card's Log, e.g.
      8. Pinned region, answer regions, pins, dashed line (straight on flat, great circle on globe): 2.5b. `fit` frames two places: flat `mv:174`, the reveal on 2.5b. `jump` flies to a country: 2.7a.
      9. Reduced motion, no spin and no flick: `mv:229`, `today:100`. No animation: 2.7a (`jump`).
      Changed: 2.5c's title gains flat-map pan, and the borders and one-canvas line, which the sweep found with no test or card. No new card, no code change. Wishes: none new. `verify.sh` passes; `smoke.sh` was not run, as only this file changed.
+  Review: approved 2026-12-09
+  Checked by the reviewer: `verify.sh` passes. Only `docs/TASKS.md` changed, so the smoke run is not needed (the code fixes were checked at runtime by the last two reviews). I split §3.11 into single behaviours myself, starting from the PRD and not from the log, and each one is in the sweep with a test or a card. Every cited line is the test it claims to be: `mv:163` (tap), `:174` (flat `fit`), `:213` (flick slows, `speed()` falls), `:229` (reduced motion stops flick and spin), `:241` (zoom out to 0.35), `:252` (dots, called out as not a real check); `globe:25`, `:43`, `:51`; `today:93` (idle spin), `:100` (drag turns the globe); `geo.test.ts:29` (region lookup). Every item the sweep carries to 2.5c is in that card's title, and its criterion still asks for one test per title item, each seen failing. Reduced motion for `fit` is not named, but `fit` and `jump` both go through `animateTo`'s single `reduce` branch (`map-view.ts:451`), so 2.7a's `jump` check covers it.
+  Spec:
+  - [minor] Sweep line 8 says 2.5b carries "dashed line (straight on flat, great circle on globe)" and the globe `fit`. But 2.5b's note (from 1B.2) only says "the marks, the line and `fit`", and 2.5b reads §3.4, §3.12 and §6, not §3.11. A 2.5b build could check the line in one mode only and still match its note. When 2.5b is picked up, add "the line on both globe and flat" to the note, or add §3.11 to its Read line.
+  - [minor] Repeat: this is the fourth time the §3.11 coverage finding has come up (1B.2 review, two 1B.G returns, now this note). Use this card's one-line-per-bullet sweep as the format for 2A.G, where 2.5b and 2.5c close most of the carried items.
+  Standards: no findings (docs only).
+  Reference: not used (the card has no `Ref:`).
 
 # Phase 2A: M2 daily round, rules and one entry
 
