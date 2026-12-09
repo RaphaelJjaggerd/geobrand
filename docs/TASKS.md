@@ -398,9 +398,16 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.3, §3.4, §3.10, §4
 - Ref: made-in-data
 - Done when: Integration test: the seed loads 1,326 entries and is idempotent; every entry that misses land or hits a country other than the file's (base or origin) is `review` and listed on the card; Atlanta is in Georgia and Porto in Porto
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-09: built. Tables `entries`, `categories`, `rounds`, `settings` (`src/features/play/schema.ts`, migration `0002`); the location rule of §3.3 as `checkLocation` (`src/core/location.ts`), for the admin form and CSV import to reuse; the seed (`scripts/seed-database.ts`, command `pnpm db:seed`); the seed step in `smoke.sh`.
+  Reference: `data/entries.json` is byte-identical to the reference (`cmp`). `borders.topojson` was copied in 1A.5. No reference code was copied.
+  Review entries (6), each found by `hit` in another country: illy (Trieste, Italy -> Slovenia), Generali (Trieste, Italy -> Slovenia), Mobileye (Jerusalem, Israel -> West Bank), SpaceX (Brownsville, United States -> Mexico), Circle K origin (El Paso, United States -> Mexico), Darwin Núñez (Artigas, Uruguay -> Brazil). None misses land. The owner moves these pins in 3.3.
+  Region differences: 29, printed by the seed. 15 are New York -> New Jersey: the point 40.714, -74.006 is inside no shape of the unpacked `borders.topojson`, so `hit` snaps it to New Jersey. New card 2.5d. Basel -> Basel-Landschaft, Trieste -> Slovenia and Brownsville -> Mexico are what the unpacked source says too (checked); the other differences were not checked.
+  Decisions: the four tables live in the play feature. The seed adds entries only to an empty `entries` table, in one transaction, so a re-run never undoes owner edits (after a map change, empty the content tables to seed again). Categories are sorted by name. `entries.category` has a foreign key to `categories.slug`, so a category with entries cannot be deleted. `checkedAt` is a date. The seeding date and round 1 date are UTC days. Settings holds only `round1Date`; later cards add their keys.
+  Test: "Porto in Porto" is asserted on Super Bock (the S2 fixture; no entry has Porto as its city). Seed tests seen failing with the refusal removed, a wrong region, the empty-table guard removed and a wrong label. `verify.sh` passes; `smoke.sh` 39 passed, 1 skipped. The local dev database is now seeded.
+  Stubs: none. Wishes: the project had the inputs that built `borders.topojson` (`group.sh` needs files that are not in the repo).
 
 ## 2.2 Core scoring: `scoreGuess`, answers, points, 25 km rule, two answers best points (D15), hint cap, timeout, no pin
 - Read: PRD §3.4
@@ -449,6 +456,15 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+
+## 2.5d New York City is in New York: the map has no land at lower Manhattan, so `hit` snaps it to New Jersey
+- Read: PRD §3.3, §3.11
+- Ref: made-in-data
+- Done when: Unit test, seen failing first: `hit` puts 40.71427, -74.00597 in New York, United States; none of the 15 New York entries listed by the seed is re-assigned to New Jersey; the built map stays under 381 KB gzipped. If this needs border data that is not in the repo, set `blocked` and ask the owner
+- Status: todo
+- Retries: 0
+- Log:
+  From 2.1: a player's pin in upstate New York scores "right country" for a New York City brand, and a New Jersey pin scores "right region".
 
 ## 2A.G Phase 2A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

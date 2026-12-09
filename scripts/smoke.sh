@@ -8,4 +8,5 @@ export DATABASE_URL="${SMOKE_DATABASE_URL:-postgres://geobrand:geobrand@127.0.0.
 
 node scripts/smoke-database.ts
 node src/shared/db/migrate-cli.ts
+node scripts/seed.ts
 pnpm exec playwright test

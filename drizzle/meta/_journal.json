@@ -15,6 +15,13 @@
       "when": 1796730716015,
       "tag": "0001_awesome_pandemic",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796781100323,
+      "tag": "0002_useful_siren",
+      "breakpoints": true
     }
   ]
 }
