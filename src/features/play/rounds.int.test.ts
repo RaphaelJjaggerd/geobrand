@@ -13,7 +13,9 @@ const now = new Date('2026-03-10T23:30:00Z')
 const random = () => 0
 
 const clean = () =>
-  db.execute(sql`truncate guesses, plays, rounds, entries, categories, settings restart identity`)
+  db.execute(
+    sql`truncate guesses, reports, plays, rounds, entries, categories, settings restart identity`,
+  )
 
 // enough of each tier for 16 days of 2, 2 and 1 without a repeat
 async function content() {

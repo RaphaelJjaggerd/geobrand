@@ -47,3 +47,4 @@ export const MinusIcon = () => <LineIcon width={2.4} d="M5 12h14" />
 export const WholeWorldIcon = () => (
   <LineIcon width={2.4} d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
 )
+export const FlagIcon = () => <LineIcon d="M5 21V4M5 4h11l-2.5 4 2.5 4H5" />

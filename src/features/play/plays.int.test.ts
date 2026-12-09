@@ -6,9 +6,17 @@ import { user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 
-import { OUT_OF_HINTS } from './inputs'
-import { guess, hint, nextEntry, playResult, startRound, todayStatus } from './plays.server'
-import { categories, entries, guesses, plays, rounds, settings } from './schema'
+import { ALREADY_REPORTED, OUT_OF_HINTS, REPORT_LIMIT } from './inputs'
+import {
+  guess,
+  hint,
+  nextEntry,
+  playResult,
+  reportAnswer,
+  startRound,
+  todayStatus,
+} from './plays.server'
+import { categories, entries, guesses, plays, reports, rounds, settings } from './schema'
 
 const db = createDb(databaseUrl())
 const map = loadGeo()
@@ -27,7 +35,7 @@ const places = [
 
 const clean = async () => {
   await db.execute(
-    sql`truncate guesses, plays, rounds, entries, categories, settings restart identity`,
+    sql`truncate guesses, reports, plays, rounds, entries, categories, settings restart identity`,
   )
   await db.execute(sql`delete from "user"`)
 }
@@ -145,6 +153,7 @@ describe('nextEntry', () => {
 
     expect(response).toEqual({
       idx: 0,
+      entryId: ids[0],
       name: 'Entry 0',
       initials: 'E0',
       kind: 'brand',
@@ -471,5 +480,87 @@ describe('hint', () => {
     await expect(hint(db, as('ann', later(34)), { playId, idx: 0 })).rejects.toThrow('closed')
     await guess(db, as('ann'), { playId, idx: 0 })
     await expect(hint(db, as('ann'), { playId, idx: 0 })).rejects.toThrow('closed')
+  })
+})
+
+describe('reportAnswer', () => {
+  const report = (userId: string, entryId = ids[0]!, extra = {}) =>
+    reportAnswer(db, as(userId), { entryId, reason: 'country', date: today, ...extra })
+  const status = async (entryId = ids[0]!) =>
+    (await db.select().from(entries).where(eq(entries.id, entryId)))[0]!.status
+
+  beforeEach(async () => {
+    await db.insert(user).values({ id: 'cy', name: 'cy', email: 'cy@guest.invalid' })
+  })
+
+  it('keeps the reason and the note', async () => {
+    await report('ann', ids[0]!, { reason: 'founded', note: '  Born in Genoa  ' })
+
+    expect(await db.select().from(reports)).toMatchObject([
+      { entryId: ids[0], userId: 'ann', reason: 'founded', note: 'Born in Genoa', status: 'open' },
+    ])
+  })
+
+  it('moves the entry to review on the third open report, not the second', async () => {
+    await report('ann')
+    await report('bob')
+    expect(await status()).toBe('live')
+
+    await report('cy')
+    expect(await status()).toBe('review')
+  })
+
+  it('does not count a report that is no longer open', async () => {
+    await report('ann')
+    await report('bob')
+    await db.update(reports).set({ status: 'rejected' })
+
+    await report('cy')
+    expect(await status()).toBe('live')
+  })
+
+  it('counts three reports sent at once', async () => {
+    await Promise.all(['ann', 'bob', 'cy'].map((id) => report(id)))
+
+    expect(await status()).toBe('review')
+  })
+
+  it('refuses a second report on one entry by one user', async () => {
+    await report('ann')
+
+    await expect(report('ann', ids[0]!, { reason: 'region' })).rejects.toThrow(ALREADY_REPORTED)
+    expect(await db.select().from(reports)).toHaveLength(1)
+  })
+
+  it('refuses the report over the daily limit and counts the next local day anew', async () => {
+    await db.update(settings).set({ json: { round1Date: '2026-03-01', reportsPerDay: 2 } })
+    await report('ann', ids[0]!)
+    await report('ann', ids[1]!)
+
+    await expect(report('ann', ids[2]!)).rejects.toThrow(REPORT_LIMIT)
+    // another user has their own count
+    await report('bob', ids[2]!)
+    // the next local day, which exists somewhere at this time
+    await reportAnswer(db, as('ann', later(12 * 3600)), {
+      entryId: ids[2]!,
+      reason: 'country',
+      date: '2026-03-11',
+    })
+    expect(await db.select().from(reports)).toHaveLength(4)
+  })
+
+  it('refuses a date that is nowhere today, an unknown entry and a bad reason', async () => {
+    await expect(report('ann', ids[0]!, { date: '2026-03-14' })).rejects.toThrow('date')
+    await expect(report('ann', 99999)).rejects.toThrow('No such entry')
+    await expect(report('ann', ids[0]!, { reason: 'rude' })).rejects.toThrow()
+    await expect(report('ann', ids[0]!, { note: 'x'.repeat(301) })).rejects.toThrow()
+    expect(await db.select().from(reports)).toHaveLength(0)
+  })
+
+  it('goes with the user when the user is deleted', async () => {
+    await report('ann')
+    await db.delete(user).where(eq(user.id, 'ann'))
+
+    expect(await db.select().from(reports)).toHaveLength(0)
   })
 })

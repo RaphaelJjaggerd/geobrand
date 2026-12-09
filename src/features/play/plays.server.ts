@@ -1,6 +1,6 @@
 // A player's round on the server (PRD §3.5): the play, the entry shown, the guess.
 // Callers pass who is asking, the time and the map, so tests choose them.
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { isLocalDate } from '~/core/dates'
@@ -8,8 +8,18 @@ import { isPlus } from '~/core/plus'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import type { Geo } from '~/shared/geo/engine/geo'
 
-import { dayInput, guessInput, hintInput, OUT_OF_HINTS, playInput, startInput } from './inputs'
-import { entries, guesses, plays, rounds, settings } from './schema'
+import {
+  ALREADY_REPORTED,
+  dayInput,
+  guessInput,
+  hintInput,
+  OUT_OF_HINTS,
+  playInput,
+  REPORT_LIMIT,
+  reportInput,
+  startInput,
+} from './inputs'
+import { entries, guesses, plays, reports, rounds, settings } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 type Caller = { userId: string; now: Date }
@@ -17,6 +27,10 @@ type Caller = { userId: string; now: Date }
 // until the Settings screen (3.9) writes `timerSeconds`
 const TIMER_SECONDS = 30
 const ENTRIES = 5
+// until the Settings screen (3.9) writes `reportsPerDay`
+const REPORTS_PER_DAY = 10
+// open reports that take an entry out of future rounds (§3.4)
+const REPORTS_TO_REVIEW = 3
 
 async function timerMs(db: Db) {
   const [config] = await db.select().from(settings)
@@ -141,7 +155,7 @@ export async function nextEntry(db: Db, { userId, now }: Caller, input: unknown)
     .from(entries)
     .where(eq(entries.id, entryId))
   const msLeft = Math.max(0, open.shownAt.getTime() + timer - now.getTime())
-  return { idx, ...entry!, msLeft, msTotal: timer }
+  return { idx, entryId, ...entry!, msLeft, msTotal: timer }
 }
 
 export async function guess(db: Db, { userId, now, map }: Caller & { map: Geo }, input: unknown) {
@@ -274,4 +288,40 @@ export async function todayStatus(db: Db, { userId, now }: Caller, input: unknow
     .from(plays)
     .where(and(eq(plays.userId, userId), eq(plays.roundId, round.id), eq(plays.mode, 'daily')))
   return { finished: !!play?.finishedAt }
+}
+
+/**
+ * A player's report on an answer (§3.4): one per user per entry, a daily count limit,
+ * and the third open report moves a live entry to review.
+ */
+export async function reportAnswer(db: Db, { userId, now }: Caller, input: unknown) {
+  const { entryId, reason, note, date } = reportInput.parse(input)
+  if (!isLocalDate(date, now)) throw new Error('That date is not today anywhere')
+  const [config] = await db.select().from(settings)
+  const limit = config?.json.reportsPerDay ?? REPORTS_PER_DAY
+
+  await db.transaction(async (tx) => {
+    // the entry is locked, so two last reports cannot both count two
+    const [entry] = await tx.select().from(entries).where(eq(entries.id, entryId)).for('update')
+    if (!entry) throw new Error('No such entry')
+    const [today] = await tx
+      .select({ n: count() })
+      .from(reports)
+      .where(and(eq(reports.userId, userId), eq(reports.clientDate, date)))
+    if (today!.n >= limit) throw new Error(REPORT_LIMIT)
+    const made = await tx
+      .insert(reports)
+      .values({ entryId, userId, reason, note: note.trim() || null, clientDate: date })
+      .onConflictDoNothing()
+      .returning()
+    if (!made.length) throw new Error(ALREADY_REPORTED)
+
+    const [open] = await tx
+      .select({ n: count() })
+      .from(reports)
+      .where(and(eq(reports.entryId, entryId), eq(reports.status, 'open')))
+    if (open!.n >= REPORTS_TO_REVIEW && entry.status === 'live')
+      await tx.update(entries).set({ status: 'review' }).where(eq(entries.id, entryId))
+  })
+  return { reported: true as const }
 }

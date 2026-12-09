@@ -82,7 +82,9 @@ export const rounds = pgTable('rounds', {
 /** One row, id 1. Later cards add their keys to the JSON. */
 export const settings = pgTable('settings', {
   id: integer('id').primaryKey(),
-  json: jsonb('json').$type<{ round1Date: string; timerSeconds?: number }>().notNull(),
+  json: jsonb('json')
+    .$type<{ round1Date: string; timerSeconds?: number; reportsPerDay?: number }>()
+    .notNull(),
 })
 
 // a deleted user's plays and guesses stay (PRD §3.3)
@@ -144,4 +146,29 @@ export const guesses = pgTable(
     index('guesses_user_idx').on(table.userId, table.createdAt),
     index('guesses_play_id_idx').on(table.playId),
   ],
+)
+
+/** A player's report that an answer is wrong. A deleted user's reports go with them (PRD §3.3). */
+export const reports = pgTable(
+  'reports',
+  {
+    id: id(),
+    entryId: integer('entry_id')
+      .notNull()
+      .references(() => entries.id),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    reason: text('reason', { enum: ['country', 'region', 'founded', 'other'] }).notNull(),
+    note: text('note'),
+    status: text('status', { enum: ['open', 'fixed', 'rejected'] })
+      .notNull()
+      .default('open'),
+    // the player's local day, which the daily limit counts
+    clientDate: date('client_date').notNull(),
+    resolvedNote: text('resolved_note'),
+    createdAt: createdAt(),
+    resolvedAt: at('resolved_at'),
+  },
+  (table) => [unique('reports_user_entry').on(table.userId, table.entryId)],
 )

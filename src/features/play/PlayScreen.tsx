@@ -11,7 +11,7 @@ import { mapStyle } from '~/shared/geo/view/skin'
 import { Button, IconButton } from '~/shared/ui/Button'
 import { Chip } from '~/shared/ui/Chip'
 import { Globe } from '~/shared/ui/Globe'
-import { MinusIcon, PlusIcon, WholeWorldIcon } from '~/shared/ui/icons'
+import { FlagIcon, MinusIcon, PlusIcon, WholeWorldIcon } from '~/shared/ui/icons'
 import { Panel } from '~/shared/ui/Panel'
 import { Pips, type Pip } from '~/shared/ui/Pips'
 import { Sheet } from '~/shared/ui/Sheet'
@@ -21,6 +21,7 @@ import { guess, hint, nextEntry, playResult, startRound } from './functions'
 import { OUT_OF_HINTS } from './inputs'
 import { localDate, localZone } from './local-date'
 import { RevealCard } from './RevealCard'
+import { ReportSheet } from './ReportSheet'
 import { entryLine, revealText, scoredAnswer } from './reveal-text'
 import { Results, type RoundResult } from './Results'
 
@@ -84,6 +85,9 @@ export function PlayScreen() {
   // the countries the hint named for the open entry, and the sheet that says the free hint is spent
   const [hinted, setHinted] = useState<string[] | null>(null)
   const [outOfHints, setOutOfHints] = useState(false)
+  // the entries reported this visit (a reload shows the next entry, never the same reveal)
+  const [reported, setReported] = useState<number[]>([])
+  const [reporting, setReporting] = useState(false)
   const navigate = useNavigate()
 
   const fail = (error: unknown) => {
@@ -140,6 +144,7 @@ export function PlayScreen() {
     // time can run out under an open sheet
     setLeaving(false)
     setOutOfHints(false)
+    setReporting(false)
     const sent = placed.current
     const { playId, idx } = current
     guess({ data: { playId, idx, ...(sent && { lat: sent.lat, lon: sent.lon }) } })
@@ -250,6 +255,7 @@ export function PlayScreen() {
     map.current?.view.setMode(next)
     setMode(next)
   }
+  const isReported = !!entry && reported.includes(entry.entryId)
   const seconds = Math.ceil(msLeft / 1000)
   const pips: Pip[] = Array.from(
     { length: 5 },
@@ -366,9 +372,18 @@ export function PlayScreen() {
               points={reveal.points}
               text={revealText(entry.kind, reveal)}
             />
-            <Button look="primary" onClick={next}>
-              {entry.idx >= 4 ? 'See results' : 'Next'}
-            </Button>
+            <div className="flex gap-2.5">
+              <IconButton
+                label={isReported ? 'Report sent' : 'Report this answer'}
+                disabled={isReported}
+                onClick={() => setReporting(true)}
+              >
+                <FlagIcon />
+              </IconButton>
+              <Button className="flex-1" look="primary" onClick={next}>
+                {entry.idx >= 4 ? 'See results' : 'Next'}
+              </Button>
+            </div>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -397,6 +412,19 @@ export function PlayScreen() {
         </Button>
         <Button onClick={() => setOutOfHints(false)}>Not now</Button>
       </Sheet>
+      {entry && (
+        <ReportSheet
+          key={entry.entryId}
+          open={reporting}
+          entryId={entry.entryId}
+          name={entry.name}
+          onClose={() => setReporting(false)}
+          onSent={() => {
+            setReported((before) => [...before, entry.entryId])
+            setReporting(false)
+          }}
+        />
+      )}
       <Sheet open={leaving} title="Leave this round?" onClose={() => setLeaving(false)}>
         <p>
           Your round is saved. Come back today to carry on from here. The timer keeps running while

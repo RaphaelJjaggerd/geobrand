@@ -177,3 +177,33 @@ test.describe('the free hint', () => {
     await expect(sheet).toBeHidden()
   })
 })
+
+test.describe('reporting an answer', () => {
+  test('the report button is used up after sending, and the sheet sends the reason', async ({
+    page,
+  }) => {
+    await page.goto('/play')
+    await dropPin(page)
+    await lockButton(page).click()
+    await expect(page.getByTestId('status')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Report this answer' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Report this answer' })
+    await sheet.getByRole('button', { name: 'Founded elsewhere' }).click()
+    await sheet.getByLabel('Anything to add?').fill('Founded in Genoa')
+    const sent = page.waitForRequest(
+      (request) => request.method() === 'POST' && (request.postData() ?? '').includes('Genoa'),
+    )
+    await sheet.getByRole('button', { name: 'Send report' }).click()
+    expect((await sent).postData()).toContain('founded')
+
+    await expect(sheet).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Report sent' })).toBeDisabled()
+
+    // the next entry has its own button
+    await page.getByRole('button', { name: 'Next' }).click()
+    await dropPin(page)
+    await lockButton(page).click()
+    await expect(page.getByRole('button', { name: 'Report this answer' })).toBeEnabled()
+  })
+})
