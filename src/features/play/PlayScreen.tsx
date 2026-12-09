@@ -18,6 +18,7 @@ import { Sheet } from '~/shared/ui/Sheet'
 import { TimerBar } from '~/shared/ui/TimerBar'
 
 import { guess, hint, nextEntry, playResult, startRound } from './functions'
+import { OUT_OF_HINTS } from './inputs'
 import { localDate, localZone } from './local-date'
 import { RevealCard } from './RevealCard'
 import { entryLine, revealText, scoredAnswer } from './reveal-text'
@@ -240,7 +241,7 @@ export function PlayScreen() {
         map.current?.view.jump(countries[0]!)
       })
       .catch((error: unknown) => {
-        if (error instanceof Error && error.message.includes('free hints')) setOutOfHints(true)
+        if (error instanceof Error && error.message === OUT_OF_HINTS) setOutOfHints(true)
         else fail(error)
       })
   }

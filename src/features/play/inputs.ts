@@ -13,6 +13,9 @@ export const dayInput = startInput.pick({ date: true })
 
 export const playInput = z.object({ playId })
 
+/** The refusal for a second hint; the server throws it and the screen matches it. */
+export const OUT_OF_HINTS = 'You are out of free hints'
+
 export const hintInput = z.object({ playId, idx: z.int().min(0).max(4) })
 
 export const guessInput = z

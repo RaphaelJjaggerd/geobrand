@@ -153,8 +153,19 @@ test.describe('the free hint', () => {
 
     await page.getByRole('button', { name: 'Hint', exact: true }).click()
     await expect(page.getByTestId('hint')).toContainText(/^Hint: .+ This entry scores at most 500/)
-    const points = await playEntry(page, false)
-    expect(points).toBeLessThanOrEqual(500)
+    const hint = await page.getByTestId('hint').innerText()
+
+    // the reveal names the country of the answer it scored against; the hint named it first
+    await dropPin(page)
+    await lockButton(page).click()
+    const region = await page.getByTestId('region').innerText()
+    const country = region.split(', ').at(-1)!
+    const named = hint
+      .replace(/^Hint: /, '')
+      .split('. This entry')[0]!
+      .split(' or ')
+    expect(named).toContain(country)
+    await page.getByRole('button', { name: 'Next' }).click()
 
     await expect(page.getByRole('list', { name: 'Progress' })).toContainText('2: playing')
     await page.getByRole('button', { name: 'Hint', exact: true }).click()

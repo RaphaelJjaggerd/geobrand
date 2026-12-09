@@ -40,7 +40,7 @@ export function RevealCard({ grade, points, text }: Props) {
           </span>
           <span className="text-[13px]">{text.from}</span>
           <b className="text-2xl font-extrabold leading-tight tracking-tight">{text.place}</b>
-          <span>{text.region}</span>
+          <span data-testid="region">{text.region}</span>
         </div>
         <div className="flex flex-none flex-col items-end text-right">
           <output

@@ -6,6 +6,7 @@ import { user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 
+import { OUT_OF_HINTS } from './inputs'
 import { guess, hint, nextEntry, playResult, startRound, todayStatus } from './plays.server'
 import { categories, entries, guesses, plays, rounds, settings } from './schema'
 
@@ -414,7 +415,7 @@ describe('hint', () => {
     await guess(db, as('ann'), { playId, idx: 0 })
     await nextEntry(db, as('ann'), { playId })
 
-    await expect(hint(db, as('ann'), { playId, idx: 1 })).rejects.toThrow('out of free hints')
+    await expect(hint(db, as('ann'), { playId, idx: 1 })).rejects.toThrow(OUT_OF_HINTS)
 
     expect(await rows()).toMatchObject([{ hinted: true }, { hinted: false }])
     expect(await db.select().from(plays)).toMatchObject([{ hintsUsed: 1 }])

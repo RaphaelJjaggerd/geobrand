@@ -8,7 +8,7 @@ import { isPlus } from '~/core/plus'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import type { Geo } from '~/shared/geo/engine/geo'
 
-import { dayInput, guessInput, hintInput, playInput, startInput } from './inputs'
+import { dayInput, guessInput, hintInput, OUT_OF_HINTS, playInput, startInput } from './inputs'
 import { entries, guesses, plays, rounds, settings } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
@@ -178,8 +178,6 @@ export async function guess(db: Db, { userId, now, map }: Caller & { map: Geo },
     total,
   }
 }
-
-export const OUT_OF_HINTS = 'You are out of free hints'
 
 /**
  * The free hint (§3.4): the countries of every right answer; the entry is capped at 500.
