@@ -952,7 +952,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.3b New York's edge at region zoom: gaps and double lines against its neighbours
 - Read: PRD §3.11
 - Done when: a screenshot of the map at region zoom around New York (flat, centred on 41.0, -74.5 and on 40.75, -74.0) shows no white slivers between New York and New Jersey (Hudson, lower Manhattan) and no double edge along Connecticut and Long Island; the screenshot is looked at and logged, or the cause is logged as a limit of the Natural Earth shape with the owner's decision
-- Status: todo
+- Status: in-progress
 - Retries: 1
 - Log:
   2026-12-09: from 3.3: seen on the entry editor's map (see the 3.3 log). New York's region comes from `data/new-york.geojson` (card 2.5d) and does not share edges with the borders file's neighbours.

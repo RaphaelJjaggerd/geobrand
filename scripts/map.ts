@@ -46,7 +46,7 @@ function ringPath(ring: number[][]) {
   return s + 'z'
 }
 
-function geomPath(g: GeoJSON.Geometry) {
+export function geomPath(g: GeoJSON.Geometry) {
   if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') throw new Error(`unexpected ${g.type}`)
   const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates
   return polys.map((p) => p.map(ringPath).join('')).join('')

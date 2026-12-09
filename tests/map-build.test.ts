@@ -2,8 +2,17 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { buildMap, outline, readBorders } from '../scripts/map.ts'
+import { feature } from 'topojson-client'
+
+import { buildMap, geomPath, outline, readBorders } from '../scripts/map.ts'
 import { MAP_FILE } from '../src/shared/geo/engine/map-file.ts'
+
+const ringArea = (ring: number[][]) => {
+  let a = 0
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++)
+    a += ring[j]![0]! * ring[i]![1]! - ring[i]![0]! * ring[j]![1]!
+  return Math.abs(a / 2)
+}
 
 const borders = readBorders()
 const shapes = borders.objects.layer.geometries.map((g) => g.properties!)
@@ -70,9 +79,26 @@ describe('map build', () => {
     const region = map.R.find((r) => r[0] === 'United States' && r[1] === 'New York')!
     // the borders file's mainland, then the Natural Earth polygons but its own mainland
     expect(region[3].split('M').length - 1).toBe(1 + (ny.length - 1))
+    // the first ring is the borders file's biggest New York polygon, not Natural Earth's own
+    const polygon = (coordinates: number[][][]): GeoJSON.Polygon => ({
+      type: 'Polygon',
+      coordinates,
+    })
+    const areaOf = (p: number[][][]) => ringArea(p[0]!)
+    const biggest = (polys: number[][][][]) =>
+      polys.reduce((a, b) => (areaOf(b) > areaOf(a) ? b : a))
+    const nyShape = borders.objects.layer.geometries.find(
+      (g) => g.properties!.adm0_a3 === 'USA' && g.properties!.name === 'New York',
+    )!
+    const bordersMainland = biggest(
+      (feature(borders, nyShape) as GeoJSON.Feature<GeoJSON.MultiPolygon>).geometry.coordinates,
+    )
+    const mainlandPath = geomPath(polygon(bordersMainland))
+    expect(region[3].startsWith(mainlandPath)).toBe(true)
+    expect(region[3].startsWith(geomPath(polygon(biggest(ny))))).toBe(false)
     // the outline carries the same islands, so a coast is drawn once
     const rings = outline(borders, 'USA').coordinates.map((p) => JSON.stringify(p[0]))
-    const islands = ny.filter((_: unknown, i: number) => i > 0) // the mainland is the first polygon
+    const islands = ny.filter((p: number[][][]) => p !== biggest(ny)) // all but the mainland
     for (const island of islands) expect(rings).toContain(JSON.stringify(island[0]))
   })
 
