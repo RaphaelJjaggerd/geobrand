@@ -636,7 +636,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.4, §3.5, §3.12, §5
 - Done when: Integration: second `startRound` returns the same play and the next unguessed index; an entry left past its time scores 0; after a wait, `nextEntry` on a shown entry returns `msLeft` under 30 s; `playResult` is owner only and passes the no-leak scan. Runtime (end-to-end): a guest plays 5 entries, sees results, copies the share text; leaving and returning resumes
 - Status: todo
-- Retries: 2
+- Retries: 0
 - Log:
   2026-12-09: from 2.5a: two `nextEntry` calls at once on a timed-out entry make the second fail with "already guessed"; handle it with resume. `startRound` returns a finished play with `idx` 5.
   2026-12-09: from 1B.1 (`docs/references/made-in-ui.md`): auto-lock must close an open sheet (F8); when the clipboard fails, leave the share text somewhere it can be copied (F10). F3: only the `.stats` half of `.view.results > .stats,.view.results > .legend` is unused; keep the legend rule.
@@ -674,6 +674,8 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `e2e/round.spec.ts:76`: `expect(first).toBeGreaterThanOrEqual(0)` adds nothing next to `toBe(firstPoints)`. Drop it.
   - [minor] `smoke.sh` takes Playwright filters, not a card id, but the review command calls `scripts/smoke.sh <card id>`, and that finds no tests. For the 2B gate: make the script ignore an argument that names a card, or have the review command call it with no argument.
   Recurring: the resume off-by-one is now returned twice on this card. Both times the fix covered the cases named in the finding, not the rule behind them.
+  Hint: both attempts kept the pips as a list that `lock` appends to and guessed from `startRound`'s `idx` whether `playResult` needed reading, so each fix moved the off-by-one to another index. Take the condition out: on every start `begin` calls `nextEntry` and then always reads `playResult`, and the pips are placed by index (each result row and each locked answer at its own `idx`, the shown entry `now`), never by `grades.length`. Write the timed-out resume test once and run it for the first, a middle and the fifth entry, see the first-entry case fail before the change, and leave the rest alone: Results, share text, the legend and the sun background were all accepted.
+  Advised: 2026-12-09: hint. Both returns were the same resume off-by-one patched one index at a time; the fix is pips placed by index from an unconditional `playResult` read, not another condition on `idx`.
 
 ## 2.7a Hint: the free hint, then the Out of free hints sheet pointing to Plus. The Plus check is a stub `isPlus` that returns false, logged; 5.1 replaces it
 - Read: PRD §3.4, §3.5, §3.3
