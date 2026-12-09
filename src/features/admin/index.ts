@@ -14,6 +14,7 @@ export {
   adminRemoveLogo,
   adminRounds,
   adminReviewQueue,
+  adminRequestFactcheck,
 } from './functions'
 export { EntryEditor } from './EntryEditor'
 export { AuditLog } from './AuditLog'

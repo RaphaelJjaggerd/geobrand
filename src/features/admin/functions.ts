@@ -21,6 +21,7 @@ import {
   roundDay,
   roundLock,
   roundSwap,
+  factcheckRequest,
   reviewFix,
   reviewReject,
 } from './inputs'
@@ -108,6 +109,10 @@ export const adminReviewQueue = createServerFn({ method: 'GET' }).handler(async 
 export const adminFixEntry = createServerFn({ method: 'POST' })
   .validator(reviewFix)
   .handler(async ({ data }) => adminActions.fixEntry(db(), await caller(), data))
+
+export const adminRequestFactcheck = createServerFn({ method: 'POST' })
+  .validator(factcheckRequest)
+  .handler(async ({ data }) => adminActions.requestFactcheck(db(), await caller(), data))
 
 export const adminRejectReport = createServerFn({ method: 'POST' })
   .validator(reviewReject)

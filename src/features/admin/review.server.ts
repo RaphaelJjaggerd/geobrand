@@ -3,15 +3,21 @@
 import { and, asc, eq, inArray, lt, or } from 'drizzle-orm'
 
 import { addDays } from '~/core/dates'
-import { entries, reports } from '~/shared/db/schema'
+import { describeFactcheck } from '~/features/factcheck'
+import { entries, factchecks, reports } from '~/shared/db/schema'
 
 import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
-import { reviewFix, reviewReject } from './inputs'
+import { enqueueFactcheck } from '~/features/factcheck'
+import { databaseUrl } from '~/shared/db/url'
+import { factcheckRequest, reviewFix, reviewReject } from './inputs'
 
 /** An entry not checked for longer than this many days is in the queue. */
 export const STALE_DAYS = 365
 
 const dayOf = (now: Date) => now.toISOString().slice(0, 10)
+
+const describeOrNull = (row: typeof factchecks.$inferSelect | undefined) =>
+  row ? describeFactcheck(row) : null
 
 const openReports = (tx: Db, entryId: number) =>
   tx
@@ -23,17 +29,26 @@ const openReports = (tx: Db, entryId: number) =>
 export const reviewActions = {
   /**
    * Entries with status `review`, with an open report, or with `checkedAt` older than a year
-   * (never checked is not stale: the seed leaves it empty). `factcheck` is empty until 3.8.
+   * (never checked is not stale: the seed leaves it empty), or whose factcheck found a mismatch.
    */
   async reviewQueue(db: Db, caller: AdminCaller) {
     requireAdmin(caller)
     const cutoff = addDays(dayOf(caller.now), -STALE_DAYS)
     const open = db.select({ id: reports.entryId }).from(reports).where(eq(reports.status, 'open'))
+    const mismatched = db
+      .select({ id: factchecks.entryId })
+      .from(factchecks)
+      .where(eq(factchecks.status, 'mismatch'))
     const rows = await db
       .select()
       .from(entries)
       .where(
-        or(eq(entries.status, 'review'), inArray(entries.id, open), lt(entries.checkedAt, cutoff)),
+        or(
+          eq(entries.status, 'review'),
+          inArray(entries.id, open),
+          inArray(entries.id, mismatched),
+          lt(entries.checkedAt, cutoff),
+        ),
       )
       .orderBy(asc(entries.id))
     const ids = rows.map((r) => r.id)
@@ -45,6 +60,9 @@ export const reviewActions = {
             .from(reports)
             .where(and(inArray(reports.entryId, ids), eq(reports.status, 'open')))
             .orderBy(asc(reports.id))
+    const checks = ids.length
+      ? await db.select().from(factchecks).where(inArray(factchecks.entryId, ids))
+      : []
     return rows.map((e) => ({
       id: e.id,
       name: e.name,
@@ -63,8 +81,7 @@ export const reviewActions = {
           note: r.note,
           createdAt: r.createdAt.toISOString(),
         })),
-      // the factcheck result, side by side with the reports, arrives with 3.8
-      factcheck: null as string | null,
+      factcheck: describeOrNull(checks.find((c) => c.entryId === e.id)),
     }))
   },
 
@@ -84,7 +101,16 @@ export const reviewActions = {
           .select({ status: entries.status, checkedAt: entries.checkedAt })
           .from(entries)
           .where(eq(entries.id, id))
-        return row ? { ...row, openReports: (await openReports(tx, id)).map((r) => r.id) } : null
+        if (!row) return null
+        const [check] = await tx
+          .select({ status: factchecks.status })
+          .from(factchecks)
+          .where(eq(factchecks.entryId, id))
+        return {
+          ...row,
+          openReports: (await openReports(tx, id)).map((r) => r.id),
+          factcheck: check?.status ?? null,
+        }
       },
       write: async (tx) => {
         const changed = await tx
@@ -93,6 +119,11 @@ export const reviewActions = {
           .where(eq(entries.id, id))
           .returning({ id: entries.id })
         if (changed.length === 0) throw new Error('No such entry')
+        // the owner has looked at the factcheck's mismatch: it leaves the queue
+        await tx
+          .update(factchecks)
+          .set({ status: 'fixed' })
+          .where(and(eq(factchecks.entryId, id), eq(factchecks.status, 'mismatch')))
         const fixed = await tx
           .update(reports)
           .set({ status: 'fixed', resolvedNote: note ?? null, resolvedAt: caller.now })
@@ -101,6 +132,13 @@ export const reviewActions = {
         return { fixed: fixed.length }
       },
     })
+  },
+
+  /** Queues a factcheck run (the `factcheck` job); the differences arrive in this queue. */
+  async requestFactcheck(_db: Db, caller: AdminCaller, input: { ids?: number[] } = {}) {
+    requireAdmin(caller)
+    const { ids } = factcheckRequest.parse(input)
+    return { queued: (await enqueueFactcheck(databaseUrl(), ids ? { ids } : {})) !== null }
   },
 
   /** The report is wrong: it is closed as rejected and the entry is left as it is. */

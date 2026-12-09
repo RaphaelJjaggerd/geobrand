@@ -14,7 +14,7 @@ const random = () => 0
 
 const clean = () =>
   db.execute(
-    sql`truncate guesses, reports, plays, rounds, entries, categories, settings restart identity`,
+    sql`truncate guesses, factchecks, reports, plays, rounds, entries, categories, settings restart identity`,
   )
 
 // enough of each tier for 16 days of 2, 2 and 1 without a repeat

@@ -97,6 +97,7 @@ const samples: Record<string, unknown> = {
   regenerateRound: { date: '2026-03-15' },
   fixEntry: { id: 1 },
   rejectReport: { reportId: 1 },
+  requestFactcheck: {},
 }
 const logRows = () => db.select().from(auditLog)
 

@@ -49,7 +49,7 @@ let ids: number[]
 
 const clean = async () => {
   await db.execute(
-    sql`truncate guesses, reports, plays, rounds, entries, categories, settings restart identity`,
+    sql`truncate guesses, factchecks, reports, plays, rounds, entries, categories, settings restart identity`,
   )
   await db.execute(sql`delete from "user"`)
 }

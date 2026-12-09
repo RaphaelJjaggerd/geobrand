@@ -104,6 +104,8 @@ export const reviewFix = z.object({
   id: z.int().positive(),
   note: optional(z.string().trim().max(500)),
 })
+/** Ask for a factcheck run: of these entries, or of all of them. */
+export const factcheckRequest = z.object({ ids: optional(z.array(z.int().positive()).max(2000)) })
 export const reviewReject = z.object({
   reportId: z.int().positive(),
   note: optional(z.string().trim().max(500)),

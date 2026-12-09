@@ -17,7 +17,7 @@ const now = new Date('2026-03-10T23:30:00Z')
 
 const clean = () =>
   db.execute(
-    sql`truncate guesses, reports, plays, rounds, home_sticker_sets, entries, categories, settings restart identity`,
+    sql`truncate guesses, factchecks, reports, plays, rounds, home_sticker_sets, entries, categories, settings restart identity`,
   )
 
 // 300 entries by default, so that after 16 rounds of 5 there are more than a full set of easy ones left

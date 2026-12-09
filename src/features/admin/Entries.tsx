@@ -1,13 +1,46 @@
 // The Entries screen (PRD §3.9): search and filters over every entry. Editing is 3.3.
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 import { Button } from '~/shared/ui/Button'
 
 import { EntriesCsv } from './EntriesCsv'
+import { adminRequestFactcheck } from './functions'
 import type { EntriesFilter } from './inputs'
 
 const route = getRouteApi('/admin/_panel/entries')
+/** Queues the factcheck job for every entry; the differences arrive in the Review queue. */
+function FactcheckButton() {
+  const [state, setState] = useState<'idle' | 'sending' | 'queued' | 'failed'>('idle')
+  return (
+    <span className="flex items-center gap-2">
+      <Button
+        className="h-10"
+        disabled={state === 'sending'}
+        onClick={async () => {
+          setState('sending')
+          try {
+            await adminRequestFactcheck({ data: {} })
+            setState('queued')
+          } catch {
+            setState('failed')
+          }
+        }}
+      >
+        Run factcheck on all
+      </Button>
+      {state === 'queued' && (
+        <span className="text-sm font-bold">Queued: see the Review queue.</span>
+      )}
+      {state === 'failed' && (
+        <span role="alert" className="text-sm font-bold">
+          Could not queue it.
+        </span>
+      )}
+    </span>
+  )
+}
+
 const field = 'h-10 rounded-xl border-3 border-ink bg-paper px-2 font-normal'
 
 function Select({
@@ -60,9 +93,12 @@ export function Entries() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-extrabold tracking-tight">Entries</h1>
-        <Link to="/admin/entry/$id" params={{ id: 'new' }} className="font-bold underline">
-          New entry
-        </Link>
+        <span className="flex flex-wrap items-center gap-3">
+          <FactcheckButton />
+          <Link to="/admin/entry/$id" params={{ id: 'new' }} className="font-bold underline">
+            New entry
+          </Link>
+        </span>
       </div>
       <form
         className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"

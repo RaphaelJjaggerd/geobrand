@@ -2,6 +2,8 @@
 // `jobs-plugin.ts`. Bundled by Nitro, not by Start, so no `~/` imports.
 import { PgBoss } from 'pg-boss'
 
+import { runFactcheck } from './features/factcheck/check.server.ts'
+import { FACTCHECK_QUEUE, type FactcheckJob } from './features/factcheck/queue.server.ts'
 import { fillRounds } from './features/play/rounds.ts'
 import { createDb } from './shared/db/client.ts'
 import { databaseUrl } from './shared/db/url.ts'
@@ -25,4 +27,18 @@ export async function startJobs(url = databaseUrl()) {
   })
   await boss.schedule(NIGHTLY, '0 3 * * *', null, { tz: 'UTC' })
   await boss.send(NIGHTLY) // once at app start
+
+  await boss.createQueue(FACTCHECK_QUEUE)
+  await boss.work<FactcheckJob>(FACTCHECK_QUEUE, async ([job]) => {
+    try {
+      const summary = await runFactcheck(db, {
+        ids: job?.data?.ids,
+        contact: process.env.WIKIDATA_CONTACT,
+      })
+      console.log('jobs: factcheck', summary)
+    } catch (error) {
+      console.error('jobs: factcheck failed', error)
+      throw error
+    }
+  })
 }
