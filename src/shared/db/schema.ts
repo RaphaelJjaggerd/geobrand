@@ -1,3 +1,4 @@
 // The schema index: each feature owns its schema file and is re-exported here.
 export * from '../../features/account/schema.ts'
 export * from '../../features/play/schema.ts'
+export * from '../../features/report/schema.ts'

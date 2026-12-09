@@ -189,6 +189,13 @@ test.describe('reporting an answer', () => {
 
     await page.getByRole('button', { name: 'Report this answer' }).click()
     const sheet = page.getByRole('dialog', { name: 'Report this answer' })
+    // the sheet names the answer as the reveal shows it: "Name: Place, Region"
+    const place = (await page
+      .getByTestId('region')
+      .locator('xpath=preceding-sibling::b')
+      .textContent())!
+    const region = (await page.getByTestId('region').textContent())!
+    await expect(sheet.getByText(new RegExp(`: ${place}, ${region}$`))).toBeVisible()
     await sheet.getByRole('button', { name: 'Founded elsewhere' }).click()
     await sheet.getByLabel('Anything to add?').fill('Founded in Genoa')
     const sent = page.waitForRequest(
@@ -198,6 +205,7 @@ test.describe('reporting an answer', () => {
     expect((await sent).postData()).toContain('founded')
 
     await expect(sheet).toBeHidden()
+    await expect(page.getByText('Thanks. We will check this answer.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Report sent' })).toBeDisabled()
 
     // the next entry has its own button

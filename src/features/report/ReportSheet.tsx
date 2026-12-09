@@ -5,8 +5,8 @@ import { Button } from '~/shared/ui/Button'
 import { Sheet } from '~/shared/ui/Sheet'
 
 import { reportAnswer } from './functions'
-import { ALREADY_REPORTED, REPORT_LIMIT, type REPORT_REASONS } from './inputs'
-import { localDate } from './local-date'
+import { ALREADY_REPORTED, REPORT_LIMIT } from './inputs'
+import type { REPORT_REASONS } from './reasons'
 
 type Reason = (typeof REPORT_REASONS)[number]
 
@@ -20,13 +20,16 @@ const reasons: { value: Reason; text: string }[] = [
 type Props = {
   open: boolean
   entryId: number
-  name: string
+  /** Which answer is reported, as the reveal shows it: "Name: Place, Region". */
+  who: string
+  /** The player's own date, read when the report is sent. */
+  date: () => string
   onClose: () => void
   /** The report is in (or was already); the caller uses the button up. */
   onSent: () => void
 }
 
-export function ReportSheet({ open, entryId, name, onClose, onSent }: Props) {
+export function ReportSheet({ open, entryId, who, date, onClose, onSent }: Props) {
   const [reason, setReason] = useState<Reason>('country')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
@@ -35,7 +38,7 @@ export function ReportSheet({ open, entryId, name, onClose, onSent }: Props) {
   const send = () => {
     setSending(true)
     setError('')
-    reportAnswer({ data: { entryId, reason, note, date: localDate() } })
+    reportAnswer({ data: { entryId, reason, note, date: date() } })
       .then(() => {
         setNote('')
         onSent()
@@ -51,15 +54,15 @@ export function ReportSheet({ open, entryId, name, onClose, onSent }: Props) {
 
   return (
     <Sheet open={open} title="Report this answer" onClose={onClose}>
-      <p className="text-sm">What is wrong with the answer for {name}?</p>
-      <div role="group" aria-label="What is wrong" className="flex flex-col gap-2">
+      <p className="text-sm">{who}</p>
+      <div role="group" aria-label="What is wrong" className="grid grid-cols-2 gap-2">
         {reasons.map((r) => (
           <button
             key={r.value}
             type="button"
             aria-pressed={reason === r.value}
             onClick={() => setReason(r.value)}
-            className="h-11 rounded-xl border-3 border-ink bg-paper px-3.5 text-left text-sm font-bold aria-pressed:bg-ink aria-pressed:text-lime"
+            className="min-h-11.5 rounded-[14px] border-3 border-ink bg-paper px-2 py-1.5 text-sm font-bold aria-pressed:bg-ink aria-pressed:text-lime"
           >
             {r.text}
           </button>

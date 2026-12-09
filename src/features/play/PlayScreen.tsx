@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { TIER, type Grade } from '~/core/scoring'
 import { ensureGuest } from '~/features/account'
+import { ReportSheet } from '~/features/report'
 import type { Feature, Geo } from '~/shared/geo/engine/geo'
 import type { MapMode, MapOptions, MapView } from '~/shared/geo/view/map-view'
 import { mapStyle } from '~/shared/geo/view/skin'
@@ -16,12 +17,13 @@ import { Panel } from '~/shared/ui/Panel'
 import { Pips, type Pip } from '~/shared/ui/Pips'
 import { Sheet } from '~/shared/ui/Sheet'
 import { TimerBar } from '~/shared/ui/TimerBar'
+import { Toast } from '~/shared/ui/Toast'
+import { useToast } from '~/shared/ui/useToast'
 
 import { guess, hint, nextEntry, playResult, startRound } from './functions'
 import { OUT_OF_HINTS } from './inputs'
 import { localDate, localZone } from './local-date'
 import { RevealCard } from './RevealCard'
-import { ReportSheet } from './ReportSheet'
 import { entryLine, revealText, scoredAnswer } from './reveal-text'
 import { Results, type RoundResult } from './Results'
 
@@ -30,6 +32,10 @@ type Pin = { lat: number; lon: number; under: Feature | null }
 type Reveal = Awaited<ReturnType<typeof guess>> & { pin: Pin | null }
 
 const LOW_SECONDS = 5
+
+// which answer the report sheet names, as the prototype words it
+const reportWho = (name: string, text: { place: string; region: string }) =>
+  `${name}: ${text.place}, ${text.region}`
 
 // written once: the centred column of the web layout, and the line above the dock
 const WEB_COLUMN =
@@ -88,6 +94,7 @@ export function PlayScreen() {
   // the entries reported this visit (a reload shows the next entry, never the same reveal)
   const [reported, setReported] = useState<number[]>([])
   const [reporting, setReporting] = useState(false)
+  const [toast, showToast] = useToast()
   const navigate = useNavigate()
 
   const fail = (error: unknown) => {
@@ -412,19 +419,22 @@ export function PlayScreen() {
         </Button>
         <Button onClick={() => setOutOfHints(false)}>Not now</Button>
       </Sheet>
-      {entry && (
+      {entry && reveal && (
         <ReportSheet
           key={entry.entryId}
           open={reporting}
           entryId={entry.entryId}
-          name={entry.name}
+          who={reportWho(entry.name, revealText(entry.kind, reveal))}
+          date={localDate}
           onClose={() => setReporting(false)}
           onSent={() => {
             setReported((before) => [...before, entry.entryId])
             setReporting(false)
+            showToast('Thanks. We will check this answer.')
           }}
         />
       )}
+      <Toast message={toast} />
       <Sheet open={leaving} title="Leave this round?" onClose={() => setLeaving(false)}>
         <p>
           Your round is saved. Come back today to carry on from here. The timer keeps running while
