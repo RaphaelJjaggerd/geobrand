@@ -421,7 +421,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.4
 - Ref: made-in-engine
 - Done when: Unit tests: the S2 fixtures; Danone pinned at Perpignan (42.6986, 2.8956) scores against Paris (633); a tie goes to the shorter distance
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-09: built `src/core/scoring.ts` (`scoreGuess`, `answers`, `countries`, `grade`, `title`, `isTimedOut`, `RULES`, `TIER`), with unit tests in `scoring.test.ts`. The tests failed first with the module missing; the tie, athlete and grace tests were also seen failing with that rule removed. `verify.sh` passes; `smoke.sh` was not run, as nothing the app runs imports this yet.
@@ -439,6 +439,10 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `src/core/scoring.ts:35`: `ScoringMap.hit` writes out its own return type, while `km` uses `Geo['km']`. Use `Pick<Geo, 'hit' | 'km'>`, unless `hit` is typed this way on purpose so a fake map can return a bare `{c, r}` (the test's `sea` map returns `null`, which `Geo['hit']` already allows). If so, say so in a comment.
   Reference: reuse of `made-in-engine` (`game.js`). Every difference is a listed adaptation (types, `settle` to `scoreGuess`, schema field names, dropped §3.14 parts) or is logged on the card with a reason (the places branches left for 5.3, the athlete rule, `GRACE`). F6 applies to picking, which 2.3 writes. No `reject` file was used. No findings.
   Recurring: this is the third time a PRD rule from a section the card did not list has been loosened without a log entry (1B.G twice with §3.11, now §3.1 here). A card's `Read:` line names only the sections its own title needs, so a builder reading §3.4 alone never sees the §3.1 rule that core takes settings as input. For the 2A gate: add §3.1 to the `Read:` line of every card that writes core (2.3, 5.1, 5.3), or put the core rule into the AGENTS.md navigation line for `src/core/`.
+  2026-12-09: retry. Fixed all three findings. `isTimedOut(shownAt, now, timerMs)` takes the timer from the caller (§3.1); the 3 s grace stays a core rule. The new test with timers of 20 s and 45 s was seen failing before the change. `ScoringMap` is `Pick<Geo, 'hit' | 'km'>`. `verify.sh` passes; `smoke.sh` was not run, as nothing the app runs imports this.
+  Reference: further differences from `game.js` `RULES`: `TIME`, `FREE_HINTS`, `FREE_PRACTICE`, `ARCHIVE_FREE_DAYS`, `ROOM_FREE` and `ROOM_PLUS` are dropped, since nothing in core reads them and timer and limits are settings (§3.1, §3.9). Compared by reading the `git diff` against the reference's `RULES` line; no diff tool was run on the whole file.
+  Decisions: `HINT_CAP` stays a constant: §3.4 fixes the 500 and the `scoreGuess(entry, pin, hinted, map)` signature has no place for a setting. I read "hint caps" in §3.9 as the daily limit on ad hints (§3.4 Hints), not this score cap.
+  Stubs: none; added a note to 2.5a to pass the timer in. Wishes: none.
 
 ## 2.3 Core picking and dates: tier mix, at most 2 athletes, 180 day rule, longest-unused fallback with a flag, local-date check, ISO dates
 - Read: PRD §3.4
@@ -462,6 +466,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
   2026-12-08: from 1A.G: when the first route imports a feature, decide whether routes are held to the feature index (1A.1 review). With the first server functions, add the check that server code does not import geo view (§3.1) and the `tanstackStartCookies` plugin if they set auth cookies (1A.1, 1A.3). `ensureGuest()` asks for the session on every call; decide whether to remember a completed sign-in (1A.3 review).
   2026-12-09: correction to the 1A.G note: routes already import features through the index (`/api/health`, `/api/auth/$`), so decide when a route first needs something its feature index does not export.
+  2026-12-09: from 2.2: `isTimedOut(shownAt, now, timerMs)` takes the timer from the caller (§3.1: settings are passed in). Read it from settings, where only `round1Date` exists today, or log a stub until 3.9.
 
 ## 2.5b The play screen and reveal for one entry: entry card, timer, pin, Lock it in, auto-lock at zero, reveal with marks, line and fit
 - Read: PRD §3.4, §3.12, §6

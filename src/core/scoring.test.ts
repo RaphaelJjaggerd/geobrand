@@ -142,11 +142,17 @@ describe('timing', () => {
   const after = (ms: number) => new Date(shownAt.getTime() + ms)
 
   it('accepts a guess at 30 s plus 3 s of grace', () => {
-    expect(isTimedOut(shownAt, after(33_000))).toBe(false)
+    expect(isTimedOut(shownAt, after(33_000), 30_000)).toBe(false)
   })
 
   it('times out a guess after that', () => {
-    expect(isTimedOut(shownAt, after(33_001))).toBe(true)
+    expect(isTimedOut(shownAt, after(33_001), 30_000)).toBe(true)
+  })
+
+  it('uses the timer it is given', () => {
+    expect(isTimedOut(shownAt, after(23_000), 20_000)).toBe(false)
+    expect(isTimedOut(shownAt, after(23_001), 20_000)).toBe(true)
+    expect(isTimedOut(shownAt, after(40_000), 45_000)).toBe(false)
   })
 })
 

@@ -2,17 +2,11 @@
 import type { Geo } from '../shared/geo/engine/geo.ts'
 
 export const RULES = {
-  TIME: 30000,
   GRACE: 3000,
-  FREE_HINTS: 1,
   HINT_CAP: 500,
   FLOOR: 100,
   NEAR_KM: 25,
   MAX_SPORT: 2,
-  FREE_PRACTICE: 3,
-  ARCHIVE_FREE_DAYS: 7,
-  ROOM_FREE: 4,
-  ROOM_PLUS: 12,
 }
 export const TIER = { 1: 'World famous', 2: 'Well known', 3: 'Local hero' } as const
 
@@ -31,10 +25,7 @@ export type ScoredEntry = {
   originRegion: string | null
 }
 export type Pin = { lat: number; lon: number }
-export type ScoringMap = {
-  hit: (lat: number, lon: number) => { c: string; r: string } | null
-  km: Geo['km']
-}
+export type ScoringMap = Pick<Geo, 'hit' | 'km'>
 export type Answer = { lat: number; lon: number; c: string; r: string; city: string }
 export type Score = {
   pts: number
@@ -97,9 +88,9 @@ export function scoreGuess(
   return best
 }
 
-/** A guess this late after the entry was shown scores 0: score it with no pin. */
-export const isTimedOut = (shownAt: Date, now: Date) =>
-  now.getTime() - shownAt.getTime() > RULES.TIME + RULES.GRACE
+/** A guess this late after the entry was shown scores 0: score it with no pin. `timerMs` is the timer setting. */
+export const isTimedOut = (shownAt: Date, now: Date, timerMs: number) =>
+  now.getTime() - shownAt.getTime() > timerMs + RULES.GRACE
 
 export const grade = (r: Pick<Score, 'country' | 'region'>) =>
   r.region ? 'good' : r.country ? 'close' : 'bad'
