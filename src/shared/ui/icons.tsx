@@ -14,3 +14,31 @@ export function CloseIcon() {
     </svg>
   )
 }
+
+function LineIcon({ size = 18, width = 2.2, d }: { size?: number; width?: number; d: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={width}
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  )
+}
+
+export const HelpIcon = () => (
+  <LineIcon width={2.4} d="M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4M12 18h.01" />
+)
+export const GlobeIcon = () => (
+  <LineIcon d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+)
+export const ArchiveIcon = () => (
+  <LineIcon d="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M9 3v4M15 3v4" />
+)
+export const StatsIcon = () => <LineIcon d="M5 20V10M12 20V4M19 20v-7" />

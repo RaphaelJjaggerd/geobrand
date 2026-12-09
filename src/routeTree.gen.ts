@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as DevRouteImport } from './routes/dev'
+import { Route as StatsRouteImport } from './routes/stats'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as DevGlobeRouteImport } from './routes/dev/globe'
 import { Route as DevUiRouteImport } from './routes/dev/ui'
@@ -21,9 +23,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArchiveRoute = ArchiveRouteImport.update({
+  id: '/archive',
+  path: '/archive',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevRoute = DevRouteImport.update({
   id: '/dev',
   path: '/dev',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -49,7 +61,9 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/dev': typeof DevRouteWithChildren
+  '/stats': typeof StatsRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
@@ -57,7 +71,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/dev': typeof DevRouteWithChildren
+  '/stats': typeof StatsRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
@@ -66,7 +82,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/dev': typeof DevRouteWithChildren
+  '/stats': typeof StatsRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
@@ -75,13 +93,30 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/dev' | '/api/health' | '/dev/globe' | '/dev/ui' | '/api/auth/$'
+    | '/'
+    | '/archive'
+    | '/dev'
+    | '/stats'
+    | '/api/health'
+    | '/dev/globe'
+    | '/dev/ui'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dev' | '/api/health' | '/dev/globe' | '/dev/ui' | '/api/auth/$'
+  to:
+    | '/'
+    | '/archive'
+    | '/dev'
+    | '/stats'
+    | '/api/health'
+    | '/dev/globe'
+    | '/dev/ui'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
+    | '/archive'
     | '/dev'
+    | '/stats'
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
@@ -90,7 +125,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ArchiveRoute: typeof ArchiveRoute
   DevRoute: typeof DevRouteWithChildren
+  StatsRoute: typeof StatsRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -104,11 +141,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/archive': {
+      id: '/archive'
+      path: '/archive'
+      fullPath: '/archive'
+      preLoaderRoute: typeof ArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dev': {
       id: '/dev'
       path: '/dev'
       fullPath: '/dev'
       preLoaderRoute: typeof DevRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -156,7 +207,9 @@ const DevRouteWithChildren = DevRoute._addFileChildren(DevRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ArchiveRoute: ArchiveRoute,
   DevRoute: DevRouteWithChildren,
+  StatsRoute: StatsRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

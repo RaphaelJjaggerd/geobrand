@@ -1,10 +1,11 @@
 // Mounts the geo view in an effect and disposes of it on unmount.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { Geo } from '~/shared/geo/engine/geo'
 import { fetchGeo } from '~/shared/geo/engine/load-url'
 import type { MapOptions, MapView } from '~/shared/geo/view/map-view'
 
+import { Button } from './Button'
 import './globe.css'
 
 // one download of the map per page, tried again if it failed
@@ -25,6 +26,8 @@ type Props = {
 export function Globe({ options, onReady, className = '' }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const first = useRef({ options, onReady })
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let view: MapView | null = null
@@ -36,12 +39,31 @@ export function Globe({ options, onReady, className = '' }: Props) {
         view = createMap(box.current, geo, first.current.options)
         first.current.onReady?.(view)
       })
-      .catch((error: unknown) => console.error(error))
+      .catch((error: unknown) => {
+        console.error(error)
+        if (!gone) setFailed(true)
+      })
     return () => {
       gone = true
       view?.destroy()
     }
-  }, [])
+  }, [attempt])
 
-  return <div ref={box} className={`globe ${className}`} />
+  const retry = () => {
+    setFailed(false)
+    setAttempt((n) => n + 1)
+  }
+
+  return (
+    <div ref={box} className={`globe ${className}`}>
+      {failed && (
+        <div className="flex h-full flex-col items-center justify-center gap-2.5 font-bold">
+          <p>The map did not load.</p>
+          <Button look="small" onClick={retry}>
+            Try again
+          </Button>
+        </div>
+      )}
+    </div>
+  )
 }

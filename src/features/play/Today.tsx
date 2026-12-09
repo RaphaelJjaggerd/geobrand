@@ -1,0 +1,75 @@
+// The home screen: the turning globe and the card that starts a game.
+import { useState } from 'react'
+
+import { HelpSheet } from '~/features/help'
+import { homeGlobe } from '~/shared/geo/view/skin'
+import { APP_NAME } from '~/shared/ui/app-name'
+import { Button, IconButton } from '~/shared/ui/Button'
+import { Globe } from '~/shared/ui/Globe'
+import { HelpIcon } from '~/shared/ui/icons'
+import { Shell } from '~/shared/ui/Shell'
+import { useToast } from '~/shared/ui/useToast'
+
+export function Today() {
+  const [help, setHelp] = useState(false)
+  const [toast, showToast] = useToast()
+  const soon = () => showToast('Coming soon.')
+
+  return (
+    <Shell current="/" toast={toast}>
+      <div className="flex min-h-full flex-col web:mx-auto web:grid web:max-w-[1120px] web:grid-cols-[minmax(0,1.1fr)_minmax(0,440px)] web:grid-rows-[auto_1fr] web:content-center web:gap-x-14 web:px-10 web:py-6">
+        <header className="flex items-center justify-between p-4 pt-[calc(16px+env(safe-area-inset-top))] web:col-span-2">
+          <span className="-rotate-3 rounded-xl border-3 border-ink bg-paper px-3 py-0.5 text-[26px] font-extrabold tracking-tight shadow-drop">
+            {APP_NAME}
+          </span>
+          <IconButton label="How to play" round onClick={() => setHelp(true)}>
+            <HelpIcon />
+          </IconButton>
+        </header>
+
+        <div
+          data-testid="hero"
+          className="relative min-h-[220px] flex-1 web:min-h-[min(70vh,640px)]"
+        >
+          {/* The globe takes the largest square the hero has room for. The units are read from
+              an absolute layer: on the hero itself they come out as 0 in the phone column. */}
+          <div className="absolute inset-x-0 inset-y-1.5 flex items-center justify-center [container-type:size]">
+            <Globe
+              className="size-[min(92cqw,100cqh,380px)] web:size-[min(92cqw,100cqh,64vh,560px)]"
+              options={homeGlobe}
+              onReady={(view) => view.spin(true)}
+            />
+          </div>
+        </div>
+
+        <div
+          data-testid="today-card"
+          className="mx-auto mb-4 flex w-[calc(100%-32px)] max-w-[528px] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:max-w-none web:gap-[18px] web:self-center web:p-7"
+        >
+          <h1 className="text-[34px] font-extrabold leading-none tracking-tight web:text-[44px]">
+            Today's round
+          </h1>
+          <p>Five brands and athletes. Drop a pin where each one is from.</p>
+          <Button look="primary" onClick={soon}>
+            Play today
+          </Button>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button look="lime" onClick={soon}>
+              Practice
+            </Button>
+            <Button look="sun" onClick={soon}>
+              Play friends
+            </Button>
+          </div>
+          <div className="flex justify-end text-[13px]">
+            <button type="button" className="py-1 font-extrabold underline" onClick={soon}>
+              Go Plus
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <HelpSheet open={help} onClose={() => setHelp(false)} />
+    </Shell>
+  )
+}

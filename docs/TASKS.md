@@ -287,10 +287,18 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.12, §5
 - Ref: made-in-ui
 - Done when: Runtime: `smoke.sh` passes with the new tests: Today renders at both viewports, the How to play sheet opens and closes, the globe fits the hero
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 1B.3: the viewport meta needs `viewport-fit=cover` for the safe-area insets (F16; the sheet already adds the bottom inset). `Tabs` and `Toast` need their position and timing from the shell.
+  2026-12-09: built the app shell (`shared/ui/Shell.tsx`: scrolling view, nav pill at the bottom on a phone and in the header on web, toast), `useToast` (2.6 s), Today in `features/play` with the spinning home globe, the How to play sheet in `features/help`, placeholder `/archive` and `/stats` pages, a "map did not load / Try again" state in `Globe` (1B.2 review), and `viewport-fit=cover` with the header and tab insets (F16). `Tabs` now uses the router's `Link`. Checked: `bash scripts/smoke.sh` ran 36 of 36 and `verify.sh` passes; screenshots of Today at both viewports and the sheet on phone were looked at. The 16 runs of the new end-to-end tests were seen failing against the placeholder page. The two new flick unit tests in `map-view.test.ts` were written after the code and not seen failing. Not checked: safe-area insets on a real device, and pinch or flick by touch.
+  Pattern, index.html: Today is a header (logo, help), the globe hero and one card (heading, intro, primary button, a pair, a foot row); How to play lists the three grades with dots.
+  Pattern, base.css and sticker.css: a screen-high shell with the view scrolling inside; from 900 px Today is two columns (1.1fr and 440 px, 1120 px at most) and the pill sits at the top; the globe is the largest square the hero allows, 380 px on a phone and 560 px or 64vh on web.
+  Pattern, app.js: one toast at a time for 2.6 s; the tabs mark the current view.
+  Pattern, home.js: stickers only, left to 2.8b; nothing ported.
+  Decisions the PRD left open: the name is `APP_NAME` ("GeoBrand") in `shared/ui/app-name.ts`; the heading reads "Today's round" until 2.8a gives the number; Play today, Practice, Play friends and Go Plus toast "Coming soon."; the globe size is read from an absolute layer in the hero, because container units on the hero itself came out as 0 on phone. No scout: the files had to be read in full to port them.
+  Stubs: round number, date, countdown and credits (2.8a); stickers (2.8b); account chip (4.1a) and streak chip (4.4); Archive (5.1) and Stats (4.4) are placeholders. The toast is still outside an open sheet for a screen reader (1B.3); no Today flow shows one with a sheet open.
+  Wish: `smoke.sh` should pass its arguments to `playwright test`, so one file can be run.
 
 ## 1B.G Phase 1B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
@@ -429,6 +437,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.4: Today (`features/play/Today.tsx`) has the heading "Today's round" with no date, and a foot row holding only Go Plus; the How to play sheet is `features/help` and has no credits yet.
 
 ## 2.8b Home stickers from `homeStickers` (D21: one set per UTC day, no entry from yesterday's or any scheduled round)
 - Read: PRD §2 D21, §3.5, §3.12
@@ -585,6 +594,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-08: from 1A.G: the anonymous plugin deletes the guest on sign-up, which cascades to the guest's plays until 4.2 moves them. Set `onLinkAccount` here or land after 4.2 (1A.3 review).
+  2026-12-09: from 1B.3 and 1B.4: Today's header has no account chip yet. When adding it, give it no `aria-label="Account"`, so the name shown is the one read out (made-in-ui F14).
 
 ## 4.1b Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account
 - Read: PRD §2 D6 D7, §3.6, §6

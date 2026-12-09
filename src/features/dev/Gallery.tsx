@@ -17,8 +17,8 @@ import { Toast } from '~/shared/ui/Toast'
 const dot = <span aria-hidden="true">●</span>
 const tabs = [
   { href: '/dev/ui', label: 'Today', icon: dot },
-  { href: '#archive', label: 'Archive', icon: dot },
-  { href: '#stats', label: 'Stats', icon: dot },
+  { href: '/archive', label: 'Archive', icon: dot },
+  { href: '/stats', label: 'Stats', icon: dot },
 ]
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

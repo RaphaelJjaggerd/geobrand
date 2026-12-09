@@ -1,0 +1,128 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+async function open(page: Page) {
+  await page.goto('/')
+  // the canvas is drawn by an effect, so React has taken over the page
+  await expect(page.locator('.globe canvas')).toBeVisible()
+}
+
+const box = async (locator: Locator) => (await locator.boundingBox())!
+const picture = (page: Page) =>
+  page.locator('.globe canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL())
+
+test('Today renders with its card and tabs where the layout puts them', async ({
+  page,
+  viewport,
+}) => {
+  await open(page)
+  const heading = page.getByRole('heading', { level: 1 })
+  const tabs = page.getByRole('navigation', { name: 'Main' })
+  await expect(heading).toBeVisible()
+  for (const name of ['Play today', 'Practice', 'Play friends', 'Go Plus', 'How to play'])
+    await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
+  await expect(tabs.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+
+  const globe = await box(page.locator('.globe'))
+  const card = await box(page.getByTestId('today-card'))
+  const nav = await box(tabs)
+  if (viewport!.width < 900) {
+    expect(card.y).toBeGreaterThanOrEqual(globe.y + globe.height)
+    expect(nav.y).toBeGreaterThanOrEqual(card.y + card.height)
+  } else {
+    expect(card.x).toBeGreaterThanOrEqual(globe.x + globe.width)
+    expect(nav.y + nav.height).toBeLessThanOrEqual(card.y)
+  }
+  const sideways = await page.locator('main').evaluate((el) => el.scrollWidth - el.clientWidth)
+  expect(sideways).toBe(0)
+})
+
+test('the globe fits the hero', async ({ page }) => {
+  await open(page)
+
+  const hero = await box(page.getByTestId('hero'))
+  const globe = await box(page.locator('.globe'))
+  const canvas = await box(page.locator('.globe canvas'))
+  expect(globe.width).toBeGreaterThan(180)
+  expect(globe.height).toBeCloseTo(globe.width, 0)
+  expect(canvas.width).toBeCloseTo(globe.width, 0)
+  expect(canvas.height).toBeCloseTo(globe.height, 0)
+  expect(globe.x).toBeGreaterThanOrEqual(hero.x)
+  expect(globe.y).toBeGreaterThanOrEqual(hero.y)
+  expect(globe.x + globe.width).toBeLessThanOrEqual(hero.x + hero.width)
+  expect(globe.y + globe.height).toBeLessThanOrEqual(hero.y + hero.height)
+})
+
+test('the How to play sheet opens and closes', async ({ page }) => {
+  await open(page)
+  const sheet = page.getByRole('dialog', { name: 'How to play' })
+  await expect(sheet).toBeHidden()
+
+  await page.getByRole('button', { name: 'How to play' }).click()
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByText('Right region:')).toBeVisible()
+
+  await sheet.getByRole('button', { name: 'Close' }).click()
+  await expect(sheet).toBeHidden()
+})
+
+test('a button for a later feature shows a toast that goes away', async ({ page }) => {
+  await page.clock.install()
+  await open(page)
+  const toast = page.getByRole('status').getByText('Coming soon.')
+
+  await page.getByRole('button', { name: 'Play today' }).click()
+  await expect(toast).toBeVisible()
+  await page.clock.runFor(3000)
+
+  await expect(toast).toBeHidden()
+})
+
+test('the tabs move between the views', async ({ page }) => {
+  await open(page)
+  const tabs = page.getByRole('navigation', { name: 'Main' })
+
+  for (const name of ['Archive', 'Stats']) {
+    await tabs.getByRole('link', { name }).click()
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+    await expect(tabs.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
+  }
+  await tabs.getByRole('link', { name: 'Today' }).click()
+  await expect(page.locator('.globe canvas')).toBeVisible()
+})
+
+test('the home globe turns by itself', async ({ page }) => {
+  await open(page)
+  const before = await picture(page)
+
+  await expect.poll(() => picture(page)).not.toBe(before)
+})
+
+test('with reduced motion the globe stays still until it is dragged', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  const before = await picture(page)
+  await page.waitForTimeout(500) // nothing to wait for: the point is that nothing happens
+  expect(await picture(page)).toBe(before)
+
+  const globe = await box(page.locator('.globe'))
+  const x = globe.x + globe.width / 2
+  const y = globe.y + globe.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 80, y, { steps: 5 })
+  await page.mouse.up()
+
+  expect(await picture(page)).not.toBe(before)
+})
+
+test('a map that does not load says so and can be tried again', async ({ page }) => {
+  await page.route('**/map/*.json', (route) => route.abort())
+  await page.goto('/')
+  await expect(page.getByText('The map did not load.')).toBeVisible()
+
+  await page.unroute('**/map/*.json')
+  await page.getByRole('button', { name: 'Try again' }).click()
+
+  await expect(page.locator('.globe canvas')).toBeVisible()
+  await expect(page.getByText('The map did not load.')).toBeHidden()
+})

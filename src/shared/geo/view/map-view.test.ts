@@ -202,6 +202,41 @@ describe('running movement', () => {
   })
 })
 
+describe('flick', () => {
+  // runs the one waiting frame
+  function run(now: number) {
+    const [id, fn] = [...frames][0]!
+    frames.delete(id)
+    fn(now)
+  }
+
+  it('keeps the globe turning, slower and slower, until it stops', () => {
+    const { el, view } = mount()
+    flick(el)
+    const x = () => view.place(20, 15).x
+    const atRelease = x()
+    const speed = view.speed()
+    let now = performance.now()
+
+    run((now += 16))
+    expect(x()).toBeGreaterThan(atRelease)
+    expect(view.speed()).toBeLessThan(speed)
+
+    for (let i = 0; i < 1000 && frames.size; i++) run((now += 16))
+    expect(frames.size).toBe(0)
+  })
+
+  it('does not carry on under reduced motion, and neither does the idle spin', () => {
+    Object.assign(win, { matchMedia: () => ({ matches: true }) })
+    const { el, view } = mount()
+
+    view.spin(true)
+    flick(el)
+
+    expect(frames.size).toBe(0)
+  })
+})
+
 describe('zoom', () => {
   it('goes out below the fit size and stops at the limit', () => {
     const { view } = mount({ zoomOut: 0.35 })

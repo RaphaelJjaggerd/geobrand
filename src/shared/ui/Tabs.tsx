@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 export type Tab = { href: string; label: string; icon: ReactNode }
@@ -10,15 +11,16 @@ export function Tabs({ tabs, current }: { tabs: Tab[]; current: string }) {
       className="inline-flex gap-1 rounded-full border-3 border-ink bg-paper p-1.5 shadow-drop"
     >
       {tabs.map((tab) => (
-        <a
+        <Link
           key={tab.href}
-          href={tab.href}
+          to={tab.href}
+          activeOptions={{ exact: true }}
           aria-current={tab.href === current ? 'page' : undefined}
           className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-extrabold hover:bg-mist aria-[current=page]:bg-ink aria-[current=page]:text-lime"
         >
           {tab.icon}
           {tab.label}
-        </a>
+        </Link>
       ))}
     </nav>
   )
