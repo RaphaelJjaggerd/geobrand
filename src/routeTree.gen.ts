@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DevRouteImport } from './routes/dev'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as DevGlobeRouteImport } from './routes/dev/globe'
+import { Route as DevUiRouteImport } from './routes/dev/ui'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const DevGlobeRoute = DevGlobeRouteImport.update({
   path: '/globe',
   getParentRoute: () => DevRoute,
 } as any)
+const DevUiRoute = DevUiRouteImport.update({
+  id: '/ui',
+  path: '/ui',
+  getParentRoute: () => DevRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/dev': typeof DevRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
+  '/dev/ui': typeof DevUiRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/dev': typeof DevRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
+  '/dev/ui': typeof DevUiRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
@@ -61,14 +69,23 @@ export interface FileRoutesById {
   '/dev': typeof DevRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
+  '/dev/ui': typeof DevUiRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dev' | '/api/health' | '/dev/globe' | '/api/auth/$'
+  fullPaths:
+    '/' | '/dev' | '/api/health' | '/dev/globe' | '/dev/ui' | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dev' | '/api/health' | '/dev/globe' | '/api/auth/$'
-  id: '__root__' | '/' | '/dev' | '/api/health' | '/dev/globe' | '/api/auth/$'
+  to: '/' | '/dev' | '/api/health' | '/dev/globe' | '/dev/ui' | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/dev'
+    | '/api/health'
+    | '/dev/globe'
+    | '/dev/ui'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -108,6 +125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevGlobeRouteImport
       parentRoute: typeof DevRoute
     }
+    '/dev/ui': {
+      id: '/dev/ui'
+      path: '/ui'
+      fullPath: '/dev/ui'
+      preLoaderRoute: typeof DevUiRouteImport
+      parentRoute: typeof DevRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -120,10 +144,12 @@ declare module '@tanstack/react-router' {
 
 interface DevRouteChildren {
   DevGlobeRoute: typeof DevGlobeRoute
+  DevUiRoute: typeof DevUiRoute
 }
 
 const DevRouteChildren: DevRouteChildren = {
   DevGlobeRoute: DevGlobeRoute,
+  DevUiRoute: DevUiRoute,
 }
 
 const DevRouteWithChildren = DevRoute._addFileChildren(DevRouteChildren)

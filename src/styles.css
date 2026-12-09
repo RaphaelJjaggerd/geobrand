@@ -1,1 +1,67 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+
+/* Sticker map: thick outline, hard offset shadow. Ocean stays 6-digit hex (skin.ts). */
+@theme static {
+  --color-ocean: #3d6bff;
+  --color-lime: #c8f560;
+  --color-pink: #ff5fa2;
+  --color-sun: #ffd43b;
+  --color-paper: #ffffff;
+  --color-ink: #111111;
+  --color-coral: #ff6b5b;
+  --color-mist: #eef2ff;
+  --color-faded: #5b6072; /* text of a disabled button */
+
+  --font-sans: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+
+  --shadow-press: 1px 1px 0 var(--color-ink);
+  --shadow-small: 3px 3px 0 var(--color-ink);
+  --shadow-drop: 4px 4px 0 var(--color-ink);
+  --shadow-panel: 5px 5px 0 var(--color-ink);
+  --shadow-sheet: 6px 6px 0 var(--color-ink);
+
+  /* the web layout starts here */
+  --breakpoint-web: 900px;
+
+  --animate-pop: pop 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+
+  @keyframes pop {
+    from {
+      transform: translateY(20px) scale(0.97);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  body {
+    background: var(--color-ocean);
+    color: var(--color-ink);
+    font-weight: 500;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    transition: none !important;
+    animation: none !important;
+  }
+}

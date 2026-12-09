@@ -259,9 +259,18 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.12, §3.1, §2 D9
 - Ref: made-in-ui
 - Done when: Runtime (end-to-end): the gallery renders every component at both viewports with no sideways scroll
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-09: built the tokens (`src/styles.css`), Button and IconButton, Chip, Panel, Sheet, Row and Dot, Tile, Pips, TimerBar, Tabs and Toast in `shared/ui`, and the gallery at `/dev/ui`, which also shows the Globe component. `e2e/ui-kit.spec.ts`: every component visible with no sideways scroll at both viewports, sheet focus and Escape, the font loads. `verify.sh` passes and `smoke.sh` ran 20 of 20 on the final code. The new tests were not seen failing.
+  Pattern, sticker.css: eight colour tokens; 3 px ink edge with a hard offset shadow (3 to 6 px by size); buttons press down into the shadow; 800 weight headings, tabular numbers; sheets and reveals pop in.
+  Pattern, base.css: the web layout starts at 900 px; sheets sit at the bottom on a phone and in the middle on web; reduced motion turns off transitions and animations; long row text is cut with an ellipsis.
+  Pattern, index.html: one dialog shell with a title and a close button for every sheet; the tabs are a labelled nav with icon and word; icons are inline SVG.
+  Decisions the PRD left open: the font is served by the app (new dependency `@fontsource-variable/bricolage-grotesque`); the sheet is a native modal `<dialog>` (F14) and the toast a popover so it lies above it (F15); "every component" is the §3.1 UI kit list, so the segmented switch, meter, avatar, tier tag, text field, choices and plan buttons are left to the cards that use them; the web breakpoint follows the window, not an `app` container; the pin colours in `globe.css` now use the tokens.
+  Known limit: while a sheet is open the toast is outside the modal dialog, so a screen reader may not read it. Not checked with a screen reader.
+  Looked at screenshots of the gallery (phone full page; phone and web with a sheet and toast); the close button's stray shadow was fixed after them and not looked at again.
+  Stubs: Tabs uses plain links and has no position; the toast has no timer (both 1B.4).
+  Wish: a faster build; Tailwind took about 38 s in each of the client and server builds (not checked whether it did before this card).
 
 ## 1B.4 App shell and Today: views, tabs pill, sheets, toast, phone and web layouts, home globe spinning with flick
 - Read: PRD §3.12, §5
@@ -270,6 +279,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.3: the viewport meta needs `viewport-fit=cover` for the safe-area insets (F16; the sheet already adds the bottom inset). `Tabs` and `Toast` need their position and timing from the shell.
 
 ## 1B.G Phase 1B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
