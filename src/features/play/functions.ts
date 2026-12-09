@@ -11,6 +11,7 @@ import { ipCountry } from '~/shared/platform/ip-country'
 
 import { dayInput, guessInput, hintInput, playInput, startInput } from './inputs'
 import * as plays from './plays.server'
+import * as stickers from './stickers.server'
 
 const caller = createServerOnlyFn(async () => {
   const session = await auth().api.getSession({ headers: getRequestHeaders() })
@@ -46,6 +47,10 @@ export const hint = createServerFn({ method: 'POST' })
 export const playResult = createServerFn({ method: 'POST' })
   .validator(playInput)
   .handler(async ({ data }) => plays.playResult(db(), { ...(await caller()), map: map() }, data))
+
+export const homeStickers = createServerFn({ method: 'GET' }).handler(() =>
+  stickers.homeStickers(db(), { now: now() }),
+)
 
 export const todayStatus = createServerFn({ method: 'POST' })
   .validator(dayInput)

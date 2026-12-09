@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { ensureGuest } from '~/features/account'
 import { Credits, HelpSheet } from '~/features/help'
+import type { MapView } from '~/shared/geo/view/map-view'
 import { homeGlobe } from '~/shared/geo/view/skin'
 import { APP_NAME } from '~/shared/ui/app-name'
 import { Button, IconButton } from '~/shared/ui/Button'
@@ -14,6 +15,7 @@ import { useToast } from '~/shared/ui/useToast'
 
 import { shortDate, untilNextRound } from './countdown'
 import { todayStatus } from './functions'
+import { HomeStickers } from './HomeStickers'
 import { localDate } from './local-date'
 
 export function Today() {
@@ -26,6 +28,7 @@ export function Today() {
   // the server does not know the player's clock, so these start empty
   const [date, setDate] = useState<string | null>(null)
   const [countdown, setCountdown] = useState('')
+  const [view, setView] = useState<MapView | null>(null)
 
   // the clock ticks, and the round flips at the player's local midnight
   useEffect(() => {
@@ -72,8 +75,13 @@ export function Today() {
             <Globe
               className="size-[min(92cqw,100cqh,380px)] web:size-[min(92cqw,100cqh,64vh,560px)]"
               options={homeGlobe}
-              onReady={(view) => view.spin(true)}
-            />
+              onReady={(ready) => {
+                ready.spin(true)
+                setView(ready)
+              }}
+            >
+              <HomeStickers view={view} />
+            </Globe>
           </div>
         </div>
 

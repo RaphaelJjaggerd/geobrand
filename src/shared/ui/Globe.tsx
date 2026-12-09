@@ -1,5 +1,5 @@
 // Mounts the geo view in an effect and disposes of it on unmount.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { Geo } from '~/shared/geo/engine/geo'
 import { fetchGeo } from '~/shared/geo/engine/load-url'
@@ -21,9 +21,11 @@ type Props = {
   options: MapOptions
   onReady?: (view: MapView, geo: Geo) => void
   className?: string
+  // drawn over the map, in its pixels
+  children?: ReactNode
 }
 
-export function Globe({ options, onReady, className = '' }: Props) {
+export function Globe({ options, onReady, className = '', children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const first = useRef({ options, onReady })
   const [failed, setFailed] = useState(false)
@@ -56,6 +58,7 @@ export function Globe({ options, onReady, className = '' }: Props) {
 
   return (
     <div ref={box} className={`globe ${className}`}>
+      {children}
       {failed && (
         <div className="flex h-full flex-col items-center justify-center gap-2.5 font-bold">
           <p>The map did not load.</p>

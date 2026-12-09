@@ -780,9 +780,13 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §2 D21, §3.5, §3.12
 - Ref: made-in-ui
 - Done when: Integration: no sticker from yesterday's round or any scheduled round; two callers on one UTC day get the same set. Runtime (end-to-end): stickers pop on the home globe, scatter on a hard flick and return
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-09: built `homeStickers` (`stickers.server.ts`, server function `homeStickers`, GET, no sign-in needed): live entries of tier 1 or 2, minus every entry in a round dated yesterday (UTC) or later, ranked by a hash of the UTC day and the entry id, first 60; returns `name`, `lat`, `lon` only. Client: `HomeStickers` and `sticker-layer.ts` (from `home.js`: at most 6, one per 500 ms, near side and right of the globe, kept 100 x 34 px apart, 3 to 4.8 s life, scatter above `view.speed()` 0.45, back when `view.idle()`), `stickers.css`, `Globe` takes `children` drawn inside its box, Today passes the view from `onReady`. Port notes: F6 applied (an empty set does nothing; the frame loop and the removal timeouts are cancelled on unmount); none under reduced motion.
+  Tests, each broken on purpose and seen failing: `stickers.int.test.ts` "holds none of yesterday's round or any round already made" failed with the exclusion window moved to start 5 days ahead; e2e "stickers pop ... scatter on a hard flick and return" failed (phone and web, at the count-is-0 step) with the scatter threshold at 99. Not broken on purpose: the other three integration tests (same day same set, name and position only, empty), and the reduced-motion e2e test.
+  Checked: `pnpm format`, `verify.sh` passes (the 4 new integration tests); `smoke.sh e2e/today.spec.ts` 29 passed, 1 skipped (phone-only sheet test on web). The full `smoke.sh` suite was not re-run. No screenshot of the stickers was viewed.
+  Decisions the PRD left open: "about 60" is exactly 60 (fewer when the pool is smaller); easy means tier 1 or 2, as the prototype's `d <= 2`; the set uses the entry's base position, as the prototype did; "any round already scheduled" is read as every round dated yesterday (UTC) or later, so older rounds, already public, do not exclude; the sticker text is the name and "?", as the prototype; a failed fetch is logged to the console and the globe has no stickers. Stubs: none. Wish: none.
 
 ## 2B.G Phase 2B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

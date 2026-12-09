@@ -115,6 +115,34 @@ test('with reduced motion the globe stays still until it is dragged', async ({ p
   expect(await picture(page)).not.toBe(before)
 })
 
+test('stickers pop on the home globe, scatter on a hard flick and return', async ({ page }) => {
+  await open(page)
+  const stickers = page.getByTestId('sticker')
+  await expect(stickers.first()).toBeAttached({ timeout: 15_000 })
+  // only the text of a name tag, never an answer's place
+  await expect(stickers.first()).toHaveText(/\?$/)
+
+  const globe = await box(page.locator('.globe'))
+  const x = globe.x + globe.width / 2
+  const y = globe.y + globe.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  // held down, so the globe cannot settle while the check runs
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x + (i % 2 ? 60 : -60), y, { steps: 2 })
+  await expect(stickers).toHaveCount(0)
+
+  await page.mouse.up()
+  await expect(stickers.first()).toBeAttached({ timeout: 20_000 })
+})
+
+test('with reduced motion there are no stickers', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  await page.waitForTimeout(2000) // nothing to wait for: the point is that nothing appears
+
+  await expect(page.getByTestId('sticker')).toHaveCount(0)
+})
+
 test('a map that does not load says so and can be tried again', async ({ page }) => {
   await page.route('**/map/*.json', (route) => route.abort())
   await page.goto('/')
