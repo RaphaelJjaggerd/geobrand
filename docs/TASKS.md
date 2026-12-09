@@ -1027,12 +1027,13 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Project standard (§3.12 screenshot at phone and web): again no screenshot by the builder. **Repeat, seventh time:** 2.7b, 2.8a, 2.8b, 3.3 (twice), 3.4, 3.4 retry. The phase gate should make it a check.
 
 ## 3.5 Logos (D24): storage interface (local disk), `entries.domain`, logo upload, domain field, logo preview and the no-logo filter in the entry editor, `/api/logo/<entryId>` (upload, else logo.dev, else 404), the per-entry "hide logo" switch (audited), the logo on the play card with initials as the fallback, the Logo.dev attribution line, the logos flag (on)
-- Precondition (human): a logo.dev account and its token in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §2 D22 D24, §3.3, §3.5, §3.9, §3.13
-- Done when: Integration (logo.dev stubbed): an upload wins over logo.dev; a brand with a domain gets the logo.dev image; an unknown domain or an athlete gets 404; nothing is written to disk for a logo.dev image; the no-leak scan finds no domain in any play response; with the flag off `nextEntry` returns no logo; with "hide logo" on, `/api/logo` returns 404, `nextEntry` returns no logo, and the audit log holds the change. Runtime (end-to-end): the play card shows a logo for a brand that has one and initials for one that has none
+- Done when: Integration (logo.dev stubbed): an upload wins over logo.dev; a brand with a domain gets the logo.dev image; an unknown domain or an athlete gets 404; nothing is written to disk for a logo.dev image; the no-leak scan finds no domain in any play response; with the flag off `nextEntry` returns no logo; with "hide logo" on, `/api/logo` returns 404, `nextEntry` returns no logo, and the audit log holds the change. Runtime (end-to-end, no `LOGO_DEV_TOKEN` set): the play card shows the uploaded logo for a brand that has one and initials for one that has none; without the token `/api/logo` serves uploads only and never calls logo.dev
 - Status: todo
 - Retries: 0
 - Log:
+  - 2026-12-09 blocked: waiting for: a logo.dev account and its token in the local env (owner sign-off line needed in this Log).
+  2026-12-09: owner: no logo.dev account for now; it is set up before launch (moved to 8.7). Build everything here with logo.dev stubbed in tests and no token locally. Precondition removed.
 
 ## 3.6 Rounds calendar: next 60 days, swap, lock, regenerate, warnings, flagged days, read-only near days
 - Read: PRD §3.9, §3.4, §6
@@ -1537,7 +1538,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
 
-## 8.7 Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, live payments with one real purchase each and refund, restore tested, legal pages, ads approved or flag off, the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, 20 people first
+## 8.7 Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, live payments with one real purchase each and refund, restore tested, legal pages, ads approved or flag off, a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, 20 people first
 - Read: PRD §9
 - Done when: Owner sign-off (human, after the build; a dated line in Log): each item signed off by the owner (S9).
 - Status: todo
