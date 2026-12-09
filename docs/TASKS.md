@@ -952,7 +952,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.3b New York's edge at region zoom: gaps and double lines against its neighbours
 - Read: PRD §3.11
 - Done when: a screenshot of the map at region zoom around New York (flat, centred on 41.0, -74.5 and on 40.75, -74.0) shows no white slivers between New York and New Jersey (Hudson, lower Manhattan) and no double edge along Connecticut and Long Island; the screenshot is looked at and logged, or the cause is logged as a limit of the Natural Earth shape with the owner's decision
-- Status: in-progress
+- Status: blocked
 - Retries: 1
 - Log:
   2026-12-09: from 3.3: seen on the entry editor's map (see the 3.3 log). New York's region comes from `data/new-york.geojson` (card 2.5d) and does not share edges with the borders file's neighbours.
@@ -970,6 +970,10 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - [minor] `tests/map-build.test.ts:74`: "the mainland is the first polygon" assumes index 0, while `newYorkIslands` (`scripts/map.ts:104-108`) picks the mainland as the biggest polygon. They agree on today's file (ring 0 has an area of 14.7, the next largest 0.38), but the test should use the same rule as the code, or assert that index 0 is the biggest.
   Recurring: a test that still passes with its named case broken, and a log with "not broken on purpose, so not seen failing", are the same findings as 2.2, 2.3, 2.4, 2.5a, 3.2 and 3.3. The STANDARDS line has not stopped them. For 3.G: make "seen failing" a required line per new test in the closing log, or have `/task` revert the fix and run the new test before closing.
+  2026-12-09 (retry 1): first [must] fixed. `tests/map-build.test.ts` now asserts the region's packed text starts with the borders file's biggest New York polygon (packed with `geomPath`, now exported from `scripts/map.ts`) and does not start with Natural Earth's own mainland; the islands check picks the mainland as the biggest polygon, the same rule as the code (the Standards minor). Seen failing: with `geometry: newYorkRegion(borders)` changed to `readNewYork().geometry` in `buildMap`, the test failed (and the committed-hash test too); the line was restored. `pnpm format`, `verify.sh` passes. Not re-run: smoke, screenshots (no map change).
+  Second [must], Staten Island against New Jersey (a band about 5 px wide at the cap): not fixed. The gap is the Natural Earth island against the borders file's crude New Jersey coast. The only way to close it that I can see is to take New Jersey's coast (and then its borders with Pennsylvania, Delaware and New York's mainland) from Natural Earth too, which needs Natural Earth's New Jersey data that is not in `data/` and would move more edges (the same problem again one state over); or to accept the gap. The card's own wording needs the owner's dated decision for the second. Not guessing it.
+  Minors not done: the §3.11 wording (the reviewer asks for a deviation line and a proposed one-line change for 3.G: "New York's region is the borders file's mainland plus the islands of `data/new-york.geojson`"); phone and globe views not looked at.
+  Blocked, waiting for: the owner's decision, either (a) accept the Staten Island / New Jersey gap as a limit of mixing Natural Earth islands with the borders file, or (b) allow fetching Natural Earth's New Jersey (and likely Pennsylvania, Delaware, Connecticut) shapes into `data/`.
 
 ## 3.4 CSV import (preview and row errors before saving) and CSV export
 - Read: PRD §3.9, §2 D22, §3.3
