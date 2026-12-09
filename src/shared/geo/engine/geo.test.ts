@@ -98,4 +98,21 @@ describe('geo engine', () => {
     ])
     expect(places).toHaveLength(1422)
   })
+
+  it('puts New York City in New York, not New Jersey', () => {
+    expect(under(40.71427, -74.00597)).toBe('United States|New York')
+    const entries = JSON.parse(
+      readFileSync('docs/reference/made-in-prototype/data/entries.json', 'utf8'),
+    ) as (Entry & { region?: string; originRegion?: string })[]
+    const places = entries.flatMap((e) => [
+      ...(e.country === 'United States' && e.region === 'New York'
+        ? [{ name: e.name, lat: e.lat, lon: e.lon }]
+        : []),
+      ...(e.originCountry === 'United States' && e.originRegion === 'New York'
+        ? [{ name: e.name + ' (origin)', lat: e.originLat!, lon: e.originLon! }]
+        : []),
+    ])
+    expect(places).toHaveLength(22)
+    expect(places.filter((p) => under(p.lat, p.lon) !== 'United States|New York')).toEqual([])
+  })
 })

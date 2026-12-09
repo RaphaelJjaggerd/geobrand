@@ -551,13 +551,17 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.3, §3.11
 - Ref: made-in-data
 - Done when: Unit test, seen failing first: `hit` puts 40.71427, -74.00597 in New York, United States; none of the 15 New York entries listed by the seed is re-assigned to New Jersey; the built map stays under 381 KB gzipped. If this needs border data that is not in the repo, set `blocked` and ask the owner
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   From 2.1: a player's pin in upstate New York scores "right country" for a New York City brand, and a New Jersey pin scores "right region".
   2026-12-09: blocked, waiting for: border data that is not in the repo. Measured on `data/borders.topojson`: New York has no shape over Manhattan; the point 40.71427, -74.00597 is 11.5 km from the nearest New York edge and 2.2 km from New Jersey, so no change to `hit` or to the map build can fix it from what is here. `pipeline/group.sh` simplifies to 5% and drops islands under 150 km² (`-filter-islands`), which is the likely cause (inferred; the script was not run, its input `ne_admin1.shp` is missing). No code changed.
   Question for the owner: may the New York state shape be taken from Natural Earth admin-1 (10m, public domain), committed under `data/`, and used by the map build in place of the current one (recommended)? Either supply the file or allow `/task` to download it. Otherwise say to drop this card; the New York entries then stay assigned to New Jersey.
   2026-12-09: owner: yes. Take the New York state shape from Natural Earth admin-1 10m (public domain); `/task` may download it, commit it under `data/`, and use it in the map build in place of the current New York shape.
+  2026-12-09: built. Downloaded Natural Earth 1:10m admin-1 (GeoJSON from the nvkelso/natural-earth-vector repository on GitHub, checked only by the content: the New York feature, USA-3559, a MultiPolygon), kept that one feature at 5 decimals as  (20 KB, public domain). :  takes the New York region from that file in place of the borders file's, and  wrote  (845,440 bytes, 333,959 gzipped, was 332,903; under 381 KB, so no new card).
+  Test:  'puts New York City in New York, not New Jersey': 40.71427, -74.00597 hits United States|New York, and every seed place with region New York in the United States (22 places, base and origin; the card said 15, which I could not match, so the test counts by region) hits New York. Seen failing first (New Jersey) on the old map.  passes;  47 passed, 1 skipped.
+  Decisions the PRD left open: the country outline () still comes from the borders file, with its own New York shape, because the Natural Earth shape does not share edges with the neighbours' shapes and  needs shared arcs; the outline is only drawn from afar, where the missing Manhattan does not show. The new shape goes last in ; where it overlaps New Jersey or Connecticut along the edge,  takes the first one listed (not measured beyond the 22 places and the six known cross-country entries, which did not change). Not checked: the map drawn in a browser; the New York shape edges against its neighbours.
+  Stubs: none. Wish: none.
 
 ## 2A.G Phase 2A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
