@@ -86,39 +86,64 @@ function area(ring: number[][]) {
   return Math.abs(a / 2)
 }
 
-/** One country's regions merged into its outline. */
-export function outline(borders: Borders, code: string): GeoJSON.MultiPolygon {
-  const parts = borders.objects.layer.geometries.filter((g) => g.properties!.adm0_a3 === code)
-  const merged = merge(borders, parts)
-  return {
-    type: 'MultiPolygon',
-    coordinates: merged.coordinates.map(([shell, ...holes]) => [
-      shell!,
-      ...holes.filter((hole) => area(hole) >= SLIVER),
-    ]),
-  }
-}
-
 // New York's own shape, from Natural Earth admin-1 at 1:10m (public domain). The
-// borders file has no land at lower Manhattan, so the region comes from here. The
-// country outline still comes from the borders file, where the shapes share edges.
-const NEW_YORK = { admin: 'United States of America', adm0_a3: 'USA', name: 'New York' }
+// borders file has no land at lower Manhattan and draws Long Island crudely, but
+// its mainland shares edges with the neighbouring states. So the mainland stays
+// and only the islands come from here: Manhattan, Staten Island, Long Island and
+// the rest. Using the whole Natural Earth shape left gaps and double lines against
+// its neighbours (card 3.3b).
+const NEW_YORK = { adm0_a3: 'USA', name: 'New York' }
+const isNewYork = (p: Shape) => p.adm0_a3 === NEW_YORK.adm0_a3 && p.name === NEW_YORK.name
 const readNewYork = (): GeoJSON.Feature<GeoJSON.MultiPolygon> =>
   JSON.parse(readFileSync(new URL('../data/new-york.geojson', import.meta.url), 'utf8'))
 
+const biggest = <T>(parts: T[], size: (p: T) => number) =>
+  parts.reduce((a, b) => (size(b) > size(a) ? b : a))
+
+/** The Natural Earth polygons that are not the mainland. */
+function newYorkIslands(): number[][][][] {
+  const polys = readNewYork().geometry.coordinates
+  const mainland = biggest(polys, (p) => area(p[0]!))
+  return polys.filter((p) => p !== mainland)
+}
+
+/** The borders file's New York cut down to its mainland, its biggest polygon. */
+function newYorkMainland(ny: MultiPolygon<Shape>, borders: Borders): MultiPolygon<Shape> {
+  const size = (arcs: number[][]) =>
+    area(feature(borders, { type: 'Polygon', arcs }).geometry.coordinates[0]!)
+  return { ...ny, arcs: [biggest(ny.arcs, size)] }
+}
+
+const withMainland = (borders: Borders, g: Area): Area =>
+  isNewYork(g.properties!) && g.type === 'MultiPolygon' ? newYorkMainland(g, borders) : g
+
+function newYorkRegion(borders: Borders): GeoJSON.MultiPolygon {
+  const ny = borders.objects.layer.geometries.find((g) => isNewYork(g.properties!))
+  if (ny?.type !== 'MultiPolygon') throw new Error('New York is not a MultiPolygon in the borders')
+  const mainland = feature(borders, newYorkMainland(ny, borders)).geometry
+  return { type: 'MultiPolygon', coordinates: [...mainland.coordinates, ...newYorkIslands()] }
+}
+
+/** One country's regions merged into its outline. */
+export function outline(borders: Borders, code: string): GeoJSON.MultiPolygon {
+  const parts = borders.objects.layer.geometries
+    .filter((g) => g.properties!.adm0_a3 === code)
+    .map((g) => withMainland(borders, g))
+  const merged = merge(borders, parts)
+  const coordinates = merged.coordinates.map(([shell, ...holes]) => [
+    shell!,
+    ...holes.filter((hole) => area(hole) >= SLIVER),
+  ])
+  // the islands are the ones New York's region has, so the two agree
+  if (code === NEW_YORK.adm0_a3) coordinates.push(...newYorkIslands())
+  return { type: 'MultiPolygon', coordinates }
+}
+
 // Every shape is a region, so no country is drawn as one shape (C stays empty).
 export function buildMap(borders: Borders): PackedMap {
-  const newYork = readNewYork()
-  const shapes = [
-    ...feature(borders, borders.objects.layer).features.filter(
-      (f) => !(f.properties.adm0_a3 === NEW_YORK.adm0_a3 && f.properties.name === NEW_YORK.name),
-    ),
-    {
-      type: 'Feature' as const,
-      properties: { ...NEW_YORK, type_en: 'State' },
-      geometry: newYork.geometry,
-    },
-  ]
+  const shapes = feature(borders, borders.objects.layer).features.map((f) =>
+    isNewYork(f.properties) ? { ...f, geometry: newYorkRegion(borders) } : f,
+  )
   const R: PackedMap['R'] = shapes
     .map((f): PackedMap['R'][number] => [
       cname(f.properties.admin),

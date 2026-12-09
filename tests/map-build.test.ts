@@ -65,6 +65,17 @@ describe('map build', () => {
     expect(holes('ZAF').length).toBeGreaterThan(0) // Lesotho
   })
 
+  it("keeps New York's mainland from the borders file and takes only the islands from Natural Earth", () => {
+    const ny = JSON.parse(readFileSync('data/new-york.geojson', 'utf8')).geometry.coordinates
+    const region = map.R.find((r) => r[0] === 'United States' && r[1] === 'New York')!
+    // the borders file's mainland, then the Natural Earth polygons but its own mainland
+    expect(region[3].split('M').length - 1).toBe(1 + (ny.length - 1))
+    // the outline carries the same islands, so a coast is drawn once
+    const rings = outline(borders, 'USA').coordinates.map((p) => JSON.stringify(p[0]))
+    const islands = ny.filter((_: unknown, i: number) => i > 0) // the mainland is the first polygon
+    for (const island of islands) expect(rings).toContain(JSON.stringify(island[0]))
+  })
+
   it('is committed under public/map with its content hash in the name', () => {
     const text = readFileSync(`public/map/${MAP_FILE}`, 'utf8')
     const hash = createHash('sha256').update(text).digest('hex').slice(0, 8)
