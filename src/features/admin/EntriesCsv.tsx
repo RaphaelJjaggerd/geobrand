@@ -18,6 +18,7 @@ export function EntriesCsv() {
   const run = async (save: boolean, text = csv) => {
     setBusy(true)
     setProblem('')
+    setReport(null) // a failed run must not leave the last file's report on screen
     try {
       const result = await adminImportEntries({ data: { csv: text, save } })
       setReport(result)
@@ -33,14 +34,24 @@ export function EntriesCsv() {
   }
 
   const download = async () => {
-    const text = await adminExportEntries()
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'entries.csv'
-    link.click()
-    URL.revokeObjectURL(url)
+    setProblem('')
+    try {
+      const text = await adminExportEntries()
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'entries.csv'
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'The export failed')
+    }
   }
+
+  const count = (action: ImportReport['rows'][number]['action']) =>
+    report?.rows.filter((r) => r.action === action).length ?? 0
+  const toSave = count('create') + count('update')
+  const canSave = !busy && !!report && report.errors.length === 0 && toSave > 0 && !!csv
 
   return (
     <section aria-label="CSV" className="mt-6 grid gap-3 rounded-xl border-3 border-ink p-3">
@@ -63,13 +74,8 @@ export function EntriesCsv() {
             }}
           />
         </label>
-        <Button
-          look="lime"
-          className="h-10"
-          disabled={busy || !report || report.errors.length > 0 || report.rows.length === 0 || !csv}
-          onClick={() => void run(true)}
-        >
-          Save {report?.rows.length ?? 0} {report?.rows.length === 1 ? 'row' : 'rows'}
+        <Button look="lime" className="h-10" disabled={!canSave} onClick={() => void run(true)}>
+          {canSave ? `Save ${toSave} ${toSave === 1 ? 'row' : 'rows'}` : 'Save'}
         </Button>
       </div>
       {problem && <p role="alert">{problem}</p>}
@@ -84,9 +90,8 @@ export function EntriesCsv() {
       )}
       {report && report.errors.length === 0 && (
         <p role="status">
-          {report.saved ? 'Saved' : 'Ready to save'}:{' '}
-          {report.rows.filter((r) => r.action === 'create').length} new,{' '}
-          {report.rows.filter((r) => r.action === 'update').length} changed.
+          {report.saved ? 'Saved' : 'Ready to save'}: {count('create')} new, {count('update')}{' '}
+          changed, {count('unchanged')} unchanged.
         </p>
       )}
     </section>

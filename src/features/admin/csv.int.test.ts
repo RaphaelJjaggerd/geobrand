@@ -92,7 +92,7 @@ describe('importing entries from CSV', () => {
     expect(await log()).toMatchObject([{ action: 'entry.import', target: 'entries' }])
   })
 
-  it('round-trips: an export imported again changes nothing', async () => {
+  it('round-trips: an export imported again, a day later, changes nothing', async () => {
     await adminActions.saveEntry(db, owner, atlanta)
     await adminActions.saveEntry(db, owner, {
       ...atlanta,
@@ -103,18 +103,115 @@ describe('importing entries from CSV', () => {
       originCountry: undefined,
       notes: undefined,
     })
+    // an entry the seed kept in review with a place the map refuses (PRD §3.3)
+    await db.insert(entries).values({
+      name: 'SpaceX',
+      initials: 'SX',
+      kind: 'brand',
+      label: 'Space',
+      category: 'food',
+      tier: 2,
+      year: 2002,
+      city: 'Atlanta',
+      lat: 33.75,
+      lon: -84.39,
+      country: 'Mexico',
+      region: '',
+      status: 'review',
+      checkedAt: '2025-01-01',
+    })
     const before = await rows()
 
     const csv = await adminActions.exportEntries(db, owner)
-    const report = await imp(csv)
+    const later = { ...owner, now: new Date('2026-03-11T12:00:00Z') }
+    const report = await adminActions.importEntries(db, later, { csv, save: true })
 
     expect(report).toMatchObject({ saved: true, errors: [] })
-    expect(report.rows.map((r) => r.action)).toEqual(['update', 'update'])
-    // updatedAt moves on every save; every other column is as it was
-    const strip = (list: typeof before) => list.map((row) => ({ ...row, updatedAt: null }))
-    expect(strip(await rows())).toEqual(strip(before))
-    // and the export is the same text again
+    expect(report.rows.map((r) => r.action)).toEqual(['unchanged', 'unchanged', 'unchanged'])
+    // nothing is written: every column, `checkedAt` and `updatedAt` included, is as it was
+    expect(await rows()).toEqual(before)
+    expect(await log()).toMatchObject([{ action: 'entry.create' }, { action: 'entry.create' }])
     expect(await adminActions.exportEntries(db, owner)).toBe(csv)
+  })
+
+  it('saves a changed row on its day and leaves the rows beside it alone', async () => {
+    await adminActions.saveEntry(db, owner, { ...atlanta, notes: undefined })
+    await adminActions.saveEntry(db, owner, { ...atlanta, name: 'Pepsi', notes: undefined })
+    const [head, one, two] = (await adminActions.exportEntries(db, owner)).split('\n')
+    const later = { ...owner, now: new Date('2026-03-11T12:00:00Z') }
+
+    const report = await adminActions.importEntries(db, later, {
+      csv: `${head}
+${one!.replace('Coca-Cola', 'Coke')}
+${two}
+`,
+      save: true,
+    })
+
+    expect(report.rows.map((r) => r.action)).toEqual(['update', 'unchanged'])
+    expect(await rows()).toMatchObject([
+      { name: 'Coke', checkedAt: '2026-03-11' },
+      { name: 'Pepsi', checkedAt: '2026-03-10' },
+    ])
+  })
+
+  it('keeps what a column left out of the file holds, and clears what an empty cell holds', async () => {
+    const { id } = await adminActions.saveEntry(db, owner, { ...atlanta, domain: 'coca-cola.com' })
+    const slim = 'id,name,kind,label,category,tier,year,city,lat,lon,country'
+    const line = `${id},Coke,brand,Soft drinks,food,1,1886,Atlanta,33.75,-84.39,United States`
+    await imp(`${slim}
+${line}
+`)
+
+    expect(await rows()).toMatchObject([
+      {
+        name: 'Coke',
+        notes: atlanta.notes,
+        domain: 'coca-cola.com',
+        originCity: 'Porto',
+        originCountry: 'Portugal',
+        originRegion: expect.any(String),
+      },
+    ])
+
+    // a column that is in the file, with an empty cell, clears the value
+    await imp(`${slim},notes
+${line},
+`)
+    expect(await rows()).toMatchObject([{ notes: null, domain: 'coca-cola.com' }])
+  })
+
+  it('names the line a row is on after blank lines and a quoted line break', async () => {
+    const atSea = 'Lost,brand,Dairy,food,3,1990,Nowhere,0,-30,Iceland,'
+    const report = await imp(`${header}
+
+"Sk
+yr",brand,Dairy,food,3,1990,Reykjavik,64.15,-21.94,Iceland,
+
+${atSea}
+`)
+
+    expect(report.errors).toEqual([{ row: 6, message: 'The place is not on land on the map' }])
+  })
+
+  it('writes the created entries into the audit row after-state', async () => {
+    const existing = await adminActions.saveEntry(db, owner, { ...atlanta, notes: undefined })
+    const csv = await adminActions.exportEntries(db, owner)
+    const [head, line] = csv.split('\n')
+    const fresh = `,Skyr,,brand,Dairy,food,3,1990,Reykjavik,64.15,-21.94,Iceland${','.repeat(8)}`
+    const rep = await imp(`${head}
+${line!.replace('Coca-Cola', 'Coke')}
+${fresh}
+`)
+
+    expect(rep.errors).toEqual([])
+    const entry = (await log()).find((l) => l.action === 'entry.import')
+    expect(entry).toBeDefined()
+    const after = entry!.after as { id: number; name: string }[]
+    const before = entry!.before as { id: number; name: string }[]
+    expect(before.map((e) => e.name)).toEqual(['Coca-Cola'])
+    expect(after.map((e) => e.name).sort()).toEqual(['Coke', 'Skyr'])
+    expect(after.map((e) => e.id)).toContain(existing.id)
   })
 
   it('refuses an id that is not an entry, and an id twice', async () => {

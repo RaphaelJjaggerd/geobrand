@@ -985,7 +985,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.4 CSV import (preview and row errors before saving) and CSV export
 - Read: PRD §3.9, §2 D22, §3.3
 - Done when: Integration: a file with one bad row saves nothing and reports the row; export then import round-trips unchanged; a wrong `region` column is recomputed; a row that misses land or hits another country is reported
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-08: from 1A.G: `entries.initials` must be filled; the prototype rule is `build-map.js` line 77, which the map build dropped (1A.4 review).
@@ -1007,6 +1007,14 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Project standard (§3.12 screenshot at phone and web): the card adds a panel to the Entries screen and closed with "the screen was not opened by me". The reviewer's screenshots show it is fine. **This is a repeat:** 2.7b, 2.8a, 2.8b, 3.3 (twice) and now 3.4. The phase gate should turn it into a check, as in the wish standing since 3.3: `smoke.sh` saves a phone and a web screenshot of each route a card touches, and the log must name them.
   - [minor] Project standard (each new test listed with how it was broken): the log lists 2 of 12. The reviewer's breaks above cover the rest. A related pattern, also seen in 3.3's returned must: a test built under conditions the real app does not meet (a frozen shared clock, clean seed-free data) passes while the criterion fails.
   - [minor] `EntriesCsv.tsx`: the Save button reads "Save 1320 rows" while disabled because of errors (`:68-72`). A preview that throws leaves the previous file's report on screen (`:28`). `download` (`:35`) has no catch, so a failed export is an unhandled rejection with no message.
+  2026-12-09 (retry 1): fixed all three `[must]`s and the minors. Decisions the PRD left open, all taken here:
+  - A row with an `id` that matches the stored entry on every admin column (everything but `region`, `originRegion`, `checkedAt`) is `unchanged`: not checked on the map, not saved, no `checkedAt` change, no audit row if nothing else differs. So an unchanged round trip leaves `checkedAt` alone, and a refused `review` entry (place the owner has not moved) exports and imports. A row that changes any field of a refused entry is still checked and refused, as the form does (§3.3). The report and preview now say "N new, N changed, N unchanged".
+  - A row with an `id` starts from the stored entry; a column the file leaves out is kept, a column in the file with an empty cell is cleared. A row without an `id` has no stored values, so a left-out column is empty.
+  - `parseCsvRows` returns each row's starting line, so errors name the file line after blank lines and quoted line breaks. `checkedEntry` split into `parsedEntry`, `entryFields` and the map check so the import can compare before checking.
+  - `csv.ts` and its test moved from `core/` to `features/admin/` (admin tooling, not game rules, and core goes into the rooms service).
+  - `EntriesCsv.tsx`: Save reads just "Save" until a file is ready, a new run clears the old report, a failed export shows a message.
+  Tests added: round trip a day later with a refused `review` entry (nothing written, no new audit row, export text equal); one changed row saves on its day and its neighbour keeps its `checkedAt`; left-out column kept and empty cell cleared; error line after blank lines and a quoted line break; audit before and after of an import with an update and a create; `parseCsvRows` lines; a field with a comma but no quote. Broken to see them fail: never treating a row as unchanged (round-trip and changed-row tests failed); not starting from the stored entry (those two plus the left-out-column test failed); not recording created ids (the audit test failed). The line-number, comma-quoting and Save-label/UI changes were not broken to check their tests. `pnpm format`, `verify.sh` passes. Not run: smoke and the browser screen, no screenshots taken by me (the standing wish stays: `smoke.sh` saves phone and web screenshots of each route a card touches).
+  Stubs: none. Wish: the same as before, client-safe types apart from `.server` files (`EntriesCsv.tsx` still imports `ImportReport` from `csv.server`).
 
 ## 3.5 Logos (D24): storage interface (local disk), `entries.domain`, logo upload, domain field, logo preview and the no-logo filter in the entry editor, `/api/logo/<entryId>` (upload, else logo.dev, else 404), the per-entry "hide logo" switch (audited), the logo on the play card with initials as the fallback, the Logo.dev attribution line, the logos flag (on)
 - Precondition (human): a logo.dev account and its token in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.

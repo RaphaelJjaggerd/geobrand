@@ -55,7 +55,7 @@ const distinct = async (db: Db, column: typeof entries.label | typeof entries.co
  * and a point at sea or in another country is refused (PRD §3.3). Throws the refusal.
  */
 export function checkedEntry(input: EntrySave, now: Date) {
-  const e = entrySave.parse(input)
+  const e = parsedEntry(input)
   const geo = serverGeo()
 
   const base = checkLocation(geo, e.lat, e.lon, e.country)
@@ -68,30 +68,37 @@ export function checkedEntry(input: EntrySave, now: Date) {
   }
 
   const values = {
-    name: e.name,
-    initials: e.initials ?? (initialsOf(e.name) || e.name.slice(0, 2).toUpperCase()),
-    kind: e.kind,
-    label: e.label,
-    category: e.category,
-    tier: e.tier,
-    year: e.year,
-    city: e.city,
-    lat: e.lat,
-    lon: e.lon,
-    country: e.country,
+    ...entryFields(e),
     region: base.region,
-    originCity: e.originCity ?? null,
-    originLat: e.originLat ?? null,
-    originLon: e.originLon ?? null,
-    originCountry: e.originCountry ?? null,
     originRegion: origin?.region ?? null,
-    domain: e.domain ?? null,
-    notes: e.notes ?? null,
     // the admin has just looked at it
     checkedAt: now.toISOString().slice(0, 10),
   }
   return { e, values, base, origin }
 }
+
+export const parsedEntry = (input: EntrySave) => entrySave.parse(input)
+
+/** The columns an admin gives: everything but the map's regions and the check date. */
+export const entryFields = (e: ReturnType<typeof parsedEntry>) => ({
+  name: e.name,
+  initials: e.initials ?? (initialsOf(e.name) || e.name.slice(0, 2).toUpperCase()),
+  kind: e.kind,
+  label: e.label,
+  category: e.category,
+  tier: e.tier,
+  year: e.year,
+  city: e.city,
+  lat: e.lat,
+  lon: e.lon,
+  country: e.country,
+  originCity: e.originCity ?? null,
+  originLat: e.originLat ?? null,
+  originLon: e.originLon ?? null,
+  originCountry: e.originCountry ?? null,
+  domain: e.domain ?? null,
+  notes: e.notes ?? null,
+})
 
 // one entry as the audit log keeps it: dates as ISO strings
 export const entryState = async (db: Db, id: number) => {

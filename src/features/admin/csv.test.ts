@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseCsv, toCsv } from './csv'
+import { parseCsv, parseCsvRows, toCsv } from './csv'
 
 describe('csv', () => {
   it('reads quotes, doubled quotes, commas and line breaks inside a field', () => {
@@ -15,6 +15,15 @@ describe('csv', () => {
       ['a', 'b'],
       ['1', '2'],
     ])
+  })
+
+  it('says which line each row starts on, past blank lines and line breaks in quotes', () => {
+    const rows = parseCsvRows('h1,h2\n\n"a\nb",1\r\n\r\nc,2\n')
+    expect(rows.map((r) => r.line)).toEqual([1, 3, 6])
+  })
+
+  it('quotes a field that has a comma but no quote', () => {
+    expect(toCsv(['a'], [['Banks, insurance']])).toBe('a\n"Banks, insurance"\n')
   })
 
   it('refuses a quote that never closes', () => {

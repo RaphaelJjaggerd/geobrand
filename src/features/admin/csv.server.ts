@@ -3,10 +3,10 @@
 import { asc, eq } from 'drizzle-orm'
 import { ZodError } from 'zod'
 
-import { parseCsv, toCsv } from '~/core/csv'
 import { categories, entries } from '~/shared/db/schema'
 
-import { checkedEntry, entryState } from './catalog.server'
+import { checkedEntry, entryFields, entryState, parsedEntry } from './catalog.server'
+import { parseCsvRows, toCsv, type CsvRow } from './csv'
 import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
 import { entriesImport, type EntrySave } from './inputs'
 
@@ -50,9 +50,10 @@ const REQUIRED = [
 ]
 
 export type ImportRow = {
-  /** The line in the file (the header is line 1; a quoted line break makes lines drift). */
+  /** The line in the file where the row starts. */
   row: number
-  action: 'create' | 'update'
+  /** `unchanged`: the row matches the stored entry, so it is neither checked on the map nor saved. */
+  action: 'create' | 'update' | 'unchanged'
   name: string
   region: string
   originRegion: string | null
@@ -99,48 +100,83 @@ export const csvActions = {
     const rows: ImportRow[] = []
     const fail = (row: number, message: string) => errors.push({ row, message })
 
-    let table: string[][]
+    let table: CsvRow[]
     try {
-      table = parseCsv(csv)
+      table = parseCsvRows(csv)
     } catch (error) {
       return { saved: false, rows, errors: [{ row: 1, message: messageOf(error) }] }
     }
-    const header = (table.shift() ?? []).map((h) => h.trim())
+    const head = table.shift()
+    const header = (head?.cells ?? []).map((h) => h.trim())
+    const headLine = head?.line ?? 1
     const known = new Set<string>(ENTRY_COLUMNS)
     const unknown = header.filter((h) => !known.has(h))
     const missing = REQUIRED.filter((h) => !header.includes(h))
-    if (unknown.length > 0) fail(1, `Unknown column: ${unknown.join(', ')}`)
-    if (missing.length > 0) fail(1, `Missing column: ${missing.join(', ')}`)
+    if (unknown.length > 0) fail(headLine, `Unknown column: ${unknown.join(', ')}`)
+    if (missing.length > 0) fail(headLine, `Missing column: ${missing.join(', ')}`)
     if (errors.length > 0) return { saved: false, rows, errors }
     if (table.length === 0)
-      return { saved: false, rows, errors: [{ row: 1, message: 'The file has no rows' }] }
+      return { saved: false, rows, errors: [{ row: headLine, message: 'The file has no rows' }] }
 
     const slugs = new Set(
       (await db.select({ slug: categories.slug }).from(categories)).map((c) => c.slug),
     )
-    const existing = new Set((await db.select({ id: entries.id }).from(entries)).map((r) => r.id))
+    const stored = new Map((await db.select().from(entries)).map((r) => [r.id, r]))
     const seenIds = new Set<number>()
     const valid: { id: number | undefined; values: ReturnType<typeof checkedEntry>['values'] }[] =
       []
+    const idAt = header.indexOf('id')
 
-    for (const [index, cells] of table.entries()) {
-      const row = index + 2
+    for (const { line: row, cells } of table) {
       if (cells.length !== header.length) {
         fail(row, `The row has ${cells.length} cells, the header has ${header.length}`)
         continue
       }
-      const input: Record<string, unknown> = {}
-      for (const [i, column] of header.entries()) {
-        if (IGNORED.has(column)) continue
-        const cell = cells[i]!
-        if (cell.trim() === '') continue
-        input[column] = NUMBERS.has(column) ? Number(cell) : cell
-      }
       try {
+        const idCell = idAt < 0 ? '' : cells[idAt]!.trim()
+        const idNumber = idCell === '' ? undefined : Number(idCell)
+        const was = idNumber === undefined ? undefined : stored.get(idNumber)
+        // a row with an id starts from the stored entry: a column the file leaves out is kept
+        const input: Record<string, unknown> = {}
+        if (was) {
+          for (const column of ENTRY_COLUMNS) {
+            if (IGNORED.has(column)) continue
+            const value = was[column]
+            if (value !== null) input[column] = value
+          }
+        }
+        for (const [i, column] of header.entries()) {
+          if (IGNORED.has(column)) continue
+          const cell = cells[i]!
+          if (cell.trim() === '') delete input[column]
+          else input[column] = NUMBERS.has(column) ? Number(cell) : cell
+        }
+
+        // a row that matches the stored entry is no change: it is not re-checked on the map
+        // (a refused place the owner has not moved stays as it is) and `checkedAt` stays
+        if (was) {
+          const fields = entryFields(parsedEntry(input as EntrySave))
+          const same = (Object.keys(fields) as (keyof typeof fields)[]).every(
+            (k) => fields[k] === was[k],
+          )
+          if (same) {
+            if (seenIds.has(was.id)) throw new Error(`The id ${was.id} is in the file twice`)
+            seenIds.add(was.id)
+            rows.push({
+              row,
+              action: 'unchanged',
+              name: was.name,
+              region: was.region,
+              originRegion: was.originRegion,
+            })
+            continue
+          }
+        }
+
         const { e, values, base, origin } = checkedEntry(input as EntrySave, caller.now)
         if (!slugs.has(e.category)) throw new Error(`No such category "${e.category}"`)
         if (e.id !== undefined) {
-          if (!existing.has(e.id)) throw new Error(`No entry has the id ${e.id}`)
+          if (!stored.has(e.id)) throw new Error(`No entry has the id ${e.id}`)
           if (seenIds.has(e.id)) throw new Error(`The id ${e.id} is in the file twice`)
           seenIds.add(e.id)
         }
@@ -158,6 +194,8 @@ export const csvActions = {
     }
 
     if (errors.length > 0 || !save) return { saved: false, rows, errors }
+    // nothing differs from what is stored: no save and no audit row
+    if (valid.length === 0) return { saved: true, rows, errors }
 
     const updated = valid.flatMap((v) => (v.id === undefined ? [] : [v.id]))
     const touched = [...updated]
