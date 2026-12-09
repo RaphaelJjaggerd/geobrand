@@ -468,6 +468,9 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-09: retry. Fixed the `[must]`: "rejects a string that is not a date" now uses three strings that sort inside the accepted range, and was seen failing with `isIsoDate(date) &&` removed from `isLocalDate`. The athlete cap is now `MAX_ATHLETES` in `picking.ts`, replacing `RULES.MAX_SPORT` in `scoring.ts` (a further difference from `game.js`). `pnpm format` and `verify.sh` pass; `smoke.sh` was not run.
   Known limit (the other `[minor]`, not changed): slots are filled in tier order without looking ahead, so a day can be flagged although another choice of five would have been all fresh. For example, two athletes taken for tier 1 when the only fresh tier 3 entry is an athlete. The reviewer measured 0 such days in the 840 flagged on the seed data.
   Stubs: none. Wishes: none.
+  Review: approved 2026-12-09
+  Checked by the reviewer: `verify.sh` passes (postgres, typecheck, test, lint). The card has no runtime criterion. The retry diff touches only the returned findings. "rejects a string that is not a date" (`src/core/dates.test.ts:45-48`) now uses three strings that sort between `2026-12-08` and `2026-12-10`. With `isIsoDate(date) &&` removed from `src/core/dates.ts:22`, that test failed (1 of 7) and the other six passed. The file was restored and the working tree was clean afterwards. The athlete cap is `MAX_ATHLETES` in `src/core/picking.ts:5`, and nothing else read `RULES.MAX_SPORT`, so `picking.ts` no longer imports `scoring.ts`. The greedy order is logged as a known limit, as the `[minor]` asked.
+  Spec: no [must]. Standards: no [must].
 
 ## 2.4 Rounds step: pg-boss from a server start hook, auto-fill yesterday to 14 days ahead (nightly and at start), round numbers, skip locked days, re-pick `review` or `hidden` entries
 - Read: PRD §3.10
