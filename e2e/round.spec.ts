@@ -73,13 +73,28 @@ test('leaving and returning resumes at the next entry', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Progress' })).toContainText('2: playing')
   // the chip carries the first entry's points over
   const first = Number((await page.getByTestId('score-chip').innerText()).replaceAll(',', ''))
-  expect(first).toBeGreaterThanOrEqual(0)
   expect(first).toBe(firstPoints)
 })
 
 test.describe('coming back after the open entry timed out', () => {
   test.afterEach(async ({ request }) => {
     await request.post('/api/test/clock', { data: { offsetMs: 0 } })
+  })
+
+  test('on the first entry it counts as missed and the second one is shown', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/play')
+    await expect(page.getByRole('list', { name: 'Progress' })).toContainText('1: playing')
+
+    await request.post('/api/test/clock', { data: { offsetMs: 34_000 } })
+    await page.goto('/play')
+
+    const progress = page.getByRole('list', { name: 'Progress' })
+    await expect(progress).toContainText('1: missed')
+    await expect(progress).toContainText('2: playing')
+    await expect(page.getByTestId('score-chip')).toHaveText('0')
   })
 
   test('in the middle of the round the entry counts as missed and the next one is shown', async ({

@@ -42,9 +42,13 @@ async function begin() {
   })
   // an entry left open past its time is closed as missed by `nextEntry`, so the grades are read after it
   const entry = idx < 5 ? await nextEntry({ data: { playId } }) : null
-  const earlier = idx > 0 || !entry ? await playResult({ data: { playId } }) : null
+  const earlier = await playResult({ data: { playId } })
   return { earlier, entry: entry && { playId, ...entry } }
 }
+
+// each answer at its own index
+const gradesByIndex = (rows: { idx: number; grade: Grade }[]) =>
+  rows.reduce<Grade[]>((all, g) => Object.assign(all, { [g.idx]: g.grade }), [])
 
 const pinLabel = (pin: Pin | null) => {
   if (!pin) return 'Tap the map to drop a pin'
@@ -71,7 +75,8 @@ export function PlayScreen() {
   const [reveal, setReveal] = useState<Reveal | null>(null)
   const [msLeft, setMsLeft] = useState(0)
   const [message, setMessage] = useState('')
-  const [grades, setGrades] = useState<Grade[]>([])
+  // the grade of each entry, placed by its index
+  const [grades, setGrades] = useState<(Grade | undefined)[]>([])
   const [total, setTotal] = useState(0)
   const [result, setResult] = useState<RoundResult | null>(null)
   const [leaving, setLeaving] = useState(false)
@@ -88,11 +93,9 @@ export function PlayScreen() {
     started.current = true
     begin()
       .then(({ earlier, entry: next }) => {
-        if (earlier) {
-          setGrades(earlier.guesses.map((g) => g.grade))
-          setTotal(earlier.total)
-        }
-        if (!next) return setResult(earlier ?? null)
+        setGrades(gradesByIndex(earlier.guesses))
+        setTotal(earlier.total)
+        if (!next) return setResult(earlier)
         open.current = next
         setMsLeft(next.msLeft)
         setEntry(next)
@@ -137,7 +140,7 @@ export function PlayScreen() {
     guess({ data: { playId, idx, ...(sent && { lat: sent.lat, lon: sent.lon }) } })
       // a pin that arrived too late did not count
       .then((answer) => {
-        setGrades((before) => [...before, answer.grade])
+        setGrades((before) => Object.assign([...before], { [idx]: answer.grade }))
         setTotal(answer.total)
         setReveal({ ...answer, pin: answer.timedOut ? null : sent })
       })
@@ -228,8 +231,9 @@ export function PlayScreen() {
     setMode(next)
   }
   const seconds = Math.ceil(msLeft / 1000)
-  const pips: Pip[] = Array.from({ length: 5 }, (_, i) =>
-    i < grades.length ? grades[i]! : i === entry?.idx ? 'now' : 'todo',
+  const pips: Pip[] = Array.from(
+    { length: 5 },
+    (_, i) => grades[i] ?? (i === entry?.idx ? 'now' : 'todo'),
   )
 
   if (result) return <Results result={result} onHome={() => void navigate({ to: '/' })} />

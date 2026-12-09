@@ -635,7 +635,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2.6 The full round: five entries, pips, score chip, results (title, rows, grades), share text, Today's "See today's result", resume and the quit sheet (D16), `playResult`
 - Read: PRD §3.4, §3.5, §3.12, §5
 - Done when: Integration: second `startRound` returns the same play and the next unguessed index; an entry left past its time scores 0; after a wait, `nextEntry` on a shown entry returns `msLeft` under 30 s; `playResult` is owner only and passes the no-leak scan. Runtime (end-to-end): a guest plays 5 entries, sees results, copies the share text; leaving and returning resumes
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 2.5a: two `nextEntry` calls at once on a timed-out entry make the second fail with "already guessed"; handle it with resume. `startRound` returns a finished play with `idx` 5.
