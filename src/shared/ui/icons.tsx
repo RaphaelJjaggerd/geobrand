@@ -42,3 +42,8 @@ export const ArchiveIcon = () => (
   <LineIcon d="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M9 3v4M15 3v4" />
 )
 export const StatsIcon = () => <LineIcon d="M5 20V10M12 20V4M19 20v-7" />
+export const PlusIcon = () => <LineIcon width={2.4} d="M12 5v14M5 12h14" />
+export const MinusIcon = () => <LineIcon width={2.4} d="M5 12h14" />
+export const WholeWorldIcon = () => (
+  <LineIcon width={2.4} d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+)

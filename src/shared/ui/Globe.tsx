@@ -19,7 +19,7 @@ const loadMap = () =>
 type Props = {
   // read once, when the map is created
   options: MapOptions
-  onReady?: (view: MapView) => void
+  onReady?: (view: MapView, geo: Geo) => void
   className?: string
 }
 
@@ -37,7 +37,7 @@ export function Globe({ options, onReady, className = '' }: Props) {
       .then(([geo, { createMap }]) => {
         if (gone || !box.current) return
         view = createMap(box.current, geo, first.current.options)
-        first.current.onReady?.(view)
+        first.current.onReady?.(view, geo)
       })
       .catch((error: unknown) => {
         console.error(error)

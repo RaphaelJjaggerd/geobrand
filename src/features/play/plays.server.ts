@@ -128,7 +128,7 @@ export async function nextEntry(db: Db, { userId, now }: Caller, input: unknown)
     .from(entries)
     .where(eq(entries.id, entryId))
   const msLeft = Math.max(0, open.shownAt.getTime() + timer - now.getTime())
-  return { idx, ...entry!, msLeft }
+  return { idx, ...entry!, msLeft, msTotal: timer }
 }
 
 export async function guess(db: Db, { userId, now, map }: Caller & { map: Geo }, input: unknown) {

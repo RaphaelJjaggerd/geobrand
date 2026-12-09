@@ -1,22 +1,73 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { liveURL } from '../playwright.config'
 
-test('a guest pins entry 1 and sees its points', async ({ page }) => {
-  await page.goto('/play')
+const lockButton = (page: Page) => page.getByRole('button', { name: 'Lock it in' })
+
+// the map arrives after the page; tap until the pin is down
+async function dropPin(page: Page, at?: { x: number; y: number }) {
   await expect(page.getByTestId('entry-name')).not.toBeEmpty()
-
-  const lock = page.getByRole('button', { name: 'Lock it in' })
-  await expect(lock).toBeDisabled()
-  const globe = page.locator('.globe')
-  // the map arrives after the page; tap until the pin is down
   await expect(async () => {
-    await globe.click()
-    await expect(lock).toBeEnabled({ timeout: 500 })
+    await page.locator('.globe').click({ position: at })
+    await expect(lockButton(page)).toBeEnabled({ timeout: 500 })
   }).toPass()
-  await lock.click()
+}
 
-  await expect(page.getByTestId('points')).toHaveText(/^[\d,]+ points$/)
+test('a guest pins entry 1 and sees its reveal', async ({ page }) => {
+  await page.goto('/play')
+  await expect(lockButton(page)).toBeDisabled()
+  await dropPin(page)
+  await lockButton(page).click()
+
+  await expect(page.getByTestId('status')).toHaveText(/Spot on!|Right region!|country/)
+  await expect(page.getByTestId('points')).toHaveText(/^\+[\d,]+$/)
+  await expect(page.getByText(/km away$/)).toBeVisible()
+  await expect(page.getByRole('timer')).toBeHidden()
+
+  // the answer is marked, and the map has framed it clear of the cards
+  const answer = page.locator('.pin.answer').first()
+  await expect(async () => {
+    const pin = (await answer.boundingBox())!
+    const card = (await page.getByTestId('entry-name').boundingBox())!
+    const status = (await page.getByTestId('status').boundingBox())!
+    expect(pin.y).toBeGreaterThan(card.y + card.height)
+    expect(pin.y).toBeLessThan(status.y)
+  }).toPass()
+})
+
+test('the wheel zooms the map', async ({ page }) => {
+  await page.goto('/play')
+  const box = (await page.locator('.globe').boundingBox())!
+  const middle = { x: box.width / 2, y: box.height / 2 }
+  await dropPin(page, { x: middle.x + 40, y: middle.y })
+  const pin = page.locator('.pin.guess')
+  const before = (await pin.boundingBox())!
+
+  await page.mouse.move(middle.x, middle.y)
+  await page.mouse.wheel(0, -300)
+
+  await expect.poll(async () => (await pin.boundingBox())!.x).toBeGreaterThan(before.x + 5)
+})
+
+test.describe('with the clocks moved', () => {
+  test.afterEach(async ({ request }) => {
+    await request.post('/api/test/clock', { data: { offsetMs: 0 } })
+  })
+
+  test('with no pin when time runs out, the reveal says so', async ({ page, request }) => {
+    await page.clock.install()
+    await page.goto('/play')
+    await expect(page.getByRole('timer')).toBeVisible()
+
+    const moved = await request.post('/api/test/clock', { data: { offsetMs: 31_000 } })
+    expect(moved.status()).toBe(204)
+    await page.clock.fastForward(31_000)
+
+    await expect(page.getByTestId('status')).toHaveText('✗ Out of time')
+    await expect(page.getByText('No pin')).toBeVisible()
+    await page.clock.runFor(1000)
+    await expect(page.getByTestId('points')).toHaveText('+0')
+  })
 })
 
 test('the test clock moves only in test mode', async ({ request }) => {

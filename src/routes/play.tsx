@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { PlayBare } from '~/features/play'
+import { PlayScreen } from '~/features/play'
 
 export const Route = createFileRoute('/play')({
-  component: PlayBare,
+  component: PlayScreen,
 })

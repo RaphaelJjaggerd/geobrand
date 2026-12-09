@@ -91,7 +91,7 @@ export function scoreGuess(
 export const isTimedOut = (shownAt: Date, now: Date, timerMs: number) =>
   now.getTime() - shownAt.getTime() > timerMs + RULES.GRACE
 
-export const grade = (r: Pick<Score, 'country' | 'region'>) =>
+export const grade = (r: Pick<Score, 'country' | 'region'>): 'good' | 'close' | 'bad' =>
   r.region ? 'good' : r.country ? 'close' : 'bad'
 
 export const title = (t: number) =>

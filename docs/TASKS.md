@@ -516,12 +516,17 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.4, §3.12, §6
 - Ref: made-in-ui
 - Done when: Runtime (end-to-end): a guest pins entry 1 and sees its reveal; with the server offset and page clock advanced 31 s and no pin, the reveal says "Out of time"
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 1B.2 review: the marks, the line and `fit` of the view have no test or runtime check (§3.11); check them with the reveal.
   2026-12-09: from 1B.G review: pinch zoom and wheel zoom have no test or runtime check (§3.11); this is the first play screen that uses them, so check both here.
   2026-12-09: from 2.5a: replace `PlayBare` at `/play` (keep or move its end-to-end test). Move the server clock with `POST /api/test/clock {offsetMs}`; it stays moved, so set it back to 0. The reveal from `guess` does not echo the pin.
+  2026-12-09: built the play screen at `/play` (`PlayScreen`, `RevealCard`, `reveal-text.ts`), replacing `PlayBare`: entry card, timer bar, pin with its place name, Lock it in, auto-lock at zero, Globe/Flat, zoom and reset buttons, and the reveal with marks, line and fit. Also read §3.5.
+  Port summaries. index.html play section: the map fills the screen; leave button, pips and score, entry card and timer on top; view switch and zoom buttons above a dock that is either the guess or the reveal. base.css: cards float over the map, `--dock-h` places the buttons, the web layout centres a 460 px card and dock and stands the zoom buttons top right. sticker.css: thick ink edges and hard shadows; timer coral when low; points sticker tinted by grade. play.js: guess then reveal; 100 ms tick, low at 5 s, lock at 0; insets from the cards; the right regions light, a line runs to the answer, the map fits both.
+  Decisions the PRD left open: `nextEntry` also returns `msTotal`, so the bar does not assume 30 s; when the founding place scored, the reveal reads "Based in X, founded in" and names the founding city (the prototype printed that city twice); a pin that arrives too late is not drawn; the local date is built from the date's parts (2.5a review). Changed to fit: `Globe`'s `onReady` also passes the map geometry, and core `grade` has an explicit return type.
+  Checked: `verify.sh` passes; `smoke.sh` 47 passed, 1 skipped. Screenshots of the guess and reveal at phone and web sizes were looked at; the map was not refitted once the entry card appeared, which was then fixed (no screenshot or test after the fix). Seen failing with the behaviour broken: the three new or changed play end-to-end tests, and the new view tests for line, pins, marked region, wheel and pinch. The `reveal-text` tests were not broken on purpose. Pinch is checked by unit test only, not in a browser. Not checked: the Docker image, `pnpm dev`, the Flat button on this screen.
+  Stubs: one entry only, with no leave button, pips, score chip or Next (2.6), no Hint (2.7a), no report flag (2.7b), no crowd line (4.6), no logo (3.5). Today's "Play today" still shows the toast (2.6). Wishes: none beyond 2.5a's `smoke.sh` arguments.
 
 ## 2.5c Geo view tests for the §3.11 behaviour that has none: regions from a zoom depth and one outline per country from afar, dots fading into land, the flat map fading into the sea, the idle spin easing the tilt back, insets, the zoom-in cap, dragging the flat map to pan it, country and region borders drawn on the one canvas as globe and as flat map
 - Read: PRD §3.11
@@ -579,6 +584,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
   2026-12-09: from 2.5a: two `nextEntry` calls at once on a timed-out entry make the second fail with "already guessed"; handle it with resume. `startRound` returns a finished play with `idx` 5.
   2026-12-09: from 1B.1 (`docs/references/made-in-ui.md`): auto-lock must close an open sheet (F8); when the clipboard fails, leave the share text somewhere it can be copied (F10). F3: only the `.stats` half of `.view.results > .stats,.view.results > .legend` is unused; keep the legend rule.
+  2026-12-09: from 2.5b: `PlayScreen` shows one entry; add the leave button, pips, score chip and Next, and link Today's "Play today" to `/play`. `open`, `placed`, `pin` and `reveal` need resetting per entry.
 
 ## 2.7a Hint: the free hint, then the Out of free hints sheet pointing to Plus. The Plus check is a stub `isPlus` that returns false, logged; 5.1 replaces it
 - Read: PRD §3.4, §3.5, §3.3

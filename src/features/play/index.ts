@@ -1,2 +1,2 @@
 export { Today } from './Today'
-export { PlayBare } from './PlayBare'
+export { PlayScreen } from './PlayScreen'

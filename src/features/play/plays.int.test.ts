@@ -151,6 +151,7 @@ describe('nextEntry', () => {
       year: 1900,
       tier: 1,
       msLeft: 30000,
+      msTotal: 30000,
     })
     expectNoLeak(response)
   })

@@ -21,6 +21,7 @@ class FakeTarget {
 }
 
 // every drawing call does nothing; createGradient and getImageData return what is read back
+let calls: [string, unknown[]][] = []
 const context = () =>
   new Proxy(
     {},
@@ -30,7 +31,10 @@ const context = () =>
           ? (_x: number, _y: number, w: number, h: number) => ({
               data: new Uint8ClampedArray(w * h * 4).fill(255),
             })
-          : () => ({ addColorStop() {} }),
+          : (...args: unknown[]) => {
+              calls.push([String(key), args])
+              return { addColorStop() {} }
+            },
       set: () => true,
     },
   )
@@ -253,5 +257,79 @@ describe('dots', () => {
     const { view } = mount({ style: { ...mapStyle, dots: { color: '#111', step: 6 } } })
 
     expect(() => view.setMode('flat')).not.toThrow()
+  })
+})
+
+describe('marks', () => {
+  const nairobi = { lat: -1.29, lon: 36.82 },
+    lagos = { lat: 6.52, lon: 3.38 }
+
+  it.each([
+    ['flat', 1],
+    ['globe', 48],
+  ] as const)('draws a dashed line on the %s map in %s steps', (mode, steps) => {
+    const { view } = mount({ mode })
+    calls = []
+
+    view.setMarks({ line: [nairobi, lagos] })
+
+    const dashed = calls.findIndex(([k, a]) => k === 'setLineDash' && (a[0] as number[]).length)
+    const stroked = calls.findIndex(([k], i) => i > dashed && k === 'stroke')
+    expect(dashed).toBeGreaterThan(-1)
+    expect(calls.slice(dashed, stroked).filter(([k]) => k === 'lineTo')).toHaveLength(steps)
+  })
+
+  it('stands a pin on the guess and on each answer, and hides them again', () => {
+    const { el, view } = mount({ mode: 'flat' })
+    const pins = () => el.children.filter((c) => c.className.startsWith('pin') && !c.hidden)
+
+    view.setMarks({ guess: nairobi, answers: [lagos] })
+    expect(pins().map((p) => p.className)).toEqual(['pin guess', 'pin answer'])
+
+    view.setMarks({})
+    expect(pins()).toEqual([])
+  })
+
+  it('traces the marked region', () => {
+    const { view } = mount({ mode: 'flat' })
+    const drawn = () => calls.filter(([k]) => k === 'lineTo').length
+    calls = []
+    view.setMarks({})
+    const without = drawn()
+    calls = []
+
+    view.setMarks({ guessF: geo.hit(nairobi.lat, nairobi.lon) })
+
+    expect(drawn()).toBeGreaterThan(without)
+  })
+})
+
+describe('gestures that zoom', () => {
+  it.each([
+    [-300, 'in'],
+    [300, 'out'],
+  ])('a wheel of %s zooms %s', (deltaY, way) => {
+    const { el, view } = mount()
+
+    el.fire('wheel', { deltaY, clientX: 195, clientY: 300 })
+
+    if (way === 'in') expect(view.zoom()).toBeGreaterThan(1)
+    else expect(view.zoom()).toBeLessThan(1)
+  })
+
+  it('two fingers moving apart zoom in, and lifting them places no pin', () => {
+    const onTap = vi.fn()
+    const { el, view } = mount({ onTap })
+    const finger = (type: string, pointerId: number, clientX: number) =>
+      el.fire(type, { pointerId, clientX, clientY: 300 })
+
+    finger('pointerdown', 1, 150)
+    finger('pointerdown', 2, 250)
+    finger('pointermove', 2, 350)
+    finger('pointerup', 1, 150)
+    finger('pointerup', 2, 350)
+
+    expect(view.zoom()).toBeCloseTo(2)
+    expect(onTap).not.toHaveBeenCalled()
   })
 })
