@@ -449,7 +449,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2.3 Core picking and dates: tier mix, at most 2 athletes, 180 day rule, longest-unused fallback with a flag, local-date check, ISO dates
 - Read: PRD §3.4
 - Done when: Unit tests: 1,000 consecutive days of seeded picks never break the mix or the cap, and the test logs how many days are flagged; an empty tier pool falls back and flags; a tier with only athletes left, in a round that has two, takes the longest-unused brand of that tier and flags; dates at UTC−12 and UTC+14 accepted, one past rejected
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-09: built `src/core/picking.ts` (`pickRound(date, pool, rounds, random)`) and `src/core/dates.ts` (`isIsoDate`, `addDays`, `daysBetween`, `isLocalDate`), with unit tests beside them; the 1,000 day run over `data/entries.json` is `tests/picking.test.ts`, because lint refuses a `data/` import from `src/core`. Also read §3.1 (core takes its data and time as input; 2.2 review).
@@ -465,6 +465,9 @@ sign-off line from the owner is in that card's Log, e.g.
   - [must] `src/core/dates.test.ts:44-46`: "rejects a string that is not a date" still passes when `isIsoDate(date) &&` is removed from `isLocalDate` (`src/core/dates.ts:22`). `'today'` is rejected by the string comparison on its own, since `'t' > '2'` puts it after the latest date. This breaks the second project standard: the test does not fail when the case it is named for breaks, and the log does not list it as seen failing. The check matters because §3.4 Day says the server reads the client's date through this function. Without the check, `'2026-12-09T00:00'` or `'2026-12-09 '` falls inside the range and is accepted. Fix: test a string that sorts inside the range, such as `'2026-12-09T00:00:00Z'` or `'2026-12-09x'`, and log it as seen failing with the check removed.
   - [minor] `src/core/scoring.ts:9`: `RULES.MAX_SPORT` is now read only by `picking.ts:33`, while the other two picking rules (`MIX`, `NO_REPEAT_DAYS`) are constants in `picking.ts`. The athlete cap is a picking rule, so it belongs with them. Move it, and `picking.ts` no longer needs to import `scoring.ts`.
   Recurring: the second project standard was added because of this kind of finding, and it shows up again here. In 2.2 and in this card, the log names only some tests as seen failing, which leaves the rest for review to break. For the 2A gate: have the card log list each new test with how it was broken, one line per test, so a test that was never seen failing shows up in the log.
+  2026-12-09: retry. Fixed the `[must]`: "rejects a string that is not a date" now uses three strings that sort inside the accepted range, and was seen failing with `isIsoDate(date) &&` removed from `isLocalDate`. The athlete cap is now `MAX_ATHLETES` in `picking.ts`, replacing `RULES.MAX_SPORT` in `scoring.ts` (a further difference from `game.js`). `pnpm format` and `verify.sh` pass; `smoke.sh` was not run.
+  Known limit (the other `[minor]`, not changed): slots are filled in tier order without looking ahead, so a day can be flagged although another choice of five would have been all fresh. For example, two athletes taken for tier 1 when the only fresh tier 3 entry is an athlete. The reviewer measured 0 such days in the 840 flagged on the seed data.
+  Stubs: none. Wishes: none.
 
 ## 2.4 Rounds step: pg-boss from a server start hook, auto-fill yesterday to 14 days ahead (nightly and at start), round numbers, skip locked days, re-pick `review` or `hidden` entries
 - Read: PRD §3.10

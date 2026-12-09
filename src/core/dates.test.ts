@@ -43,6 +43,8 @@ describe('the local-date check', () => {
   })
 
   it('rejects a string that is not a date', () => {
-    expect(isLocalDate('today', now)).toBe(false)
+    // each sorts between the two ends, so only the format check can refuse it
+    for (const bad of ['2026-12-09T00:00:00Z', '2026-12-09 ', '2026-12-09x'])
+      expect(isLocalDate(bad, now)).toBe(false)
   })
 })

@@ -1,8 +1,8 @@
 // Picking a round's five entries (PRD §3.4).
 import { daysBetween } from './dates.ts'
-import { RULES } from './scoring.ts'
 
 const MIX = [1, 1, 2, 2, 3] as const
+const MAX_ATHLETES = 2
 const NO_REPEAT_DAYS = 180
 
 export type PickEntry = { id: number; tier: 1 | 2 | 3; kind: 'brand' | 'athlete' }
@@ -30,7 +30,7 @@ export function pickRound(
   const picked: PickEntry[] = []
   let flagged = false
   for (const tier of MIX) {
-    const full = picked.filter((e) => e.kind === 'athlete').length >= RULES.MAX_SPORT
+    const full = picked.filter((e) => e.kind === 'athlete').length >= MAX_ATHLETES
     const allowed = pool.filter(
       (e) => e.tier === tier && !picked.includes(e) && !(full && e.kind === 'athlete'),
     )

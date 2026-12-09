@@ -6,7 +6,6 @@ export const RULES = {
   HINT_CAP: 500,
   FLOOR: 100,
   NEAR_KM: 25,
-  MAX_SPORT: 2,
 }
 export const TIER = { 1: 'World famous', 2: 'Well known', 3: 'Local hero' } as const
 
