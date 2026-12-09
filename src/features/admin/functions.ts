@@ -21,6 +21,8 @@ import {
   roundDay,
   roundLock,
   roundSwap,
+  reviewFix,
+  reviewReject,
 } from './inputs'
 
 export const adminMe = createServerFn({ method: 'GET' }).handler(async () =>
@@ -98,3 +100,15 @@ export const adminLockRound = createServerFn({ method: 'POST' })
 export const adminRegenerateRound = createServerFn({ method: 'POST' })
   .validator(roundDay)
   .handler(async ({ data }) => adminActions.regenerateRound(db(), await caller(), data))
+
+export const adminReviewQueue = createServerFn({ method: 'GET' }).handler(async () =>
+  adminActions.reviewQueue(db(), await caller()),
+)
+
+export const adminFixEntry = createServerFn({ method: 'POST' })
+  .validator(reviewFix)
+  .handler(async ({ data }) => adminActions.fixEntry(db(), await caller(), data))
+
+export const adminRejectReport = createServerFn({ method: 'POST' })
+  .validator(reviewReject)
+  .handler(async ({ data }) => adminActions.rejectReport(db(), await caller(), data))

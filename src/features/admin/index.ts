@@ -13,6 +13,7 @@ export {
   adminUploadLogo,
   adminRemoveLogo,
   adminRounds,
+  adminReviewQueue,
 } from './functions'
 export { EntryEditor } from './EntryEditor'
 export { AuditLog } from './AuditLog'
@@ -20,5 +21,6 @@ export { Categories } from './Categories'
 export { Entries } from './Entries'
 export { entriesFilter } from './inputs'
 export { Rounds } from './Rounds'
+export { ReviewQueue } from './ReviewQueue'
 export { Overview } from './Overview'
 export { SignIn } from './SignIn'

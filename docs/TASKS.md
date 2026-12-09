@@ -1108,9 +1108,12 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.7 Review queue: `review` entries, open reports and stale `checkedAt`; fix or reject in one step
 - Read: PRD §3.9
 - Done when: Integration: fixing resolves every open report for the entry and returns it to `live`
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-09: built the Review queue. `review.server.ts`: `reviewQueue` (entries with status `review`, or an open report, or `checkedAt` more than 365 days before today UTC, each with its open reports), `fixEntry` (every open report on the entry becomes `fixed` with the optional note, the entry goes `live`, `checkedAt` = today; audited `review.fix` with the open report ids before and after) and `rejectReport` (one open report becomes `rejected`; audited `review.reject`). Screen `/admin/review` (ReviewQueue.tsx, nav link): per entry an Edit link to the editor, a Fixed button, each open report with a Reject button, and a "Factcheck: not run yet" line. Tests: `review.int.test.ts` (queue membership including the one-year edge, fix resolves all open reports and only that entry's, audit before/after, unknown entry refused with no audit row, reject leaves the entry and other reports, reject of a closed report refused); `admin.int.test.ts` samples for the two new actions (the role-guard walk covers them). I broke the code twice and saw tests fail (reports set to `open` instead of `fixed`: 2 failed; stale cutoff replaced: 2 failed), then restored it. `pnpm format` and `bash scripts/verify.sh` pass.
+  Decisions the PRD left open: "fix the entry" is a button that closes the entry's reports and returns it to live after the owner edited it in the editor (the editor is a link, not inlined); rejecting a report does not change the entry's status, so an entry sent to review by three reports stays in review until Fixed is pressed; an entry never checked (`checkedAt` null) is not "stale"; hidden entries appear only if they have an open report or are stale.
+  Stubs: the factcheck result beside the reports is `null` ("not run yet") until 3.8. Not done: no e2e and no screenshot of `/admin/review` at phone and web (the card names an integration test only; the screen was not viewed). Wish: a shared check for "the admin action registry needs a sample" that fails with a clear message.
 
 ## 3.8 Factcheck as a pg-boss job and a command, results in the review queue; it fills a missing brand `domain` from Wikidata's official website
 - Read: PRD §3.9, §3.10

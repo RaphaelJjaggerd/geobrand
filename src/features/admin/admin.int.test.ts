@@ -6,7 +6,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
-import { auditLog, categories, entries, rounds, settings, user } from '~/shared/db/schema'
+import { auditLog, categories, entries, reports, rounds, settings, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, audited, type AdminCaller } from './admin.server'
@@ -22,7 +22,7 @@ const as = (userId: string, role: string): AdminCaller => ({ userId, role, now }
 
 beforeEach(async () => {
   await db.execute(
-    sql`truncate audit_log, settings, entries, categories, rounds restart identity cascade`,
+    sql`truncate audit_log, settings, entries, categories, rounds, reports restart identity cascade`,
   )
   await db.execute(sql`delete from "user"`)
   await db.insert(user).values([
@@ -47,6 +47,13 @@ beforeEach(async () => {
     region: 'Nairobi',
   })
   await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', timerSeconds: 30 } })
+  // an open report on entry 1, for rejectReport
+  await db.insert(reports).values({
+    entryId: 1,
+    userId: 'ann',
+    reason: 'country',
+    clientDate: '2026-03-10',
+  })
   // a locked round on a day the admin may change, for the actions that take a day
   await db.insert(rounds).values({
     date: '2026-03-15',
@@ -88,6 +95,8 @@ const samples: Record<string, unknown> = {
   swapEntry: { date: '2026-03-15', idx: 0, entryId: 1 },
   lockRound: { date: '2026-03-15', locked: false },
   regenerateRound: { date: '2026-03-15' },
+  fixEntry: { id: 1 },
+  rejectReport: { reportId: 1 },
 }
 const logRows = () => db.select().from(auditLog)
 

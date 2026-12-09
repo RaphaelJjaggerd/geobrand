@@ -98,3 +98,13 @@ export const roundSwap = roundDay.extend({
   entryId: z.int().positive(),
 })
 export const roundLock = roundDay.extend({ locked: z.boolean() })
+
+/** Fix an entry: its open reports are resolved and it goes back to live. */
+export const reviewFix = z.object({
+  id: z.int().positive(),
+  note: optional(z.string().trim().max(500)),
+})
+export const reviewReject = z.object({
+  reportId: z.int().positive(),
+  note: optional(z.string().trim().max(500)),
+})

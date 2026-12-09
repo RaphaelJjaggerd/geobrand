@@ -7,6 +7,7 @@ import { auditLog, user } from '~/shared/db/schema'
 import { catalogActions } from './catalog.server'
 import { csvActions } from './csv.server'
 import { logoActions } from './logos.server'
+import { reviewActions } from './review.server'
 import { roundsActions } from './rounds.server'
 import { requireAdmin, type AdminCaller, type Db } from './guard.server'
 
@@ -16,6 +17,7 @@ export const adminActions = {
   ...catalogActions,
   ...csvActions,
   ...logoActions,
+  ...reviewActions,
   ...roundsActions,
 
   /** Who the signed-in admin is. The admin pages call it before they show anything. */
