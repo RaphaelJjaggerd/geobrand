@@ -313,8 +313,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1B.G Phase 1B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: done
-- Retries: 1
+- Status: todo
+- Retries: 2
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -363,6 +363,12 @@ sign-off line from the owner is in that card's Log, e.g.
      [minor] Fixed: the 560 px cap is now written once, on Today's column, and the card's own 528 px cap is gone. The width test now measures the card too; it was seen failing on both viewports (668 instead of 528) with the card's cap removed and the column not yet capped.
      Checked: `verify.sh` passes; `smoke.sh` 39 passed, 1 skipped. No screenshot was viewed.
      Limits: 2.5c has no owner-only criterion, guards map behaviour a player would hit, adds tests only, and makes seven task cards in Phase 2A. Wishes: none new.
+  Review: returned 2026-12-09
+  Checked by the reviewer: `verify.sh` passes. `bash scripts/smoke.sh` passed 39 with 1 skipped (the phone-only sheet test on web). The notes are on the cards they name: pinch and wheel zoom on 2.5b, `jump` on 2.7a (with reduced motion), and the new 2.5c sits before 2A.G. Phase 2A has seven task cards (2.1 to 2.5c), as logged. Every item from the last return's [must] list is now carried or kept: tilt ease, dot fade, sea fade, region depth and single outline on 2.5c; `speed`/`idle` on 2.8b's scatter criterion; flick and reduced motion in `map-view.test.ts:213,229` and `today.spec.ts:100`. 2.5c's claim that insets and the zoom-in cap have no test is true: `map-view.test.ts:241` checks only the zoom-out limit. The width fix puts the 560 px cap once on the column (`Today.tsx:20`); header and hero carry no cap of their own. The new card check in `today.spec.ts:139-142` would fail with the cap missing (700 − 32 = 668, as logged). Both [minor] findings from the last return are dealt with.
+  Spec:
+  - [must] Log, retry entry, "[must] Carried": §3.11 says "Drag to turn **or pan**". Dragging the flat map to pan it (`map-view.ts:609`, the flat branch at `:658`) still has no test or runtime check, and after this gate no card will add one. The only drag in the tests is on the globe (`today.spec.ts:110-113`, `map-view.test.ts:113`). `globe.spec.ts:51` switches to flat using the buttons and never drags. The retry adds insets and the zoom-in cap because they "have no test either", which presents the list as a full sweep of §3.11, and this item is missing from it. A player drags the flat map on every play screen with the Globe/Flat switch (§3.12), so a regression here is one a player would hit. The last return's list missed this item too. Fix: add flat-map pan to 2.5c's title, or carry it as a log note to 2.5b next to pinch and wheel zoom. This repeats the §3.11 coverage finding (1B.2 review, 1B.G first return). The next gate should check every §3.11 line against a named test, rather than relying on a list a reviewer happened to write.
+  Standards: no findings. The width cap is written once, and the test now measures what its name says.
+  Reference: not used (the card has no `Ref:`).
 
 # Phase 2A: M2 daily round, rules and one entry
 
