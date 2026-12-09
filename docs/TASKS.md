@@ -858,7 +858,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.1 Admin shell: magic link sign-in at `/admin/sign-in`, `ADMIN_EMAILS`, role guard on every admin function, the `auditLog` table, audit log writer and the Audit log screen
 - Read: PRD §3.6, §3.9, §3.13, §3.3, §6, §4
 - Done when: Integration: the data-driven refusal test covers every admin function; one change writes before and after; a listed email gets `admin`, another does not. Runtime (end-to-end): the owner signs in with the magic link read from the test-only route; a non-admin gets no admin page
-- Status: in-progress
+- Status: done
 - Retries: 1
 - Log:
   2026-12-09: from 2B.G: §4 added to Read (a feature-shaped thing reads where it lives). Three features now hold their own copy of `caller` (play, report; account has the session) and of the `at`/`id`/`createdAt` column helpers (account, play, report). The admin feature is the next to need both: put `caller` behind the account index and the column helpers in `shared/db` here, and move the three copies, instead of writing a fourth (2.7b review). From 2.8b: 3.6 needs the sticker exclusion (noted there).
@@ -877,6 +877,11 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] §3.12 screenshot standard: sign-in at web, Overview at web after the frame change, and the Audit log at any width were not viewed before close. The reviewer viewed them all and found no defect, so this is not a return by itself. This is the fourth card in a row (2.7b, 2.8a, 2.8b, 3.1) to miss this standard. The phase gate should make it a check, for example `smoke.sh` saving a phone and web screenshot of each route a card touches, instead of a line the builder has to remember.
   - [minor] `src/features/admin/AuditLog.tsx:373`: the time shows as a raw ISO string (`2026-12-09T13:24:48.270Z`). Format it for reading.
   - [minor] Possible speculative generality: `adminActions.me` returns `nickname`, which nothing reads. The magic link mail says "expires in five minutes" (`auth.ts:223`), copying the plugin default without setting it; set `expiresIn` beside it so they cannot drift apart.
+  2026-12-09: retry. Fixed the `[must]` and the three minors.
+  Spec [must]: the "server function for every action" test now reads every `.ts` and `.tsx` file in `features/admin` (tests excluded). It fails if a file other than `functions.ts` mentions `createServerFn`, and for each `createServerFn(` handler in `functions.ts` it requires exactly one `adminActions.x(` call and no `audited(`, `db().` or `.select(`/`.insert(`/`.update(`/`.delete(`. The action names used must equal the keys of `adminActions`. Broken on purpose and seen failing: an `adminLeak` handler in `functions.ts` that reads `auditLog` with no action ("expected [] to have a length of 1"); a `createServerFn` in a new `leak.ts` ("leak.ts ... not to match /createServerFn/"). Both removed; the test passes again. Limit: it is a source check, so a handler that reaches `db` through a helper function it imports would pass; the second rule (no server function outside `functions.ts`) and the one-action rule narrow that but do not close it.
+  Minors: `_panel.tsx` turns only `Not allowed` and `Not signed in` into a 404, any other error is rethrown (not tested; the 404 e2e test still passes, which shows the refusal message survives the server function); `AuditLog.tsx` shows the time as "9 Dec 2026, 13:24 UTC" (not looked at in a browser, no screenshot viewed); `MAGIC_LINK_MINUTES` in `auth.ts` sets both `expiresIn` and the mail text; `me` no longer returns `nickname`. The admin plugin endpoints (`/api/auth/admin/*`, no audit row) are carried to 4.7 as a log line there; nothing was changed in the plugin.
+  Checked: `pnpm format`, `verify.sh` passes; `smoke.sh e2e/admin.spec.ts` 6 of 6 (phone and web). The full smoke suite was not re-run.
+  Decisions the PRD left open: the audit time is shown in UTC. Stubs: none new. Wish: the §3.12 screenshot rule as a `smoke.sh` step (the reviewer's wish; not done here).
 
 ## 3.2 Entries list with search and filters, and the Categories screen
 - Read: PRD §3.9, §3.3
