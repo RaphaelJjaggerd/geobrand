@@ -449,9 +449,14 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2.3 Core picking and dates: tier mix, at most 2 athletes, 180 day rule, longest-unused fallback with a flag, local-date check, ISO dates
 - Read: PRD §3.4
 - Done when: Unit tests: 1,000 consecutive days of seeded picks never break the mix or the cap, and the test logs how many days are flagged; an empty tier pool falls back and flags; a tier with only athletes left, in a round that has two, takes the longest-unused brand of that tier and flags; dates at UTC−12 and UTC+14 accepted, one past rejected
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-09: built `src/core/picking.ts` (`pickRound(date, pool, rounds, random)`) and `src/core/dates.ts` (`isIsoDate`, `addDays`, `daysBetween`, `isLocalDate`), with unit tests beside them; the 1,000 day run over `data/entries.json` is `tests/picking.test.ts`, because lint refuses a `data/` import from `src/core`. Also read §3.1 (core takes its data and time as input; 2.2 review).
+  Flagged days: 840 of 1,000 (seed 1). World famous has 320 entries for two slots a day, so a fresh one runs out after 160 days. This is the §9.1 risk that 8.7 covers.
+  Checked: `verify.sh` passes. The tests first failed only on the missing module, so afterwards I broke one rule at a time (window 179 and 181, no athlete cap, fallback ignoring age, never flagging, later rounds ignored, last listed use winning, each end of the date check). "Later rounds ignored" passed every test; the test was tightened and then failed on it. `smoke.sh` was not run, as nothing the app runs imports this.
+  Decisions the PRD left open: an entry may repeat on day 180 (gap of 180 or more), not before; a later round counts as a use, for re-picking a day inside the filled range; ties are broken by `random`, which the caller passes in; the five come back in tier order (1, 1, 2, 2, 3); 180 and the mix are constants, not settings; slots are filled one at a time without backtracking, and `pickRound` throws if a slot has no entry within the mix and cap (a tier with no brand at all could throw although another order would work; the seed entries are far from that).
+  Stubs: none; added a note to 2.4. Wishes: none.
 
 ## 2.4 Rounds step: pg-boss from a server start hook, auto-fill yesterday to 14 days ahead (nightly and at start), round numbers, skip locked days, re-pick `review` or `hidden` entries
 - Read: PRD §3.10
@@ -459,6 +464,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 2.3: pass `pickRound` only `live` entries, and every other round within 180 days either side of the date (all rounds is simplest); do not include the round being re-picked unless its entries should be avoided. It throws when the mix cannot be kept.
 
 ## 2.5a `plays` and `guesses` schema; `startRound` (daily), `nextEntry`, `guess`; the `now()` source and the test clock (§6); the IP-country interface (development override locally); a bare page that pins and shows the points
 - Read: PRD §3.3, §3.4, §3.5, §6, §3.7, §3.13

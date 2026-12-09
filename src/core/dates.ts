@@ -1,0 +1,23 @@
+// Calendar dates as ISO strings, YYYY-MM-DD (PRD §3.4).
+const DAY_MS = 86_400_000
+const HOUR_MS = 3_600_000
+
+const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+export function isIsoDate(s: string) {
+  const ms = Date.parse(s)
+  // the round trip refuses other formats and days such as 30 February
+  return !Number.isNaN(ms) && utcDay(ms) === s
+}
+
+export const addDays = (date: string, days: number) => utcDay(Date.parse(date) + days * DAY_MS)
+
+export const daysBetween = (from: string, to: string) =>
+  (Date.parse(to) - Date.parse(from)) / DAY_MS
+
+/** Whether `date` is today somewhere on Earth, from UTC−12 to UTC+14. */
+export function isLocalDate(date: string, now: Date) {
+  const earliest = utcDay(now.getTime() - 12 * HOUR_MS)
+  const latest = utcDay(now.getTime() + 14 * HOUR_MS)
+  return isIsoDate(date) && date >= earliest && date <= latest
+}
