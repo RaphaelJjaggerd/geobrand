@@ -13,6 +13,7 @@ export function requireAdmin(caller: AdminCaller) {
 
 type Change<T> = {
   action: string
+  /** What was changed, as `<thing> <id>`. Read after `write` runs, so a getter can name a new row. */
   target: string
   /** Reads the state of what the change touches. Called before and after `write`. */
   read: (tx: Db) => Promise<Json>

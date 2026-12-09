@@ -24,6 +24,21 @@ const field = 'h-10 w-full rounded-xl border-3 border-ink bg-paper px-2 font-nor
 type Target = 'base' | 'origin'
 type Pin = { lat: number; lon: number }
 
+/** A server function refusal by zod arrives as a JSON list of issues; show the messages. */
+function messageOf(error: unknown) {
+  if (!(error instanceof Error)) return 'The change failed'
+  try {
+    const issues: unknown = JSON.parse(error.message)
+    if (Array.isArray(issues)) {
+      const messages = issues.map((i) => (i as { message?: unknown })?.message).filter(Boolean)
+      if (messages.length > 0) return messages.join('. ')
+    }
+  } catch {
+    // not JSON: a plain message
+  }
+  return error.message
+}
+
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="grid gap-1 text-sm font-bold">
@@ -51,6 +66,7 @@ export function EntryEditor() {
   )
   const [country, setCountry] = useState(entry?.country ?? '')
   const [originCountry, setOriginCountry] = useState(entry?.originCountry ?? '')
+  const [originCity, setOriginCity] = useState(entry?.originCity ?? '')
   const [found, setFound] = useState('')
 
   // refs hold what the map's tap handler reads, since the options are read once
@@ -86,7 +102,9 @@ export function EntryEditor() {
     window.__picker = map
     const at = now.current
     mark(at.base, at.origin)
-    if (entry?.country) map.jump(entry.country)
+    // both places in view when there are two (a founding place abroad is not off screen)
+    if (at.base && at.origin) map.fit(at.base, at.origin, 0)
+    else if (entry?.country) map.jump(entry.country)
   }
 
   async function run(change: () => Promise<unknown>, done: string) {
@@ -97,7 +115,7 @@ export function EntryEditor() {
       setSaved(done)
       await router.invalidate()
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'The change failed')
+      setProblem(messageOf(error))
     }
   }
 
@@ -105,7 +123,7 @@ export function EntryEditor() {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const text = (name: string) => String(form.get(name) ?? '')
-    const withOrigin = originCountry !== '' || text('originCity') !== '' || origin !== null
+    const withOrigin = originCountry !== '' || originCity !== '' || origin !== null
     setProblem('')
     setSaved('')
     if (!base) return setProblem('Pick the place on the map')
@@ -126,7 +144,7 @@ export function EntryEditor() {
           country,
           ...(withOrigin
             ? {
-                originCity: text('originCity'),
+                originCity,
                 originLat: origin?.lat,
                 originLon: origin?.lon,
                 originCountry,
@@ -140,7 +158,7 @@ export function EntryEditor() {
       if (!entry) await navigate({ to: '/admin/entry/$id', params: { id: String(result.id) } })
       else await router.invalidate()
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'The change failed')
+      setProblem(messageOf(error))
     }
   }
 
@@ -254,7 +272,12 @@ export function EntryEditor() {
           <fieldset className="grid gap-3 rounded-xl border-3 border-ink p-3 sm:col-span-2 sm:grid-cols-2">
             <legend className="px-1 font-bold">Founded elsewhere (optional)</legend>
             <Field label="Founding city">
-              <input name="originCity" defaultValue={entry?.originCity ?? ''} className={field} />
+              <input
+                name="originCity"
+                value={originCity}
+                onChange={(event) => setOriginCity(event.target.value)}
+                className={field}
+              />
             </Field>
             <Field label="Founding country">
               <input
@@ -274,6 +297,7 @@ export function EntryEditor() {
               onClick={() => {
                 setOrigin(null)
                 setOriginCountry('')
+                setOriginCity('')
                 mark(base, null)
               }}
             >
@@ -339,7 +363,7 @@ export function EntryEditor() {
           )}
         </form>
 
-        <div className="grid content-start gap-2">
+        <div className="grid content-start gap-2 max-lg:order-first">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Pick a place">
             {(['base', 'origin'] as const).map((t) => (
               <Button

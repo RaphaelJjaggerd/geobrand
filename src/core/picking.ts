@@ -1,8 +1,8 @@
 // Picking a round's five entries (PRD §3.4).
 import { daysBetween } from './dates.ts'
 
-const MIX = [1, 1, 2, 2, 3] as const
-const MAX_ATHLETES = 2
+export const MIX = [1, 1, 2, 2, 3] as const
+export const MAX_ATHLETES = 2
 const NO_REPEAT_DAYS = 180
 
 export type PickEntry = { id: number; tier: 1 | 2 | 3; kind: 'brand' | 'athlete' }

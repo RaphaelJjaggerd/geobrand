@@ -3,19 +3,17 @@ import { eq, gte, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { addDays, daysBetween } from '../../core/dates.ts'
-import { pickRound } from '../../core/picking.ts'
+import { MAX_ATHLETES, MIX, pickRound } from '../../core/picking.ts'
 import { entries, homeStickerSets, rounds, settings } from './schema.ts'
 
 const DAYS_AHEAD = 14
-const MIX = [1, 1, 2, 2, 3]
-const MAX_ATHLETES = 2
 
 /**
  * An entry's tier or kind can change after a round took it (admin edit), so a kept
  * entry stays only if it still fits the 1, 1, 2, 2, 3 mix and the athlete cap.
  */
 function keepFitting<T extends { tier: number; kind: string }>(slots: (T | undefined)[]) {
-  const room = [...MIX]
+  const room: number[] = [...MIX]
   let athletes = 0
   return slots.map((entry) => {
     if (!entry) return undefined

@@ -128,7 +128,12 @@ describe('saving an entry', () => {
     await adminActions.saveEntry(db, owner, { ...atlanta, id, tier: 2 })
 
     const [created, updated] = await log()
-    expect(created).toMatchObject({ action: 'entry.create', before: null, after: { tier: 1 } })
+    expect(created).toMatchObject({
+      action: 'entry.create',
+      target: `entry ${id}`,
+      before: null,
+      after: { tier: 1 },
+    })
     expect(updated).toMatchObject({
       action: 'entry.update',
       target: `entry ${id}`,

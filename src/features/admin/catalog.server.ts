@@ -121,7 +121,9 @@ export const catalogActions = {
     let saved = e.id ?? 0
     return audited(db, caller, {
       action: e.id === undefined ? 'entry.create' : 'entry.update',
-      target: e.id === undefined ? `entry ${e.name}` : `entry ${e.id}`,
+      get target() {
+        return `entry ${saved}`
+      },
       read: async (tx) => (await entryState(tx, saved)) ?? null,
       write: async (tx) => {
         const [category] = await tx
@@ -244,20 +246,31 @@ export const catalogActions = {
     const { name } = categoryAdd.parse(input)
     const slug = slugOf(name)
     if (!slug) throw new Error('The name needs a letter or a number')
+    let added = 0
     return audited(db, caller, {
       action: 'category.add',
-      target: `category ${slug}`,
+      get target() {
+        return `category ${added}`
+      },
       read: categoryList,
       write: async (tx) => {
         const [{ top } = { top: null }] = await tx
           .select({ top: max(categories.sortOrder) })
           .from(categories)
         const taken = await tx
-          .select({ id: categories.id })
+          .select({ id: categories.id, name: categories.name })
           .from(categories)
           .where(eq(categories.slug, slug))
-        if (taken.length > 0) throw new Error('That category already exists')
-        await tx.insert(categories).values({ name, slug, sortOrder: (top ?? 0) + 1 })
+        if (taken.length > 0) {
+          throw new Error(
+            `The short name "${slug}" is already used by the category "${taken[0]!.name}"`,
+          )
+        }
+        const [row] = await tx
+          .insert(categories)
+          .values({ name, slug, sortOrder: (top ?? 0) + 1 })
+          .returning({ id: categories.id })
+        added = row!.id
       },
     })
   },

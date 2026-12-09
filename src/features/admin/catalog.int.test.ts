@@ -215,7 +215,13 @@ describe('the categories', () => {
       { name: 'Fashion & Style', slug: 'fashion-style', sortOrder: 4 },
     ])
     await expect(adminActions.addCategory(db, owner, { name: 'food' })).rejects.toThrow(
-      'That category already exists',
+      'The short name "food" is already used by the category "Food"',
+    )
+    // a renamed category keeps its slug, and the refusal names that clash
+    const [food] = await adminActions.categories(db, owner)
+    await adminActions.renameCategory(db, owner, { id: food!.id, name: 'Eating' })
+    await expect(adminActions.addCategory(db, owner, { name: 'Food' })).rejects.toThrow(
+      'is already used by the category "Eating"',
     )
     await expect(adminActions.addCategory(db, owner, { name: '!!!' })).rejects.toThrow(
       'The name needs a letter or a number',
@@ -232,14 +238,21 @@ describe('the categories', () => {
     await adminActions.orderCategories(db, owner, {
       ids: (await adminActions.categories(db, owner)).map((c) => c.id).reverse(),
     })
+    await adminActions.addCategory(db, owner, { name: 'Travel' })
 
     const rows = await db.select().from(auditLog).orderBy(auditLog.id)
-    expect(rows.map((r) => r.action)).toEqual(['category.rename', 'category.order'])
+    expect(rows.map((r) => r.action)).toEqual(['category.rename', 'category.order', 'category.add'])
     expect(rows[0]).toMatchObject({
       adminId: 'owner',
+      target: `category ${food!.id}`,
       before: [{ name: 'Food' }, {}, {}],
       after: [{ name: 'Eating' }, {}, {}],
     })
     expect(rows[1]!.before).not.toEqual(rows[1]!.after)
+    // an add is logged by id, like a rename, with the new row only in `after`
+    const added = (await adminActions.categories(db, owner)).find((c) => c.slug === 'travel')
+    expect(rows[2]).toMatchObject({ target: `category ${added!.id}` })
+    expect(rows[2]!.before).toHaveLength(3)
+    expect(rows[2]!.after).toHaveLength(4)
   })
 })

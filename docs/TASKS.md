@@ -912,7 +912,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.3 Entry create and edit with the map picker (base and founding place), region assigned by `hit`; hide and send to review
 - Read: PRD §3.9, §3.11, §3.3
 - Done when: Integration: a saved entry's region equals `hit` at its coordinates; a point at sea or in another country is refused; hidden entries leave future auto-fills. Runtime (end-to-end): create an entry by picking a map point
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-08: from 1A.G: `entries.initials` must be filled; the prototype rule is `build-map.js` line 77, which the map build dropped (1A.4 review).
@@ -938,6 +938,11 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Duplicated code: `rounds.ts:10-11` copies `MIX` and `MAX_ATHLETES` from `core/picking.ts:4-5`, and `keepFitting` checks the §3.4 tier mix and athlete cap outside `core`, where `pickRound` already holds them. If the rule changes in one file, the other keeps the old one. Export the constants, or the fit check, from `core/picking.ts`.
   - [minor] Consistency: the audit target is `entry <name>` for a create but `entry <id>` for an update (`catalog.server.ts:124`). 3.2 had the same minor for categories (`category <slug>` against `category <id>`), so this is the second time. Use the id, which `write` already returns, for both.
   Recurring for the 3.G gate: a bad route param or search value gives the bare root error page (3.2, 3.3); the log has no "how it was broken" line for new tests (3.2, 3.3); audit targets name the same kind of thing two ways (3.2, 3.3).
+  2026-12-09 (retry 1): fixed the [must] and the minors on this card. Must: "Clear the founding place" now also clears the founding city (the city is a controlled input), and a server refusal from zod is shown as its messages, not the raw list (`messageOf` in `EntryEditor.tsx`). Minors: `/admin/entry/abc` (any id that is not `new` or a positive integer) redirects to the Entries list; the map comes before the form on narrow screens (`max-lg:order-first`); an edit page with both places opens with `fit` on the two; `MIX` and `MAX_ATHLETES` are exported from `core/picking.ts` and `rounds.ts` imports them; entry audit targets are `entry <id>` for create and update (`audited` reads `target` after `write`, so a getter can name a new row), and the same for `category.add` (`category <id>`, matching rename), which also fixes the 3.2 minor on that; the add-category refusal now says "The short name "x" is already used by the category "Y"" (3.2 minor, tested after a rename). The e2e test removes its "E2E Skyr" entries in `afterEach` (a direct delete through `postgres` on `DATABASE_URL`), and the exact count `1326 entries` is back.
+  Tests and how each was broken: `e2e/entries.spec.ts` "clearing the founding place": with the `setOriginCity('')` line removed it failed at the founding city check, on phone and web (the first version of this test passed with the bug, because it emptied the city before pressing Clear; fixed to refill the city first). `catalog.int.test.ts` audit test now includes `category.add` and the id targets; `entry.int.test.ts` checks the `entry <id>` target on create. Not broken, so not seen failing: the refusal-as-a-sentence and bad-address e2e checks, the slug-clash message test, the `category.add` and entry create target assertions.
+  Checked: `pnpm format`, `verify.sh` passes; `smoke.sh e2e/entries.spec.ts e2e/admin.spec.ts` 16 of 16 (phone and web); the full smoke suite was not re-run. Not looked at: screenshots of the edit page with a founding place or the phone map order (the fixes are checked by the e2e only).
+  Not done: the 3.2 minors on `?tier=7` in `validateSearch` and the add form reset on a refused add (not on this card; they stay for 3.G with the recurring bad-address note, which now has only the search value left).
+  Wish: `smoke.sh` saving phone and web screenshots of each route a card touches (still).
 
 ## 3.3b New York's edge at region zoom: gaps and double lines against its neighbours
 - Read: PRD §3.11
