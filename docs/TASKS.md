@@ -551,12 +551,13 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.3, §3.11
 - Ref: made-in-data
 - Done when: Unit test, seen failing first: `hit` puts 40.71427, -74.00597 in New York, United States; none of the 15 New York entries listed by the seed is re-assigned to New Jersey; the built map stays under 381 KB gzipped. If this needs border data that is not in the repo, set `blocked` and ask the owner
-- Status: blocked
+- Status: todo
 - Retries: 0
 - Log:
   From 2.1: a player's pin in upstate New York scores "right country" for a New York City brand, and a New Jersey pin scores "right region".
   2026-12-09: blocked, waiting for: border data that is not in the repo. Measured on `data/borders.topojson`: New York has no shape over Manhattan; the point 40.71427, -74.00597 is 11.5 km from the nearest New York edge and 2.2 km from New Jersey, so no change to `hit` or to the map build can fix it from what is here. `pipeline/group.sh` simplifies to 5% and drops islands under 150 km² (`-filter-islands`), which is the likely cause (inferred; the script was not run, its input `ne_admin1.shp` is missing). No code changed.
   Question for the owner: may the New York state shape be taken from Natural Earth admin-1 (10m, public domain), committed under `data/`, and used by the map build in place of the current one (recommended)? Either supply the file or allow `/task` to download it. Otherwise say to drop this card; the New York entries then stay assigned to New Jersey.
+  2026-12-09: owner: yes. Take the New York state shape from Natural Earth admin-1 10m (public domain); `/task` may download it, commit it under `data/`, and use it in the map build in place of the current New York shape.
 
 ## 2A.G Phase 2A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
