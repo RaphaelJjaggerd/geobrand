@@ -33,6 +33,34 @@ type Reveal = Awaited<ReturnType<typeof guess>> & { pin: Pin | null }
 
 const LOW_SECONDS = 5
 
+/** The logo (D24), or the initials when there is none or it fails to load. */
+function EntryBadge({ logo, initials }: { logo: string | null; initials: string }) {
+  const [failed, setFailed] = useState(false)
+  const box =
+    'flex size-13 flex-none items-center justify-center rounded-[14px] border-3 border-ink'
+  if (logo && !failed)
+    return (
+      <span className={`${box} overflow-hidden bg-paper`}>
+        <img
+          data-testid="entry-logo"
+          src={logo}
+          alt=""
+          className="size-full object-contain"
+          onError={() => setFailed(true)}
+        />
+      </span>
+    )
+  return (
+    <span
+      data-testid="entry-initials"
+      aria-hidden="true"
+      className={`${box} bg-sun text-xl font-extrabold`}
+    >
+      {initials}
+    </span>
+  )
+}
+
 // which answer the report sheet names, as the prototype words it
 const reportWho = (name: string, text: { place: string; region: string }) =>
   `${name}: ${text.place}, ${text.region}`
@@ -302,12 +330,7 @@ export function PlayScreen() {
         )}
         {entry && (
           <Panel className="flex items-center gap-3 px-3.5 py-3">
-            <span
-              aria-hidden="true"
-              className="flex size-13 flex-none items-center justify-center rounded-[14px] border-3 border-ink bg-sun text-xl font-extrabold"
-            >
-              {entry.initials}
-            </span>
+            <EntryBadge key={entry.entryId} logo={entry.logo} initials={entry.initials} />
             <span className="flex min-w-0 flex-1 flex-col">
               <h1
                 data-testid="entry-name"

@@ -89,7 +89,13 @@ export const homeStickerSets = pgTable('home_sticker_sets', {
 export const settings = pgTable('settings', {
   id: integer('id').primaryKey(),
   json: jsonb('json')
-    .$type<{ round1Date: string; timerSeconds?: number; reportsPerDay?: number }>()
+    .$type<{
+      round1Date: string
+      timerSeconds?: number
+      reportsPerDay?: number
+      /** Feature flags (PRD §3.9); 3.9 adds the screen. A flag left out takes its default. */
+      flags?: { logos?: boolean }
+    }>()
     .notNull(),
 })
 

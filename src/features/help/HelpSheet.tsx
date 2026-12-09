@@ -9,7 +9,15 @@ const grades = [
   { grade: 'bad', name: 'Wrong country:', points: 'nothing.' },
 ] as const
 
-export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function HelpSheet({
+  open,
+  onClose,
+  logoDev,
+}: {
+  open: boolean
+  onClose: () => void
+  logoDev?: boolean
+}) {
   return (
     <Sheet open={open} title="How to play" onClose={onClose}>
       <p>You get five brands and athletes, one at a time, 30 seconds each.</p>
@@ -26,7 +34,7 @@ export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => voi
         One free hint per round shows the country, but that entry then scores 500 at most. A brand
         that moved has two right answers: where it was founded and where it is now.
       </p>
-      <Credits className="text-[13px]" />
+      <Credits className="text-[13px]" logoDev={logoDev} />
     </Sheet>
   )
 }

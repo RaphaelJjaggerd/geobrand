@@ -2,10 +2,19 @@
 const CREDITS =
   "Map data: Natural Earth, and OCHA for Kenya's counties. City data: GeoNames (CC BY 4.0)."
 
-export function Credits({ className }: { className?: string }) {
+/** `logoDev`: a logo.dev logo can show, so the free plan's attribution line is due (PRD §3.5). */
+export function Credits({ className, logoDev }: { className?: string; logoDev?: boolean }) {
   return (
     <p data-testid="credits" className={className}>
       {CREDITS}
+      {logoDev && (
+        <>
+          {' '}
+          <a href="https://logo.dev" target="_blank" rel="noreferrer" className="underline">
+            Logos provided by Logo.dev
+          </a>
+        </>
+      )}
     </p>
   )
 }

@@ -12,6 +12,8 @@ const env = (at: number) => ({
   BETTER_AUTH_URL: `http://localhost:${at}`,
   BETTER_AUTH_SECRET: 'smoke-only-secret-not-for-production-use',
   ADMIN_EMAILS: 'owner@example.com',
+  // logos are uploaded here; LOGO_DEV_TOKEN is deliberately not set
+  UPLOAD_DIR: '.data/e2e-uploads',
 })
 
 export default defineConfig({

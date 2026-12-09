@@ -9,6 +9,7 @@ import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/
 import type { Geo } from '~/shared/geo/engine/geo'
 
 import { dayInput, guessInput, hintInput, OUT_OF_HINTS, playInput, startInput } from './inputs'
+import { logoPath } from './logo.server'
 import { entries, guesses, plays, rounds, settings } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
@@ -98,7 +99,11 @@ async function fill(db: Db, playId: number, idx: number, values: Filled) {
 }
 
 /** The only call that shows an entry and starts its clock. Null when all are guessed. */
-export async function nextEntry(db: Db, { userId, now }: Caller, input: unknown) {
+export async function nextEntry(
+  db: Db,
+  { userId, now, logoDev = false }: Caller & { logoDev?: boolean },
+  input: unknown,
+) {
   const { playId } = playInput.parse(input)
   const play = await ownPlay(db, playId, userId)
   const timer = await timerMs(db)
@@ -141,7 +146,8 @@ export async function nextEntry(db: Db, { userId, now }: Caller, input: unknown)
     .from(entries)
     .where(eq(entries.id, entryId))
   const msLeft = Math.max(0, open.shownAt.getTime() + timer - now.getTime())
-  return { idx, entryId, ...entry!, msLeft, msTotal: timer }
+  const logo = await logoPath(db, entryId, logoDev)
+  return { idx, entryId, ...entry!, logo, msLeft, msTotal: timer }
 }
 
 export async function guess(db: Db, { userId, now, map }: Caller & { map: Geo }, input: unknown) {

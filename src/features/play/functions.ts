@@ -10,6 +10,7 @@ import { now } from '~/shared/platform/clock'
 import { ipCountry } from '~/shared/platform/ip-country'
 
 import { dayInput, guessInput, hintInput, playInput, startInput } from './inputs'
+import { logoDevToken, logosOn } from './logo.server'
 import * as plays from './plays.server'
 import * as stickers from './stickers.server'
 
@@ -28,7 +29,14 @@ export const startRound = createServerFn({ method: 'POST' })
 
 export const nextEntry = createServerFn({ method: 'POST' })
   .validator(playInput)
-  .handler(async ({ data }) => plays.nextEntry(db(), await caller(), data))
+  .handler(async ({ data }) =>
+    plays.nextEntry(db(), { ...(await caller()), logoDev: logoDevToken() !== undefined }, data),
+  )
+
+/** Whether a logo.dev logo can show, which the credits must then say (PRD §3.5). */
+export const logoDevCredit = createServerFn({ method: 'GET' }).handler(
+  async () => logoDevToken() !== undefined && (await logosOn(db())),
+)
 
 export const guess = createServerFn({ method: 'POST' })
   .validator(guessInput)

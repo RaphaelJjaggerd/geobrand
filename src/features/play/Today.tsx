@@ -14,7 +14,7 @@ import { Shell } from '~/shared/ui/Shell'
 import { useToast } from '~/shared/ui/useToast'
 
 import { shortDate, untilNextRound } from './countdown'
-import { todayStatus } from './functions'
+import { logoDevCredit, todayStatus } from './functions'
 import { HomeStickers } from './HomeStickers'
 import { localDate } from './local-date'
 
@@ -29,6 +29,11 @@ export function Today() {
   const [date, setDate] = useState<string | null>(null)
   const [countdown, setCountdown] = useState('')
   const [view, setView] = useState<MapView | null>(null)
+  const [logoDev, setLogoDev] = useState(false)
+
+  useEffect(() => {
+    logoDevCredit().then(setLogoDev).catch(console.error)
+  }, [])
 
   // the clock ticks, and the round flips at the player's local midnight
   useEffect(() => {
@@ -122,11 +127,11 @@ export function Today() {
               Go Plus
             </button>
           </div>
-          <Credits className="text-[11px] opacity-70" />
+          <Credits className="text-[11px] opacity-70" logoDev={logoDev} />
         </div>
       </div>
 
-      <HelpSheet open={help} onClose={() => setHelp(false)} />
+      <HelpSheet open={help} onClose={() => setHelp(false)} logoDev={logoDev} />
     </Shell>
   )
 }

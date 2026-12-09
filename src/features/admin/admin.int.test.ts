@@ -1,4 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
@@ -8,6 +10,9 @@ import { auditLog, categories, entries, settings, user } from '~/shared/db/schem
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, audited, type AdminCaller } from './admin.server'
+
+// uploads from these tests go to a folder of their own
+process.env.UPLOAD_DIR = mkdtempSync(path.join(tmpdir(), 'geobrand-admin-'))
 
 const db = createDb(databaseUrl())
 afterAll(() => db.$client.end())
@@ -63,6 +68,13 @@ const samples: Record<string, unknown> = {
   },
   setEntryStatus: { id: 1, status: 'hidden' },
   importEntries: { csv: 'name\n' },
+  uploadLogo: {
+    id: 1,
+    contentType: 'image/png',
+    data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]).toString('base64'),
+  },
+  removeLogo: { id: 1 },
+  setLogoHidden: { id: 1, hidden: true },
 }
 const logRows = () => db.select().from(auditLog)
 

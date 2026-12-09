@@ -15,6 +15,9 @@ import {
   entryId,
   entrySave,
   entryStatus,
+  logoHidden,
+  logoRemove,
+  logoUpload,
 } from './inputs'
 
 export const adminMe = createServerFn({ method: 'GET' }).handler(async () =>
@@ -64,3 +67,15 @@ export const adminRenameCategory = createServerFn({ method: 'POST' })
 export const adminOrderCategories = createServerFn({ method: 'POST' })
   .validator(categoryOrder)
   .handler(async ({ data }) => adminActions.orderCategories(db(), await caller(), data))
+
+export const adminUploadLogo = createServerFn({ method: 'POST' })
+  .validator(logoUpload)
+  .handler(async ({ data }) => adminActions.uploadLogo(db(), await caller(), data))
+
+export const adminRemoveLogo = createServerFn({ method: 'POST' })
+  .validator(logoRemove)
+  .handler(async ({ data }) => adminActions.removeLogo(db(), await caller(), data))
+
+export const adminSetLogoHidden = createServerFn({ method: 'POST' })
+  .validator(logoHidden)
+  .handler(async ({ data }) => adminActions.setLogoHidden(db(), await caller(), data))

@@ -152,6 +152,7 @@ describe('nextEntry', () => {
       label: 'Cars',
       year: 1900,
       tier: 1,
+      logo: null,
       msLeft: 30000,
       msTotal: 30000,
     })

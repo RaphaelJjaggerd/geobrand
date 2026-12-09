@@ -10,6 +10,7 @@ import { Button } from '~/shared/ui/Button'
 import { Globe } from '~/shared/ui/Globe'
 
 import { adminSaveEntry, adminSetEntryStatus } from './functions'
+import { LogoPanel } from './LogoPanel'
 
 declare global {
   interface Window {
@@ -248,6 +249,15 @@ export function EntryEditor() {
           <Field label="Website domain (brands)">
             <input name="domain" defaultValue={entry?.domain ?? ''} className={field} />
           </Field>
+
+          {entry?.kind === 'brand' && (
+            <LogoPanel
+              id={entry.id}
+              logoKey={entry.logoKey}
+              logoHidden={entry.logoHidden}
+              domain={entry.domain}
+            />
+          )}
 
           <fieldset className="grid gap-3 rounded-xl border-3 border-ink p-3 sm:col-span-2 sm:grid-cols-2">
             <legend className="px-1 font-bold">Based in, or born in</legend>

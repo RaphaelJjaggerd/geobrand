@@ -9,6 +9,9 @@ export {
   adminMe,
   adminSaveEntry,
   adminSetEntryStatus,
+  adminSetLogoHidden,
+  adminUploadLogo,
+  adminRemoveLogo,
 } from './functions'
 export { EntryEditor } from './EntryEditor'
 export { AuditLog } from './AuditLog'

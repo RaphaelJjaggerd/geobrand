@@ -1029,7 +1029,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.5 Logos (D24): storage interface (local disk), `entries.domain`, logo upload, domain field, logo preview and the no-logo filter in the entry editor, `/api/logo/<entryId>` (upload, else logo.dev, else 404), the per-entry "hide logo" switch (audited), the logo on the play card with initials as the fallback, the Logo.dev attribution line, the logos flag (on)
 - Read: PRD §2 D22 D24, §3.3, §3.5, §3.9, §3.13
 - Done when: Integration (logo.dev stubbed): an upload wins over logo.dev; a brand with a domain gets the logo.dev image; an unknown domain or an athlete gets 404; nothing is written to disk for a logo.dev image; the no-leak scan finds no domain in any play response; with the flag off `nextEntry` returns no logo; with "hide logo" on, `/api/logo` returns 404, `nextEntry` returns no logo, and the audit log holds the change. Runtime (end-to-end, no `LOGO_DEV_TOKEN` set): the play card shows the uploaded logo for a brand that has one and initials for one that has none; without the token `/api/logo` serves uploads only and never calls logo.dev
-- Status: todo
+- Status: in-progress
 - Retries: 0
 - Log:
   - 2026-12-09 blocked: waiting for: a logo.dev account and its token in the local env (owner sign-off line needed in this Log).

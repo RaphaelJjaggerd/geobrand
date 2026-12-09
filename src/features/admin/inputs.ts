@@ -72,6 +72,20 @@ export const entryStatus = z.object({
   status: z.enum(['live', 'review', 'hidden']),
 })
 
+/** The largest logo upload, in bytes. */
+export const LOGO_MAX_BYTES = 500_000
+export const logoUpload = z.object({
+  id: z.int().positive(),
+  contentType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+  /** The file, base64 encoded. */
+  data: z
+    .string()
+    .min(1)
+    .max(Math.ceil((LOGO_MAX_BYTES * 4) / 3) + 8),
+})
+export const logoRemove = z.object({ id: z.int().positive() })
+export const logoHidden = z.object({ id: z.int().positive(), hidden: z.boolean() })
+
 const categoryName = z.string().trim().min(1).max(60)
 export const categoryAdd = z.object({ name: categoryName })
 export const categoryRename = z.object({ id: z.int().positive(), name: categoryName })
