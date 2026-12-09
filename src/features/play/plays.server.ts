@@ -7,7 +7,7 @@ import { isLocalDate } from '~/core/dates'
 import { answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import type { Geo } from '~/shared/geo/engine/geo'
 
-import { guessInput, playInput, startInput } from './inputs'
+import { dayInput, guessInput, playInput, startInput } from './inputs'
 import { entries, guesses, plays, rounds, settings } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
@@ -211,6 +211,7 @@ export async function playResult(db: Db, { userId, map }: Caller & { map: Geo },
         grade: grade(scoreGuess(entry, pin, row.hinted, map)),
         km: row.kmOff,
         matched: row.matchedAnswer,
+        hinted: row.hinted,
         timedOut: row.timedOut,
       }
     }),
@@ -219,7 +220,7 @@ export async function playResult(db: Db, { userId, map }: Caller & { map: Geo },
 
 /** Whether the caller has finished today's round; reads only, starts nothing. */
 export async function todayStatus(db: Db, { userId, now }: Caller, input: unknown) {
-  const { date } = startInput.parse(input)
+  const { date } = dayInput.parse(input)
   if (!isLocalDate(date, now)) throw new Error('That date is not today anywhere')
   const [round] = await db.select().from(rounds).where(eq(rounds.date, date))
   if (!round) return { finished: false }

@@ -13,7 +13,7 @@ import { Shell } from '~/shared/ui/Shell'
 import { useToast } from '~/shared/ui/useToast'
 
 import { todayStatus } from './functions'
-import { localDate, localZone } from './local-date'
+import { localDate } from './local-date'
 
 export function Today() {
   const [help, setHelp] = useState(false)
@@ -24,7 +24,7 @@ export function Today() {
 
   useEffect(() => {
     ensureGuest()
-      .then(() => todayStatus({ data: { mode: 'daily', date: localDate(), tz: localZone() } }))
+      .then(() => todayStatus({ data: { date: localDate() } }))
       .then((status) => setFinished(status.finished))
       // the card still offers the round
       .catch(console.error)

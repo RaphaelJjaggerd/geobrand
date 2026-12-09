@@ -3,7 +3,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { TIER } from '~/core/scoring'
+import { TIER, type Grade } from '~/core/scoring'
 import { ensureGuest } from '~/features/account'
 import type { Feature, Geo } from '~/shared/geo/engine/geo'
 import type { MapMode, MapOptions, MapView } from '~/shared/geo/view/map-view'
@@ -14,7 +14,6 @@ import { Globe } from '~/shared/ui/Globe'
 import { MinusIcon, PlusIcon, WholeWorldIcon } from '~/shared/ui/icons'
 import { Panel } from '~/shared/ui/Panel'
 import { Pips, type Pip } from '~/shared/ui/Pips'
-import type { Grade } from '~/shared/ui/Row'
 import { Sheet } from '~/shared/ui/Sheet'
 import { TimerBar } from '~/shared/ui/TimerBar'
 
@@ -30,14 +29,20 @@ type Reveal = Awaited<ReturnType<typeof guess>> & { pin: Pin | null }
 
 const LOW_SECONDS = 5
 
+// written once: the centred column of the web layout, and the line above the dock
+const WEB_COLUMN =
+  'web:inset-x-auto web:left-1/2 web:w-[min(460px,calc(100%-40px))] web:-translate-x-1/2'
+const ABOVE_DOCK = 'bottom-[calc(var(--dock-h)+22px+env(safe-area-inset-bottom))]'
+
 // Starts the round, or resumes it at the first entry not yet guessed (D16).
 async function begin() {
   await ensureGuest()
   const { playId, idx } = await startRound({
     data: { mode: 'daily', date: localDate(), tz: localZone() },
   })
-  const earlier = idx > 0 ? await playResult({ data: { playId } }) : null
+  // an entry left open past its time is closed as missed by `nextEntry`, so the grades are read after it
   const entry = idx < 5 ? await nextEntry({ data: { playId } }) : null
+  const earlier = idx > 0 || !entry ? await playResult({ data: { playId } }) : null
   return { earlier, entry: entry && { playId, ...entry } }
 }
 
@@ -245,7 +250,7 @@ export function PlayScreen() {
       {/* taps on the cards at the top go through to the map */}
       <div
         ref={top}
-        className="pointer-events-none absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-3 flex flex-col gap-2.5 web:inset-x-auto web:left-1/2 web:top-5 web:w-[min(460px,calc(100%-40px))] web:-translate-x-1/2"
+        className={`pointer-events-none absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-3 flex flex-col gap-2.5 web:top-5 ${WEB_COLUMN}`}
       >
         {entry && (
           <div className="pointer-events-auto flex items-center justify-between gap-2">
@@ -278,7 +283,7 @@ export function PlayScreen() {
               </span>
             </span>
             <span className="whitespace-nowrap rounded-lg border-2 border-ink bg-mist px-1.5 py-0.5 text-xs font-bold">
-              {TIER[entry.tier as keyof typeof TIER]}
+              {TIER[entry.tier]}
             </span>
           </Panel>
         )}
@@ -295,7 +300,7 @@ export function PlayScreen() {
         ref={modes}
         role="group"
         aria-label="Map view"
-        className="absolute bottom-[calc(var(--dock-h)+22px+env(safe-area-inset-bottom))] left-3 z-3 flex overflow-hidden rounded-xl border-3 border-ink bg-paper shadow-small web:bottom-5 web:left-5"
+        className={`absolute ${ABOVE_DOCK} left-3 z-3 flex overflow-hidden rounded-xl border-3 border-ink bg-paper shadow-small web:bottom-5 web:left-5`}
       >
         {(['globe', 'flat'] as const).map((m) => (
           <button
@@ -310,7 +315,9 @@ export function PlayScreen() {
         ))}
       </div>
 
-      <div className="absolute bottom-[calc(var(--dock-h)+22px+env(safe-area-inset-bottom))] right-3 z-3 flex gap-2 web:bottom-auto web:right-5 web:top-5 web:flex-col">
+      <div
+        className={`absolute ${ABOVE_DOCK} right-3 z-3 flex gap-2 web:bottom-auto web:right-5 web:top-5 web:flex-col`}
+      >
         <IconButton label="Zoom in" onClick={() => map.current?.view.zoomBy(1.6)}>
           <PlusIcon />
         </IconButton>
@@ -324,7 +331,7 @@ export function PlayScreen() {
 
       <div
         ref={dock}
-        className="absolute inset-x-2.5 bottom-[calc(12px+env(safe-area-inset-bottom))] z-4 rounded-[26px] border-3 border-ink bg-paper p-[18px] shadow-sheet web:inset-x-auto web:bottom-5 web:left-1/2 web:w-[min(460px,calc(100%-40px))] web:-translate-x-1/2"
+        className={`absolute inset-x-2.5 bottom-[calc(12px+env(safe-area-inset-bottom))] z-4 rounded-[26px] border-3 border-ink bg-paper p-[18px] shadow-sheet web:bottom-5 ${WEB_COLUMN}`}
       >
         {message ? (
           <p className="font-bold">{message}</p>

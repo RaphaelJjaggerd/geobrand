@@ -9,6 +9,8 @@ export const startInput = z.object({
   tz: z.string().max(64).optional(),
 })
 
+export const dayInput = startInput.pick({ date: true })
+
 export const playInput = z.object({ playId })
 
 export const guessInput = z

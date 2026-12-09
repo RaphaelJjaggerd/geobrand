@@ -11,11 +11,14 @@ async function dropPin(page: Page) {
   }).toPass()
 }
 
+// plays one entry and returns the points it scored
 async function playEntry(page: Page, last: boolean) {
   await dropPin(page)
   await lockButton(page).click()
   await expect(page.getByTestId('status')).toBeVisible()
+  const points = Number((await page.getByTestId('points').innerText()).replace(/[+,]/g, ''))
   await page.getByRole('button', { name: last ? 'See results' : 'Next' }).click()
+  return points
 }
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
@@ -33,9 +36,14 @@ test('a guest plays five entries, sees the results and copies the share text', a
   await expect(page.getByRole('list', { name: 'Your answers' }).getByRole('listitem')).toHaveCount(
     5,
   )
+  // a grade is said in words, with a legend
+  await expect(page.getByText('RegionCountryMissed', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'Your answers' }).getByText(/^(Region|Country|Missed)$/),
+  ).toHaveCount(5)
   const total = (await page.getByTestId('results-total').innerText()).split('/')[0]!.trim()
 
-  await page.getByRole('button', { name: 'Share your result' }).click()
+  await page.getByRole('button', { name: 'Share result' }).click()
   await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible()
   // the clipboard may turn line ends into CRLF
   const text = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r', '')
@@ -45,13 +53,13 @@ test('a guest plays five entries, sees the results and copies the share text', a
   // reloading the page shows the same results, and Today offers them
   await page.goto('/play')
   await expect(page.getByTestId('results-total')).toContainText(total)
-  await page.getByRole('button', { name: 'Back to today' }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('button', { name: "See today's result" })).toBeVisible()
 })
 
 test('leaving and returning resumes at the next entry', async ({ page }) => {
   await page.goto('/play')
-  await playEntry(page, false)
+  const firstPoints = await playEntry(page, false)
   await expect(page.getByRole('list', { name: 'Progress' })).toContainText('2: playing')
   const second = await page.getByTestId('entry-name').innerText()
 
@@ -63,5 +71,60 @@ test('leaving and returning resumes at the next entry', async ({ page }) => {
   await page.getByRole('button', { name: 'Play today' }).click()
   await expect(page.getByTestId('entry-name')).toHaveText(second)
   await expect(page.getByRole('list', { name: 'Progress' })).toContainText('2: playing')
-  await expect(page.getByTestId('score-chip')).not.toHaveText('')
+  // the chip carries the first entry's points over
+  const first = Number((await page.getByTestId('score-chip').innerText()).replaceAll(',', ''))
+  expect(first).toBeGreaterThanOrEqual(0)
+  expect(first).toBe(firstPoints)
+})
+
+test.describe('coming back after the open entry timed out', () => {
+  test.afterEach(async ({ request }) => {
+    await request.post('/api/test/clock', { data: { offsetMs: 0 } })
+  })
+
+  test('in the middle of the round the entry counts as missed and the next one is shown', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/play')
+    await playEntry(page, false)
+    await expect(page.getByRole('list', { name: 'Progress' })).toContainText('2: playing')
+
+    await request.post('/api/test/clock', { data: { offsetMs: 34_000 } })
+    await page.goto('/play')
+
+    const progress = page.getByRole('list', { name: 'Progress' })
+    await expect(progress).toContainText('2: missed')
+    await expect(progress).toContainText('3: playing')
+    await expect(progress).not.toContainText('1: to play')
+  })
+
+  test('on the fifth entry the round ends with five rows and the last one missed', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/play')
+    for (let i = 0; i < 4; i++) await playEntry(page, false)
+    await expect(page.getByRole('list', { name: 'Progress' })).toContainText('5: playing')
+
+    await request.post('/api/test/clock', { data: { offsetMs: 34_000 } })
+    await page.goto('/play')
+
+    const rows = page.getByRole('list', { name: 'Your answers' }).getByRole('listitem')
+    await expect(rows).toHaveCount(5)
+    await expect(rows.last()).toContainText('Out of time')
+    await expect(rows.last()).toContainText('Missed')
+  })
+})
+
+test('when the page has no clipboard, the share text is left to copy by hand', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  })
+  await page.goto('/play')
+  for (let i = 0; i < 5; i++) await playEntry(page, i === 4)
+
+  await page.getByRole('button', { name: 'Share result' }).click()
+  const shape = String.raw`#\d+ {2}[\d,]+/5,000` + '\\n[🟩🟨🟥]{5}$'
+  await expect(page.getByLabel('Share text')).toHaveValue(new RegExp(shape, 'u'))
 })

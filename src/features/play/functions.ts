@@ -9,7 +9,7 @@ import { loadGeo } from '~/shared/geo/engine/load-file'
 import { now } from '~/shared/platform/clock'
 import { ipCountry } from '~/shared/platform/ip-country'
 
-import { guessInput, playInput, startInput } from './inputs'
+import { dayInput, guessInput, playInput, startInput } from './inputs'
 import * as plays from './plays.server'
 
 const caller = createServerOnlyFn(async () => {
@@ -44,5 +44,5 @@ export const playResult = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => plays.playResult(db(), { ...(await caller()), map: map() }, data))
 
 export const todayStatus = createServerFn({ method: 'POST' })
-  .validator(startInput)
+  .validator(dayInput)
   .handler(async ({ data }) => plays.todayStatus(db(), await caller(), data))

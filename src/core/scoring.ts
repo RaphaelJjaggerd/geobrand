@@ -91,7 +91,9 @@ export function scoreGuess(
 export const isTimedOut = (shownAt: Date, now: Date, timerMs: number) =>
   now.getTime() - shownAt.getTime() > timerMs + RULES.GRACE
 
-export const grade = (r: Pick<Score, 'country' | 'region'>): 'good' | 'close' | 'bad' =>
+export type Grade = 'good' | 'close' | 'bad'
+
+export const grade = (r: Pick<Score, 'country' | 'region'>): Grade =>
   r.region ? 'good' : r.country ? 'close' : 'bad'
 
 export const title = (t: number) =>
@@ -103,13 +105,8 @@ export const title = (t: number) =>
         ? 'Getting there'
         : 'Tough round'
 
-const SQUARE = { good: '🟩', close: '🟨', bad: '🟥' } as const
+const SQUARE: Record<Grade, string> = { good: '🟩', close: '🟨', bad: '🟥' }
 
 /** The text a player shares: name, round, total, one square per entry. */
-export const shareText = (
-  name: string,
-  round: number,
-  total: number,
-  grades: ('good' | 'close' | 'bad')[],
-) =>
+export const shareText = (name: string, round: number, total: number, grades: Grade[]) =>
   `${name} #${round}  ${total.toLocaleString('en-US')}/5,000\n${grades.map((g) => SQUARE[g]).join('')}`
