@@ -314,7 +314,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
 - Status: todo
-- Retries: 2
+- Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -369,6 +369,8 @@ sign-off line from the owner is in that card's Log, e.g.
   - [must] Log, retry entry, "[must] Carried": §3.11 says "Drag to turn **or pan**". Dragging the flat map to pan it (`map-view.ts:609`, the flat branch at `:658`) still has no test or runtime check, and after this gate no card will add one. The only drag in the tests is on the globe (`today.spec.ts:110-113`, `map-view.test.ts:113`). `globe.spec.ts:51` switches to flat using the buttons and never drags. The retry adds insets and the zoom-in cap because they "have no test either", which presents the list as a full sweep of §3.11, and this item is missing from it. A player drags the flat map on every play screen with the Globe/Flat switch (§3.12), so a regression here is one a player would hit. The last return's list missed this item too. Fix: add flat-map pan to 2.5c's title, or carry it as a log note to 2.5b next to pinch and wheel zoom. This repeats the §3.11 coverage finding (1B.2 review, 1B.G first return). The next gate should check every §3.11 line against a named test, rather than relying on a list a reviewer happened to write.
   Standards: no findings. The width cap is written once, and the test now measures what its name says.
   Reference: not used (the card has no `Ref:`).
+  Hint: both attempts built the untested list from what a reviewer had already named, so each return found one more item. Start from the PRD instead: split the nine §3.11 bullets into single behaviours and log one line for each, naming the test (file and line) that covers it or the card that carries it, so nothing is left without one or the other. Flat-map drag to pan goes on 2.5c (title and its one-test-per-behaviour criterion), and nothing else in the gate needs redoing: the code fixes, the STANDARDS line and the earlier carries were all accepted.
+  Advised: 2026-12-09: hint. Both returns were the same §3.11 coverage gap found one item at a time; the fix is a line-by-line sweep of §3.11, not another patch to the list.
 
 # Phase 2A: M2 daily round, rules and one entry
 
