@@ -25,7 +25,7 @@ export function Sheet({ open, title, onClose, children }: Props) {
     <dialog
       ref={dialog}
       aria-labelledby={heading}
-      className="mx-auto mt-auto mb-[calc(10px+env(safe-area-inset-bottom))] max-h-[88dvh] w-[calc(100%-20px)] animate-pop overflow-y-auto rounded-[26px] border-3 border-ink bg-paper text-ink shadow-sheet backdrop:bg-ink/55 web:my-auto web:max-w-[460px]"
+      className="mx-auto mt-auto mb-[calc(10px+env(safe-area-inset-bottom))] max-h-[88dvh] w-[calc(100%-20px)] max-w-none animate-pop overflow-y-auto rounded-[26px] border-3 border-ink bg-paper text-ink shadow-sheet backdrop:bg-ink/55 web:my-auto web:max-w-[460px]"
       // also fires when the parent closed it, which needs no answer
       onClose={() => open && onClose()}
       // the padding is inside, so a click on the dialog itself is a click outside it

@@ -126,3 +126,27 @@ test('a map that does not load says so and can be tried again', async ({ page })
   await expect(page.locator('.globe canvas')).toBeVisible()
   await expect(page.getByText('The map did not load.')).toBeHidden()
 })
+
+test('below the web layout, nothing on Today is wider than 560 px', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 900 })
+  await open(page)
+
+  for (const part of [page.locator('header'), page.getByTestId('hero')]) {
+    const { x, width } = await box(part)
+    expect(width).toBe(560)
+    expect(x).toBe(70)
+  }
+})
+
+test('on a phone the sheet sits 10 px from each side', async ({ page, viewport }) => {
+  test.skip(viewport!.width >= 900, 'the web layout centres the sheet')
+  await open(page)
+  await page.getByRole('button', { name: 'How to play' }).click()
+  const sheet = page.getByRole('dialog', { name: 'How to play' })
+  await expect(sheet).toBeVisible()
+
+  // layout sizes, which the pop animation does not scale
+  const side = await sheet.evaluate((el: HTMLElement) => [el.offsetLeft, el.offsetWidth])
+
+  expect(side).toEqual([10, viewport!.width - 20])
+})

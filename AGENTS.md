@@ -36,11 +36,13 @@ Models: `scripts/models.env`.
 <!-- One line per thing agents keep searching for. Added by gates and /audit. -->
 
 - Server and request entry points: `src/server.ts`, `src/start.ts`.
-- Geo engine: `src/shared/geo/engine/`; the geo view goes in `src/shared/geo/view/`.
+- Geo engine: `src/shared/geo/engine/`; geo view: `src/shared/geo/view/`.
+- UI kit and app shell: `src/shared/ui/` (gallery at `/dev/ui`); runtime tests: `e2e/`.
 
 ## Commands
 
 - Verify: `scripts/verify.sh`
+- Runtime checks (build and Playwright): `bash scripts/smoke.sh`
 - Local Postgres (needed by verify and dev): `docker compose up -d --wait`
 - Loop: `scripts/run-tasks.sh`
 - Plan: `/prd` (grills into `docs/BRIEF.md` first), then `scripts/prd-review.sh`

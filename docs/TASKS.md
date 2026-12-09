@@ -313,7 +313,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1B.G Phase 1B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -339,6 +339,15 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-09: gate closed.
+  1. Wishes. 1B.1: none. 1B.2: `smoke.sh` listed under Commands in AGENTS.md. 1B.3: a faster build (Tailwind about 38 s per build). 1B.4: `smoke.sh` should pass its arguments to `playwright test`.
+  2. Parked list: nothing comes back. No wish matches a trigger in §8; `git remote -v` is empty, so CI stays parked.
+  3. Retro. No returns. One block (1B.2: installing Playwright was denied by the permission classifier; the owner installed it): one-off, no check or standard. Repeated finding: tests that pass with their named case broken (1B.2, 1B.3; not in 1B.4, which saw its end-to-end tests fail). The project standard now also asks for "seen failing" in the log. A lint for `not.toThrow`-only tests was suggested (1B.2 review) and dropped under limit 2.
+     Fixed here, as defects a user would see: the phone sheet sat 19 px from each side instead of 10 (1B.3), and from 560 to 899 px Today's header and globe ran past the prototype's 560 px cap (1B.4). Two tests added to `e2e/today.spec.ts`, both seen failing first; then `smoke.sh` 39 passed, 1 skipped (the phone-only test on web), and `verify.sh` passes. No screenshot was viewed.
+     Carried as log notes on 2.5a, 2.5b, 2.6, 2.7b, 4.4, 4.5, 5.1, 7.2b, 8.1, 8.4 and 8.7 (the 1B.1 do-not-port notes, and open findings from 1A.G, 1A.2, 1B.2, 1B.3 and 1B.4). Dropped as not user-facing: the other minor findings (tests, duplication, parameters, `!important` classes, the two sources of the current tab, the dev chunk in the bundle, §3.11 behaviours with no test other than those noted on 2.5b).
+     `AGENTS.md`: no instruction deleted (the three gotchas still have no code to apply to); added the `smoke.sh` command and a navigation line for the UI kit and `e2e/`.
+  4. Limits: no cards proposed. The build speed and `smoke.sh` argument wishes are tooling friction (limit 2), dropped. Lines now: product 2493 (`src/` without tests and the generated route tree), tooling 478 (`scripts/`, `eslint/`, `eslint.config.js`).
+  5. Decisions: no new cards, no parked item brought back, no `verify.sh` change.
 
 # Phase 2A: M2 daily round, rules and one entry
 
@@ -379,6 +388,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-08: from 1A.G: when the first route imports a feature, decide whether routes are held to the feature index (1A.1 review). With the first server functions, add the check that server code does not import geo view (§3.1) and the `tanstackStartCookies` plugin if they set auth cookies (1A.1, 1A.3). `ensureGuest()` asks for the session on every call; decide whether to remember a completed sign-in (1A.3 review).
+  2026-12-09: correction to the 1A.G note: routes already import features through the index (`/api/health`, `/api/auth/$`), so decide when a route first needs something its feature index does not export.
 
 ## 2.5b The play screen and reveal for one entry: entry card, timer, pin, Lock it in, auto-lock at zero, reveal with marks, line and fit
 - Read: PRD §3.4, §3.12, §6
@@ -387,6 +397,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.2 review: the marks, the line and `fit` of the view have no test or runtime check (§3.11); check them with the reveal.
 
 ## 2A.G Phase 2A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
@@ -426,6 +437,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.1 (`docs/references/made-in-ui.md`): auto-lock must close an open sheet (F8); when the clipboard fails, leave the share text somewhere it can be copied (F10). F3: only the `.stats` half of `.view.results > .stats,.view.results > .legend` is unused; keep the legend rule.
 
 ## 2.7a Hint: the free hint, then the Out of free hints sheet pointing to Plus. The Plus check is a stub `isPlus` that returns false, logged; 5.1 replaces it
 - Read: PRD §3.4, §3.5, §3.3
@@ -440,6 +452,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.1: send the reason and note, and disable the flag only on success (made-in-ui F9). From 1B.3: a toast shown while a sheet is open is outside the modal dialog and not read out; show it inside the dialog, or close the sheet first.
 
 ## 2.8a Rollover: round number and date, next-round countdown, local-date check on start, How to play with credits, footer credits
 - Read: PRD §3.4, §3.12
@@ -634,6 +647,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.1: the score bars must not hide their numbers from screen readers; no `role="img"` (made-in-ui F12).
 
 ## 4.5 Today's leaderboard (accounts only, no banned) and "better than x%" on results
 - Read: PRD §2 D20, §3.5, §3.6
@@ -641,6 +655,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.1: "better than x%" is a real number or nothing (made-in-ui F10).
 
 ## 4A.G Phase 4A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
@@ -748,6 +763,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.1: page through `listArchive`, not 30 days only (made-in-ui F11).
 
 ## 5.2 Brands practice: server picked and scored, the exclusion window (OQ9), 3 a day via the new `dailyUsage` table, which guest linking adds together
 - Read: PRD §3.4, §3.3, §3.6
@@ -907,6 +923,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.1: leaving the game leaves the room and stops its timers; an empty join code is refused; the invite link opens the join (made-in-ui F13).
 
 ## 7.3 Live play: the signed round fetch, service-held timer and entries, scoring with core, the per-entry scoreboard on the reveal
 - Read: PRD §3.8, §3.4
@@ -974,6 +991,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.1: tie the ad countdown to the entry and cancel it on close or leave (made-in-ui F7).
 
 ## 8.2 Legal pages (privacy, terms, refunds) and footer links
 - Read: PRD §3.12
@@ -997,6 +1015,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1A.2 review: decide what the `DATABASE_URL` fallback message should say to an operator.
 
 ## 8.4b Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface
 - Read: PRD §3.13, §3.9, §9
@@ -1027,6 +1046,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.4 review: `src/routes/__root.tsx` has the page title as a literal; read it from `APP_NAME` when the final name is set.
 
 ## 8.G Phase 8 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
