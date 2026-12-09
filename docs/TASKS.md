@@ -313,7 +313,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1B.G Phase 1B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -371,6 +371,19 @@ sign-off line from the owner is in that card's Log, e.g.
   Reference: not used (the card has no `Ref:`).
   Hint: both attempts built the untested list from what a reviewer had already named, so each return found one more item. Start from the PRD instead: split the nine §3.11 bullets into single behaviours and log one line for each, naming the test (file and line) that covers it or the card that carries it, so nothing is left without one or the other. Flat-map drag to pan goes on 2.5c (title and its one-test-per-behaviour criterion), and nothing else in the gate needs redoing: the code fixes, the STANDARDS line and the earlier carries were all accepted.
   Advised: 2026-12-09: hint. Both returns were the same §3.11 coverage gap found one item at a time; the fix is a line-by-line sweep of §3.11, not another patch to the list.
+  2026-12-09: second retry, gate closed. Every §3.11 bullet split into behaviours, each with the test that covers it or the card that carries it (`mv` = `src/shared/geo/view/map-view.test.ts`, `globe` = `e2e/globe.spec.ts`, `today` = `e2e/today.spec.ts`):
+     1. Globe and flat map on one canvas: 2.5c. Switching keeps the centre: `globe:51`.
+        Real country and region borders: the region data is read by `src/shared/geo/engine/geo.test.ts:29`; drawing them: 2.5c.
+        Regions from a zoom depth; one outline per country from afar: 2.5c.
+     2. Insets, centring and fitting: 2.5c.
+     3. Zoom out past the whole world: `mv:241`, `globe:43`. Zoom-in cap: 2.5c.
+     4. Drag to turn: `today:100`. Drag to pan: 2.5c (the review's [must]). Flick that slows: `mv:213`. Pinch zoom; wheel zoom: 2.5b. Tap returns lat and lon: `globe:25`, `mv:163`.
+     5. Idle spin: `today:93`. Tilt easing back: 2.5c. Speed reported: `mv:213`. Scatter on a hard spin, and `idle` once settled: 2.8b (scatter and return).
+     6. Dots fading into land: 2.5c (`mv:252` only checks that nothing throws).
+     7. Sea fade at the top and bottom of the flat map: 2.5c.
+     8. Pinned region, answer regions, pins, dashed line (straight on flat, great circle on globe): 2.5b. `fit` frames two places: flat `mv:174`, the reveal on 2.5b. `jump` flies to a country: 2.7a.
+     9. Reduced motion, no spin and no flick: `mv:229`, `today:100`. No animation: 2.7a (`jump`).
+     Changed: 2.5c's title gains flat-map pan, and the borders and one-canvas line, which the sweep found with no test or card. No new card, no code change. Wishes: none new. `verify.sh` passes; `smoke.sh` was not run, as only this file changed.
 
 # Phase 2A: M2 daily round, rules and one entry
 
@@ -423,7 +436,7 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-09: from 1B.2 review: the marks, the line and `fit` of the view have no test or runtime check (§3.11); check them with the reveal.
   2026-12-09: from 1B.G review: pinch zoom and wheel zoom have no test or runtime check (§3.11); this is the first play screen that uses them, so check both here.
 
-## 2.5c Geo view tests for the §3.11 behaviour that has none: regions from a zoom depth and one outline per country from afar, dots fading into land, the flat map fading into the sea, the idle spin easing the tilt back, insets, the zoom-in cap
+## 2.5c Geo view tests for the §3.11 behaviour that has none: regions from a zoom depth and one outline per country from afar, dots fading into land, the flat map fading into the sea, the idle spin easing the tilt back, insets, the zoom-in cap, dragging the flat map to pan it, country and region borders drawn on the one canvas as globe and as flat map
 - Read: PRD §3.11
 - Done when: Unit tests in `shared/geo/view` with a fake canvas that records its calls, one for each behaviour in the title, each seen failing with its behaviour broken
 - Status: todo
