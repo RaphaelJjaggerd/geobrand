@@ -313,7 +313,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1B.G Phase 1B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 1
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -357,6 +357,12 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `src/features/play/Today.tsx:21` and `:32`: the same `mx-auto w-full max-w-[560px] … web:max-w-none` cap is written on the header and on the hero. This is possible duplicated code. The prototype rule is one rule for every child of a view (`base.css:14`), so 2.8a's footer credits and 2.8b's stickers would each need another copy. Put the cap once on the column (for example a `*:` child variant) below the web layout.
   - [minor] `e2e/today.spec.ts:130`: the test is named "nothing on Today is wider than 560 px" but measures only the header and the hero. The card would break the named case and the test would still pass. Add the card to the loop or name the two parts.
   Reference: not used (the card has no `Ref:`).
+  2026-12-09: retry, gate closed. This replaces the "§3.11 behaviours" part of the dropped list in step 3 and "no new cards" in steps 4 and 5; no §3.11 rule is loosened.
+     [must] Carried: pinch and wheel zoom to 2.5b, `jump` to 2.7a, and a new card 2.5c for region depth and the single outline, the dot and sea fades and the tilt ease. 2.5c also takes insets and the zoom-in cap, which have no test either (not in the review's list). `speed` and `idle` stay with 2.8b's scatter check.
+     [minor] Dropped by name: 1B.2's Lagos tap test only checks `unproject` against `project` (`e2e/globe.spec.ts:33`); the centre tap carries the 1B.2 criterion.
+     [minor] Fixed: the 560 px cap is now written once, on Today's column, and the card's own 528 px cap is gone. The width test now measures the card too; it was seen failing on both viewports (668 instead of 528) with the card's cap removed and the column not yet capped.
+     Checked: `verify.sh` passes; `smoke.sh` 39 passed, 1 skipped. No screenshot was viewed.
+     Limits: 2.5c has no owner-only criterion, guards map behaviour a player would hit, adds tests only, and makes seven task cards in Phase 2A. Wishes: none new.
 
 # Phase 2A: M2 daily round, rules and one entry
 
@@ -407,6 +413,14 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-09: from 1B.2 review: the marks, the line and `fit` of the view have no test or runtime check (§3.11); check them with the reveal.
+  2026-12-09: from 1B.G review: pinch zoom and wheel zoom have no test or runtime check (§3.11); this is the first play screen that uses them, so check both here.
+
+## 2.5c Geo view tests for the §3.11 behaviour that has none: regions from a zoom depth and one outline per country from afar, dots fading into land, the flat map fading into the sea, the idle spin easing the tilt back, insets, the zoom-in cap
+- Read: PRD §3.11
+- Done when: Unit tests in `shared/geo/view` with a fake canvas that records its calls, one for each behaviour in the title, each seen failing with its behaviour broken
+- Status: todo
+- Retries: 0
+- Log:
 
 ## 2A.G Phase 2A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
@@ -454,6 +468,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 1B.G review: the view's `jump` has no test of where it goes (§3.11; `map-view.test.ts` only calls it after `destroy`). The hint jumps to the first answer country (§3.4), so check that here, including that reduced motion does not animate it.
 
 ## 2.7b Report: the `reports` table, the sheet, `reportAnswer`, 3 open reports move an entry to review
 - Read: PRD §3.4, §3.5, §3.3

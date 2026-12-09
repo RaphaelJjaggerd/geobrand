@@ -17,8 +17,8 @@ export function Today() {
 
   return (
     <Shell current="/" toast={toast}>
-      <div className="flex min-h-full flex-col web:mx-auto web:grid web:max-w-[1120px] web:grid-cols-[minmax(0,1.1fr)_minmax(0,440px)] web:grid-rows-[auto_1fr] web:content-center web:gap-x-14 web:px-10 web:py-6">
-        <header className="mx-auto flex w-full max-w-[560px] items-center justify-between p-4 pt-[calc(16px+env(safe-area-inset-top))] web:col-span-2 web:max-w-none">
+      <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col web:grid web:max-w-[1120px] web:grid-cols-[minmax(0,1.1fr)_minmax(0,440px)] web:grid-rows-[auto_1fr] web:content-center web:gap-x-14 web:px-10 web:py-6">
+        <header className="flex items-center justify-between p-4 pt-[calc(16px+env(safe-area-inset-top))] web:col-span-2">
           <span className="-rotate-3 rounded-xl border-3 border-ink bg-paper px-3 py-0.5 text-[26px] font-extrabold tracking-tight shadow-drop">
             {APP_NAME}
           </span>
@@ -29,7 +29,7 @@ export function Today() {
 
         <div
           data-testid="hero"
-          className="relative mx-auto min-h-[220px] w-full max-w-[560px] flex-1 web:min-h-[min(70vh,640px)] web:max-w-none"
+          className="relative min-h-[220px] flex-1 web:min-h-[min(70vh,640px)]"
         >
           {/* The globe takes the largest square the hero has room for. The units are read from
               an absolute layer: on the hero itself they come out as 0 in the phone column. */}
@@ -44,7 +44,7 @@ export function Today() {
 
         <div
           data-testid="today-card"
-          className="mx-auto mb-4 flex w-[calc(100%-32px)] max-w-[528px] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:max-w-none web:gap-[18px] web:self-center web:p-7"
+          className="mx-auto mb-4 flex w-[calc(100%-32px)] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:gap-[18px] web:self-center web:p-7"
         >
           <h1 className="text-[34px] font-extrabold leading-none tracking-tight web:text-[44px]">
             Today's round

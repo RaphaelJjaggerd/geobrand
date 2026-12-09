@@ -136,6 +136,10 @@ test('below the web layout, nothing on Today is wider than 560 px', async ({ pag
     expect(width).toBe(560)
     expect(x).toBe(70)
   }
+  // the card keeps 16 px inside the same column
+  const card = await box(page.getByTestId('today-card'))
+  expect(card.width).toBe(528)
+  expect(card.x).toBe(86)
 })
 
 test('on a phone the sheet sits 10 px from each side', async ({ page, viewport }) => {
