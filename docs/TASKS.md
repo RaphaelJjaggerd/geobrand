@@ -635,8 +635,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2.6 The full round: five entries, pips, score chip, results (title, rows, grades), share text, Today's "See today's result", resume and the quit sheet (D16), `playResult`
 - Read: PRD §3.4, §3.5, §3.12, §5
 - Done when: Integration: second `startRound` returns the same play and the next unguessed index; an entry left past its time scores 0; after a wait, `nextEntry` on a shown entry returns `msLeft` under 30 s; `playResult` is owner only and passes the no-leak scan. Runtime (end-to-end): a guest plays 5 entries, sees results, copies the share text; leaving and returning resumes
-- Status: done
-- Retries: 1
+- Status: todo
+- Retries: 2
 - Log:
   2026-12-09: from 2.5a: two `nextEntry` calls at once on a timed-out entry make the second fail with "already guessed"; handle it with resume. `startRound` returns a finished play with `idx` 5.
   2026-12-09: from 1B.1 (`docs/references/made-in-ui.md`): auto-lock must close an open sheet (F8); when the clipboard fails, leave the share text somewhere it can be copied (F10). F3: only the `.stats` half of `.view.results > .stats,.view.results > .legend` is unused; keep the legend rule.
@@ -665,6 +665,15 @@ sign-off line from the owner is in that card's Log, e.g.
   Looked at screenshots of the guess screen (phone and web): the globe is fully below the entry card and timer, and above the map buttons and dock. No test asserts it. Not looked at: the Results page and the sheet in a browser; New York's edge at region zoom (see Wish).
   Decisions the PRD left open: `Grade` in `shared/ui/Row.tsx` is still its own copy because §4 stops shared/ui importing core; the word beside the points on a row is the grade word, not the "Region/Country/Missed" tag inside the sub.
   Wish: a dev page that jumps the map to a given place and zoom, so a checker can look at an edge such as New York's without playing to it. The New York check is carried to 2B.G, third carry; it needs that page or a screenshot of a reveal on a New York entry. A leftover `C:	mp-look` folder holds two screenshots; the harness refused to remove it.
+  Review: returned 2026-12-09
+  Checked by the reviewer: `verify.sh` passes. `smoke.sh` with no arguments ran 57 passed, 1 skipped on phone and web. (`scripts/smoke.sh 2.6` finds no tests, because the script passes its arguments to Playwright as file filters, so the review ran it with none.) The two new timed-out resume tests and the clipboard test pass. The legend, grade word and clipboard tests were not seen failing, so the reviewer checked them by reading. With no legend, `getByText('RegionCountryMissed')` finds nothing. With no `WORD`, the row count is 0. With no `?.` guard, `writeText` throws inside the click handler and the textarea never shows. Each would fail. The sun background, "city, country" sub, "Share result" and "Done", the `Grade` export, the `tier` cast and `dayInput` match what the log says. No locked decision was worked around.
+  Spec:
+  - [must] `PlayScreen.tsx:44-45` (`begin`): resume still breaks when the open entry is the first one. This is the finding from the first return, still there for index 0. The player opens `/play`, sees entry 1, leaves and comes back after 34 s. `startRound` returns `idx` 0, and `nextEntry` closes entry 1 as missed and returns index 1. `idx > 0 || !entry` is false, so `playResult` is never read and `grades` stays `[]`. The reviewer confirmed this with a throwaway Playwright test, now deleted, using the test clock on both viewports. The pips read "1: to play, 2: playing, 3: to play…" where entry 1 should be missed. Every later grade then lands one pip early (`:140`, `:231-233`). This is likely the most common D16 resume: open the round, get pulled away, come back. The new tests cover only the middle and fifth cases the first return named, not the rule behind them. Fix the rule, not the case: read `playResult` whenever the shown entry is not index 0 (`entry?.idx !== 0`), or build the pips from the result rows and `entry.idx`, never from `grades.length`. Add the first-entry case to `e2e/round.spec.ts` beside the other two, and see it fail before the fix.
+  Standards:
+  - [minor] Project standard on tests: the log names the tests that were not seen failing, which is honest. This review checked them by reading only (see above). Recurring across 2.2, 2.3, 2.4, 2.5a and 2.6. The 2B gate should make it a check.
+  - [minor] `e2e/round.spec.ts:76`: `expect(first).toBeGreaterThanOrEqual(0)` adds nothing next to `toBe(firstPoints)`. Drop it.
+  - [minor] `smoke.sh` takes Playwright filters, not a card id, but the review command calls `scripts/smoke.sh <card id>`, and that finds no tests. For the 2B gate: make the script ignore an argument that names a card, or have the review command call it with no argument.
+  Recurring: the resume off-by-one is now returned twice on this card. Both times the fix covered the cases named in the finding, not the rule behind them.
 
 ## 2.7a Hint: the free hint, then the Out of free hints sheet pointing to Plus. The Plus check is a stub `isPlus` that returns false, logged; 5.1 replaces it
 - Read: PRD §3.4, §3.5, §3.3
