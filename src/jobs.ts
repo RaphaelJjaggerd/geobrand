@@ -1,0 +1,28 @@
+// pg-boss and the jobs of PRD §3.10, started by the Nitro plugin in
+// `jobs-plugin.ts`. Bundled by Nitro, not by Start, so no `~/` imports.
+import { PgBoss } from 'pg-boss'
+
+import { fillRounds } from './features/play/rounds.ts'
+import { createDb } from './shared/db/client.ts'
+import { databaseUrl } from './shared/db/url.ts'
+
+const NIGHTLY = 'nightly'
+
+export async function startJobs(url = databaseUrl()) {
+  const boss = new PgBoss(url)
+  boss.on('error', (error) => console.error('jobs:', error))
+  await boss.start()
+  const db = createDb(url)
+
+  await boss.createQueue(NIGHTLY)
+  await boss.work(NIGHTLY, async () => {
+    try {
+      await fillRounds(db, new Date())
+    } catch (error) {
+      console.error('jobs: nightly failed', error)
+      throw error
+    }
+  })
+  await boss.schedule(NIGHTLY, '0 3 * * *', null, { tz: 'UTC' })
+  await boss.send(NIGHTLY) // once at app start
+}

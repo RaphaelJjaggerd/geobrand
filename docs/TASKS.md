@@ -475,10 +475,15 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2.4 Rounds step: pg-boss from a server start hook, auto-fill yesterday to 14 days ahead (nightly and at start), round numbers, skip locked days, re-pick `review` or `hidden` entries
 - Read: PRD §3.10
 - Done when: Integration test: after a run on an empty table the rounds from yesterday to 14 days ahead exist with consecutive numbers; a locked day is unchanged; a second run changes nothing; a hidden entry is replaced in an editable round
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 2.3: pass `pickRound` only `live` entries, and every other round within 180 days either side of the date (all rounds is simplest); do not include the round being re-picked unless its entries should be avoided. It throws when the mix cannot be kept.
+  2026-12-09: built `fillRounds(db, now, random)` (`src/features/play/rounds.ts`, tests beside it), the `nightly` pg-boss job at 03:00 UTC plus one send at app start (`src/jobs.ts`), and the start hook (`src/jobs-plugin.ts`, a Nitro plugin listed in `vite.config.ts`). Added `pg-boss` 12.41.0. `pickRound` takes an optional `slots`, so only the entries that are not live are replaced. Also read §3.1, §3.3, §3.4, §4 and §6.
+  Start hook used: the Nitro plugin. It runs under `pnpm dev` with no request (seen: 16 rounds and a completed job in the dev database), so the server-entry fallback of §3.10 was not needed.
+  Checked: `verify.sh` passes; `smoke.sh` 39 passed, 1 skipped, and the built app left 16 rounds, the 03:00 UTC schedule and two completed jobs (it starts two servers) in the smoke database. Broke one rule at a time (13 breaks over `rounds.ts` and `picking.ts`); all but one failed a test. Dropping `slots` from the re-pick passed, so the test was tightened and then failed on it. Not checked: the 03:00 run itself, a `pnpm dev` reload, and the Docker image.
+  Decisions the PRD left open: only the entries that are not live are replaced, each by a tier the mix lacks, and the others keep their places; a manual round is re-picked too when unlocked; a re-picked round's `flagged` is worked out again for all five; the run is one transaction under an advisory lock, so if one day cannot keep the mix (`pickRound` throws) nothing is written; with no settings row (unseeded) it does nothing, so seeding after the app has started needs a restart or the nightly run; if pg-boss cannot start, it is logged and not retried until a restart. `src/jobs.ts` imports `rounds.ts` directly, not the play index, which exports React screens.
+  Stubs: none. The job uses `new Date()`; the `now()` source and test clock are 2.5a's, and do not reach the job. Wishes: none.
 
 ## 2.5a `plays` and `guesses` schema; `startRound` (daily), `nextEntry`, `guess`; the `now()` source and the test clock (§6); the IP-country interface (development override locally); a bare page that pins and shows the points
 - Read: PRD §3.3, §3.4, §3.5, §6, §3.7, §3.13

@@ -72,3 +72,29 @@ describe('picking a round', () => {
     expect(() => pickRound(DAY, pool, [], () => 0)).toThrow(/tier 3/)
   })
 })
+
+describe('re-picking part of a round', () => {
+  it('keeps the other entries in place and fills only the empty slot, with its tier', () => {
+    const [a, b, c, d, e] = spares()
+    const next = entry(2)
+    const round = pickRound(DAY, [a!, b!, c!, d!, e!, next], [], () => 0, [e, b, undefined, a, d])
+    expect(round.entryIds).toEqual([e!.id, b!.id, c!.id, a!.id, d!.id])
+
+    const without = pickRound(DAY, [a!, b!, d!, e!, next], [], () => 0, [a, b, undefined, d, e])
+    expect(without).toEqual({ entryIds: [a!.id, b!.id, next.id, d!.id, e!.id], flagged: false })
+  })
+
+  it('counts the kept athletes towards the cap', () => {
+    const kept = [entry(1, 'athlete'), entry(1, 'athlete'), entry(2), entry(2)]
+    const [athlete, brand] = [entry(3, 'athlete'), entry(3)]
+    const round = pickRound(DAY, [...kept, athlete, brand], [], () => 0, [...kept, undefined])
+    expect(round.entryIds[4]).toBe(brand.id)
+  })
+
+  it('flags a round whose kept entry was used within 180 days', () => {
+    const [a, b, c, d, e] = spares()
+    const slots = [a, b, c, d, undefined]
+    const round = pickRound(DAY, [a!, b!, c!, d!, e!], [used(10, a!)], () => 0, slots)
+    expect(round.flagged).toBe(true)
+  })
+})

@@ -12,12 +12,16 @@ export type UsedRound = { date: string; entryIds: number[] }
  * Picks the round for `date`. `pool` holds the entries that may be picked,
  * `rounds` the other rounds, before or after it. The tier mix and the athlete
  * cap always hold. `flagged` means an entry repeats within 180 days.
+ *
+ * `slots` re-picks part of a round: an entry in it stays in its place, and each
+ * gap takes a tier the mix still lacks.
  */
 export function pickRound(
   date: string,
   pool: PickEntry[],
   rounds: UsedRound[],
   random: () => number,
+  slots: (PickEntry | undefined)[] = Array.from(MIX, () => undefined),
 ) {
   // days between `date` and the nearest round that holds the entry
   const gaps = new Map<number, number>()
@@ -27,12 +31,20 @@ export function pickRound(
   }
   const gapOf = (e: PickEntry) => gaps.get(e.id) ?? Infinity
 
-  const picked: PickEntry[] = []
-  let flagged = false
-  for (const tier of MIX) {
+  const picked = slots.filter((e) => e !== undefined)
+  const missing: number[] = [...MIX]
+  for (const e of picked) {
+    const at = missing.indexOf(e.tier)
+    if (at >= 0) missing.splice(at, 1)
+  }
+
+  const added: PickEntry[] = []
+  let flagged = picked.some((e) => gapOf(e) < NO_REPEAT_DAYS)
+  for (const tier of missing.slice(0, MIX.length - picked.length)) {
     const full = picked.filter((e) => e.kind === 'athlete').length >= MAX_ATHLETES
     const allowed = pool.filter(
-      (e) => e.tier === tier && !picked.includes(e) && !(full && e.kind === 'athlete'),
+      (e) =>
+        e.tier === tier && !picked.some((p) => p.id === e.id) && !(full && e.kind === 'athlete'),
     )
     if (allowed.length === 0) throw new Error(`no entry of tier ${tier} can keep the round's mix`)
 
@@ -42,7 +54,11 @@ export function pickRound(
       choices = allowed.filter((e) => gapOf(e) === longest)
       flagged = true
     }
-    picked.push(choices[Math.floor(random() * choices.length)]!)
+    const choice = choices[Math.floor(random() * choices.length)]!
+    picked.push(choice)
+    added.push(choice)
   }
-  return { entryIds: picked.map((e) => e.id), flagged }
+
+  let next = 0
+  return { entryIds: slots.map((e) => (e ?? added[next++]!).id), flagged }
 }

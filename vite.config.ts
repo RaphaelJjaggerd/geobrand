@@ -11,6 +11,11 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     resolve: { tsconfigPaths: true },
-    plugins: [tailwindcss(), tanstackStart(), nitro({ preset: 'node-server' }), react()],
+    plugins: [
+      tailwindcss(),
+      tanstackStart(),
+      nitro({ preset: 'node-server', plugins: ['./src/jobs-plugin.ts'] }),
+      react(),
+    ],
   }
 })
