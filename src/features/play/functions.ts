@@ -38,3 +38,11 @@ export const nextEntry = createServerFn({ method: 'POST' })
 export const guess = createServerFn({ method: 'POST' })
   .validator(guessInput)
   .handler(async ({ data }) => plays.guess(db(), { ...(await caller()), map: map() }, data))
+
+export const playResult = createServerFn({ method: 'POST' })
+  .validator(playInput)
+  .handler(async ({ data }) => plays.playResult(db(), { ...(await caller()), map: map() }, data))
+
+export const todayStatus = createServerFn({ method: 'POST' })
+  .validator(startInput)
+  .handler(async ({ data }) => plays.todayStatus(db(), await caller(), data))

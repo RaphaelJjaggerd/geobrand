@@ -1,6 +1,8 @@
 // The home screen: the turning globe and the card that starts a game.
-import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 
+import { ensureGuest } from '~/features/account'
 import { HelpSheet } from '~/features/help'
 import { homeGlobe } from '~/shared/geo/view/skin'
 import { APP_NAME } from '~/shared/ui/app-name'
@@ -10,10 +12,23 @@ import { HelpIcon } from '~/shared/ui/icons'
 import { Shell } from '~/shared/ui/Shell'
 import { useToast } from '~/shared/ui/useToast'
 
+import { todayStatus } from './functions'
+import { localDate, localZone } from './local-date'
+
 export function Today() {
   const [help, setHelp] = useState(false)
   const [toast, showToast] = useToast()
   const soon = () => showToast('Coming soon.')
+  const navigate = useNavigate()
+  const [finished, setFinished] = useState(false)
+
+  useEffect(() => {
+    ensureGuest()
+      .then(() => todayStatus({ data: { mode: 'daily', date: localDate(), tz: localZone() } }))
+      .then((status) => setFinished(status.finished))
+      // the card still offers the round
+      .catch(console.error)
+  }, [])
 
   return (
     <Shell current="/" toast={toast}>
@@ -50,8 +65,8 @@ export function Today() {
             Today's round
           </h1>
           <p>Five brands and athletes. Drop a pin where each one is from.</p>
-          <Button look="primary" onClick={soon}>
-            Play today
+          <Button look="primary" onClick={() => void navigate({ to: '/play' })}>
+            {finished ? "See today's result" : 'Play today'}
           </Button>
           <div className="grid grid-cols-2 gap-2.5">
             <Button look="lime" onClick={soon}>

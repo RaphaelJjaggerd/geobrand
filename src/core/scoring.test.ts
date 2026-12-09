@@ -8,6 +8,7 @@ import {
   grade,
   isTimedOut,
   scoreGuess,
+  shareText,
   title,
   type ScoredEntry,
 } from './scoring.ts'
@@ -177,5 +178,13 @@ describe('result words', () => {
     [1799, 'Tough round'],
   ])('titles a total of %i', (total, words) => {
     expect(title(total)).toBe(words)
+  })
+})
+
+describe('shareText', () => {
+  it('is the name, round and total, then a square per entry', () => {
+    expect(shareText('GeoBrand', 12, 4100, ['good', 'close', 'bad', 'good', 'good'])).toBe(
+      'GeoBrand #12  4,100/5,000\n🟩🟨🟥🟩🟩',
+    )
   })
 })

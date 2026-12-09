@@ -1,5 +1,6 @@
 // The play screen for one entry (PRD §3.12): the map fills the window, the entry
-// card and the dock float over it. 2.6 makes it a round of five.
+// card and the dock float over it. A round is five of them; the last ends on the results.
+import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { TIER } from '~/core/scoring'
@@ -8,14 +9,20 @@ import type { Feature, Geo } from '~/shared/geo/engine/geo'
 import type { MapMode, MapOptions, MapView } from '~/shared/geo/view/map-view'
 import { mapStyle } from '~/shared/geo/view/skin'
 import { Button, IconButton } from '~/shared/ui/Button'
+import { Chip } from '~/shared/ui/Chip'
 import { Globe } from '~/shared/ui/Globe'
 import { MinusIcon, PlusIcon, WholeWorldIcon } from '~/shared/ui/icons'
 import { Panel } from '~/shared/ui/Panel'
+import { Pips, type Pip } from '~/shared/ui/Pips'
+import type { Grade } from '~/shared/ui/Row'
+import { Sheet } from '~/shared/ui/Sheet'
 import { TimerBar } from '~/shared/ui/TimerBar'
 
-import { guess, nextEntry, startRound } from './functions'
+import { guess, nextEntry, playResult, startRound } from './functions'
+import { localDate, localZone } from './local-date'
 import { RevealCard } from './RevealCard'
 import { entryLine, revealText, scoredAnswer } from './reveal-text'
+import { Results, type RoundResult } from './Results'
 
 type Entry = NonNullable<Awaited<ReturnType<typeof nextEntry>>> & { playId: number }
 type Pin = { lat: number; lon: number; under: Feature | null }
@@ -23,23 +30,15 @@ type Reveal = Awaited<ReturnType<typeof guess>> & { pin: Pin | null }
 
 const LOW_SECONDS = 5
 
-// the player's own date as YYYY-MM-DD
-function localDate(d = new Date()) {
-  const two = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
-}
-
-async function show(): Promise<Entry | null> {
+// Starts the round, or resumes it at the first entry not yet guessed (D16).
+async function begin() {
   await ensureGuest()
-  const { playId } = await startRound({
-    data: {
-      mode: 'daily',
-      date: localDate(),
-      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    },
+  const { playId, idx } = await startRound({
+    data: { mode: 'daily', date: localDate(), tz: localZone() },
   })
-  const entry = await nextEntry({ data: { playId } })
-  return entry && { playId, ...entry }
+  const earlier = idx > 0 ? await playResult({ data: { playId } }) : null
+  const entry = idx < 5 ? await nextEntry({ data: { playId } }) : null
+  return { earlier, entry: entry && { playId, ...entry } }
 }
 
 const pinLabel = (pin: Pin | null) => {
@@ -67,6 +66,11 @@ export function PlayScreen() {
   const [reveal, setReveal] = useState<Reveal | null>(null)
   const [msLeft, setMsLeft] = useState(0)
   const [message, setMessage] = useState('')
+  const [grades, setGrades] = useState<Grade[]>([])
+  const [total, setTotal] = useState(0)
+  const [result, setResult] = useState<RoundResult | null>(null)
+  const [leaving, setLeaving] = useState(false)
+  const navigate = useNavigate()
 
   const fail = (error: unknown) => {
     console.error(error)
@@ -77,9 +81,13 @@ export function PlayScreen() {
     // once, even when React runs effects twice
     if (started.current) return
     started.current = true
-    show()
-      .then((next) => {
-        if (!next) return setMessage("You have played today's round.")
+    begin()
+      .then(({ earlier, entry: next }) => {
+        if (earlier) {
+          setGrades(earlier.guesses.map((g) => g.grade))
+          setTotal(earlier.total)
+        }
+        if (!next) return setResult(earlier ?? null)
         open.current = next
         setMsLeft(next.msLeft)
         setEntry(next)
@@ -117,11 +125,17 @@ export function PlayScreen() {
     const current = open.current
     if (!current) return
     open.current = null
+    // time can run out under an open sheet
+    setLeaving(false)
     const sent = placed.current
     const { playId, idx } = current
     guess({ data: { playId, idx, ...(sent && { lat: sent.lat, lon: sent.lon }) } })
       // a pin that arrived too late did not count
-      .then((result) => setReveal({ ...result, pin: result.timedOut ? null : sent }))
+      .then((answer) => {
+        setGrades((before) => [...before, answer.grade])
+        setTotal(answer.total)
+        setReveal({ ...answer, pin: answer.timedOut ? null : sent })
+      })
       .catch(fail)
   }, [])
 
@@ -184,11 +198,36 @@ export function PlayScreen() {
     return () => cancelAnimationFrame(frame)
   }, [reveal, ready])
 
+  // the next entry, or the results after the fifth
+  const next = () => {
+    if (!entry || !reveal) return
+    const { playId, idx } = entry
+    const step =
+      idx >= 4
+        ? playResult({ data: { playId } }).then(setResult)
+        : nextEntry({ data: { playId } }).then((following) => {
+            if (!following) return playResult({ data: { playId } }).then(setResult)
+            placed.current = null
+            open.current = { playId, ...following }
+            map.current?.view.setMarks({})
+            setPin(null)
+            setReveal(null)
+            setMsLeft(following.msLeft)
+            setEntry({ playId, ...following })
+          })
+    step.catch(fail)
+  }
+
   const switchTo = (next: MapMode) => {
     map.current?.view.setMode(next)
     setMode(next)
   }
   const seconds = Math.ceil(msLeft / 1000)
+  const pips: Pip[] = Array.from({ length: 5 }, (_, i) =>
+    i < grades.length ? grades[i]! : i === entry?.idx ? 'now' : 'todo',
+  )
+
+  if (result) return <Results result={result} onHome={() => void navigate({ to: '/' })} />
 
   return (
     <main ref={root} className="relative h-dvh overflow-hidden [--dock-h:150px]">
@@ -208,6 +247,17 @@ export function PlayScreen() {
         ref={top}
         className="pointer-events-none absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-3 flex flex-col gap-2.5 web:inset-x-auto web:left-1/2 web:top-5 web:w-[min(460px,calc(100%-40px))] web:-translate-x-1/2"
       >
+        {entry && (
+          <div className="pointer-events-auto flex items-center justify-between gap-2">
+            <Button className="h-9 px-3 text-sm font-bold" onClick={() => setLeaving(true)}>
+              Leave
+            </Button>
+            <Pips pips={pips} />
+            <Chip tone="sun">
+              <span data-testid="score-chip">{total.toLocaleString('en-US')}</span>
+            </Chip>
+          </div>
+        )}
         {entry && (
           <Panel className="flex items-center gap-3 px-3.5 py-3">
             <span
@@ -279,11 +329,16 @@ export function PlayScreen() {
         {message ? (
           <p className="font-bold">{message}</p>
         ) : reveal && entry ? (
-          <RevealCard
-            grade={reveal.grade}
-            points={reveal.points}
-            text={revealText(entry.kind, reveal)}
-          />
+          <div className="flex flex-col gap-3">
+            <RevealCard
+              grade={reveal.grade}
+              points={reveal.points}
+              text={revealText(entry.kind, reveal)}
+            />
+            <Button look="primary" onClick={next}>
+              {entry.idx >= 4 ? 'See results' : 'Next'}
+            </Button>
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             <p className="font-bold">{pinLabel(pin)}</p>
@@ -293,6 +348,16 @@ export function PlayScreen() {
           </div>
         )}
       </div>
+      <Sheet open={leaving} title="Leave this round?" onClose={() => setLeaving(false)}>
+        <p>
+          Your round is saved. Come back today to carry on from here. The timer keeps running while
+          you are away, and an entry that runs out of time scores 0.
+        </p>
+        <Button look="primary" onClick={() => setLeaving(false)}>
+          Keep playing
+        </Button>
+        <Button onClick={() => void navigate({ to: '/' })}>Leave</Button>
+      </Sheet>
     </main>
   )
 }

@@ -6,7 +6,7 @@ import { user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 
-import { guess, nextEntry, startRound } from './plays.server'
+import { guess, nextEntry, playResult, startRound, todayStatus } from './plays.server'
 import { categories, entries, guesses, plays, rounds, settings } from './schema'
 
 const db = createDb(databaseUrl())
@@ -206,6 +206,90 @@ describe('nextEntry', () => {
     const playId = await shown()
 
     await expect(nextEntry(db, as('bob'), { playId })).rejects.toThrow('play')
+  })
+
+  it('shows the next entry to two calls at once on a timed-out entry', async () => {
+    const playId = await shown()
+
+    const both = await Promise.all([
+      nextEntry(db, as('ann', later(34)), { playId }),
+      nextEntry(db, as('ann', later(34)), { playId }),
+    ])
+
+    expect(both).toMatchObject([{ idx: 1 }, { idx: 1 }])
+    expect(await rows()).toMatchObject([{ idx: 0, timedOut: true }, { idx: 1 }])
+  })
+})
+
+describe('playResult', () => {
+  it('returns the reveal of each filled row and the total, and nothing of the open one', async () => {
+    const playId = await shown()
+    await guess(db, as('ann'), { playId, idx: 0, ...pinOn(0) })
+    await nextEntry(db, as('ann'), { playId })
+    await guess(db, as('ann', later(40)), { playId, idx: 1, ...pinOn(1) })
+    await nextEntry(db, as('ann', later(40)), { playId })
+
+    const result = await playResult(db, as('ann', later(40)), { playId })
+
+    expect(result).toMatchObject({
+      roundNumber: 10,
+      total: 1000,
+      finished: false,
+      guesses: [
+        { idx: 0, name: 'Entry 0', points: 1000, grade: 'good', timedOut: false },
+        { idx: 1, name: 'Entry 1', points: 0, grade: 'bad', timedOut: true },
+      ],
+    })
+    expect(result.guesses).toHaveLength(2)
+    // entry 2 is shown and unguessed
+    expectNoLeak(result, 2)
+    expect(JSON.stringify(result)).not.toContain('Entry 2')
+  })
+
+  it('grades a right country as close', async () => {
+    const playId = await shown()
+
+    // Rome is in Italy, not in Turin's region
+    await guess(db, as('ann'), { playId, idx: 0, lat: 41.9, lon: 12.5 })
+
+    expect(await playResult(db, as('ann'), { playId })).toMatchObject({
+      guesses: [{ grade: 'close' }],
+    })
+  })
+
+  it('is finished after the fifth guess', async () => {
+    const playId = await shown()
+    for (let idx = 0; idx < 5; idx++) {
+      await nextEntry(db, as('ann'), { playId })
+      await guess(db, as('ann'), { playId, idx, ...pinOn(idx) })
+    }
+
+    expect(await playResult(db, as('ann'), { playId })).toMatchObject({
+      total: 5000,
+      finished: true,
+    })
+    expect(await startRound(db, as('ann'), daily)).toEqual({ playId, idx: 5 })
+  })
+
+  it("refuses another user's play", async () => {
+    const playId = await shown()
+
+    await expect(playResult(db, as('bob'), { playId })).rejects.toThrow('play')
+  })
+})
+
+describe('todayStatus', () => {
+  it('is finished only after the fifth guess', async () => {
+    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: false })
+    const playId = await shown()
+    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: false })
+    for (let idx = 0; idx < 5; idx++) {
+      await nextEntry(db, as('ann'), { playId })
+      await guess(db, as('ann'), { playId, idx, ...pinOn(idx) })
+    }
+
+    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: true })
+    expect(await todayStatus(db, as('bob'), daily)).toEqual({ finished: false })
   })
 })
 

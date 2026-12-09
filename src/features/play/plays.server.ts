@@ -1,6 +1,6 @@
 // A player's round on the server (PRD §3.5): the play, the entry shown, the guess.
 // Callers pass who is asking, the time and the map, so tests choose them.
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { isLocalDate } from '~/core/dates'
@@ -67,6 +67,12 @@ async function ownPlay(db: Db, playId: number, userId: string) {
   return play
 }
 
+class AlreadyGuessed extends Error {
+  constructor() {
+    super('That entry is already guessed')
+  }
+}
+
 type Filled = Partial<typeof guesses.$inferInsert> & { points: number; guessedAt: Date }
 
 /** Fills a shown row, once, and brings the play's total up to date. */
@@ -77,7 +83,7 @@ async function fill(db: Db, playId: number, idx: number, values: Filled) {
       .set(values)
       .where(and(eq(guesses.playId, playId), eq(guesses.idx, idx), isNull(guesses.guessedAt)))
       .returning()
-    if (!done.length) throw new Error('That entry is already guessed')
+    if (!done.length) throw new AlreadyGuessed()
     const [play] = await tx
       .update(plays)
       .set({
@@ -96,11 +102,17 @@ export async function nextEntry(db: Db, { userId, now }: Caller, input: unknown)
   const play = await ownPlay(db, playId, userId)
   const timer = await timerMs(db)
 
-  const rows = await guessRows(db, playId)
+  let rows = await guessRows(db, playId)
   let open = rows.find((row) => !row.guessedAt)
   if (open && isTimedOut(open.shownAt, now, timer)) {
-    await fill(db, playId, open.idx, { points: 0, timedOut: true, guessedAt: now })
-    open = undefined
+    // a guess for it may land first; then the row is already filled
+    await fill(db, playId, open.idx, { points: 0, timedOut: true, guessedAt: now }).catch(
+      (error: unknown) => {
+        if (!(error instanceof AlreadyGuessed)) throw error
+      },
+    )
+    rows = await guessRows(db, playId)
+    open = rows.find((row) => !row.guessedAt)
   }
 
   const idx = open?.idx ?? rows.length
@@ -164,4 +176,56 @@ export async function guess(db: Db, { userId, now, map }: Caller & { map: Geo },
     timedOut: !pin,
     total,
   }
+}
+
+/** Every filled row of the play, as its reveal, and the total. Unfilled rows say nothing. */
+export async function playResult(db: Db, { userId, map }: Caller & { map: Geo }, input: unknown) {
+  const { playId } = playInput.parse(input)
+  const play = await ownPlay(db, playId, userId)
+  const rows = (await guessRows(db, playId)).filter((row) => row.guessedAt)
+  const found = rows.length
+    ? await db
+        .select()
+        .from(entries)
+        .where(
+          inArray(
+            entries.id,
+            rows.map((row) => row.entryId),
+          ),
+        )
+    : []
+  const [round] = await db.select().from(rounds).where(eq(rounds.id, play.roundId!))
+  return {
+    roundNumber: round!.number,
+    total: play.total,
+    finished: play.finishedAt !== null,
+    guesses: rows.map((row) => {
+      const entry = found.find((e) => e.id === row.entryId)!
+      const pin = row.lat !== null && row.lon !== null ? { lat: row.lat, lon: row.lon } : null
+      return {
+        idx: row.idx,
+        name: entry.name,
+        kind: entry.kind,
+        answers: answers(entry),
+        points: row.points!,
+        grade: grade(scoreGuess(entry, pin, row.hinted, map)),
+        km: row.kmOff,
+        matched: row.matchedAnswer,
+        timedOut: row.timedOut,
+      }
+    }),
+  }
+}
+
+/** Whether the caller has finished today's round; reads only, starts nothing. */
+export async function todayStatus(db: Db, { userId, now }: Caller, input: unknown) {
+  const { date } = startInput.parse(input)
+  if (!isLocalDate(date, now)) throw new Error('That date is not today anywhere')
+  const [round] = await db.select().from(rounds).where(eq(rounds.date, date))
+  if (!round) return { finished: false }
+  const [play] = await db
+    .select()
+    .from(plays)
+    .where(and(eq(plays.userId, userId), eq(plays.roundId, round.id), eq(plays.mode, 'daily')))
+  return { finished: !!play?.finishedAt }
 }

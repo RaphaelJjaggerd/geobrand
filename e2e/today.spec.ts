@@ -70,7 +70,7 @@ test('a button for a later feature shows a toast that goes away', async ({ page 
   await open(page)
   const toast = page.getByRole('status').getByText('Coming soon.')
 
-  await page.getByRole('button', { name: 'Play today' }).click()
+  await page.getByRole('button', { name: 'Practice' }).click()
   await expect(toast).toBeVisible()
   await page.clock.runFor(3000)
 

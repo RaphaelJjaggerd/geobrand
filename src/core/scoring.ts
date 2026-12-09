@@ -102,3 +102,14 @@ export const title = (t: number) =>
       : t >= 1800
         ? 'Getting there'
         : 'Tough round'
+
+const SQUARE = { good: '🟩', close: '🟨', bad: '🟥' } as const
+
+/** The text a player shares: name, round, total, one square per entry. */
+export const shareText = (
+  name: string,
+  round: number,
+  total: number,
+  grades: ('good' | 'close' | 'bad')[],
+) =>
+  `${name} #${round}  ${total.toLocaleString('en-US')}/5,000\n${grades.map((g) => SQUARE[g]).join('')}`
