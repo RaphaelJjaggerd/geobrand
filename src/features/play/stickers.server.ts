@@ -51,11 +51,15 @@ async function setFor(tx: Db, day: string) {
 
 export async function homeStickers(db: Db, { now }: { now: Date }) {
   const day = now.toISOString().slice(0, 10)
-  const entryIds = await db.transaction(async (tx) => {
-    // the same lock as `fillRounds`: a round is made before the set or after it, never during
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('rounds'))`)
-    return setFor(tx, day)
-  })
+  // a stored set never changes, so most calls read it without taking the lock
+  const [stored] = await db.select().from(homeStickerSets).where(eq(homeStickerSets.date, day))
+  const entryIds =
+    stored?.entryIds ??
+    (await db.transaction(async (tx) => {
+      // the same lock as `fillRounds`: a round is made before the set or after it, never during
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('rounds'))`)
+      return setFor(tx, day)
+    }))
   if (!entryIds.length) return []
 
   // read live now: an entry hidden or sent to review after the set was made leaves it

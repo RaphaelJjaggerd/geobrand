@@ -170,6 +170,23 @@ test('below the web layout, nothing on Today is wider than 560 px', async ({ pag
   expect(card.x).toBe(86)
 })
 
+test('on a 360 px phone the round heading and the date stay inside the card', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await open(page)
+  await expect(page.getByTestId('round-date')).not.toHaveText(' ')
+
+  // the longer heading shown on a day with no round is the widest case
+  await page
+    .getByRole('heading', { level: 1 })
+    .evaluate((h) => void (h.textContent = "Today's round"))
+  const card = await box(page.getByTestId('today-card'))
+  const heading = await box(page.getByRole('heading', { level: 1 }))
+  const date = await box(page.getByTestId('round-date'))
+  expect(heading.x + heading.width).toBeLessThanOrEqual(date.x)
+  // the card's 20 px padding and 3 px border stay clear
+  expect(date.x + date.width).toBeLessThanOrEqual(card.x + card.width - 23)
+})
+
 test('on a phone the sheet sits 10 px from each side', async ({ page, viewport }) => {
   test.skip(viewport!.width >= 900, 'the web layout centres the sheet')
   await open(page)

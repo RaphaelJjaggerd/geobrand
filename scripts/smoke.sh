@@ -9,4 +9,9 @@ export DATABASE_URL="${SMOKE_DATABASE_URL:-postgres://geobrand:geobrand@127.0.0.
 node scripts/smoke-database.ts
 node src/shared/db/migrate-cli.ts
 node scripts/seed.ts
-pnpm exec playwright test "$@"
+args=()
+# a card id such as 2.6 or 2B.G is not a Playwright filter: ignore it
+for a in "$@"; do
+  [[ "$a" =~ ^[0-9]+[A-Z]?\.[0-9A-Za-z]+$ ]] || args+=("$a")
+done
+pnpm exec playwright test ${args[@]+"${args[@]}"}

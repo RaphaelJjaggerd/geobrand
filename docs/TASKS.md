@@ -812,7 +812,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2B.G Phase 2B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -838,15 +838,24 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-09: gate closed.
+  1. Wishes. 2.6: `Grade` exported once from core (done; `shared/ui/Row.tsx` keeps its own copy because §4 stops shared/ui importing core); play-screen layout constants (done); a dev page that jumps the map to a place and zoom, so a checker can look at an edge such as New York's. 2.7a: `nextEntry` should say whether the open entry is already hinted, so a resumed entry shows its hint without a click. 2.7b: a "seen it first" check on reports, and a report from a Results row; one shared `caller` for server functions. 2.8a: the "broke X, Y failed" and screenshot-viewed rules in `/task`'s close-out. 2.8b: 3.6 needs the sticker exclusion (already on 3.6). 2.6 also left a folder `C:	mp-look` (two screenshots) outside the repo.
+  2. Parked list: nothing comes back. No wish matches a trigger in §8 (`git remote -v` is still empty, so CI stays parked). The hint-on-resume and report-from-Results wishes are gaps in what 2B shipped, but both are small: a resumed entry hinted before leaving shows no hint until the player clicks Hint (free, idempotent, §3.4 allows it), and §3.5 asks for no report from Results. Neither is a defect against the PRD, so no cards (limit 2). The dev page for jumping the map is a tooling wish; the 3.3 map picker will serve the New York check, so no card.
+  3. Retro. Returns: 2.6 twice (the resume off-by-one, fixed by `/advise` hint: take the condition out), 2.7a once (an end-to-end assertion that could not fail), 2.7b once (a feature put in `play` against §4, and a sheet that departed from the prototype), 2.8a once (a date not styled as the prototype's tag), 2.8b once (a stored-set leak of a future answer, and a vacuous test). No blocks. Repeated findings: (a) tests that were not seen failing, at least ten cards now (2.2 to 2.8b, by the reviews' own count). Reviewers have broken each test at review, and at 2.8b that found a vacuous test (the `status = 'live'` filter), so the review step works; the log line the standard asks for is what the implementers keep skipping. A mechanical check was weighed: a mutation run (Stryker over `src/core` and `shared/geo`) is tooling larger than the checks it would serve and does not reach the end-to-end or integration tests where the vacuous ones were; a lint for `not.toThrow`-only or `not.toHaveText('')` catches two of the six cases. Both dropped (limits 2 and 3). The "broke X, Y failed" line and the screenshot rule belong in `/task`'s close-out, which lives in the potato-eng skill and not in this repo, so they are not changed here; the standard stays as the one line. (b) A PRD section the card did not list (§4 at 2.7b, §3.12 at 2.7b, 2.8a, 2.8b): one judgement line added to `docs/STANDARDS.md` (read §4 for a feature-shaped thing, §3.12 and a screenshot at both layouts for a screen) and §4 added to 3.1's Read line, the next card that adds a feature. (c) Time-zone-blind tests (2.8a, 2.8b): both now pin `TZ`; not a check. `AGENTS.md`: no instruction deleted; the `smoke.sh` line says it passes Playwright filters. Navigation: no line added.
+     Open findings swept. Fixed here: `smoke.sh` ignores a card id (`bash scripts/smoke.sh 2.6` found no tests; the 2.6 reviews noted it), seen with `2B.G e2e/today.spec.ts`: 31 passed; Today's heading ("Today's round" beside the date) overflowed the card by 5 px at 390 px and more at 360 px (2.8a review): the heading is now `clamp(24px, 8vw, 34px)` with a 2 px smaller gap, and a new test at 360 px puts the longest heading beside the date and requires both inside the card (seen failing at 34 px and gap 3, 355.8 against 321 allowed, then at 8vw alone, 323.8, then passing); the home sticker read took the exclusive rounds lock on every page load (2.8b review): a stored set is now read without the lock, and only a missing one takes it (`stickers.int.test.ts` and `verify.sh` pass; no test was written for "no lock when stored", and the lock-taking path is the old one). Carried: the shared `caller` and column helpers to 3.1 (do it there, not a fourth copy); the 120 easy entries the sticker sets hold back, to 8.7; the New York edge to 3.3's map picker (carried unchecked four times now; it is not known to be a defect); the `DATABASE_URL` fallback message is already on 8.4. Checked where the stray 2.7a log text came from (commit b56fc82 pasted a Unity QuestForge build entry, removed in 0a2d5b0): I looked only at the two commits' diffs, which do not say where it came from, so the origin is not known; I did not search other commits for the same text. Dropped as not user-facing: the Auckland test pin that is blind for half a day (2.8a: `today.spec.ts` still fails on the UTC-for-local break only on hosts east of UTC; one added check on the date tag would fix it, a test-only change), `shortDate` living in `countdown.ts`, the `ReportSheet` note field and `date` prop name, the unescaped regex in `round.spec.ts`, `gradesByIndex`'s type, the `rounds`-wide advisory lock on a player's reports, `LineIcon` and archive/stats placeholders (1B.4), the 1B reviews' test-name minors.
+  4. Limits: no cards proposed. The tests-check, mutation run and dev jump page are tooling for no user-hit defect (limits 2 and 3); the hint-on-resume and report-from-Results wishes fail limit 1 (not in the PRD, owner call). Lines now: product 4,713 (`src/` without tests, `*.int.*` and the generated route tree), tooling 681 (`scripts/`, `eslint/`, `eslint.config.js`; the same commands as 2A.G's 3,521 and 670).
+  5. Decisions: no new cards, no parked item brought back, no `verify.sh` change. `pnpm format` and `verify.sh` pass; `smoke.sh e2e/today.spec.ts` passed 31 with 1 skipped (the full suite was not re-run). Not viewed: no screenshot of Today at 360 px was looked at (the test measures the boxes). Not done: removing `C:	mp-look` (the harness refuses; the owner can delete the folder, it is outside the repo and holds two PNGs).
+  Wish: nothing the project lacks that is not above.
 
 # Phase 3: M3 super-admin
 
 ## 3.1 Admin shell: magic link sign-in at `/admin/sign-in`, `ADMIN_EMAILS`, role guard on every admin function, the `auditLog` table, audit log writer and the Audit log screen
-- Read: PRD §3.6, §3.9, §3.13, §3.3, §6
+- Read: PRD §3.6, §3.9, §3.13, §3.3, §6, §4
 - Done when: Integration: the data-driven refusal test covers every admin function; one change writes before and after; a listed email gets `admin`, another does not. Runtime (end-to-end): the owner signs in with the magic link read from the test-only route; a non-admin gets no admin page
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 2B.G: §4 added to Read (a feature-shaped thing reads where it lives). Three features now hold their own copy of `caller` (play, report; account has the session) and of the `at`/`id`/`createdAt` column helpers (account, play, report). The admin feature is the next to need both: put `caller` behind the account index and the column helpers in `shared/db` here, and move the three copies, instead of writing a fourth (2.7b review). From 2.8b: 3.6 needs the sticker exclusion (noted there).
 
 ## 3.2 Entries list with search and filters, and the Categories screen
 - Read: PRD §3.9, §3.3
@@ -863,6 +872,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
   2026-12-08: from 1A.G: `entries.initials` must be filled; the prototype rule is `build-map.js` line 77, which the map build dropped (1A.4 review).
   2026-12-09: from 2.4 review (2A.G): `pickRound` with `slots` trusts the kept entries' tiers and kinds. Editing an entry's tier or kind (or hiding it) can move a kept entry out of the 1, 1, 2, 2, 3 mix or past the athlete cap with no error, and in a manual round not in tier order a new entry can take another tier's place. Cover this here, with a test, when an edit can change tier or kind.
+  2026-12-09: from 2B.G: New York's edge at region zoom against New Jersey, Pennsylvania, Connecticut, Vermont, Massachusetts and Canada has been carried unlooked-at since 2.5d (the Natural Earth shape does not share edges with its neighbours; look for double lines or gaps). The map picker is the first screen that shows the map at an entry's place without playing to it: open it on a New York entry, take a screenshot at region zoom and log what you see. If there are visible gaps or double lines, add a card.
 
 ## 3.4 CSV import (preview and row errors before saving) and CSV export
 - Read: PRD §3.9, §2 D22, §3.3
@@ -1389,7 +1399,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-09: from 1B.4 review: `src/routes/__root.tsx` has the page title as a literal; read it from `APP_NAME` when the final name is set.
-
+  2026-12-09: from 2.8b review: rounds avoid the home sticker sets of yesterday and later, which keeps up to 120 easy (tier 1 and 2) entries out of the pick each night. The "540 that 180 days need" count should allow for those 120 as well.
 ## 8.G Phase 8 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"

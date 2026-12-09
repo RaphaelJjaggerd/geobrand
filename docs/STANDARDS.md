@@ -18,7 +18,9 @@ Two rules decide what goes in this file:
 <!-- Added by the phase gate from repeated review findings. One line each. -->
 
 - A PRD rule is loosened only as a logged deviation that names the sections and the real reason; check they really disagree before calling it an open question.
-- A test fails when the thing it is named for breaks: no assertion that would still pass if the named case were missing (a snap test also proves the point is off land). The card's log lists each new test with how it was broken, one line per test, so a test never seen failing shows up as a missing line; one that was not is checked that way at review.
+- A test fails when the thing it is named for breaks: no assertion that would still pass if the named case were missing (a hint test checks the country the hint names, not only that a hint line is there). The card's log lists each new test with how it was broken, one line per test, so a test never seen failing shows up as a missing line; one that was not is checked that way at review.
+
+- A card that adds a feature-shaped thing reads PRD §4 and puts it where §4 lists it; a card that adds or changes a screen or sheet reads §3.12, matches the prototype or logs the departure, and views a screenshot at phone and web before it closes (a screen card logged without one has been returned or fixed at review in 2.7b, 2.8a and 2.8b).
 
 ## Smell baseline
 

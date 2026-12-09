@@ -42,7 +42,7 @@ Models: `scripts/models.env`.
 ## Commands
 
 - Verify: `scripts/verify.sh`
-- Runtime checks (build and Playwright): `bash scripts/smoke.sh`
+- Runtime checks (build and Playwright): `bash scripts/smoke.sh` (Playwright filters pass through, e.g. `e2e/today.spec.ts` or `-g "text"`; a card id is ignored)
 - Local Postgres (needed by verify and dev): `docker compose up -d --wait`
 - Loop: `scripts/run-tasks.sh`
 - Plan: `/prd` (grills into `docs/BRIEF.md` first), then `scripts/prd-review.sh`
