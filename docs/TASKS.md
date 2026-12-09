@@ -952,7 +952,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.3b New York's edge at region zoom: gaps and double lines against its neighbours
 - Read: PRD §3.11
 - Done when: a screenshot of the map at region zoom around New York (flat, centred on 41.0, -74.5 and on 40.75, -74.0) shows no white slivers between New York and New Jersey (Hudson, lower Manhattan) and no double edge along Connecticut and Long Island; the screenshot is looked at and logged, or the cause is logged as a limit of the Natural Earth shape with the owner's decision
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-09: from 3.3: seen on the entry editor's map (see the 3.3 log). New York's region comes from `data/new-york.geojson` (card 2.5d) and does not share edges with the borders file's neighbours.
@@ -975,6 +975,7 @@ sign-off line from the owner is in that card's Log, e.g.
   Minors not done: the §3.11 wording (the reviewer asks for a deviation line and a proposed one-line change for 3.G: "New York's region is the borders file's mainland plus the islands of `data/new-york.geojson`"); phone and globe views not looked at.
   Blocked, waiting for: the owner's decision, either (a) accept the Staten Island / New Jersey gap as a limit of mixing Natural Earth islands with the borders file, or (b) allow fetching Natural Earth's New Jersey (and likely Pennsylvania, Delaware, Connecticut) shapes into `data/`.
   2026-12-09: owner: option (a). Accept the sea gap between Staten Island and New Jersey at the zoom cap as a limit of the Natural Earth islands against the borders file. Do not fetch neighbouring state shapes. Close the card on what is built.
+  2026-12-09 (close): closed on the owner's decision (a). No code change this session; `verify.sh` passes. Second [must] closed by that dated decision: the Staten Island / New Jersey sea gap at the zoom cap is an accepted limit of Natural Earth islands against the borders file. Deviation from PRD §3.11 (not a decision the PRD left open): New York's region is no longer wholly `data/new-york.geojson`. For the 3.G gate, proposed one-line change to §3.11: "New York's region is the borders file's mainland plus the islands of `data/new-york.geojson`." Phone and globe views of the map were not looked at by me; the reviewer saw phone and web matching, and globe mode was seen by nobody. Wish: 3.G makes "seen failing" a required line per new test in the closing log (the reviewer's recurring note).
 
 ## 3.4 CSV import (preview and row errors before saving) and CSV export
 - Read: PRD §3.9, §2 D22, §3.3
