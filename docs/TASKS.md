@@ -537,9 +537,12 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2.5c Geo view tests for the §3.11 behaviour that has none: regions from a zoom depth and one outline per country from afar, dots fading into land, the flat map fading into the sea, the idle spin easing the tilt back, insets, the zoom-in cap, dragging the flat map to pan it, country and region borders drawn on the one canvas as globe and as flat map
 - Read: PRD §3.11
 - Done when: Unit tests in `shared/geo/view` with a fake canvas that records its calls, one for each behaviour in the title, each seen failing with its behaviour broken
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-09: built tests in `shared/geo/view/map-view.test.ts` for the eight behaviours in the title; no product code changed. The fake canvas now also records property sets, and a `paints()` helper replays the calls into what each fill and stroke painted. Each behaviour was broken in `map-view.ts` in turn (12 breakages), its test was seen failing, and the file was restored.
+  Decisions the PRD left open: the tests pin the current numbers (regions from 0.1 px per map unit, zoom-in cap 0.9). The border tests assert the region and outline strokes only: the stroke for countries without regions traced no line at the Nairobi zoom used, so it has no assertion.
+  Stubs: none. Wish: none.
 
 ## 2.5d New York City is in New York: the map has no land at lower Manhattan, so `hit` snaps it to New Jersey
 - Read: PRD §3.3, §3.11

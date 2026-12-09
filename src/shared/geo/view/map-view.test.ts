@@ -20,8 +20,15 @@ class FakeTarget {
   }
 }
 
-// every drawing call does nothing; createGradient and getImageData return what is read back
+// records every drawing call, and every property set as 'set:name'; nothing is drawn
 let calls: [string, unknown[]][] = []
+type Gradient = { stops: [number, string][]; addColorStop(at: number, color: string): void }
+const gradient = (): Gradient => ({
+  stops: [],
+  addColorStop(at, color) {
+    this.stops.push([at, color])
+  },
+})
 const context = () =>
   new Proxy(
     {},
@@ -33,9 +40,12 @@ const context = () =>
             })
           : (...args: unknown[]) => {
               calls.push([String(key), args])
-              return { addColorStop() {} }
+              return gradient()
             },
-      set: () => true,
+      set: (_, key, value) => {
+        calls.push(['set:' + String(key), [value]])
+        return true
+      },
     },
   )
 
@@ -46,6 +56,9 @@ class FakeElement extends FakeTarget {
   style: Record<string, string> = {}
   className = ''
   hidden = false
+  constructor(readonly tag = 'div') {
+    super()
+  }
   width = 0
   height = 0
   prepend(child: FakeElement) {
@@ -84,7 +97,7 @@ beforeEach(() => {
     'window',
     Object.assign(win, { devicePixelRatio: 1, matchMedia: () => ({ matches: false }) }),
   )
-  vi.stubGlobal('document', { createElement: () => new FakeElement() })
+  vi.stubGlobal('document', { createElement: (tag: string) => new FakeElement(tag) })
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -124,6 +137,48 @@ function tap(el: FakeElement, x: number, y: number) {
   el.fire('pointerdown', { pointerId: 1, clientX: x, clientY: y })
   el.fire('pointerup', { pointerId: 1, clientX: x, clientY: y })
 }
+
+// runs the one waiting frame
+function run(now: number) {
+  const [id, fn] = [...frames][0]!
+  frames.delete(id)
+  fn(now)
+}
+
+// replays the recorded calls: what each fill, stroke and fillRect painted, and in which state
+function paints() {
+  const state: Record<string, unknown> = { globalAlpha: 1 }
+  let lines = 0
+  const out: {
+    op: string
+    args: unknown[]
+    lines: number
+    alpha: unknown
+    fill: unknown
+    stroke: unknown
+    width: unknown
+  }[] = []
+  for (const [op, args] of calls) {
+    if (op.startsWith('set:')) state[op.slice(4)] = args[0]
+    else if (op === 'beginPath') lines = 0
+    else if (op === 'lineTo') lines++
+    else if (op === 'fill' || op === 'stroke' || op === 'fillRect')
+      out.push({
+        op,
+        args,
+        lines,
+        alpha: state.globalAlpha,
+        fill: state.fillStyle,
+        stroke: state.strokeStyle,
+        width: state.lineWidth,
+      })
+  }
+  return out
+}
+
+// px per map unit at which the whole globe fits the 390 by 600 box
+const GLOBE_FIT = (0.46 * 390) / (18000 / Math.PI)
+const NAIROBI = [-1.29, 36.82] as const
 
 describe('destroy', () => {
   it('leaves no listeners, observers, frames or appended elements', () => {
@@ -207,13 +262,6 @@ describe('running movement', () => {
 })
 
 describe('flick', () => {
-  // runs the one waiting frame
-  function run(now: number) {
-    const [id, fn] = [...frames][0]!
-    frames.delete(id)
-    fn(now)
-  }
-
   it('keeps the globe turning, slower and slower, until it stops', () => {
     const { el, view } = mount()
     flick(el)
@@ -331,5 +379,182 @@ describe('gestures that zoom', () => {
 
     expect(view.zoom()).toBeCloseTo(2)
     expect(onTap).not.toHaveBeenCalled()
+  })
+})
+
+describe('borders', () => {
+  const regionStrokes = () =>
+    paints().filter((p) => p.op === 'stroke' && p.stroke === mapStyle.region)
+
+  it('draws one outline per country from afar and the regions from a zoom depth', () => {
+    calls = []
+    const { view } = mount({ mode: 'flat' })
+    // the whole world is in the box, so every ring is traced, in its light form
+    const points = geo.FO.flatMap((f) => f.rings).reduce((n, r) => n + r.nL - 1, 0)
+
+    expect(regionStrokes()).toEqual([])
+    expect(paints().filter((p) => p.op === 'stroke')[1]!.lines).toBe(points)
+
+    view.animateTo(...NAIROBI, 0.099)
+    calls = []
+    view.render()
+    expect(regionStrokes()).toEqual([])
+
+    view.animateTo(...NAIROBI, 0.1)
+    calls = []
+    view.render()
+    expect(regionStrokes()).toHaveLength(1)
+    expect(regionStrokes()[0]!.lines).toBeGreaterThan(0)
+  })
+
+  it.each(['globe', 'flat'] as const)(
+    'draws country and region borders on the one canvas as %s',
+    (mode) => {
+      const { el, view } = mount({ mode: mode === 'globe' ? 'flat' : 'globe' })
+      view.setMode(mode)
+      view.animateTo(...NAIROBI, 0.2)
+      calls = []
+
+      view.render()
+
+      const drawn = paints().filter((p) => p.op === 'stroke' && p.lines > 0)
+      expect(drawn.map((p) => [p.stroke, p.width])).toEqual([
+        [mapStyle.region, mapStyle.regionW], // regions
+        [mapStyle.border, mapStyle.borderW], // outlines of countries with regions
+      ])
+      expect(el.children.filter((c) => c.tag === 'canvas')).toHaveLength(1)
+    },
+  )
+})
+
+describe('dots and land', () => {
+  it('fades the dots into solid land as you zoom in', () => {
+    const { view } = mount({ style: { ...mapStyle, dots: { color: '#abc', step: 6 } } })
+    const at = (scale: number) => {
+      view.animateTo(...NAIROBI, scale)
+      calls = []
+      view.render()
+      const alpha = (color: string) =>
+        paints().find((p) => p.op === 'fill' && p.fill === color)?.alpha
+      return { dots: alpha('#abc'), land: alpha(mapStyle.land) }
+    }
+
+    expect(at(GLOBE_FIT)).toEqual({ dots: 1, land: 0 })
+    const half = at((GLOBE_FIT * 1.15 + 0.1) / 2)
+    expect(half.dots).toBeCloseTo(0.5)
+    expect(half.land).toBeCloseTo(0.5)
+    expect(at(0.1)).toEqual({ dots: undefined, land: 1 })
+  })
+})
+
+describe('flat map edges', () => {
+  it('fade into the sea at the top and the bottom', () => {
+    calls = []
+    const { view } = mount({ mode: 'flat' })
+    const top = view.place(...geo.toGeo(geo.W / 2, 0)).y,
+      bottom = view.place(...geo.toGeo(geo.W / 2, geo.H)).y
+    const sea = mapStyle.sea!
+
+    const rects = paints().filter((p) => p.op === 'fillRect')
+    const solid = rects.filter((p) => p.fill === sea).map((p) => p.args as number[])
+    const faded = rects.filter((p) => p.fill !== sea)
+    const gradients = calls.filter(([k]) => k === 'createLinearGradient').map(([, a]) => a)
+
+    // solid sea down to the top edge and from the bottom edge on
+    expect(solid[0]![1]! + solid[0]![3]!).toBeCloseTo(top)
+    expect(solid[1]![1]).toBeCloseTo(bottom)
+    // each gradient runs from solid sea at the edge to clear inside the map
+    expect(faded.map((p) => (p.fill as Gradient).stops)).toEqual([
+      [
+        [0, sea],
+        [1, sea + '00'],
+      ],
+      [
+        [0, sea],
+        [1, sea + '00'],
+      ],
+    ])
+    expect(gradients[0]![1]).toBeCloseTo(top)
+    expect(gradients[0]![3]).toBeGreaterThan(top)
+    expect(gradients[1]![1]).toBeCloseTo(bottom)
+    expect(gradients[1]![3]).toBeLessThan(bottom)
+  })
+})
+
+describe('idle spin', () => {
+  it('turns the globe and eases the tilt back', () => {
+    const onTap = vi.fn()
+    const { el, view } = mount({ tilt: 20, onTap })
+    // the place at the middle of the box
+    const centre = () => {
+      tap(el, 195, 300)
+      return onTap.mock.lastCall as [number, number]
+    }
+    view.animateTo(60, 0, GLOBE_FIT)
+    view.spin(true)
+    let now = performance.now()
+
+    run((now += 40))
+    const [lat, lon] = centre()
+    expect(lat).toBeLessThan(60)
+    expect(lat).toBeGreaterThan(55)
+    expect(lon).toBeGreaterThan(0)
+    expect(view.idle()).toBe(false)
+
+    for (let i = 0; i < 150; i++) run((now += 40))
+    expect(centre()[0]).toBeCloseTo(20, 1)
+    expect(view.idle()).toBe(true)
+  })
+})
+
+describe('insets', () => {
+  const insets = () => ({ bottom: 300, left: 100 })
+
+  it('centre and fit the globe in the space left free', () => {
+    calls = []
+    mount({ insets })
+
+    const [x, y, radius] = calls.find(([k]) => k === 'arc')![1] as number[]
+    expect([x, y]).toEqual([245, 150])
+    expect(radius).toBeCloseTo(0.46 * 290)
+  })
+
+  it('fit the whole flat map in the space left free', () => {
+    const { view } = mount({ mode: 'flat', insets })
+
+    const a = view.place(...geo.toGeo(0, 0)),
+      b = view.place(...geo.toGeo(geo.W, geo.H))
+
+    expect(a.x).toBeGreaterThanOrEqual(100 - 1e-6)
+    expect(b.x).toBeLessThanOrEqual(390 + 1e-6)
+    expect(a.y).toBeGreaterThanOrEqual(-1e-6)
+    expect(b.y).toBeLessThanOrEqual(300 + 1e-6)
+    expect((a.x + b.x) / 2).toBeCloseTo(245)
+    expect((a.y + b.y) / 2).toBeCloseTo(150)
+  })
+})
+
+describe('zoom-in cap', () => {
+  it('stops zooming in at 0.9 px per map unit', () => {
+    const { view } = mount()
+
+    for (let i = 0; i < 20; i++) view.zoomBy(1.6)
+
+    expect(view.zoom()).toBeCloseTo(0.9 / GLOBE_FIT)
+  })
+})
+
+describe('dragging the flat map', () => {
+  it('pans it with the pointer', () => {
+    const { el, view } = mount({ mode: 'flat' })
+    view.zoomBy(10)
+    const start = view.place(...NAIROBI)
+
+    el.fire('pointerdown', { pointerId: 1, clientX: 100, clientY: 300 })
+    el.fire('pointermove', { pointerId: 1, clientX: 150, clientY: 330 })
+
+    const after = view.place(...NAIROBI)
+    expect(after.x - start.x).toBeCloseTo(50)
+    expect(after.y - start.y).toBeCloseTo(30)
   })
 })
