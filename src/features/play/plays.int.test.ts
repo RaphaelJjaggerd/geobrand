@@ -282,16 +282,31 @@ describe('playResult', () => {
 
 describe('todayStatus', () => {
   it('is finished only after the fifth guess', async () => {
-    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: false })
+    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: false, roundNumber: 10 })
     const playId = await shown()
-    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: false })
+    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: false, roundNumber: 10 })
     for (let idx = 0; idx < 5; idx++) {
       await nextEntry(db, as('ann'), { playId })
       await guess(db, as('ann'), { playId, idx, ...pinOn(idx) })
     }
 
-    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: true })
-    expect(await todayStatus(db, as('bob'), daily)).toEqual({ finished: false })
+    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: true, roundNumber: 10 })
+    expect(await todayStatus(db, as('bob'), daily)).toEqual({ finished: false, roundNumber: 10 })
+  })
+
+  it('has no round number for a day without a round', async () => {
+    const status = await todayStatus(db, as('ann', later(86_400)), { date: '2026-03-11' })
+
+    expect(status).toEqual({ finished: false, roundNumber: null })
+  })
+
+  it('refuses a date that is not today anywhere on Earth', async () => {
+    // at 12:00 UTC the days on Earth are 10 and 11 March
+    for (const date of ['2026-03-09', '2026-03-12', 'tomorrow'])
+      await expect(todayStatus(db, as('ann'), { date })).rejects.toThrow()
+    await expect(todayStatus(db, as('ann'), { date: '2026-03-11' })).resolves.toMatchObject({
+      roundNumber: null,
+    })
   })
 })
 

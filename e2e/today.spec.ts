@@ -154,3 +154,43 @@ test('on a phone the sheet sits 10 px from each side', async ({ page, viewport }
 
   expect(side).toEqual([10, viewport!.width - 20])
 })
+
+test.describe('after local midnight', () => {
+  test.afterEach(async ({ request }) => {
+    await request.post('/api/test/clock', { data: { offsetMs: 0 } })
+  })
+
+  test('Today shows the next round number, date and countdown', async ({ page, request }) => {
+    const heading = page.getByRole('heading', { level: 1 })
+    await open(page)
+    await expect(heading).toHaveText(/^Round \d+$/)
+    const number = Number((await heading.innerText()).replace('Round ', ''))
+    const date = await page.getByTestId('round-date').innerText()
+    await expect(page.getByTestId('countdown')).toHaveText(/^\d\d:\d\d:\d\d$/)
+
+    // five minutes past the player's next midnight, on the page's clock and the server's
+    const jump = await page.evaluate(() => {
+      const d = new Date()
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 5).getTime() - d.getTime()
+    })
+    await request.post('/api/test/clock', { data: { offsetMs: jump } })
+    await page.clock.install({ time: Date.now() + jump })
+    await page.goto('/')
+
+    await expect(heading).toHaveText(`Round ${number + 1}`)
+    await expect(page.getByTestId('round-date')).not.toHaveText(date)
+    await expect(page.getByTestId('countdown')).toHaveText(/^23:5\d:\d\d$/)
+  })
+})
+
+test('the credits are on Today and in How to play', async ({ page }) => {
+  await open(page)
+  const credits = "Map data: Natural Earth, and OCHA for Kenya's counties."
+  const footer = page.getByTestId('today-card').getByTestId('credits')
+  await expect(footer).toContainText(credits)
+  await expect(footer).toContainText('City data: GeoNames (CC BY 4.0).')
+
+  await page.getByRole('button', { name: 'How to play' }).click()
+  const sheet = page.getByRole('dialog', { name: 'How to play' })
+  await expect(sheet.getByTestId('credits')).toContainText(credits)
+})

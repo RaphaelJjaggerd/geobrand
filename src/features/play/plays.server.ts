@@ -263,15 +263,15 @@ export async function playResult(db: Db, { userId, map }: Caller & { map: Geo },
   }
 }
 
-/** Whether the caller has finished today's round; reads only, starts nothing. */
+/** The round of the caller's local day and whether they finished it; reads only, starts nothing. */
 export async function todayStatus(db: Db, { userId, now }: Caller, input: unknown) {
   const { date } = dayInput.parse(input)
   if (!isLocalDate(date, now)) throw new Error('That date is not today anywhere')
   const [round] = await db.select().from(rounds).where(eq(rounds.date, date))
-  if (!round) return { finished: false }
+  if (!round) return { finished: false, roundNumber: null }
   const [play] = await db
     .select()
     .from(plays)
     .where(and(eq(plays.userId, userId), eq(plays.roundId, round.id), eq(plays.mode, 'daily')))
-  return { finished: !!play?.finishedAt }
+  return { finished: !!play?.finishedAt, roundNumber: round.number }
 }

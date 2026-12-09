@@ -1,6 +1,8 @@
 import { Dot } from '~/shared/ui/Row'
 import { Sheet } from '~/shared/ui/Sheet'
 
+import { Credits } from './Credits'
+
 const grades = [
   { grade: 'good', name: 'Right region:', points: '1,000 points.' },
   { grade: 'close', name: 'Right country:', points: '100 to 990, more the closer you are.' },
@@ -24,6 +26,7 @@ export function HelpSheet({ open, onClose }: { open: boolean; onClose: () => voi
         One free hint per round shows the country, but that entry then scores 500 at most. A brand
         that moved has two right answers: where it was founded and where it is now.
       </p>
+      <Credits className="text-[13px]" />
     </Sheet>
   )
 }

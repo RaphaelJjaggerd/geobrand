@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { ensureGuest } from '~/features/account'
-import { HelpSheet } from '~/features/help'
+import { Credits, HelpSheet } from '~/features/help'
 import { homeGlobe } from '~/shared/geo/view/skin'
 import { APP_NAME } from '~/shared/ui/app-name'
 import { Button, IconButton } from '~/shared/ui/Button'
@@ -12,6 +12,7 @@ import { HelpIcon } from '~/shared/ui/icons'
 import { Shell } from '~/shared/ui/Shell'
 import { useToast } from '~/shared/ui/useToast'
 
+import { shortDate, untilNextRound } from './countdown'
 import { todayStatus } from './functions'
 import { localDate } from './local-date'
 
@@ -21,14 +22,33 @@ export function Today() {
   const soon = () => showToast('Coming soon.')
   const navigate = useNavigate()
   const [finished, setFinished] = useState(false)
+  const [roundNumber, setRoundNumber] = useState<number | null>(null)
+  // the server does not know the player's clock, so these start empty
+  const [date, setDate] = useState<string | null>(null)
+  const [countdown, setCountdown] = useState('')
+
+  // the clock ticks, and the round flips at the player's local midnight
+  useEffect(() => {
+    const tick = () => {
+      setCountdown(untilNextRound())
+      setDate(localDate())
+    }
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
+    if (!date) return
     ensureGuest()
-      .then(() => todayStatus({ data: { date: localDate() } }))
-      .then((status) => setFinished(status.finished))
+      .then(() => todayStatus({ data: { date } }))
+      .then((status) => {
+        setFinished(status.finished)
+        setRoundNumber(status.roundNumber)
+      })
       // the card still offers the round
       .catch(console.error)
-  }, [])
+  }, [date])
 
   return (
     <Shell current="/" toast={toast}>
@@ -61,9 +81,14 @@ export function Today() {
           data-testid="today-card"
           className="mx-auto mb-4 flex w-[calc(100%-32px)] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:gap-[18px] web:self-center web:p-7"
         >
-          <h1 className="text-[34px] font-extrabold leading-none tracking-tight web:text-[44px]">
-            Today's round
-          </h1>
+          <div className="flex items-baseline justify-between gap-3">
+            <h1 className="text-[34px] font-extrabold leading-none tracking-tight web:text-[44px]">
+              {roundNumber === null ? "Today's round" : `Round ${roundNumber}`}
+            </h1>
+            <span data-testid="round-date" className="text-[13px] font-extrabold">
+              {date && shortDate(date)}
+            </span>
+          </div>
           <p>Five brands and athletes. Drop a pin where each one is from.</p>
           <Button look="primary" onClick={() => void navigate({ to: '/play' })}>
             {finished ? "See today's result" : 'Play today'}
@@ -76,11 +101,15 @@ export function Today() {
               Play friends
             </Button>
           </div>
-          <div className="flex justify-end text-[13px]">
+          <div className="flex items-center justify-between text-[13px]">
+            <span>
+              Next round in <span data-testid="countdown">{countdown}</span>
+            </span>
             <button type="button" className="py-1 font-extrabold underline" onClick={soon}>
               Go Plus
             </button>
           </div>
+          <Credits className="text-[11px] opacity-70" />
         </div>
       </div>
 
