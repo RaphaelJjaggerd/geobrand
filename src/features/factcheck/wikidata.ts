@@ -6,7 +6,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { wikidataCache } from './schema.ts'
 import { parseFacts, type Item } from './compare.ts'
 
-type Db = PostgresJsDatabase<Record<string, unknown>>
+export type Db = PostgresJsDatabase<Record<string, unknown>>
 
 /** An answer older than this is asked again, so a yearly recheck gets fresh facts. */
 export const CACHE_MAX_AGE_DAYS = 30
@@ -64,7 +64,7 @@ export function wikidata(db: Db, options: WikidataOptions = {}) {
         if (error instanceof Error && /^\d{3} /.test(error.message)) throw error
         last = error instanceof Error ? error.message : String(error)
       }
-      await sleep(retryMs * (attempt + 1))
+      if (attempt < 3) await sleep(retryMs * (attempt + 1))
     }
     throw new Error(`gave up on ${url}: ${last}`)
   }

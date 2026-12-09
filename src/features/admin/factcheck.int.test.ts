@@ -32,7 +32,7 @@ const entry = (name: string, extra: Partial<typeof entries.$inferInsert> = {}) =
 })
 
 // Recorded shapes of the two Wikidata APIs. Search answers by name; the query answers by item.
-const search: Record<string, string[]> = { Acme: ['Q1'], Bolt: ['Q2'], Dune: ['Q4'] }
+const search: Record<string, string[]> = { Acme: ['Q1'], Bolt: ['Q2'], Dune: ['Q4'], Eve: ['Q5'] }
 const v = (value: string) => ({ value })
 const row = (item: string, extra: Record<string, { value: string }>) => ({
   item: v('http://www.wikidata.org/entity/' + item),
@@ -61,6 +61,14 @@ const items: Record<string, unknown[]> = {
       ...hq('Berlin', 52.52, 13.4, 'DE'),
       date: v('1997-01-01T00:00:00Z'),
       site: v('https://other.example'),
+    }),
+  ],
+  // Eve's namesake is in Berlin, with a website that must not become Eve's domain
+  Q5: [
+    row('Q5', {
+      ...hq('Berlin', 52.52, 13.4, 'DE'),
+      date: v('1997-01-01T00:00:00Z'),
+      site: v('https://namesake.example'),
     }),
   ],
 }
@@ -152,6 +160,14 @@ describe('the factcheck', () => {
     )
     expect(domains).toMatchObject({ Acme: 'acme.example', Bolt: 'bolt.example', Cara: null })
     expect(summary.domainsFilled).toBe(1)
+  })
+
+  it('does not fill a domain from an item that disagrees with the entry on place', async () => {
+    await db.insert(entries).values(entry('Eve'))
+    const summary = await runFactcheck(db, { fetch: fakeWikidata(), today, ids: [5], ...quick })
+    expect(summary).toMatchObject({ mismatches: 1, domainsFilled: 0 })
+    const [eve] = await db.select().from(entries).where(eq(entries.id, 5))
+    expect(eve!.domain).toBeNull()
   })
 
   it('takes a mismatch out of the queue when the owner presses Fixed, and puts it back on a new mismatch', async () => {

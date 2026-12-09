@@ -1,15 +1,12 @@
 // The factcheck (PRD §3.9, §3.10): each entry against Wikidata. A difference puts the
 // entry in the review queue (a `mismatch` row in `factchecks`); an entry that errored
-// is not counted as checked; a brand with no `domain` gets the item's official website.
+// is not counted as checked; a brand with no `domain` gets the official website of an item that matches it.
 import { and, asc, eq, inArray, isNull, ne, or } from 'drizzle-orm'
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { entries, factchecks } from '../../shared/db/schema.ts'
 import { compare, domainOf, pick } from './compare.ts'
 import type { Finding } from './schema.ts'
-import { wikidata, type WikidataOptions } from './wikidata.ts'
-
-type Db = PostgresJsDatabase<Record<string, unknown>>
+import { wikidata, type Db, type WikidataOptions } from './wikidata.ts'
 
 export type FactcheckSummary = {
   checked: number
@@ -47,7 +44,11 @@ export async function runFactcheck(
       const w = ids.length ? pick(await client.facts(ids, person), ids, person) : null
       const findings = compare(e, w)
       const status = findings.length ? 'mismatch' : 'ok'
-      const site = !person && !e.domain ? w?.websites.map(domainOf).find(Boolean) : undefined
+      // only from an item that agrees with us: a mismatch may be another company of the same name
+      const site =
+        !person && !e.domain && status === 'ok'
+          ? w?.websites.map(domainOf).find(Boolean)
+          : undefined
       await db.transaction(async (tx) => {
         await tx
           .insert(factchecks)
