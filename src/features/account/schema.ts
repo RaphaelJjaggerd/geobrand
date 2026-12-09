@@ -1,9 +1,9 @@
 // The tables Better Auth owns (PRD §3.3), plus `user.nickname`. Property names
 // are Better Auth's field names. drizzle-kit reads this file, so no `~/` imports.
-import { boolean, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, index, pgTable, text } from 'drizzle-orm/pg-core'
 
-const at = (name: string) => timestamp(name, { withTimezone: true })
-const createdAt = () => at('created_at').notNull().defaultNow()
+import { at, createdAt } from '../../shared/db/columns.ts'
+
 const updatedAt = () =>
   at('updated_at')
     .notNull()

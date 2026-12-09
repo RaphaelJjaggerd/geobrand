@@ -2,7 +2,7 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 
-import { auth } from '~/features/account'
+import { caller } from '~/features/account'
 import { db } from '~/shared/db/client'
 import type { Geo } from '~/shared/geo/engine/geo'
 import { loadGeo } from '~/shared/geo/engine/load-file'
@@ -12,12 +12,6 @@ import { ipCountry } from '~/shared/platform/ip-country'
 import { dayInput, guessInput, hintInput, playInput, startInput } from './inputs'
 import * as plays from './plays.server'
 import * as stickers from './stickers.server'
-
-const caller = createServerOnlyFn(async () => {
-  const session = await auth().api.getSession({ headers: getRequestHeaders() })
-  if (!session) throw new Error('Not signed in')
-  return { userId: session.user.id, now: now() }
-})
 
 let geo: Geo | undefined
 const map = createServerOnlyFn(() => (geo ??= loadGeo()))

@@ -11,6 +11,7 @@ const env = (at: number) => ({
   DATABASE_URL: process.env.DATABASE_URL!,
   BETTER_AUTH_URL: `http://localhost:${at}`,
   BETTER_AUTH_SECRET: 'smoke-only-secret-not-for-production-use',
+  ADMIN_EMAILS: 'owner@example.com',
 })
 
 export default defineConfig({

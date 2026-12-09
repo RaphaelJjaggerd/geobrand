@@ -43,6 +43,13 @@
       "when": 1796819487719,
       "tag": "0005_magenta_synch",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796821541421,
+      "tag": "0006_faulty_magdalene",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,141 @@
+import { readFileSync } from 'node:fs'
+
+import { eq, sql } from 'drizzle-orm'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { createDb } from '~/shared/db/client'
+import { auditLog, settings, user } from '~/shared/db/schema'
+import { databaseUrl } from '~/shared/db/url'
+
+import { adminActions, audited, type AdminCaller } from './admin.server'
+
+const db = createDb(databaseUrl())
+afterAll(() => db.$client.end())
+
+const now = new Date('2026-03-10T12:00:00Z')
+const as = (userId: string, role: string): AdminCaller => ({ userId, role, now })
+
+beforeEach(async () => {
+  await db.execute(sql`truncate audit_log, settings restart identity`)
+  await db.execute(sql`delete from "user"`)
+  await db.insert(user).values([
+    { id: 'owner', name: 'Owner', email: 'owner@example.com', role: 'admin' },
+    { id: 'ann', name: 'Ann', email: 'ann@example.com', role: 'user' },
+    { id: 'guest', name: 'Guest', email: 'g@guest.invalid', role: 'user', isAnonymous: true },
+  ])
+  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', timerSeconds: 30 } })
+})
+
+const settingsJson = async () => (await db.select().from(settings))[0]!.json
+const logRows = () => db.select().from(auditLog)
+
+describe('the admin role guard', () => {
+  // every action in the registry, called by someone who is not an admin
+  const refused = [
+    ['a player', 'ann', 'user'],
+    ['a guest', 'guest', 'user'],
+    ['a user with no role', 'ann', ''],
+    ['a role that only looks like admin', 'ann', 'Admin'],
+  ] as const
+
+  for (const [action, run] of Object.entries(adminActions)) {
+    for (const [who, id, role] of refused) {
+      it(`${action} refuses ${who}`, async () => {
+        await expect(run(db, as(id, role))).rejects.toThrow('Not allowed')
+      })
+    }
+
+    it(`${action} answers the admin`, async () => {
+      await expect(run(db, as('owner', 'admin'))).resolves.toBeDefined()
+    })
+  }
+
+  it('has a server function for every action, and none without one', () => {
+    const source = readFileSync('src/features/admin/functions.ts', 'utf8')
+    const used = [...source.matchAll(/adminActions\.(\w+)\(/g)].map((match) => match[1])
+
+    expect(used.sort()).toEqual(Object.keys(adminActions).sort())
+  })
+
+  it('me names the admin who asks', async () => {
+    expect(await adminActions.me(db, as('owner', 'admin'))).toMatchObject({
+      email: 'owner@example.com',
+    })
+  })
+})
+
+describe('audited changes', () => {
+  const setTimer = (caller: AdminCaller, seconds: number) =>
+    audited(db, caller, {
+      action: 'settings.timer',
+      target: 'settings',
+      read: async (tx) => (await tx.select().from(settings))[0]!.json,
+      write: (tx) =>
+        tx
+          .update(settings)
+          .set({ json: sql`jsonb_set(json, '{timerSeconds}', ${seconds}::text::jsonb)` })
+          .where(eq(settings.id, 1)),
+    })
+
+  it('writes the state before and after, and who did it', async () => {
+    await setTimer(as('owner', 'admin'), 45)
+
+    expect(await settingsJson()).toMatchObject({ timerSeconds: 45 })
+    const [row] = await logRows()
+    expect(row).toMatchObject({
+      adminId: 'owner',
+      action: 'settings.timer',
+      target: 'settings',
+      before: { round1Date: '2026-03-01', timerSeconds: 30 },
+      after: { round1Date: '2026-03-01', timerSeconds: 45 },
+    })
+  })
+
+  it('changes nothing and writes nothing for someone who is not an admin', async () => {
+    await expect(setTimer(as('ann', 'user'), 45)).rejects.toThrow('Not allowed')
+
+    expect(await settingsJson()).toMatchObject({ timerSeconds: 30 })
+    expect(await logRows()).toEqual([])
+  })
+
+  it('writes no row when the change fails, and keeps the change out when the log fails', async () => {
+    await expect(
+      audited(db, as('owner', 'admin'), {
+        action: 'settings.break',
+        target: 'settings',
+        read: async () => null,
+        write: async (tx) => {
+          await tx.update(settings).set({ json: { round1Date: 'changed' } })
+          throw new Error('the change failed')
+        },
+      }),
+    ).rejects.toThrow('the change failed')
+    expect(await settingsJson()).toMatchObject({ round1Date: '2026-03-01' })
+    expect(await logRows()).toEqual([])
+
+    // an admin id that is not a user makes the log insert fail after the change was made
+    await expect(setTimer(as('missing', 'admin'), 99)).rejects.toThrow()
+    expect(await settingsJson()).toMatchObject({ timerSeconds: 30 })
+  })
+
+  it('shows the log newest first with the admin who made each change', async () => {
+    await setTimer(as('owner', 'admin'), 40)
+    await setTimer(as('owner', 'admin'), 50)
+
+    const rows = await adminActions.auditLog(db, as('owner', 'admin'))
+
+    expect(rows.map((row) => [row.admin, row.after])).toEqual([
+      ['owner@example.com', { round1Date: '2026-03-01', timerSeconds: 50 }],
+      ['owner@example.com', { round1Date: '2026-03-01', timerSeconds: 40 }],
+    ])
+    expect(rows[0]!.createdAt).toMatch(/^\d{4}-\d\d-\d\dT/)
+  })
+
+  it('keeps the history when the admin account is deleted', async () => {
+    await setTimer(as('owner', 'admin'), 40)
+    await db.delete(user).where(eq(user.id, 'owner'))
+
+    const [row] = await logRows()
+    expect(row).toMatchObject({ adminId: null, action: 'settings.timer' })
+  })
+})

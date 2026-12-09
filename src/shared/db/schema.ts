@@ -2,3 +2,4 @@
 export * from '../../features/account/schema.ts'
 export * from '../../features/play/schema.ts'
 export * from '../../features/report/schema.ts'
+export * from '../../features/admin/schema.ts'

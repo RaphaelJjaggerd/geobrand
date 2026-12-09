@@ -1,2 +1,3 @@
 export { auth } from './auth'
-export { createEnsureGuest, createGuestClient, ensureGuest } from './guest'
+export { caller } from './caller'
+export { authClient, createEnsureGuest, createGuestClient, ensureGuest } from './guest'

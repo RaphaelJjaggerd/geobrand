@@ -14,11 +14,16 @@ import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as DevRouteImport } from './routes/dev'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as StatsRouteImport } from './routes/stats'
+import { Route as AdminPanelRouteImport } from './routes/admin/_panel'
+import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as DevGlobeRouteImport } from './routes/dev/globe'
 import { Route as DevUiRouteImport } from './routes/dev/ui'
+import { Route as AdminPanelIndexRouteImport } from './routes/admin/_panel/index'
+import { Route as AdminPanelAuditRouteImport } from './routes/admin/_panel/audit'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
+import { Route as ApiTestMailRouteImport } from './routes/api/test/mail'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,6 +50,16 @@ const StatsRoute = StatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminPanelRoute = AdminPanelRouteImport.update({
+  id: '/admin/_panel',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminSignInRoute = AdminSignInRouteImport.update({
+  id: '/admin/sign-in',
+  path: '/admin/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -60,6 +75,16 @@ const DevUiRoute = DevUiRouteImport.update({
   path: '/ui',
   getParentRoute: () => DevRoute,
 } as any)
+const AdminPanelIndexRoute = AdminPanelIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
+const AdminPanelAuditRoute = AdminPanelAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -70,6 +95,11 @@ const ApiTestClockRoute = ApiTestClockRouteImport.update({
   path: '/api/test/clock',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTestMailRoute = ApiTestMailRouteImport.update({
+  id: '/api/test/mail',
+  path: '/api/test/mail',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -77,11 +107,16 @@ export interface FileRoutesByFullPath {
   '/dev': typeof DevRouteWithChildren
   '/play': typeof PlayRoute
   '/stats': typeof StatsRoute
+  '/admin': typeof AdminPanelRouteWithChildren
+  '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
+  '/admin/audit': typeof AdminPanelAuditRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/test/clock': typeof ApiTestClockRoute
+  '/api/test/mail': typeof ApiTestMailRoute
+  '/admin/': typeof AdminPanelIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -89,11 +124,15 @@ export interface FileRoutesByTo {
   '/dev': typeof DevRouteWithChildren
   '/play': typeof PlayRoute
   '/stats': typeof StatsRoute
+  '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
+  '/admin/audit': typeof AdminPanelAuditRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/test/clock': typeof ApiTestClockRoute
+  '/api/test/mail': typeof ApiTestMailRoute
+  '/admin': typeof AdminPanelIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -102,11 +141,16 @@ export interface FileRoutesById {
   '/dev': typeof DevRouteWithChildren
   '/play': typeof PlayRoute
   '/stats': typeof StatsRoute
+  '/admin/_panel': typeof AdminPanelRouteWithChildren
+  '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
+  '/admin/_panel/audit': typeof AdminPanelAuditRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/test/clock': typeof ApiTestClockRoute
+  '/api/test/mail': typeof ApiTestMailRoute
+  '/admin/_panel/': typeof AdminPanelIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -116,11 +160,16 @@ export interface FileRouteTypes {
     | '/dev'
     | '/play'
     | '/stats'
+    | '/admin'
+    | '/admin/sign-in'
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
+    | '/admin/audit'
     | '/api/auth/$'
     | '/api/test/clock'
+    | '/api/test/mail'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -128,11 +177,15 @@ export interface FileRouteTypes {
     | '/dev'
     | '/play'
     | '/stats'
+    | '/admin/sign-in'
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
+    | '/admin/audit'
     | '/api/auth/$'
     | '/api/test/clock'
+    | '/api/test/mail'
+    | '/admin'
   id:
     | '__root__'
     | '/'
@@ -140,11 +193,16 @@ export interface FileRouteTypes {
     | '/dev'
     | '/play'
     | '/stats'
+    | '/admin/_panel'
+    | '/admin/sign-in'
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
+    | '/admin/_panel/audit'
     | '/api/auth/$'
     | '/api/test/clock'
+    | '/api/test/mail'
+    | '/admin/_panel/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -153,9 +211,12 @@ export interface RootRouteChildren {
   DevRoute: typeof DevRouteWithChildren
   PlayRoute: typeof PlayRoute
   StatsRoute: typeof StatsRoute
+  AdminPanelRoute: typeof AdminPanelRouteWithChildren
+  AdminSignInRoute: typeof AdminSignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiTestClockRoute: typeof ApiTestClockRoute
+  ApiTestMailRoute: typeof ApiTestMailRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -195,6 +256,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StatsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/_panel': {
+      id: '/admin/_panel'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminPanelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/sign-in': {
+      id: '/admin/sign-in'
+      path: '/admin/sign-in'
+      fullPath: '/admin/sign-in'
+      preLoaderRoute: typeof AdminSignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -216,6 +291,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevUiRouteImport
       parentRoute: typeof DevRoute
     }
+    '/admin/_panel/': {
+      id: '/admin/_panel/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminPanelIndexRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
+    '/admin/_panel/audit': {
+      id: '/admin/_panel/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminPanelAuditRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -228,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/api/test/clock'
       fullPath: '/api/test/clock'
       preLoaderRoute: typeof ApiTestClockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/test/mail': {
+      id: '/api/test/mail'
+      path: '/api/test/mail'
+      fullPath: '/api/test/mail'
+      preLoaderRoute: typeof ApiTestMailRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -245,15 +341,32 @@ const DevRouteChildren: DevRouteChildren = {
 
 const DevRouteWithChildren = DevRoute._addFileChildren(DevRouteChildren)
 
+interface AdminPanelRouteChildren {
+  AdminPanelAuditRoute: typeof AdminPanelAuditRoute
+  AdminPanelIndexRoute: typeof AdminPanelIndexRoute
+}
+
+const AdminPanelRouteChildren: AdminPanelRouteChildren = {
+  AdminPanelAuditRoute: AdminPanelAuditRoute,
+  AdminPanelIndexRoute: AdminPanelIndexRoute,
+}
+
+const AdminPanelRouteWithChildren = AdminPanelRoute._addFileChildren(
+  AdminPanelRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchiveRoute: ArchiveRoute,
   DevRoute: DevRouteWithChildren,
   PlayRoute: PlayRoute,
   StatsRoute: StatsRoute,
+  AdminPanelRoute: AdminPanelRouteWithChildren,
+  AdminSignInRoute: AdminSignInRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiTestClockRoute: ApiTestClockRoute,
+  ApiTestMailRoute: ApiTestMailRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -9,7 +9,6 @@ import {
   jsonb,
   pgTable,
   text,
-  timestamp,
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
@@ -17,11 +16,8 @@ import { sql } from 'drizzle-orm'
 
 // The account feature's table, through the schema index. The index re-exports
 // this file too: the cycle is safe because `user` is read only inside `references`.
+import { at, createdAt, id } from '../../shared/db/columns.ts'
 import { user } from '../../shared/db/schema.ts'
-
-const id = () => integer('id').primaryKey().generatedByDefaultAsIdentity()
-const at = (name: string) => timestamp(name, { withTimezone: true })
-const createdAt = () => at('created_at').notNull().defaultNow()
 
 export const categories = pgTable('categories', {
   id: id(),

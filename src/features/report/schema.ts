@@ -1,13 +1,12 @@
 // The reports table (PRD §3.3). drizzle-kit and the seed script (plain `node`)
 // read this file, so no `~/` imports.
-import { date, integer, pgTable, text, timestamp, unique } from 'drizzle-orm/pg-core'
+import { date, integer, pgTable, text, unique } from 'drizzle-orm/pg-core'
 
 // The account and play features' tables, through the schema index. The index
 // re-exports this file too: the cycle is safe because both are read only inside `references`.
+import { at } from '../../shared/db/columns.ts'
 import { entries, user } from '../../shared/db/schema.ts'
 import { REPORT_REASONS } from './reasons.ts'
-
-const at = (name: string) => timestamp(name, { withTimezone: true })
 
 /** A player's report that an answer is wrong. A deleted user's reports go with them (PRD §3.3). */
 export const reports = pgTable(

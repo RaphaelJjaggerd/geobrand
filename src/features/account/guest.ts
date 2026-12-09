@@ -1,11 +1,12 @@
 import { createAuthClient, type BetterAuthClientOptions } from 'better-auth/client'
-import { anonymousClient, inferAdditionalFields } from 'better-auth/client/plugins'
+import { anonymousClient, inferAdditionalFields, magicLinkClient } from 'better-auth/client/plugins'
 
 export const createGuestClient = (options?: BetterAuthClientOptions) =>
   createAuthClient({
     ...options,
     plugins: [
       anonymousClient(),
+      magicLinkClient(),
       inferAdditionalFields({ user: { nickname: { type: 'string', required: false } } }),
     ],
   })
@@ -29,4 +30,7 @@ export function createEnsureGuest(client: ReturnType<typeof createGuestClient>) 
   return () => (running ??= signInIfNeeded().finally(() => (running = undefined)))
 }
 
-export const ensureGuest = createEnsureGuest(createGuestClient())
+/** The browser's one auth client. */
+export const authClient = createGuestClient()
+
+export const ensureGuest = createEnsureGuest(authClient)

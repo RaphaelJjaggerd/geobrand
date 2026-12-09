@@ -1,0 +1,29 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { forgetMessages, lastMessage, mail } from './mail'
+
+beforeEach(() => {
+  forgetMessages()
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+})
+
+describe('local mail', () => {
+  it('keeps the last message per address, whatever its case', async () => {
+    await mail().send({ to: 'Ann@Example.com', subject: 'one', text: 'a' })
+    await mail().send({ to: 'ann@example.com', subject: 'two', text: 'b' })
+    await mail().send({ to: 'bob@example.com', subject: 'three', text: 'c' })
+
+    expect(lastMessage('ANN@example.com')?.subject).toBe('two')
+    expect(lastMessage('bob@example.com')?.subject).toBe('three')
+  })
+
+  it('has nothing for an address that was sent none', () => {
+    expect(lastMessage('nobody@example.com')).toBeUndefined()
+  })
+
+  it('prints the message to the console', async () => {
+    await mail().send({ to: 'ann@example.com', subject: 'Sign in', text: 'http://link' })
+
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('http://link'))
+  })
+})
