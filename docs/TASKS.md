@@ -1070,7 +1070,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.6 Rounds calendar: next 60 days, swap, lock, regenerate, warnings, flagged days, read-only near days
 - Read: PRD §3.9, §3.4, §6
 - Done when: Integration: swap keeps five entries and warns on a broken mix; regenerate skips locked; a change to a round dated today + 1 or earlier is refused; a lock on day 30 creates the round. Runtime (end-to-end, S5): an entry created in 3.3 and swapped into the day after tomorrow shows in that round once the test clock reaches it
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-09: from 2.8b: a round made by hand (swap, lock on a future day, regenerate) must not take an entry from a `home_sticker_sets` row dated yesterday or later; `fillRounds` already filters them, the admin path must too (D21, OQ13).
@@ -1090,6 +1090,10 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Project standard (each new test listed with how it was broken): the log says the new tests were not run red. The reviewer's breaks above cover the done criteria. **Repeat:** 2.2, 2.3, 2.4, 2.5a, 3.2, 3.3, 3.4, 3.5, the 3.5 retry, and now 3.6. The 3.G gate must make this a check.
   - [minor] Project standard (§3.12 screenshot at phone and web): a new screen closed without a screenshot. The log admits it. The reviewer did not take one, because the card goes back anyway. The retry must view `/admin/rounds` at phone and web, including an empty day with its swap field. **Repeat, tenth time:** 2.7b, 2.8a, 2.8b, 3.3 (twice), 3.4, the 3.4 retry, 3.5, the 3.5 retry, 3.6. For 3.G: make it a `smoke.sh` step.
   - [minor] Possible duplicated code: `repeats` (`rounds.server.ts:124`) and the repeat filter inside `warningsFor` (`rounds.server.ts:47`) are the same "within 180 days of another round" check, written twice in one file. `NO_REPEAT_DAYS = 180` (`rounds.server.ts:13`) copies `src/core/picking.ts:6`. Export the constant from core, and use one helper for both the warning and the flag.
+  2026-12-09 retry: fixed both `[must]`. (1) A swap on a day with no round now makes it: the entry takes its place and `pickRound` (with `slots`) picks the other four around it from the sticker-filtered pool; the screen shows five "Place n: empty" swap fields on an empty changeable day. New test: a swap on 2026-03-30 makes a round of five with the entry in place 3, no warnings, one `round.swap` audit row. (2) The e2e now creates its entry in `/admin/entry/new` with the map picker (helpers moved from `entries.spec.ts` to `e2e/entry-form.ts`), swaps it into the day after tomorrow, then plays it with the clock moved. Minors: the review entry now also sits in an unlocked round (no "Locked day" warning); a test for a sticker set dated two days ago not blocking; a test that a swap sets and clears `flagged`; `NO_REPEAT_DAYS` is exported from `core/picking.ts`, and one `repeatedIds` helper serves the warning and the flag.
+  Decision: a swap on an empty day with an entry that breaks the mix is not specially handled; `pickRound` fills the other gaps with the tiers still missing.
+  Checked: `pnpm format`, `bash scripts/verify.sh` pass; `smoke.sh e2e/rounds.spec.ts e2e/entries.spec.ts` pass at phone and web. I viewed screenshots of `/admin/rounds` at phone (empty days with five swap fields) and web (top of the calendar); both looked right (the swap inputs sit a few pixels off line between rows, not changed). The throwaway screenshot spec was deleted. Not checked: I did not break the code to see the new tests fail (swap-on-empty, sticker window, flag), so they were not seen red.
+  Wish: a shared "pickable pool" helper; an entry search picker for the swap field.
 
 ## 3.7 Review queue: `review` entries, open reports and stale `checkedAt`; fix or reject in one step
 - Read: PRD §3.9

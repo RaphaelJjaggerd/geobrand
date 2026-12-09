@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 
+import { fillEntry, iceland, tapPlace } from './entry-form'
 import { signInAsOwner } from './sign-in-as-owner'
 
 // UTC, so the page's local date is the round's UTC date
@@ -30,18 +31,18 @@ test('an entry swapped into the day after tomorrow shows in that round when the 
   page,
   request,
 }) => {
-  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
-  let id: number
-  try {
-    ;[{ id }] = await db`
-      insert into entries (name, initials, kind, label, category, tier, year, city, lat, lon, country, region)
-      select ${name}, 'ES', 'brand', 'Dairy', slug, 1, 1990, 'Selfoss', 63.9, -21.0, 'Iceland', 'Southern'
-      from categories order by id limit 1 returning id`
-  } finally {
-    await db.end()
-  }
-
   await signInAsOwner(page, request)
+
+  // the entry is made in the editor (3.3), with a map point
+  await page.goto('/admin/entry/new')
+  await fillEntry(page, name)
+  await page.getByLabel('Country', { exact: true }).fill('Iceland')
+  await tapPlace(page, iceland)
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible()
+  await expect(page).toHaveURL(/\/admin\/entry\/\d+/)
+  const id = Number(/\/admin\/entry\/(\d+)/.exec(page.url())![1])
+
   await page.goto('/admin/rounds')
   const row = page.locator(`[data-date="${dayAfterTomorrow}"]`)
   // today and tomorrow are read-only: no buttons
@@ -49,7 +50,6 @@ test('an entry swapped into the day after tomorrow shows in that round when the 
   await expect(page.locator(`[data-date="${today}"]`)).toContainText('Read-only')
   await expect(page.getByRole('button', { name: `Lock ${today}` })).toHaveCount(0)
 
-  await row.getByRole('button', { name: `Regenerate ${dayAfterTomorrow}` }).click()
   await row.getByLabel(`Entry id for place 1 of ${dayAfterTomorrow}`).fill(String(id))
   await row.getByRole('button', { name: `Swap place 1 of ${dayAfterTomorrow}` }).click()
   await expect(row).toContainText(`#${id} ${name}`)

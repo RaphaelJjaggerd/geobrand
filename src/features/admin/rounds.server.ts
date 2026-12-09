@@ -2,7 +2,7 @@
 import { eq, gte, sql } from 'drizzle-orm'
 
 import { addDays, daysBetween } from '~/core/dates'
-import { MAX_ATHLETES, MIX, pickRound } from '~/core/picking'
+import { MAX_ATHLETES, MIX, NO_REPEAT_DAYS, pickRound } from '~/core/picking'
 import { entries, homeStickerSets, rounds, settings } from '~/shared/db/schema'
 
 import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
@@ -10,7 +10,6 @@ import { roundDay, roundLock, roundSwap } from './inputs'
 
 /** Days the calendar shows, from today (UTC). */
 export const CALENDAR_DAYS = 60
-const NO_REPEAT_DAYS = 180
 
 const dayOf = (now: Date) => now.toISOString().slice(0, 10)
 
@@ -24,6 +23,18 @@ function checkEditable(date: string, now: Date) {
     throw new Error(`Only the next ${CALENDAR_DAYS} days can be changed`)
   }
 }
+
+/** The ids of a round that sit within 180 days of another round holding them. */
+const repeatedIds = (
+  date: string,
+  entryIds: number[],
+  others: { date: string; entryIds: number[] }[],
+) =>
+  entryIds.filter((id) =>
+    others.some(
+      (o) => o.entryIds.includes(id) && Math.abs(daysBetween(o.date, date)) < NO_REPEAT_DAYS,
+    ),
+  )
 
 type Lite = { id: number; name: string; tier: number; kind: string; status: string }
 
@@ -44,13 +55,8 @@ function warningsFor(
   if (known.filter((e) => e.kind === 'athlete').length > MAX_ATHLETES) {
     warnings.push(`More than ${MAX_ATHLETES} athletes`)
   }
-  const repeats = known.filter((e) =>
-    others.some(
-      (other) =>
-        other.entryIds.includes(e.id) &&
-        Math.abs(daysBetween(other.date, round.date)) < NO_REPEAT_DAYS,
-    ),
-  )
+  const repeated = new Set(repeatedIds(round.date, round.entryIds, others))
+  const repeats = known.filter((e) => repeated.has(e.id))
   if (repeats.length > 0) {
     warnings.push(`Repeats within ${NO_REPEAT_DAYS} days: ${repeats.map((e) => e.name).join(', ')}`)
   }
@@ -120,18 +126,6 @@ async function put(
     .onConflictDoUpdate({ target: rounds.date, set: { source: 'manual', ...values } })
 }
 
-/** Whether any entry of the round repeats within 180 days of another round. */
-const repeats = (
-  date: string,
-  entryIds: number[],
-  others: { date: string; entryIds: number[] }[],
-) =>
-  entryIds.some((id) =>
-    others.some(
-      (o) => o.entryIds.includes(id) && Math.abs(daysBetween(o.date, date)) < NO_REPEAT_DAYS,
-    ),
-  )
-
 export const roundsActions = {
   /** The next 60 days from today (UTC): each day's five, its warnings and whether it is read-only. */
   async rounds(db: Db, caller: AdminCaller) {
@@ -190,20 +184,30 @@ export const roundsActions = {
       write: async (tx) => {
         await lock(tx)
         const round = await roundOn(tx, date)
-        if (!round) throw new Error('No round on that day yet: lock or regenerate it first')
-        if (idx >= round.entryIds.length) throw new Error('No such place in the round')
-        if (round.entryIds.includes(entryId)) throw new Error('That entry is already in the round')
-        if (!(await pickable(tx, dayOf(caller.now))).some((e) => e.id === entryId)) {
+        if (round?.entryIds.includes(entryId)) throw new Error('That entry is already in the round')
+        const pool = await pickable(tx, dayOf(caller.now))
+        const chosen = pool.find((e) => e.id === entryId)
+        if (!chosen) {
           throw new Error('That entry is not live, or is on the home globe, so it cannot be used')
         }
-        const entryIds = round.entryIds.map((id, at) => (at === idx ? entryId : id))
         const others = await tx
           .select()
           .from(rounds)
           .where(sql`${rounds.date} <> ${date}`)
+        if (!round) {
+          // a day with no round yet: the entry takes its place, the other four are picked around it
+          const slots = Array.from(MIX, (_, at) => (at === idx ? chosen : undefined))
+          await put(tx, date, pickRound(date, pool, others, Math.random, slots))
+          return
+        }
+        const entryIds = round.entryIds.map((id, at) => (at === idx ? entryId : id))
         await tx
           .update(rounds)
-          .set({ entryIds, source: 'manual', flagged: repeats(date, entryIds, others) })
+          .set({
+            entryIds,
+            source: 'manual',
+            flagged: repeatedIds(date, entryIds, others).length > 0,
+          })
           .where(eq(rounds.id, round.id))
       },
     })

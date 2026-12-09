@@ -160,5 +160,37 @@ describe('rounds calendar', () => {
     expect((await day('2026-03-12')).warnings.join()).toContain('Repeats within 180 days: Entry 1')
     expect((await day('2026-03-20')).warnings.join()).toContain('Locked day holds a review entry')
     expect((await day('2026-03-12')).warnings.join()).not.toContain('Locked day')
+    // the same review entry on an unlocked day gives no such warning
+    await round('2026-03-25', [3, 5, 13, 14, 22])
+    expect((await day('2026-03-25')).warnings.join()).not.toContain('Locked day')
+  })
+
+  it('a swap on a day with no round makes the round, with the entry in that place', async () => {
+    expect(await on('2026-03-30')).toBeUndefined()
+    await adminActions.swapEntry(db, owner, { date: '2026-03-30', idx: 2, entryId: 15 })
+    const made = await on('2026-03-30')
+    expect(made).toMatchObject({ number: 30, source: 'manual' })
+    expect(made!.entryIds).toHaveLength(5)
+    expect(made!.entryIds[2]).toBe(15)
+    expect(new Set(made!.entryIds).size).toBe(5)
+    // the other four are picked around the entry, so the mix holds
+    expect((await day('2026-03-30')).warnings).toEqual([])
+    expect((await db.select().from(auditLog)).map((a) => a.action)).toEqual(['round.swap'])
+  })
+
+  it('a sticker set dated two days ago no longer blocks an entry', async () => {
+    await round('2026-03-12', [1, 2, 11, 12, 21])
+    await db.insert(homeStickerSets).values({ date: '2026-03-08', entryIds: [5] })
+    await adminActions.swapEntry(db, owner, { date: '2026-03-12', idx: 0, entryId: 5 })
+    expect((await on('2026-03-12'))!.entryIds[0]).toBe(5)
+  })
+
+  it('a swap sets the flag when the entry repeats within 180 days, and clears it when not', async () => {
+    await round('2026-03-12', [1, 2, 11, 12, 21])
+    await round('2026-03-20', [3, 4, 13, 14, 22])
+    await adminActions.swapEntry(db, owner, { date: '2026-03-20', idx: 0, entryId: 1 })
+    expect((await on('2026-03-20'))!.flagged).toBe(true)
+    await adminActions.swapEntry(db, owner, { date: '2026-03-20', idx: 0, entryId: 5 })
+    expect((await on('2026-03-20'))!.flagged).toBe(false)
   })
 })

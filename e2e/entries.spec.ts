@@ -1,32 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 
-import type {} from '../src/features/admin/EntryEditor' // the window.__picker test hook
+import { fillEntry, iceland, tapPlace } from './entry-form'
 import { signInAsOwner } from './sign-in-as-owner'
 
-type Place = { lat: number; lon: number }
-
-// taps the picker's map at a place, on the flat map where Iceland is in view
-async function tapPlace(page: Page, place: Place, also?: Place) {
-  await page.waitForFunction(() => window.__picker !== undefined)
-  await page.evaluate(() => window.__picker!.setMode('flat'))
-  // with a second place, show both at once (no glide)
-  if (also) await page.evaluate((p) => window.__picker!.fit(p.a, p.b, 0), { a: place, b: also })
-  await page.locator('.globe').scrollIntoViewIfNeeded()
-  const [x, y] = (await page.evaluate((p) => window.__picker!.locate(p.lat, p.lon), place))!
-  await page.mouse.click(x, y)
-}
-
-async function fillEntry(page: Page, name: string) {
-  await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByLabel('Label').fill('Dairy')
-  await page.getByLabel('Tier').selectOption('3')
-  await page.getByLabel('Year').fill('1990')
-  await page.getByLabel('City', { exact: true }).fill('Selfoss')
-}
-
-// inland Iceland and inland Norway, away from the coast
-const iceland = { lat: 64.8, lon: -18.8 }
+// inland Norway, away from the coast
 const norway = { lat: 61.0, lon: 9.0 }
 
 // the smoke database persists between runs, so a test removes the entries it made
