@@ -5,6 +5,8 @@ import { APP_NAME } from '~/shared/ui/app-name'
 
 const screens = [
   { to: '/admin', label: 'Overview' },
+  { to: '/admin/entries', label: 'Entries' },
+  { to: '/admin/categories', label: 'Categories' },
   { to: '/admin/audit', label: 'Audit log' },
 ] as const
 

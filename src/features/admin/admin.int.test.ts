@@ -4,7 +4,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
-import { auditLog, settings, user } from '~/shared/db/schema'
+import { auditLog, categories, settings, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, audited, type AdminCaller } from './admin.server'
@@ -16,17 +16,24 @@ const now = new Date('2026-03-10T12:00:00Z')
 const as = (userId: string, role: string): AdminCaller => ({ userId, role, now })
 
 beforeEach(async () => {
-  await db.execute(sql`truncate audit_log, settings restart identity`)
+  await db.execute(sql`truncate audit_log, settings, entries, categories restart identity cascade`)
   await db.execute(sql`delete from "user"`)
   await db.insert(user).values([
     { id: 'owner', name: 'Owner', email: 'owner@example.com', role: 'admin' },
     { id: 'ann', name: 'Ann', email: 'ann@example.com', role: 'user' },
     { id: 'guest', name: 'Guest', email: 'g@guest.invalid', role: 'user', isAnonymous: true },
   ])
+  await db.insert(categories).values({ name: 'Food', slug: 'food', sortOrder: 1 })
   await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', timerSeconds: 30 } })
 })
 
 const settingsJson = async () => (await db.select().from(settings))[0]!.json
+// what each action is called with when it takes input; the others are called with none
+const samples: Record<string, unknown> = {
+  addCategory: { name: 'Fashion' },
+  renameCategory: { id: 1, name: 'Eating' },
+  orderCategories: { ids: [1] },
+}
 const logRows = () => db.select().from(auditLog)
 
 describe('the admin role guard', () => {
@@ -41,12 +48,13 @@ describe('the admin role guard', () => {
   for (const [action, run] of Object.entries(adminActions)) {
     for (const [who, id, role] of refused) {
       it(`${action} refuses ${who}`, async () => {
-        await expect(run(db, as(id, role))).rejects.toThrow('Not allowed')
+        await expect(run(db, as(id, role), samples[action] as never)).rejects.toThrow('Not allowed')
       })
     }
 
     it(`${action} answers the admin`, async () => {
-      await expect(run(db, as('owner', 'admin'))).resolves.toBeDefined()
+      // a change answers with nothing, so the check is that it does not refuse
+      await run(db, as('owner', 'admin'), samples[action] as never)
     })
   }
 

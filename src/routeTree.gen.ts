@@ -21,6 +21,8 @@ import { Route as DevGlobeRouteImport } from './routes/dev/globe'
 import { Route as DevUiRouteImport } from './routes/dev/ui'
 import { Route as AdminPanelIndexRouteImport } from './routes/admin/_panel/index'
 import { Route as AdminPanelAuditRouteImport } from './routes/admin/_panel/audit'
+import { Route as AdminPanelCategoriesRouteImport } from './routes/admin/_panel/categories'
+import { Route as AdminPanelEntriesRouteImport } from './routes/admin/_panel/entries'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
 import { Route as ApiTestMailRouteImport } from './routes/api/test/mail'
@@ -85,6 +87,16 @@ const AdminPanelAuditRoute = AdminPanelAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AdminPanelRoute,
 } as any)
+const AdminPanelCategoriesRoute = AdminPanelCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
+const AdminPanelEntriesRoute = AdminPanelEntriesRouteImport.update({
+  id: '/entries',
+  path: '/entries',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -113,6 +125,8 @@ export interface FileRoutesByFullPath {
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
   '/admin/audit': typeof AdminPanelAuditRoute
+  '/admin/categories': typeof AdminPanelCategoriesRoute
+  '/admin/entries': typeof AdminPanelEntriesRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
@@ -129,6 +143,8 @@ export interface FileRoutesByTo {
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
   '/admin/audit': typeof AdminPanelAuditRoute
+  '/admin/categories': typeof AdminPanelCategoriesRoute
+  '/admin/entries': typeof AdminPanelEntriesRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
@@ -147,6 +163,8 @@ export interface FileRoutesById {
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
   '/admin/_panel/audit': typeof AdminPanelAuditRoute
+  '/admin/_panel/categories': typeof AdminPanelCategoriesRoute
+  '/admin/_panel/entries': typeof AdminPanelEntriesRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
@@ -166,6 +184,8 @@ export interface FileRouteTypes {
     | '/dev/globe'
     | '/dev/ui'
     | '/admin/audit'
+    | '/admin/categories'
+    | '/admin/entries'
     | '/api/auth/$'
     | '/api/test/clock'
     | '/api/test/mail'
@@ -182,6 +202,8 @@ export interface FileRouteTypes {
     | '/dev/globe'
     | '/dev/ui'
     | '/admin/audit'
+    | '/admin/categories'
+    | '/admin/entries'
     | '/api/auth/$'
     | '/api/test/clock'
     | '/api/test/mail'
@@ -199,6 +221,8 @@ export interface FileRouteTypes {
     | '/dev/globe'
     | '/dev/ui'
     | '/admin/_panel/audit'
+    | '/admin/_panel/categories'
+    | '/admin/_panel/entries'
     | '/api/auth/$'
     | '/api/test/clock'
     | '/api/test/mail'
@@ -305,6 +329,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelAuditRouteImport
       parentRoute: typeof AdminPanelRoute
     }
+    '/admin/_panel/categories': {
+      id: '/admin/_panel/categories'
+      path: '/categories'
+      fullPath: '/admin/categories'
+      preLoaderRoute: typeof AdminPanelCategoriesRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
+    '/admin/_panel/entries': {
+      id: '/admin/_panel/entries'
+      path: '/entries'
+      fullPath: '/admin/entries'
+      preLoaderRoute: typeof AdminPanelEntriesRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -343,11 +381,15 @@ const DevRouteWithChildren = DevRoute._addFileChildren(DevRouteChildren)
 
 interface AdminPanelRouteChildren {
   AdminPanelAuditRoute: typeof AdminPanelAuditRoute
+  AdminPanelCategoriesRoute: typeof AdminPanelCategoriesRoute
+  AdminPanelEntriesRoute: typeof AdminPanelEntriesRoute
   AdminPanelIndexRoute: typeof AdminPanelIndexRoute
 }
 
 const AdminPanelRouteChildren: AdminPanelRouteChildren = {
   AdminPanelAuditRoute: AdminPanelAuditRoute,
+  AdminPanelCategoriesRoute: AdminPanelCategoriesRoute,
+  AdminPanelEntriesRoute: AdminPanelEntriesRoute,
   AdminPanelIndexRoute: AdminPanelIndexRoute,
 }
 
