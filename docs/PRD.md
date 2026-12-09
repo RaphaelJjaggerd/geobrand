@@ -384,7 +384,10 @@ the full-detail `tmp/full.geojson` (not in the repo) and the entries output.
 `mapshaper`. The geo view builds the land-dot mask in the browser, as the
 prototype does; the server never builds it.
 
-Files: `data/borders.topojson` is the input. The build writes the map to
+Files: `data/borders.topojson` is the input, except New York's region, which
+comes from `data/new-york.geojson` (Natural Earth admin-1 10m, public domain;
+the borders file has no land at lower Manhattan; owner decision 2026-12-09, card
+2.5d). The build writes the map to
 `public/map/map.<content hash>.json` and its file name to a small module in
 `shared/geo`. Both are committed, so no image build needs the map tooling. The
 browser fetches it as a static file; the app server and the rooms service load

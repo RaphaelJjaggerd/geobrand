@@ -1,5 +1,6 @@
-// Packs data/borders.topojson into the map the geo engine reads. The projection,
-// path packing and name fixes are from the prototype's build-map.js.
+// Packs data/borders.topojson, with New York's shape from data/new-york.geojson,
+// into the map the geo engine reads. The projection, path packing and name fixes
+// are from the prototype's build-map.js.
 import { readFileSync } from 'node:fs'
 import { feature, merge } from 'topojson-client'
 import type { MultiPolygon, Polygon, Topology } from 'topojson-specification'
@@ -102,11 +103,12 @@ export function outline(borders: Borders, code: string): GeoJSON.MultiPolygon {
 // borders file has no land at lower Manhattan, so the region comes from here. The
 // country outline still comes from the borders file, where the shapes share edges.
 const NEW_YORK = { admin: 'United States of America', adm0_a3: 'USA', name: 'New York' }
-export const readNewYork = (): GeoJSON.Feature<GeoJSON.MultiPolygon> =>
+const readNewYork = (): GeoJSON.Feature<GeoJSON.MultiPolygon> =>
   JSON.parse(readFileSync(new URL('../data/new-york.geojson', import.meta.url), 'utf8'))
 
 // Every shape is a region, so no country is drawn as one shape (C stays empty).
-export function buildMap(borders: Borders, newYork = readNewYork()): PackedMap {
+export function buildMap(borders: Borders): PackedMap {
+  const newYork = readNewYork()
   const shapes = [
     ...feature(borders, borders.objects.layer).features.filter(
       (f) => !(f.properties.adm0_a3 === NEW_YORK.adm0_a3 && f.properties.name === NEW_YORK.name),

@@ -576,7 +576,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2A.G Phase 2A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -602,6 +602,25 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-09: gate closed.
+  1. Wishes. 2.1: the inputs that built `borders.topojson` (`group.sh` needs files not in the repo). 2.5a: `smoke.sh` should pass its arguments to `playwright test` (third time, after 1B.2 and 1B.4). 2.2, 2.3, 2.4, 2.5b, 2.5c, 2.5d: none.
+  2. Parked list: nothing comes back. No wish matches a trigger in §8; `git remote -v` is empty, so CI stays parked. The `group.sh` inputs wish is a gap in what 2.1 shipped, but the map needs them only if the border file changes; it does not affect a user, so no card (limit 2).
+  3. Retro. Returns: 2.2 (core read the timer from a constant; §3.1 not in the card's Read), 2.3 (a test passed with its named case broken). Block: 2.5d (data not in the repo, owner decided). Repeated finding, a PRD rule in a section the card did not list (§3.11 in 1B, §3.1 in 2.2): fixed by adding §3.1 to the Read line of 5.1 and 5.3 (the cards still to write core; 2.3 already read it). Repeated finding, tests not seen failing (2.2, 2.3, 2.4, 2.5a): the STANDARDS line now asks for one log line per new test saying how it was broken. No mechanical check came out of this phase.
+     §3.11 sweep, one line per behaviour, with the test or card (`mv` = `src/shared/geo/view/map-view.test.ts`, `globe` and `today` and `play` = `e2e/*.spec.ts`):
+     1. Globe and flat on one canvas: `mv:385` (borders drawn per mode), `globe:51`. Regions from a zoom depth and one outline per country from afar: `mv:389`.
+     2. Insets: globe `mv:513`, flat `mv:522`.
+     3. Zoom out to 0.35: `mv:293`, `globe:43`. Zoom-in cap: `mv:538`.
+     4. Drag to turn: `today:100`. Drag to pan: `mv:547`. Flick that slows: `mv:265`. Wheel zoom: `mv:359`, `play:38`. Pinch zoom: `mv:368`. Tap returns lat and lon: `globe:25`, `globe:33`, `mv:222`.
+     5. Idle spin: `today:93`. Tilt easing back: `mv:485`. Speed reported: `mv:265`. Scatter on a hard spin and `idle` once settled: not covered yet, carried by 2.8b (scatter and return).
+     6. Dots fading into land: `mv:431` (`mv:304` only checks that nothing throws).
+     7. Sea fade at the flat map's top and bottom: `mv:451`.
+     8. Marks: dashed line straight on flat and a great circle on the globe `mv:315`; guess and answer pins `mv:330`; marked region `mv:341`; the reveal in a browser `play:16`. `fit` frames two places: `mv:233`, `play:27`. `jump` flies to a country: not covered yet, carried by 2.7a.
+     9. Reduced motion, no spin and no flick: `mv:281`, `today:100`. No animation for `jump`: 2.7a.
+     Not covered, with a card to carry each: sweep items 5 (scatter, `idle`) and 8 (`jump`); nothing else.
+     Open findings swept. Fixed here: the local dev database held New Jersey for 14 New York entries (2.5d review; it would have shipped through 8.4) — emptied `entries`, `categories`, `rounds` and `settings` (unedited seed, no admin screens yet), ran migrations (the dev database lacked 0003) and `pnpm db:seed`: now 21 New York and 6 New Jersey United States entries, 14 region differences as before. `buildMap` reads the New York file itself (2.5d); `map.ts` and `build-map.ts` headers name `data/new-york.geojson`; PRD §3.11 Files paragraph names it and the owner's decision (2.5d). `smoke.sh` passes its arguments (third wish; one word). Carried as log notes: 2.4's re-pick trust in kept entries to 3.3; the guess-phase globe check, the duplicated web column and dock offset, `Grade` exported once, the `entry.tier` cast and the New York edge look in a browser (not checked, 2.5d) to 2.6; `ipCountry` wiring test to 8.5 (the card's own 2.5a note). Already carried: the `nextEntry` timeout race (2.6), the local date format (fixed in 2.5b). Dropped as not user-facing: duplicated `at`/`createdAt` schema helpers (2.1), `region()` with seven arguments (2.1), the seed test's own six-name list (2.1), the 2.5a test-clock test that checks status codes only (2.5b's "Out of time" proves the move), the lint rule finding server code by name (2.5a), `jobs.ts` `startJobs(url)` parameter and second client (2.4), the border-test index and per-mode assertions (2.5c), the "framed it clear" check in `play.spec.ts` (2.5b).
+     `AGENTS.md`: no instruction deleted. No navigation line added (sessions found `src/core/` and `features/play/` by path).
+  4. Limits: no cards proposed. The `group.sh` inputs wish is not user-facing (limit 2). Lines now: product 3,521 (`src/` without tests, `*.int.*` and the generated route tree), tooling 670 (`scripts/`, `eslint/`, `eslint.config.js`; counted with a different command than 1B.G, so not directly comparable with 2,493 and 478).
+  5. Decisions: no new cards, no parked item brought back, no `verify.sh` change. `pnpm format` and `verify.sh` pass; `smoke.sh` was not run (only docs, `smoke.sh`'s argument line and `buildMap`'s default argument changed; `tests/map-build.test.ts` runs in verify and checks the committed map against a fresh build). The reseed was checked by counting rows, not by opening the app.
 
 # Phase 2B: M2 daily round, the full round
 
@@ -614,6 +633,8 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-09: from 2.5a: two `nextEntry` calls at once on a timed-out entry make the second fail with "already guessed"; handle it with resume. `startRound` returns a finished play with `idx` 5.
   2026-12-09: from 1B.1 (`docs/references/made-in-ui.md`): auto-lock must close an open sheet (F8); when the clipboard fails, leave the share text somewhere it can be copied (F10). F3: only the `.stats` half of `.view.results > .stats,.view.results > .legend` is unused; keep the legend rule.
   2026-12-09: from 2.5b: `PlayScreen` shows one entry; add the leave button, pips, score chip and Next, and link Today's "Play today" to `/play`. `open`, `placed`, `pin` and `reveal` need resetting per entry.
+  2026-12-09: from the 2A review findings (2A.G): check that the guess-phase globe sits below the entry card (`PlayScreen.tsx:153-161`, no test today); gather the centred web column and the bottom `calc(var(--dock-h)+22px+…)` that `PlayScreen.tsx` writes twice before adding the pips and leave button; export `Grade` once from core (it is written in `core/scoring.ts`, `reveal-text.ts` and `shared/ui/Row.tsx`); type `entry.tier` at the server return to drop the `as keyof typeof TIER` cast. Check how New York's edge looks in a browser at region zoom against New Jersey, Pennsylvania, Connecticut, Vermont, Massachusetts and Canada: the Natural Earth shape does not share edges with its neighbours (2.5d review), so look for double lines or gaps; log what you see.
+  2026-12-09: from 2.5a: `functions.ts:28` `ipCountry(getRequestHeaders())` has no test; 8.5 wires the real header, so the end-to-end check with `DEV_IP_COUNTRY` goes there.
 
 ## 2.7a Hint: the free hint, then the Out of free hints sheet pointing to Plus. The Plus check is a stub `isPlus` that returns false, logged; 5.1 replaces it
 - Read: PRD §3.4, §3.5, §3.3
@@ -700,6 +721,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-08: from 1A.G: `entries.initials` must be filled; the prototype rule is `build-map.js` line 77, which the map build dropped (1A.4 review).
+  2026-12-09: from 2.4 review (2A.G): `pickRound` with `slots` trusts the kept entries' tiers and kinds. Editing an entry's tier or kind (or hiding it) can move a kept entry out of the 1, 1, 2, 2, 3 mix or past the athlete cap with no error, and in a manual round not in tier order a new entry can take another tier's place. Cover this here, with a test, when an edit can change tier or kind.
 
 ## 3.4 CSV import (preview and row errors before saving) and CSV export
 - Read: PRD §3.9, §2 D22, §3.3
@@ -935,7 +957,7 @@ sign-off line from the owner is in that card's Log, e.g.
 # Phase 5: M5 archive and practice
 
 ## 5.1 Entitlements table and core `isPlus`; Archive list and replay with the 7 day rule
-- Read: PRD §3.3, §3.4, §3.5
+- Read: PRD §3.1, §3.3, §3.4, §3.5
 - Done when: Integration: day 8 is locked without Plus and open with an `admin` entitlement; archive plays never count for streaks or the leaderboard. Runtime (end-to-end): replay a 3 day old round. Integration: the list keeps the first finished score after a replay; deleting a user removes their entitlements; with an entitlement a second hint in a round is granted
 - Status: todo
 - Retries: 0
@@ -950,7 +972,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
 
 ## 5.3 Places practice: `placesSet`, `startRound` for places with the daily limit, core places scoring, `finishPlaces`, 1 country, 2 regions, 2 cities
-- Read: PRD §3.4, §3.5
+- Read: PRD §3.1, §3.4, §3.5
 - Ref: made-in-engine
 - Done when: Unit: a pin inside Kenya scores 1,000 for the Kenya card. Integration: places rounds count towards the 3 a day. Runtime (end-to-end): a places round finishes with no hint on the country card
 - Status: todo

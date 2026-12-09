@@ -1,5 +1,5 @@
 // `pnpm map:build`: writes public/map/map.<content hash>.json and the module that
-// names it. Both are committed, so run it only when the borders or the build change.
+// names it. Both are committed, so run it only when the borders, the New York shape or the build change.
 import { createHash } from 'node:crypto'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'

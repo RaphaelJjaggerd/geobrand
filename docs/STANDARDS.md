@@ -18,7 +18,7 @@ Two rules decide what goes in this file:
 <!-- Added by the phase gate from repeated review findings. One line each. -->
 
 - A PRD rule is loosened only as a logged deviation that names the sections and the real reason; check they really disagree before calling it an open question.
-- A test fails when the thing it is named for breaks: no assertion that would still pass if the named case were missing (a snap test also proves the point is off land). The card's log says each new test was seen failing with its named case broken; one that was not is checked that way at review.
+- A test fails when the thing it is named for breaks: no assertion that would still pass if the named case were missing (a snap test also proves the point is off land). The card's log lists each new test with how it was broken, one line per test, so a test never seen failing shows up as a missing line; one that was not is checked that way at review.
 
 ## Smell baseline
 
