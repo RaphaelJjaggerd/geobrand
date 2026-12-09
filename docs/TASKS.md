@@ -421,9 +421,15 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.4
 - Ref: made-in-engine
 - Done when: Unit tests: the S2 fixtures; Danone pinned at Perpignan (42.6986, 2.8956) scores against Paris (633); a tie goes to the shorter distance
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-09: built `src/core/scoring.ts` (`scoreGuess`, `answers`, `countries`, `grade`, `title`, `isTimedOut`, `RULES`, `TIER`), with unit tests in `scoring.test.ts`. The tests failed first with the module missing; the tie, athlete and grace tests were also seen failing with that rule removed. `verify.sh` passes; `smoke.sh` was not run, as nothing the app runs imports this yet.
+  Reference: reuse of `game.js`, compared by reading, not with a diff tool. Differences: TypeScript types and ES exports; `settle` is `scoreGuess(entry, pin, hinted, map)` and calls `hit` once itself; schema field names; F6, an athlete has the birthplace only, by `kind` (the reference added any origin); `ARCHIVE_DAYS` and `PLANS` dropped; the places branches (`pk`, `alt`, `whole`) left out of `answers` and `scoreGuess`, and `places`, `pickPlaces`, `ini` not copied, all for 5.3; `daily`, `archive`, `practice`, `seeded`, `crowd`, `BY`, `ROUND_NO` dropped (§3.14); `pickMix` and `isPerson` not copied (2.3 writes picking).
+  Beyond the report: `RULES.GRACE` and `isTimedOut` are new, for the §3.4 timing rule. `countries`, `grade`, `title` and `TIER` are copied now because 2.6 and 2.7a have no `Ref:`.
+  Decisions: `isTimedOut` takes two `Date`s; the caller passes no pin when it is true. The 60 s ad hold is left to 8.1.
+  Noted: the 990 cap in §3.4 can never apply, since a pin within 25 km is already the right region (the most a country-only pin scores is 983). Kept as written; no test for it.
+  Stubs: none. Wishes: none.
 
 ## 2.3 Core picking and dates: tier mix, at most 2 athletes, 180 day rule, longest-unused fallback with a flag, local-date check, ISO dates
 - Read: PRD §3.4
