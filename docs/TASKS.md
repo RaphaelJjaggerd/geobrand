@@ -985,10 +985,14 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.4 CSV import (preview and row errors before saving) and CSV export
 - Read: PRD §3.9, §2 D22, §3.3
 - Done when: Integration: a file with one bad row saves nothing and reports the row; export then import round-trips unchanged; a wrong `region` column is recomputed; a row that misses land or hits another country is reported
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-08: from 1A.G: `entries.initials` must be filled; the prototype rule is `build-map.js` line 77, which the map build dropped (1A.4 review).
+  2026-12-09: built CSV export and import of entries. `src/core/csv.ts` (own parser and writer, no library: RFC 4180 quotes, line breaks in fields, byte order mark). `exportEntries` and `importEntries` in `src/features/admin/csv.server.ts`, merged into `adminActions`, with server functions `adminExportEntries` and `adminImportEntries`. `saveEntry`'s parse-and-check moved unchanged into an exported `checkedEntry` in `catalog.server.ts`, so the form and the import share one rule. Import: every row is checked first (header columns, zod, `hit` on the base and founding place, category exists, id exists and is not repeated); any error, or `save` off, saves nothing and returns the report with line numbers; otherwise all rows save in one `audited` transaction with one `entry.import` audit row. A row with an `id` updates, one without creates. `region` and `originRegion` columns are written on export and never read. `EntriesCsv.tsx` on the Entries screen: export button, file choice, preview, row errors, Save.
+  Decisions the PRD left open: the status is not a CSV column (saving never changes status, new entries are live); an import sets `checkedAt` to today like the form does; one audit row per import, not per entry; row numbers are file lines with the header as line 1 (a quoted line break inside a cell makes them drift).
+  Seen failing: with the guard `errors.length > 0 ||` removed from the save line in `importEntries`, "saves nothing for a file with one bad row" and "leaves existing entries alone when a later row fails" failed; the line was restored. The other new tests were not seen failing against broken code. `pnpm format`, `verify.sh` passes. Not run: smoke and the browser screen (no e2e written for the upload; the screen was not opened by me).
+  Stubs: none. Wish: a settled place for client-safe types (`EntriesCsv.tsx` imports a type from a `.server` file, erased at build).
 
 ## 3.5 Logos (D24): storage interface (local disk), `entries.domain`, logo upload, domain field, logo preview and the no-logo filter in the entry editor, `/api/logo/<entryId>` (upload, else logo.dev, else 404), the per-entry "hide logo" switch (audited), the logo on the play card with initials as the fallback, the Logo.dev attribution line, the logos flag (on)
 - Precondition (human): a logo.dev account and its token in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.

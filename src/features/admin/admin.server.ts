@@ -5,12 +5,14 @@ import { desc, eq } from 'drizzle-orm'
 import { auditLog, user } from '~/shared/db/schema'
 
 import { catalogActions } from './catalog.server'
+import { csvActions } from './csv.server'
 import { requireAdmin, type AdminCaller, type Db } from './guard.server'
 
 export { audited, requireAdmin, type AdminCaller } from './guard.server'
 
 export const adminActions = {
   ...catalogActions,
+  ...csvActions,
 
   /** Who the signed-in admin is. The admin pages call it before they show anything. */
   async me(db: Db, caller: AdminCaller) {

@@ -62,6 +62,7 @@ const samples: Record<string, unknown> = {
     country: 'Iceland',
   },
   setEntryStatus: { id: 1, status: 'hidden' },
+  importEntries: { csv: 'name\n' },
 }
 const logRows = () => db.select().from(auditLog)
 

@@ -60,6 +60,12 @@ export const entrySave = z
   )
 export type EntrySave = z.input<typeof entrySave>
 
+/** A CSV file of entries; `save` false only previews it. */
+export const entriesImport = z.object({
+  csv: z.string().max(5_000_000),
+  save: z.boolean().optional(),
+})
+
 export const entryId = z.object({ id: z.int().positive().optional() })
 export const entryStatus = z.object({
   id: z.int().positive(),

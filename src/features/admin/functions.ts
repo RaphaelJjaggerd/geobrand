@@ -11,6 +11,7 @@ import {
   categoryOrder,
   categoryRename,
   entriesFilter,
+  entriesImport,
   entryId,
   entrySave,
   entryStatus,
@@ -39,6 +40,14 @@ export const adminSaveEntry = createServerFn({ method: 'POST' })
 export const adminSetEntryStatus = createServerFn({ method: 'POST' })
   .validator(entryStatus)
   .handler(async ({ data }) => adminActions.setEntryStatus(db(), await caller(), data))
+
+export const adminExportEntries = createServerFn({ method: 'GET' }).handler(async () =>
+  adminActions.exportEntries(db(), await caller()),
+)
+
+export const adminImportEntries = createServerFn({ method: 'POST' })
+  .validator(entriesImport)
+  .handler(async ({ data }) => adminActions.importEntries(db(), await caller(), data))
 
 export const adminCategories = createServerFn({ method: 'GET' }).handler(async () =>
   adminActions.categories(db(), await caller()),

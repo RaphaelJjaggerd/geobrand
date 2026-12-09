@@ -4,6 +4,7 @@ import { useId, type ReactNode } from 'react'
 
 import { Button } from '~/shared/ui/Button'
 
+import { EntriesCsv } from './EntriesCsv'
 import type { EntriesFilter } from './inputs'
 
 const route = getRouteApi('/admin/_panel/entries')
@@ -137,6 +138,8 @@ export function Entries() {
           Search
         </Button>
       </form>
+
+      <EntriesCsv />
 
       <p className="mt-4 text-sm text-faded" role="status">
         {total} {total === 1 ? 'entry' : 'entries'}

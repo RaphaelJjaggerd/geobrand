@@ -50,8 +50,51 @@ const distinct = async (db: Db, column: typeof entries.label | typeof entries.co
     (row) => row.value,
   )
 
+/**
+ * Parses an entry to save and checks each place on the map: the region comes from `hit`,
+ * and a point at sea or in another country is refused (PRD §3.3). Throws the refusal.
+ */
+export function checkedEntry(input: EntrySave, now: Date) {
+  const e = entrySave.parse(input)
+  const geo = serverGeo()
+
+  const base = checkLocation(geo, e.lat, e.lon, e.country)
+  if (!base.ok) throw new Error(refusal('The place', e.country, base.found))
+  let origin: { region: string } | null = null
+  if (e.originCountry !== undefined) {
+    const check = checkLocation(geo, e.originLat!, e.originLon!, e.originCountry)
+    if (!check.ok) throw new Error(refusal('The founding place', e.originCountry, check.found))
+    origin = check
+  }
+
+  const values = {
+    name: e.name,
+    initials: e.initials ?? (initialsOf(e.name) || e.name.slice(0, 2).toUpperCase()),
+    kind: e.kind,
+    label: e.label,
+    category: e.category,
+    tier: e.tier,
+    year: e.year,
+    city: e.city,
+    lat: e.lat,
+    lon: e.lon,
+    country: e.country,
+    region: base.region,
+    originCity: e.originCity ?? null,
+    originLat: e.originLat ?? null,
+    originLon: e.originLon ?? null,
+    originCountry: e.originCountry ?? null,
+    originRegion: origin?.region ?? null,
+    domain: e.domain ?? null,
+    notes: e.notes ?? null,
+    // the admin has just looked at it
+    checkedAt: now.toISOString().slice(0, 10),
+  }
+  return { e, values, base, origin }
+}
+
 // one entry as the audit log keeps it: dates as ISO strings
-const entryState = async (db: Db, id: number) => {
+export const entryState = async (db: Db, id: number) => {
   const [row] = await db.select().from(entries).where(eq(entries.id, id))
   return row
     ? { ...row, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() }
@@ -82,41 +125,7 @@ export const catalogActions = {
    */
   async saveEntry(db: Db, caller: AdminCaller, input: EntrySave) {
     requireAdmin(caller)
-    const e = entrySave.parse(input)
-    const geo = serverGeo()
-
-    const base = checkLocation(geo, e.lat, e.lon, e.country)
-    if (!base.ok) throw new Error(refusal('The place', e.country, base.found))
-    let origin: { region: string } | null = null
-    if (e.originCountry !== undefined) {
-      const check = checkLocation(geo, e.originLat!, e.originLon!, e.originCountry)
-      if (!check.ok) throw new Error(refusal('The founding place', e.originCountry, check.found))
-      origin = check
-    }
-
-    const values = {
-      name: e.name,
-      initials: e.initials ?? (initialsOf(e.name) || e.name.slice(0, 2).toUpperCase()),
-      kind: e.kind,
-      label: e.label,
-      category: e.category,
-      tier: e.tier,
-      year: e.year,
-      city: e.city,
-      lat: e.lat,
-      lon: e.lon,
-      country: e.country,
-      region: base.region,
-      originCity: e.originCity ?? null,
-      originLat: e.originLat ?? null,
-      originLon: e.originLon ?? null,
-      originCountry: e.originCountry ?? null,
-      originRegion: origin?.region ?? null,
-      domain: e.domain ?? null,
-      notes: e.notes ?? null,
-      // the admin has just looked at it
-      checkedAt: caller.now.toISOString().slice(0, 10),
-    }
+    const { e, values, base, origin } = checkedEntry(input, caller.now)
 
     let saved = e.id ?? 0
     return audited(db, caller, {

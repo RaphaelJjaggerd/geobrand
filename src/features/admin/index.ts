@@ -4,6 +4,8 @@ export {
   adminCategories,
   adminEntries,
   adminEntry,
+  adminExportEntries,
+  adminImportEntries,
   adminMe,
   adminSaveEntry,
   adminSetEntryStatus,
