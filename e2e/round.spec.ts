@@ -143,3 +143,26 @@ test('when the page has no clipboard, the share text is left to copy by hand', a
   const shape = String.raw`#\d+ {2}[\d,]+/5,000` + '\\n[🟩🟨🟥]{5}$'
   await expect(page.getByLabel('Share text')).toHaveValue(new RegExp(shape, 'u'))
 })
+
+test.describe('the free hint', () => {
+  test('shows the country, caps the entry at 500, and the second hint opens the Plus sheet', async ({
+    page,
+  }) => {
+    await page.goto('/play')
+    await expect(page.getByTestId('entry-name')).not.toBeEmpty()
+
+    await page.getByRole('button', { name: 'Hint', exact: true }).click()
+    await expect(page.getByTestId('hint')).toContainText(/^Hint: .+ This entry scores at most 500/)
+    const points = await playEntry(page, false)
+    expect(points).toBeLessThanOrEqual(500)
+
+    await expect(page.getByRole('list', { name: 'Progress' })).toContainText('2: playing')
+    await page.getByRole('button', { name: 'Hint', exact: true }).click()
+    const sheet = page.getByRole('dialog', { name: 'Out of free hints' })
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('button', { name: 'Go Plus' })).toBeVisible()
+    await expect(page.getByTestId('hint')).toHaveCount(0)
+    await sheet.getByRole('button', { name: 'Not now' }).click()
+    await expect(sheet).toBeHidden()
+  })
+})

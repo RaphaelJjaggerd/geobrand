@@ -558,3 +558,49 @@ describe('dragging the flat map', () => {
     expect(after.y - start.y).toBeCloseTo(30)
   })
 })
+
+describe('jump', () => {
+  // where the country's centre is drawn, in the box's pixels
+  function centreOf(view: ReturnType<typeof mount>['view'], name: string) {
+    const k = geo.COUNTRY[name]!
+    const [lat, lon] = geo.toGeo(k.mx, k.my)
+    return view.place(lat, lon)
+  }
+
+  it('animates to the country and ends with it at the middle of the box', () => {
+    const { view } = mount()
+    const before = centreOf(view, 'Kenya')
+    expect(Math.hypot(before.x - 195, before.y - 300)).toBeGreaterThan(50)
+
+    view.jump('Kenya')
+    expect(frames.size).toBe(1)
+    let now = performance.now()
+    for (let i = 0; i < 200 && frames.size; i++) run((now += 16))
+
+    const after = centreOf(view, 'Kenya')
+    expect(after.x).toBeCloseTo(195, 0)
+    expect(after.y).toBeCloseTo(300, 0)
+  })
+
+  it('goes there at once under reduced motion', () => {
+    Object.assign(win, { matchMedia: () => ({ matches: true }) })
+    const { view } = mount()
+
+    view.jump('Kenya')
+
+    expect(frames.size).toBe(0)
+    const after = centreOf(view, 'Kenya')
+    expect(after.x).toBeCloseTo(195, 0)
+    expect(after.y).toBeCloseTo(300, 0)
+  })
+
+  it('does nothing for a name the map does not have', () => {
+    const { view } = mount()
+    const before = view.place(0, 0)
+
+    view.jump('Atlantis')
+
+    expect(frames.size).toBe(0)
+    expect(view.place(0, 0)).toEqual(before)
+  })
+})

@@ -687,10 +687,14 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2.7a Hint: the free hint, then the Out of free hints sheet pointing to Plus. The Plus check is a stub `isPlus` that returns false, logged; 5.1 replaces it
 - Read: PRD §3.4, §3.5, §3.3
 - Done when: Integration: a second hint without Plus is refused; a hinted right region scores 500; the no-leak scan covers `hint`; a brand with two countries returns both. Runtime (end-to-end): hint shows the country
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 1B.G review: the view's `jump` has no test of where it goes (§3.11; `map-view.test.ts` only calls it after `destroy`). The hint jumps to the first answer country (§3.4), so check that here, including that reduced motion does not animate it.
+  2026-12-09: built `hint` (server function and `plays.hint`): owner only, refuses an entry not shown, guessed or timed out; marks the guess row `hinted` and spends the one free hint in one transaction (the row is marked first, so two calls for one entry spend one); asking again for a hinted entry returns the countries and spends nothing; returns `{ idx, countries, msLeft }`. `core/plus.ts` has the stub `isPlus` (always false; 5.1 replaces it) and `answerCountries` in `core/scoring.ts` (the distinct countries, first answer's first; `countries` now uses it). `PlayScreen` has a Hint button beside Lock it in, a "Hint: X or Y. This entry scores at most 500." line, a jump to the first country, and the "Out of free hints" sheet with Go Plus (closes the sheet; the Plus screen is 5.1) and Not now. Tests: integration (country and no leak, two countries, second hint refused and entry unmarked, concurrent calls spend one, repeat is free, hinted right region scores 500 and 1000 without a hint, owner / not shown / guessed / timed out refused); `map-view.test.ts` `jump` (animates and ends with the country at the box centre, snaps with no frame under reduced motion, unknown name does nothing); `e2e/round.spec.ts` (hint shows the country, the entry scores at most 500, the next entry's hint opens the sheet). `verify.sh` passes; `smoke.sh round.spec` 14 passed on phone and web (the full suite was not re-run).
+  Not seen failing: none of the new tests was broken on purpose. Not checked: the end-to-end test does not check which country is named or where the map goes (the unit test covers the jump); no screenshot of the Hint button or sheet was viewed; the client opens the sheet when the error text contains "free hints", which the end-to-end test exercises.
+  Decisions the PRD left open: the free hint is counted per play through `plays.hintsUsed`; a hint on an entry already hinted is free and idempotent (so a reload can show the hint again); the Hint button is always enabled and the server decides.
+  Stubs: `isPlus` (5.1); Go Plus on the sheet only closes it. Wish: `nextEntry` should say whether the open entry is already hinted, so a resumed entry shows its hint without a click.
 
 ## 2.7b Report: the `reports` table, the sheet, `reportAnswer`, 3 open reports move an entry to review
 - Read: PRD §3.4, §3.5, §3.3

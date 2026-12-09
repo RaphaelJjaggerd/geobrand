@@ -17,7 +17,7 @@ import { Pips, type Pip } from '~/shared/ui/Pips'
 import { Sheet } from '~/shared/ui/Sheet'
 import { TimerBar } from '~/shared/ui/TimerBar'
 
-import { guess, nextEntry, playResult, startRound } from './functions'
+import { guess, hint, nextEntry, playResult, startRound } from './functions'
 import { localDate, localZone } from './local-date'
 import { RevealCard } from './RevealCard'
 import { entryLine, revealText, scoredAnswer } from './reveal-text'
@@ -80,6 +80,9 @@ export function PlayScreen() {
   const [total, setTotal] = useState(0)
   const [result, setResult] = useState<RoundResult | null>(null)
   const [leaving, setLeaving] = useState(false)
+  // the countries the hint named for the open entry, and the sheet that says the free hint is spent
+  const [hinted, setHinted] = useState<string[] | null>(null)
+  const [outOfHints, setOutOfHints] = useState(false)
   const navigate = useNavigate()
 
   const fail = (error: unknown) => {
@@ -135,6 +138,7 @@ export function PlayScreen() {
     open.current = null
     // time can run out under an open sheet
     setLeaving(false)
+    setOutOfHints(false)
     const sent = placed.current
     const { playId, idx } = current
     guess({ data: { playId, idx, ...(sent && { lat: sent.lat, lon: sent.lon }) } })
@@ -219,11 +223,26 @@ export function PlayScreen() {
             open.current = { playId, ...following }
             map.current?.view.setMarks({})
             setPin(null)
+            setHinted(null)
             setReveal(null)
             setMsLeft(following.msLeft)
             setEntry({ playId, ...following })
           })
     step.catch(fail)
+  }
+
+  // the free hint: the country of every right answer, and the map goes to the first
+  const takeHint = () => {
+    if (!entry) return
+    hint({ data: { playId: entry.playId, idx: entry.idx } })
+      .then(({ countries }) => {
+        setHinted(countries)
+        map.current?.view.jump(countries[0]!)
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.message.includes('free hints')) setOutOfHints(true)
+        else fail(error)
+      })
   }
 
   const switchTo = (next: MapMode) => {
@@ -353,12 +372,30 @@ export function PlayScreen() {
         ) : (
           <div className="flex flex-col gap-3">
             <p className="font-bold">{pinLabel(pin)}</p>
-            <Button look="primary" disabled={!entry || !pin} onClick={lock}>
-              Lock it in
-            </Button>
+            {hinted && (
+              <p data-testid="hint" className="font-bold">
+                Hint: {hinted.join(' or ')}. This entry scores at most 500.
+              </p>
+            )}
+            <div className="flex gap-2.5">
+              <Button disabled={!entry} onClick={takeHint}>
+                Hint
+              </Button>
+              <Button className="flex-1" look="primary" disabled={!entry || !pin} onClick={lock}>
+                Lock it in
+              </Button>
+            </div>
           </div>
         )}
       </div>
+      <Sheet open={outOfHints} title="Out of free hints" onClose={() => setOutOfHints(false)}>
+        <p>You get one free hint a round. Plus gives you as many as you like.</p>
+        {/* the Plus screen arrives with 5.1 */}
+        <Button look="primary" onClick={() => setOutOfHints(false)}>
+          Go Plus
+        </Button>
+        <Button onClick={() => setOutOfHints(false)}>Not now</Button>
+      </Sheet>
       <Sheet open={leaving} title="Leave this round?" onClose={() => setLeaving(false)}>
         <p>
           Your round is saved. Come back today to carry on from here. The timer keeps running while

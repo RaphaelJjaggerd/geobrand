@@ -13,6 +13,8 @@ export const dayInput = startInput.pick({ date: true })
 
 export const playInput = z.object({ playId })
 
+export const hintInput = z.object({ playId, idx: z.int().min(0).max(4) })
+
 export const guessInput = z
   .object({
     playId,

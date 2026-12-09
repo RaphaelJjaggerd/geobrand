@@ -4,10 +4,11 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { isLocalDate } from '~/core/dates'
-import { answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
+import { isPlus } from '~/core/plus'
+import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import type { Geo } from '~/shared/geo/engine/geo'
 
-import { dayInput, guessInput, playInput, startInput } from './inputs'
+import { dayInput, guessInput, hintInput, playInput, startInput } from './inputs'
 import { entries, guesses, plays, rounds, settings } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
@@ -176,6 +177,52 @@ export async function guess(db: Db, { userId, now, map }: Caller & { map: Geo },
     timedOut: !pin,
     total,
   }
+}
+
+export const OUT_OF_HINTS = 'You are out of free hints'
+
+/**
+ * The free hint (§3.4): the countries of every right answer; the entry is capped at 500.
+ * One free hint a round; asking again for the hinted entry costs nothing.
+ */
+export async function hint(db: Db, { userId, now }: Caller, input: unknown) {
+  const { playId, idx } = hintInput.parse(input)
+  await ownPlay(db, playId, userId)
+  const timer = await timerMs(db)
+  const row = (await guessRows(db, playId)).find((r) => r.idx === idx)
+  if (!row) throw new Error('That entry has not been shown')
+  if (row.guessedAt || isTimedOut(row.shownAt, now, timer)) throw new Error('That entry is closed')
+
+  if (!row.hinted) {
+    // entitlements arrive with 5.1
+    const plus = isPlus([], now)
+    await db.transaction(async (tx) => {
+      // the row is marked first, so two calls for one entry spend one hint
+      const marked = await tx
+        .update(guesses)
+        .set({ hinted: true })
+        .where(
+          and(
+            eq(guesses.playId, playId),
+            eq(guesses.idx, idx),
+            eq(guesses.hinted, false),
+            isNull(guesses.guessedAt),
+          ),
+        )
+        .returning()
+      if (!marked.length) return
+      const spent = await tx
+        .update(plays)
+        .set({ hintsUsed: sql`${plays.hintsUsed} + 1` })
+        .where(and(eq(plays.id, playId), plus ? undefined : eq(plays.hintsUsed, 0)))
+        .returning()
+      if (!spent.length) throw new Error(OUT_OF_HINTS)
+    })
+  }
+
+  const [entry] = await db.select().from(entries).where(eq(entries.id, row.entryId))
+  const msLeft = Math.max(0, row.shownAt.getTime() + timer - now.getTime())
+  return { idx, countries: answerCountries(entry!), msLeft }
 }
 
 /** Every filled row of the play, as its reveal, and the total. Unfilled rows say nothing. */

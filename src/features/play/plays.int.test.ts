@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
@@ -6,7 +6,7 @@ import { user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 
-import { guess, nextEntry, playResult, startRound, todayStatus } from './plays.server'
+import { guess, hint, nextEntry, playResult, startRound, todayStatus } from './plays.server'
 import { categories, entries, guesses, plays, rounds, settings } from './schema'
 
 const db = createDb(databaseUrl())
@@ -371,5 +371,104 @@ describe('guess', () => {
 
     await expect(guess(db, as('ann'), { playId, idx: 0, lat: 1 })).rejects.toThrow()
     expect(await rows()).toMatchObject([{ guessedAt: null }])
+  })
+})
+
+describe('hint', () => {
+  it('returns the country of the entry and no coordinates, region or city', async () => {
+    const playId = await shown()
+
+    const response = await hint(db, as('ann', later(5)), { playId, idx: 0 })
+
+    expect(response).toEqual({ idx: 0, countries: ['Italy'], msLeft: 25000 })
+    // the answer's own country is the hint; everything else about it, and later entries, stay out
+    const text = JSON.stringify(response)
+    for (const secret of [places[0]!.lat, places[0]!.lon, places[0]!.region, places[0]!.city]) {
+      expect(text).not.toContain(String(secret))
+    }
+    expectNoLeak(response, 1)
+    expect(await rows()).toMatchObject([{ idx: 0, hinted: true }])
+  })
+
+  it('returns both countries of a brand founded elsewhere', async () => {
+    await db
+      .update(entries)
+      .set({
+        originCity: 'Nairobi',
+        originLat: places[2]!.lat,
+        originLon: places[2]!.lon,
+        originCountry: 'Kenya',
+        originRegion: 'Nairobi',
+      })
+      .where(eq(entries.id, ids[0]!))
+    const playId = await shown()
+
+    const response = await hint(db, as('ann'), { playId, idx: 0 })
+
+    expect(response.countries).toEqual(['Italy', 'Kenya'])
+  })
+
+  it('refuses a second hint without Plus, and does not mark the entry', async () => {
+    const playId = await shown()
+    await hint(db, as('ann'), { playId, idx: 0 })
+    await guess(db, as('ann'), { playId, idx: 0 })
+    await nextEntry(db, as('ann'), { playId })
+
+    await expect(hint(db, as('ann'), { playId, idx: 1 })).rejects.toThrow('out of free hints')
+
+    expect(await rows()).toMatchObject([{ hinted: true }, { hinted: false }])
+    expect(await db.select().from(plays)).toMatchObject([{ hintsUsed: 1 }])
+  })
+
+  it('spends one hint when two calls arrive together', async () => {
+    const playId = await shown()
+
+    const calls = await Promise.allSettled([
+      hint(db, as('ann'), { playId, idx: 0 }),
+      hint(db, as('ann'), { playId, idx: 0 }),
+    ])
+
+    expect(calls.map((c) => c.status)).toEqual(['fulfilled', 'fulfilled'])
+    expect(await db.select().from(plays)).toMatchObject([{ hintsUsed: 1 }])
+  })
+
+  it('answers again for a hinted entry without spending anything', async () => {
+    const playId = await shown()
+    await hint(db, as('ann'), { playId, idx: 0 })
+
+    const again = await hint(db, as('ann', later(10)), { playId, idx: 0 })
+
+    expect(again).toMatchObject({ countries: ['Italy'], msLeft: 20000 })
+    expect(await db.select().from(plays)).toMatchObject([{ hintsUsed: 1 }])
+  })
+
+  it('caps a right region at 500 points', async () => {
+    const playId = await shown()
+    await hint(db, as('ann'), { playId, idx: 0 })
+
+    const answer = await guess(db, as('ann'), { playId, idx: 0, ...pinOn(0) })
+
+    expect(answer).toMatchObject({ points: 500, grade: 'good', total: 500 })
+    expect((await playResult(db, as('ann'), { playId })).guesses).toMatchObject([
+      { points: 500, hinted: true, grade: 'good' },
+    ])
+  })
+
+  it('scores a right region 1000 when no hint was taken', async () => {
+    const playId = await shown()
+
+    expect(await guess(db, as('ann'), { playId, idx: 0, ...pinOn(0) })).toMatchObject({
+      points: 1000,
+    })
+  })
+
+  it('refuses another player, an entry not shown, a guessed entry and a timed out one', async () => {
+    const playId = await shown()
+
+    await expect(hint(db, as('bob'), { playId, idx: 0 })).rejects.toThrow('play')
+    await expect(hint(db, as('ann'), { playId, idx: 1 })).rejects.toThrow('not been shown')
+    await expect(hint(db, as('ann', later(34)), { playId, idx: 0 })).rejects.toThrow('closed')
+    await guess(db, as('ann'), { playId, idx: 0 })
+    await expect(hint(db, as('ann'), { playId, idx: 0 })).rejects.toThrow('closed')
   })
 })

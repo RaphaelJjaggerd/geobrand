@@ -49,11 +49,13 @@ export function answers(e: ScoredEntry): Answer[] {
   return a
 }
 
-export const countries = (e: ScoredEntry) =>
+/** The distinct countries of every right answer, the first answer's first. */
+export const answerCountries = (e: ScoredEntry) =>
   answers(e)
     .map((a) => a.c)
     .filter((x, i, l) => l.indexOf(x) === i)
-    .join(' or ')
+
+export const countries = (e: ScoredEntry) => answerCountries(e).join(' or ')
 
 // wrong country scores nothing; right country scores by distance; right region scores it all
 function points(country: boolean, region: boolean, d: number, hinted: boolean) {
