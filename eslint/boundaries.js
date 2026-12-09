@@ -10,6 +10,10 @@ const database = /^(drizzle-[^/]+|pg|pg-boss|postgres)(\/|$)/
 // Stylesheets, images and fonts are not code, so shared/ui and routes may import them.
 const asset = /\.(css|svg|png|jpe?g|webp|avif|woff2?)(\?.*)?$/
 
+// Server code by place or name; none of it may reach the geo view (PRD §3.1).
+const serverFile =
+  /^src\/(shared\/(db|platform)\/|features\/.*(\.server|\/functions|\/schema)\.tsx?$)/
+
 const within = (target, dir) => target === dir || target.startsWith(`${dir}/`)
 const onlyDirs =
   (...dirs) =>
@@ -65,7 +69,8 @@ export default {
   create(context) {
     const file = path.relative(root, context.filename).replaceAll('\\', '/')
     const zone = zones.find((z) => within(file, z.dir))
-    if (!zone) return {}
+    const server = serverFile.test(file)
+    if (!zone && !server) return {}
 
     function check(node) {
       const source = node.source?.value
@@ -74,10 +79,18 @@ export default {
       if (source.startsWith('.')) target = path.posix.join(path.posix.dirname(file), source)
       else if (source.startsWith('~/')) target = path.posix.join('src', source.slice(2))
 
-      const ok = target
-        ? zone.mayImport(target, file)
-        : !zone.packages?.some((pattern) => pattern.test(source))
-      if (!ok) context.report({ node, messageId: 'forbidden', data: { zone: zone.dir, source } })
+      const ok =
+        !(server && target && within(target, 'src/shared/geo/view')) &&
+        (!zone ||
+          (target
+            ? zone.mayImport(target, file)
+            : !zone.packages?.some((pattern) => pattern.test(source))))
+      if (!ok)
+        context.report({
+          node,
+          messageId: 'forbidden',
+          data: { zone: zone?.dir ?? 'server code', source },
+        })
     }
 
     return {

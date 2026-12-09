@@ -15,7 +15,8 @@ const geo = loadGeo()
 const file = JSON.parse(readFileSync('data/entries.json', 'utf8')) as SeedEntry[]
 const now = new Date('2026-03-01T23:30:00Z')
 
-const clean = () => db.execute(sql`truncate rounds, entries, categories, settings restart identity`)
+const clean = () =>
+  db.execute(sql`truncate guesses, plays, rounds, entries, categories, settings restart identity`)
 const rows = () => db.select().from(entries).orderBy(entries.id)
 const named = async (name: string) => (await rows()).find((row) => row.name === name)!
 

@@ -35,6 +35,11 @@ const refused: [string, string][] = [
   ['src/routes/x.tsx', "import '~/shared/ui/button'"],
   ['src/routes/x.tsx', "import '~/core/score'"],
   ['src/routes/api/x.ts', "import '../../shared/db'"],
+  ['src/features/play/functions.ts', "import '~/shared/geo/view/skin'"],
+  ['src/features/play/x.server.ts', "import '~/shared/geo/view/skin'"],
+  ['src/features/play/schema.ts', "import '~/shared/geo/view/skin'"],
+  ['src/shared/db/x.ts', "import '../geo/view/skin'"],
+  ['src/shared/platform/x.ts', "import '~/shared/geo/view/skin'"],
   ['rooms/x.ts', "import '../src/features/rooms'"],
   ['rooms/x.ts', "import '../src/shared/db'"],
   ['rooms/x.ts', "import 'react'"],
@@ -54,6 +59,8 @@ const allowed: [string, string][] = [
   ['src/features/play/x.ts', "import './timer'"],
   ['src/features/play/x.ts', "import '~/shared/db'"],
   ['src/routes/x.tsx', "import '~/features/play'"],
+  ['src/features/play/Screen.tsx', "import '~/shared/geo/view/skin'"],
+  ['src/features/play/x.server.ts', "import '~/shared/geo/engine/geo'"],
   ['rooms/x.ts', "import '../src/core/score'"],
 ]
 

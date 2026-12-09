@@ -1,0 +1,21 @@
+// What the browser may send to the play functions. Anything else is dropped.
+import { z } from 'zod'
+
+const playId = z.int().positive()
+
+export const startInput = z.object({
+  mode: z.literal('daily'),
+  date: z.iso.date(),
+  tz: z.string().max(64).optional(),
+})
+
+export const playInput = z.object({ playId })
+
+export const guessInput = z
+  .object({
+    playId,
+    idx: z.int().min(0).max(4),
+    lat: z.number().min(-90).max(90).optional(),
+    lon: z.number().min(-180).max(180).optional(),
+  })
+  .refine((g) => (g.lat === undefined) === (g.lon === undefined), 'a pin needs both lat and lon')

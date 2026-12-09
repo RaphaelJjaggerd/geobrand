@@ -12,11 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as DevRouteImport } from './routes/dev'
+import { Route as PlayRouteImport } from './routes/play'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as DevGlobeRouteImport } from './routes/dev/globe'
 import { Route as DevUiRouteImport } from './routes/dev/ui'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -31,6 +33,11 @@ const ArchiveRoute = ArchiveRouteImport.update({
 const DevRoute = DevRouteImport.update({
   id: '/dev',
   path: '/dev',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayRoute = PlayRouteImport.update({
+  id: '/play',
+  path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatsRoute = StatsRouteImport.update({
@@ -58,37 +65,48 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTestClockRoute = ApiTestClockRouteImport.update({
+  id: '/api/test/clock',
+  path: '/api/test/clock',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/dev': typeof DevRouteWithChildren
+  '/play': typeof PlayRoute
   '/stats': typeof StatsRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/test/clock': typeof ApiTestClockRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/dev': typeof DevRouteWithChildren
+  '/play': typeof PlayRoute
   '/stats': typeof StatsRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/test/clock': typeof ApiTestClockRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/dev': typeof DevRouteWithChildren
+  '/play': typeof PlayRoute
   '/stats': typeof StatsRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/test/clock': typeof ApiTestClockRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -96,40 +114,48 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/dev'
+    | '/play'
     | '/stats'
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
     | '/api/auth/$'
+    | '/api/test/clock'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/archive'
     | '/dev'
+    | '/play'
     | '/stats'
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
     | '/api/auth/$'
+    | '/api/test/clock'
   id:
     | '__root__'
     | '/'
     | '/archive'
     | '/dev'
+    | '/play'
     | '/stats'
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
     | '/api/auth/$'
+    | '/api/test/clock'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArchiveRoute: typeof ArchiveRoute
   DevRoute: typeof DevRouteWithChildren
+  PlayRoute: typeof PlayRoute
   StatsRoute: typeof StatsRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiTestClockRoute: typeof ApiTestClockRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -153,6 +179,13 @@ declare module '@tanstack/react-router' {
       path: '/dev'
       fullPath: '/dev'
       preLoaderRoute: typeof DevRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play': {
+      id: '/play'
+      path: '/play'
+      fullPath: '/play'
+      preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stats': {
@@ -190,6 +223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/test/clock': {
+      id: '/api/test/clock'
+      path: '/api/test/clock'
+      fullPath: '/api/test/clock'
+      preLoaderRoute: typeof ApiTestClockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -209,9 +249,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchiveRoute: ArchiveRoute,
   DevRoute: DevRouteWithChildren,
+  PlayRoute: PlayRoute,
   StatsRoute: StatsRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiTestClockRoute: ApiTestClockRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

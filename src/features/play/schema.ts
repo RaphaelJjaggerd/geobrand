@@ -4,12 +4,20 @@ import {
   boolean,
   date,
   doublePrecision,
+  index,
   integer,
   jsonb,
   pgTable,
   text,
   timestamp,
+  unique,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+
+// The account feature's table, through the schema index. The index re-exports
+// this file too: the cycle is safe because `user` is read only inside `references`.
+import { user } from '../../shared/db/schema.ts'
 
 const id = () => integer('id').primaryKey().generatedByDefaultAsIdentity()
 const at = (name: string) => timestamp(name, { withTimezone: true })
@@ -74,5 +82,66 @@ export const rounds = pgTable('rounds', {
 /** One row, id 1. Later cards add their keys to the JSON. */
 export const settings = pgTable('settings', {
   id: integer('id').primaryKey(),
-  json: jsonb('json').$type<{ round1Date: string }>().notNull(),
+  json: jsonb('json').$type<{ round1Date: string; timerSeconds?: number }>().notNull(),
 })
+
+// a deleted user's plays and guesses stay (PRD §3.3)
+const userId = () => text('user_id').references(() => user.id, { onDelete: 'set null' })
+
+export const plays = pgTable(
+  'plays',
+  {
+    id: id(),
+    userId: userId(),
+    roundId: integer('round_id').references(() => rounds.id),
+    mode: text('mode', { enum: ['daily', 'archive', 'practice', 'places'] }).notNull(),
+    startedAt: at('started_at').notNull(),
+    finishedAt: at('finished_at'),
+    total: integer('total').notNull().default(0),
+    hintsUsed: integer('hints_used').notNull().default(0),
+    clientDate: date('client_date').notNull(),
+    tz: text('tz'),
+    ipCountry: text('ip_country'),
+    // set for brands practice; null where roundId gives the entries
+    entryIds: integer('entry_ids').array(),
+  },
+  (table) => [
+    uniqueIndex('plays_daily_once')
+      .on(table.userId, table.roundId)
+      .where(sql`${table.mode} = 'daily'`),
+  ],
+)
+
+/** One row per entry shown: made when it is shown, filled once when it is guessed. */
+export const guesses = pgTable(
+  'guesses',
+  {
+    id: id(),
+    playId: integer('play_id')
+      .notNull()
+      .references(() => plays.id, { onDelete: 'cascade' }),
+    userId: userId(),
+    entryId: integer('entry_id')
+      .notNull()
+      .references(() => entries.id),
+    idx: integer('idx').notNull(),
+    shownAt: at('shown_at').notNull(),
+    guessedAt: at('guessed_at'),
+    lat: doublePrecision('lat'),
+    lon: doublePrecision('lon'),
+    pinCountry: text('pin_country'),
+    pinRegion: text('pin_region'),
+    kmOff: doublePrecision('km_off'),
+    matchedAnswer: text('matched_answer', { enum: ['base', 'origin'] }),
+    points: integer('points'),
+    hinted: boolean('hinted').notNull().default(false),
+    timedOut: boolean('timed_out').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique('guesses_play_idx').on(table.playId, table.idx),
+    index('guesses_entry_idx').on(table.entryId),
+    index('guesses_user_idx').on(table.userId, table.createdAt),
+    index('guesses_play_id_idx').on(table.playId),
+  ],
+)

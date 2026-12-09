@@ -491,12 +491,20 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 2.5a `plays` and `guesses` schema; `startRound` (daily), `nextEntry`, `guess`; the `now()` source and the test clock (§6); the IP-country interface (development override locally); a bare page that pins and shows the points
 - Read: PRD §3.3, §3.4, §3.5, §6, §3.7, §3.13
 - Done when: Integration: no-leak scan; a guess at 34 s scores 0; claimed points ignored; a second `guess` for one index is refused; `ipCountry` is stored. Runtime (end-to-end): a guest pins entry 1 and sees its points
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-08: from 1A.G: when the first route imports a feature, decide whether routes are held to the feature index (1A.1 review). With the first server functions, add the check that server code does not import geo view (§3.1) and the `tanstackStartCookies` plugin if they set auth cookies (1A.1, 1A.3). `ensureGuest()` asks for the session on every call; decide whether to remember a completed sign-in (1A.3 review).
   2026-12-09: correction to the 1A.G note: routes already import features through the index (`/api/health`, `/api/auth/$`), so decide when a route first needs something its feature index does not export.
   2026-12-09: from 2.2: `isTimedOut(shownAt, now, timerMs)` takes the timer from the caller (§3.1: settings are passed in). Read it from settings, where only `round1Date` exists today, or log a stub until 3.9.
+  2026-12-09: built the `plays` and `guesses` tables (migration `0003`); `startRound` (daily), `nextEntry`, `guess` (`features/play/functions.ts` over `plays.server.ts`, zod in `inputs.ts`); `now()` and `ipCountry` in `shared/platform`; the test clock route `/api/test/clock`; the bare page `/play`. Added `zod`. Also read §3.1 and §4.
+  Checked: `verify.sh` passes; `smoke.sh` 43 passed, 1 skipped; after `pnpm build` no client asset mentions drizzle, a postgres URL or `DEV_IP_COUNTRY`. Not checked: the Docker image, `pnpm dev`, and how `/play` looks (no screenshot). The integration tests call `plays.server.ts` directly; the server function wrappers (session check, zod validator) are exercised only on the success path by the end-to-end test.
+  Seen failing with the named case broken: the 19 tests of `plays.int.test.ts` (one rule broken at a time; the no-pin test passed its break at first, was tightened and then failed), the clock and IP-country tests, the 2 end-to-end tests in `play.spec.ts`. The 5 new lint refusals failed before the rule was written, and the 2 new allowed cases failed with the rule widened.
+  Decisions the PRD left open: `startRound` returns an existing daily play whether or not it is finished; `startRound` takes an optional `tz` from the browser, since `plays.tz` has no other source; `nextEntry` returns null after the fifth guess; `total` is kept up to date on each filled row and `finishedAt` is set by the fifth; a late pin is not stored; `matchedAnswer` is the best answer whenever a pin counted, even at 0 points; the reveal has no crowd numbers until 4.6 and `nextEntry` no logo until 3.5; the IP-country override is `DEV_IP_COUNTRY`, and production stores null until 8.5; the timer is `settings.json.timerSeconds`, 30 when unset (3.9 writes it; no settings cache yet).
+  From the earlier notes: no route needs anything outside a feature index, so nothing changed there; the lint rule now refuses the geo view from `shared/db`, `shared/platform` and feature files named `*.server`, `functions` or `schema`; `tanstackStartCookies` was not added, as these functions only read the session; `ensureGuest` still asks for the session each call.
+  Also changed: `features/play/schema.ts` takes `user` through the `shared/db` schema index (a feature may not import another's schema file; the cycle is read only inside `references`), so that index now imports with `.ts` for plain `node`; the rounds and seed tests truncate `guesses` and `plays` too.
+  Stubs: `/play` shows one entry and its points (2.5b builds the screen). Added notes to 2.5b and 2.6.
+  Wish: `smoke.sh` should pass its arguments to `playwright test` (as in 1B.4).
 
 ## 2.5b The play screen and reveal for one entry: entry card, timer, pin, Lock it in, auto-lock at zero, reveal with marks, line and fit
 - Read: PRD §3.4, §3.12, §6
@@ -507,6 +515,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
   2026-12-09: from 1B.2 review: the marks, the line and `fit` of the view have no test or runtime check (§3.11); check them with the reveal.
   2026-12-09: from 1B.G review: pinch zoom and wheel zoom have no test or runtime check (§3.11); this is the first play screen that uses them, so check both here.
+  2026-12-09: from 2.5a: replace `PlayBare` at `/play` (keep or move its end-to-end test). Move the server clock with `POST /api/test/clock {offsetMs}`; it stays moved, so set it back to 0. The reveal from `guess` does not echo the pin.
 
 ## 2.5c Geo view tests for the §3.11 behaviour that has none: regions from a zoom depth and one outline per country from afar, dots fading into land, the flat map fading into the sea, the idle spin easing the tilt back, insets, the zoom-in cap, dragging the flat map to pan it, country and region borders drawn on the one canvas as globe and as flat map
 - Read: PRD §3.11
@@ -562,6 +571,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-09: from 2.5a: two `nextEntry` calls at once on a timed-out entry make the second fail with "already guessed"; handle it with resume. `startRound` returns a finished play with `idx` 5.
   2026-12-09: from 1B.1 (`docs/references/made-in-ui.md`): auto-lock must close an open sheet (F8); when the clipboard fails, leave the share text somewhere it can be copied (F10). F3: only the `.stats` half of `.view.results > .stats,.view.results > .legend` is unused; keep the legend rule.
 
 ## 2.7a Hint: the free hint, then the Out of free hints sheet pointing to Plus. The Plus check is a stub `isPlus` that returns false, logged; 5.1 replaces it
