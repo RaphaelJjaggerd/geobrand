@@ -230,7 +230,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.1, §3.11, §3.14, §5
 - Ref: made-in-engine
 - Done when: Unit test: `destroy()` leaves no listeners or frames. Runtime (`smoke.sh`): tapping a known screen point returns its lat/lon within 1°; zooming out goes below the fit size; switching to flat keeps the centre. Integration or runtime: in a production build every `/dev/*` page answers 404 (owner decision 2026-12-09)
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-08: from 1A.G: add "two visits, one guest" to `smoke.sh` (1A.3 review). `map-view.js:156` appends `00` to the sea colour, so the ocean token must be 6-digit hex, or build the clear stop another way (1A.6 review).
@@ -242,6 +242,8 @@ sign-off line from the owner is in that card's Log, e.g.
   Decisions the PRD left open: the dev page is a new feature `features/dev` (routes may import only features) and is not hidden in production; `Globe` imports the view inside its effect so a server render does not run it (`skin.ts`, plain data, is still imported statically); the pin colours are literals until 1B.3; smoke uses its own database `geobrand_smoke` and port 3100. No style sets `dots`, as in the prototype.
   Stubs: `homeGlobe` has no caller (1B.4). Wish: none.
   2026-12-09: owner: unblocked. Playwright 1.65.2 and its Chromium are installed (`@playwright/test` in devDependencies). Owner decision: hide the dev pages (`/dev/*`) in production builds.
+  2026-12-09: finished. `bash scripts/smoke.sh` ran 14 of 14 green on phone and web, including the three globe criteria written on 2026-12-08, which needed no change to the view; `verify.sh` passes. `pnpm format` re-wrapped `e2e/dev-pages.spec.ts` and `tsconfig.json` after the smoke run; smoke was not re-run after that. Built: `/dev/*` is hidden in production by a layout route (`src/routes/dev.tsx`) calling `requireDevPages` (`features/dev`); `e2e/dev-pages.spec.ts` asks a second server (port 3101, same build, no `TEST_MODE`) for `/dev`, every route file under `routes/dev` and two spellings of `/dev/globe`, and expects 404 (seen failing with 200 before the fix); `e2e` and `playwright.config.ts` are in the typecheck. Decisions the PRD left open: the end-to-end run is also a production build, so `TEST_MODE=1` (never set in production, §6) shows the dev pages there. Not checked: `/dev/globe` under `pnpm dev`, and how it looks (no screenshot was viewed).
+  Reuse diff: read `map-view.ts`, `skin.ts` and `land-dots.ts` against `map-view.js`, `skin.js` and `geo.js` by eye. Besides the differences listed above and type annotations and formatting: `isLand` is no longer exported; the matrix variables start at 0; `GK` is declared inside `createMap`; `fit` takes 600 as a default argument; the `ResizeObserver` test is `typeof`. This card changed none of these files today. Wish: `smoke.sh` listed under Commands in AGENTS.md.
 
 ## 1B.3 UI kit: Sticker map tokens in the Tailwind theme and every component in §3.1, shown on a development gallery page
 - Read: PRD §3.12, §3.1, §2 D9

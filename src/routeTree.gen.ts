@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DevRouteImport } from './routes/dev'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as DevGlobeRouteImport } from './routes/dev/globe'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -19,15 +20,20 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DevRoute = DevRouteImport.update({
+  id: '/dev',
+  path: '/dev',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevGlobeRoute = DevGlobeRouteImport.update({
-  id: '/dev/globe',
-  path: '/dev/globe',
-  getParentRoute: () => rootRouteImport,
+  id: '/globe',
+  path: '/globe',
+  getParentRoute: () => DevRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -37,12 +43,14 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/dev': typeof DevRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dev': typeof DevRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -50,22 +58,23 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/dev': typeof DevRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/health' | '/dev/globe' | '/api/auth/$'
+  fullPaths: '/' | '/dev' | '/api/health' | '/dev/globe' | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/health' | '/dev/globe' | '/api/auth/$'
-  id: '__root__' | '/' | '/api/health' | '/dev/globe' | '/api/auth/$'
+  to: '/' | '/dev' | '/api/health' | '/dev/globe' | '/api/auth/$'
+  id: '__root__' | '/' | '/dev' | '/api/health' | '/dev/globe' | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DevRoute: typeof DevRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
-  DevGlobeRoute: typeof DevGlobeRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -78,6 +87,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dev': {
+      id: '/dev'
+      path: '/dev'
+      fullPath: '/dev'
+      preLoaderRoute: typeof DevRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -87,10 +103,10 @@ declare module '@tanstack/react-router' {
     }
     '/dev/globe': {
       id: '/dev/globe'
-      path: '/dev/globe'
+      path: '/globe'
       fullPath: '/dev/globe'
       preLoaderRoute: typeof DevGlobeRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof DevRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -102,10 +118,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DevRouteChildren {
+  DevGlobeRoute: typeof DevGlobeRoute
+}
+
+const DevRouteChildren: DevRouteChildren = {
+  DevGlobeRoute: DevGlobeRoute,
+}
+
+const DevRouteWithChildren = DevRoute._addFileChildren(DevRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DevRoute: DevRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
-  DevGlobeRoute: DevGlobeRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

@@ -15,5 +15,14 @@
     "types": ["node", "vite/client"],
     "paths": { "~/*": ["./src/*"] }
   },
-  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts", "drizzle.config.ts", "scripts"]
+  "include": [
+    "src",
+    "tests",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "drizzle.config.ts",
+    "scripts",
+    "e2e",
+    "playwright.config.ts"
+  ]
 }
