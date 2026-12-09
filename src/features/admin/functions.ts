@@ -18,6 +18,9 @@ import {
   logoHidden,
   logoRemove,
   logoUpload,
+  roundDay,
+  roundLock,
+  roundSwap,
 } from './inputs'
 
 export const adminMe = createServerFn({ method: 'GET' }).handler(async () =>
@@ -79,3 +82,19 @@ export const adminRemoveLogo = createServerFn({ method: 'POST' })
 export const adminSetLogoHidden = createServerFn({ method: 'POST' })
   .validator(logoHidden)
   .handler(async ({ data }) => adminActions.setLogoHidden(db(), await caller(), data))
+
+export const adminRounds = createServerFn({ method: 'GET' }).handler(async () =>
+  adminActions.rounds(db(), await caller()),
+)
+
+export const adminSwapEntry = createServerFn({ method: 'POST' })
+  .validator(roundSwap)
+  .handler(async ({ data }) => adminActions.swapEntry(db(), await caller(), data))
+
+export const adminLockRound = createServerFn({ method: 'POST' })
+  .validator(roundLock)
+  .handler(async ({ data }) => adminActions.lockRound(db(), await caller(), data))
+
+export const adminRegenerateRound = createServerFn({ method: 'POST' })
+  .validator(roundDay)
+  .handler(async ({ data }) => adminActions.regenerateRound(db(), await caller(), data))

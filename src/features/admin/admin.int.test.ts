@@ -6,7 +6,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
-import { auditLog, categories, entries, settings, user } from '~/shared/db/schema'
+import { auditLog, categories, entries, rounds, settings, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, audited, type AdminCaller } from './admin.server'
@@ -21,7 +21,9 @@ const now = new Date('2026-03-10T12:00:00Z')
 const as = (userId: string, role: string): AdminCaller => ({ userId, role, now })
 
 beforeEach(async () => {
-  await db.execute(sql`truncate audit_log, settings, entries, categories restart identity cascade`)
+  await db.execute(
+    sql`truncate audit_log, settings, entries, categories, rounds restart identity cascade`,
+  )
   await db.execute(sql`delete from "user"`)
   await db.insert(user).values([
     { id: 'owner', name: 'Owner', email: 'owner@example.com', role: 'admin' },
@@ -45,6 +47,14 @@ beforeEach(async () => {
     region: 'Nairobi',
   })
   await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', timerSeconds: 30 } })
+  // a locked round on a day the admin may change, for the actions that take a day
+  await db.insert(rounds).values({
+    date: '2026-03-15',
+    number: 15,
+    entryIds: [101, 102, 103, 104, 105],
+    source: 'auto',
+    locked: true,
+  })
 })
 
 const settingsJson = async () => (await db.select().from(settings))[0]!.json
@@ -75,6 +85,9 @@ const samples: Record<string, unknown> = {
   },
   removeLogo: { id: 1 },
   setLogoHidden: { id: 1, hidden: true },
+  swapEntry: { date: '2026-03-15', idx: 0, entryId: 1 },
+  lockRound: { date: '2026-03-15', locked: false },
+  regenerateRound: { date: '2026-03-15' },
 }
 const logRows = () => db.select().from(auditLog)
 

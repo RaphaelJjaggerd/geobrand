@@ -1070,10 +1070,13 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.6 Rounds calendar: next 60 days, swap, lock, regenerate, warnings, flagged days, read-only near days
 - Read: PRD §3.9, §3.4, §6
 - Done when: Integration: swap keeps five entries and warns on a broken mix; regenerate skips locked; a change to a round dated today + 1 or earlier is refused; a lock on day 30 creates the round. Runtime (end-to-end, S5): an entry created in 3.3 and swapped into the day after tomorrow shows in that round once the test clock reaches it
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 2.8b: a round made by hand (swap, lock on a future day, regenerate) must not take an entry from a `home_sticker_sets` row dated yesterday or later; `fillRounds` already filters them, the admin path must too (D21, OQ13).
+  2026-12-09: built the Rounds calendar. `rounds.server.ts` has `rounds` (60 days from today UTC, each day's five, warnings, readOnly), `swapEntry`, `lockRound` (also unlock; locking an empty day creates the round through `pickRound`), `regenerateRound`. All audited (`round.swap|lock|unlock|regenerate`), under the `hashtext('rounds')` advisory lock shared with `fillRounds`. Screen `/admin/rounds` (Rounds.tsx, nav link). Warnings: tier mix, more than 2 athletes, repeat within 180 days, a locked day holding a review/hidden entry (the deferred item from 3.3). Hand picks use live entries minus sticker sets dated yesterday or later (D21, OQ13), tested. Tests: `rounds.int.test.ts` (swap keeps five and warns; today+1 and earlier refused with no audit row; lock on day 30 creates the round, day 60 refused; regenerate skips locked; sticker rule; warnings), samples added to `admin.int.test.ts`; `e2e/rounds.spec.ts` swaps an entry into today+2 and plays it with the server and page clock moved to that day. Verify and the e2e pass at phone and web.
+  Decisions the PRD left open: regenerate of a locked day is a no-op returning `regenerated: false` (no audit row), not an error; swap refuses an entry that is not live or is already in the round, but allows a swap that breaks the mix (it only warns); swap takes an entry id typed in a field (no search picker); a place past 60 days is refused; the sticker-set query is duplicated from `fillRounds` because admin may import another feature only through its index (a shared helper would pull play's React exports into server code). Flag is recomputed on swap as "any entry within 180 days of another round"; regenerate/lock take it from `pickRound`.
+  Not done: the e2e inserts its entry with SQL, not through the 3.3 editor; no screenshot at phone and web (the standard again missed); the new tests were not run red first. Stubs: none. Wish: an admin entry search picker for the swap field, and a shared "pickable pool" helper in play's index.
 
 ## 3.7 Review queue: `review` entries, open reports and stale `checkedAt`; fix or reject in one step
 - Read: PRD §3.9

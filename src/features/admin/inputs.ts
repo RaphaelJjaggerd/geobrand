@@ -90,3 +90,11 @@ const categoryName = z.string().trim().min(1).max(60)
 export const categoryAdd = z.object({ name: categoryName })
 export const categoryRename = z.object({ id: z.int().positive(), name: categoryName })
 export const categoryOrder = z.object({ ids: z.array(z.int().positive()).max(500) })
+
+/** A day of the Rounds calendar, as an ISO date. */
+export const roundDay = z.object({ date: z.iso.date() })
+export const roundSwap = roundDay.extend({
+  idx: z.int().min(0).max(4),
+  entryId: z.int().positive(),
+})
+export const roundLock = roundDay.extend({ locked: z.boolean() })
