@@ -25,6 +25,8 @@
   --breakpoint-web: 900px;
 
   --animate-pop: pop 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+  --animate-tag-in: tag-in 0.4s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+  --animate-tag-out: tag-out 0.25s ease-in both;
 
   @keyframes pop {
     from {
@@ -34,6 +36,22 @@
     to {
       transform: none;
       opacity: 1;
+    }
+  }
+
+  /* a name tag on the home globe; --tilt is its own angle */
+  @keyframes tag-in {
+    from {
+      transform: translateX(-50%) rotate(var(--tilt)) scale(0);
+    }
+    to {
+      transform: translateX(-50%) rotate(var(--tilt)) scale(1);
+    }
+  }
+  @keyframes tag-out {
+    to {
+      transform: translateX(-50%) rotate(var(--tilt)) scale(0);
+      opacity: 0;
     }
   }
 }

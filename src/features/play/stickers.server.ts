@@ -1,11 +1,13 @@
 // The home globe's sticker set (PRD §3.5, D21): one set per UTC day, the same for everyone,
 // with name and position only. No entry from yesterday's round or any round already made.
-import { and, eq, gte, lte } from 'drizzle-orm'
+// The set is stored on its first call and never changes that day; `fillRounds` keeps every
+// round made later away from it (rounds.ts), so no answer ever leaves the set.
+import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { addDays } from '~/core/dates'
 
-import { entries, rounds } from './schema'
+import { entries, homeStickerSets, rounds } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 
@@ -20,25 +22,50 @@ function rank(text: string) {
   return h >>> 0
 }
 
-export async function homeStickers(db: Db, { now }: { now: Date }) {
-  const day = now.toISOString().slice(0, 10)
+async function setFor(tx: Db, day: string) {
+  const [stored] = await tx.select().from(homeStickerSets).where(eq(homeStickerSets.date, day))
+  if (stored) return stored.entryIds
+
   const spoiled = new Set(
     (
-      await db
+      await tx
         .select({ entryIds: rounds.entryIds })
         .from(rounds)
         .where(gte(rounds.date, addDays(day, -1)))
     ).flatMap((round) => round.entryIds),
   )
-  const pool = await db
-    .select({ id: entries.id, name: entries.name, lat: entries.lat, lon: entries.lon })
+  const pool = await tx
+    .select({ id: entries.id })
     .from(entries)
     .where(and(eq(entries.status, 'live'), lte(entries.tier, MAX_TIER)))
 
-  return pool
+  const entryIds = pool
     .filter((entry) => !spoiled.has(entry.id))
-    .map((entry) => ({ entry, key: rank(`${day}:${entry.id}`) }))
-    .sort((a, b) => a.key - b.key || a.entry.id - b.entry.id)
+    .map((entry) => ({ id: entry.id, key: rank(`${day}:${entry.id}`) }))
+    .sort((a, b) => a.key - b.key || a.id - b.id)
     .slice(0, SET_SIZE)
-    .map(({ entry }) => ({ name: entry.name, lat: entry.lat, lon: entry.lon }))
+    .map((entry) => entry.id)
+  await tx.insert(homeStickerSets).values({ date: day, entryIds })
+  return entryIds
+}
+
+export async function homeStickers(db: Db, { now }: { now: Date }) {
+  const day = now.toISOString().slice(0, 10)
+  const entryIds = await db.transaction(async (tx) => {
+    // the same lock as `fillRounds`: a round is made before the set or after it, never during
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('rounds'))`)
+    return setFor(tx, day)
+  })
+  if (!entryIds.length) return []
+
+  // read live now: an entry hidden or sent to review after the set was made leaves it
+  const live = await db
+    .select({ id: entries.id, name: entries.name, lat: entries.lat, lon: entries.lon })
+    .from(entries)
+    .where(and(inArray(entries.id, entryIds), eq(entries.status, 'live')))
+  const byId = new Map(live.map((entry) => [entry.id, entry]))
+  return entryIds.flatMap((id) => {
+    const entry = byId.get(id)
+    return entry ? [{ name: entry.name, lat: entry.lat, lon: entry.lon }] : []
+  })
 }

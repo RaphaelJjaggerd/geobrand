@@ -5,7 +5,6 @@ import type { MapView } from '~/shared/geo/view/map-view'
 
 import { homeStickers } from './functions'
 import { runStickers } from './sticker-layer'
-import './stickers.css'
 
 export function HomeStickers({ view }: { view: MapView | null }) {
   const layer = useRef<HTMLDivElement>(null)
@@ -28,5 +27,12 @@ export function HomeStickers({ view }: { view: MapView | null }) {
     }
   }, [view])
 
-  return <div ref={layer} data-testid="stickers" aria-hidden="true" className="chips" />
+  return (
+    <div
+      ref={layer}
+      data-testid="stickers"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[2]"
+    />
+  )
 }

@@ -36,6 +36,13 @@
       "when": 1796814139320,
       "tag": "0004_great_layla_miller",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796819487719,
+      "tag": "0005_magenta_synch",
+      "breakpoints": true
     }
   ]
 }

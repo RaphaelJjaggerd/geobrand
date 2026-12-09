@@ -79,6 +79,16 @@ export const rounds = pgTable('rounds', {
   createdAt: createdAt(),
 })
 
+/**
+ * The home globe's sticker set for one UTC day (PRD D21), kept so the set cannot change
+ * after its first caller: a change would show which entries a later round took.
+ */
+export const homeStickerSets = pgTable('home_sticker_sets', {
+  date: date('date').primaryKey(),
+  entryIds: integer('entry_ids').array().notNull(),
+  createdAt: createdAt(),
+})
+
 /** One row, id 1. Later cards add their keys to the JSON. */
 export const settings = pgTable('settings', {
   id: integer('id').primaryKey(),

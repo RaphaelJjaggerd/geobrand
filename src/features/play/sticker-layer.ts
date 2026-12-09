@@ -1,98 +1,79 @@
-// The home globe's stickers: brand names pop up where each brand is from while the globe
-// turns, scatter when it is spun hard, and come back once it has settled.
+// Draws the sticker model (sticker-model.ts) as name tags inside the globe's box.
 import type { MapView } from '~/shared/geo/view/map-view'
 
-export type Sticker = { name: string; lat: number; lon: number }
+import { advance, start, type Sticker, type Tag } from './sticker-model'
 
-const MAX = 6
-const EVERY = 500
-const TONES = ['', 'pink', 'sun', 'lime']
+export type { Sticker }
 
-type Live = { sticker: Sticker; el: HTMLElement; born: number; life: number; x: number; y: number }
+const LEAVE_MS = 260
+const TONES = ['bg-paper', 'bg-pink', 'bg-sun', 'bg-lime']
+const TAG =
+  'absolute bottom-1 left-0 animate-tag-in whitespace-nowrap rounded-[10px] border-3 border-ink px-2.5 py-[3px] text-sm font-bold shadow-small [transform:translateX(-50%)_rotate(var(--tilt))]'
+// the dot the tag stands on
+const DOT = 'absolute -bottom-[9px] left-1/2 -ml-1 size-2 rounded-full bg-ink'
+
+function draw(host: HTMLElement, tag: Tag) {
+  const outer = document.createElement('span')
+  outer.className = 'absolute top-0 left-0 will-change-transform'
+  outer.dataset.testid = 'sticker'
+  const body = document.createElement('span')
+  body.className = `${TAG} ${TONES[Math.floor(Math.random() * TONES.length)]}`
+  body.style.setProperty('--tilt', `${(Math.random() * 14 - 7).toFixed(1)}deg`)
+  body.textContent = `${tag.sticker.name}?`
+  const dot = document.createElement('span')
+  dot.className = DOT
+  body.appendChild(dot)
+  outer.appendChild(body)
+  host.appendChild(outer)
+  return outer
+}
 
 /** Runs the stickers in `host` until the returned function is called. An empty set does nothing. */
 export function runStickers(view: MapView, host: HTMLElement, set: Sticker[]) {
   if (!set.length) return () => {}
-  let live: Live[] = []
-  let scattered = false
-  let last = 0
-  let frameId = 0
-  const removals = new Set<number>()
+  let model = start()
+  const shown = new Map<number, HTMLElement>()
+  const leaving = new Set<number>()
+  let frame = 0
 
-  function pop(now: number) {
-    // a few tries: on the near side, on the right (the globe turns right to left), apart from the others
-    for (let k = 0; k < 24; k++) {
-      const sticker = set[Math.floor(Math.random() * set.length)]!
-      const p = view.place(sticker.lat, sticker.lon)
-      const w = host.clientWidth
-      if (p.z < 0.3 || p.x < w * 0.15 || p.x > w * 0.92) continue
-      if (
-        live.some(
-          (x) => x.sticker === sticker || (Math.abs(x.x - p.x) < 100 && Math.abs(x.y - p.y) < 34),
-        )
-      )
-        continue
-      const el = document.createElement('span')
-      const inner = document.createElement('span')
-      el.className = 'chip-pop'
-      el.dataset.testid = 'sticker'
-      inner.className = `sticker ${TONES[Math.floor(Math.random() * TONES.length)]}`
-      inner.style.setProperty('--tilt', `${(Math.random() * 14 - 7).toFixed(1)}deg`)
-      inner.textContent = `${sticker.name}?`
-      el.appendChild(inner)
-      host.appendChild(el)
-      live.push({ sticker, el, born: now, life: 3000 + Math.random() * 1800, x: p.x, y: p.y })
-      return
-    }
-  }
-
-  function drop(x: Live) {
-    x.el.classList.add('out')
-    const id = window.setTimeout(() => {
-      removals.delete(id)
-      x.el.remove()
-    }, 260)
-    removals.add(id)
-  }
-
-  function frame(now: number) {
-    if (!scattered && view.speed() > 0.45) {
-      scattered = true // a hard spin scatters them
-      live.forEach(drop)
-      live = []
-    }
-    if (scattered && view.idle()) {
-      scattered = false // back once spin and tilt have settled
-      last = now
-    }
-    if (
-      !scattered &&
-      live.length < MAX &&
-      now - last > EVERY &&
-      document.visibilityState === 'visible'
-    ) {
-      pop(now)
-      last = now
-    }
-    live = live.filter((x) => {
-      const p = view.place(x.sticker.lat, x.sticker.lon)
-      if (now - x.born > x.life || p.z < 0.15) {
-        drop(x)
-        return false
-      }
-      x.x = p.x
-      x.y = p.y
-      x.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`
-      x.el.style.opacity = Math.min(1, (p.z - 0.15) * 4).toFixed(2)
-      return true
+  const tick = (now: number) => {
+    const next = advance(model, set, {
+      now,
+      speed: view.speed(),
+      idle: view.idle(),
+      visible: document.visibilityState === 'visible',
+      width: host.clientWidth,
+      place: (sticker) => view.place(sticker.lat, sticker.lon),
+      random: Math.random,
     })
-    frameId = requestAnimationFrame(frame)
+    model = next.model
+
+    for (const tag of next.removed) {
+      const el = shown.get(tag.id)
+      shown.delete(tag.id)
+      if (!el) continue
+      const body = el.firstElementChild!
+      body.classList.remove('animate-tag-in')
+      body.classList.add('animate-tag-out')
+      const timer = window.setTimeout(() => {
+        leaving.delete(timer)
+        el.remove()
+      }, LEAVE_MS)
+      leaving.add(timer)
+    }
+    for (const tag of model.tags) {
+      const el = shown.get(tag.id) ?? draw(host, tag)
+      shown.set(tag.id, el)
+      el.style.transform = `translate(${tag.x.toFixed(1)}px,${tag.y.toFixed(1)}px)`
+      el.style.opacity = tag.fade.toFixed(2)
+    }
+    frame = requestAnimationFrame(tick)
   }
-  frameId = requestAnimationFrame(frame)
+  frame = requestAnimationFrame(tick)
 
   return () => {
-    cancelAnimationFrame(frameId)
-    removals.forEach((id) => clearTimeout(id))
+    cancelAnimationFrame(frame)
+    leaving.forEach((timer) => clearTimeout(timer))
     host.replaceChildren()
   }
 }

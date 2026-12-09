@@ -1,10 +1,10 @@
 // The rounds step of the nightly job (PRD §3.10).
-import { eq, sql } from 'drizzle-orm'
+import { eq, gte, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { addDays, daysBetween } from '../../core/dates.ts'
 import { pickRound } from '../../core/picking.ts'
-import { entries, rounds, settings } from './schema.ts'
+import { entries, homeStickerSets, rounds, settings } from './schema.ts'
 
 const DAYS_AHEAD = 14
 
@@ -32,13 +32,24 @@ export async function fillRounds(
     const made = await tx.select().from(rounds).orderBy(rounds.date)
 
     const today = now.toISOString().slice(0, 10)
+    // Entries on the home globe's stickers since yesterday are not picked: the set is fixed
+    // for its day, so a round that took one later would give its answer away (D21, OQ13).
+    const onStickers = new Set(
+      (
+        await tx
+          .select({ entryIds: homeStickerSets.entryIds })
+          .from(homeStickerSets)
+          .where(gte(homeStickerSets.date, addDays(today, -1)))
+      ).flatMap((set) => set.entryIds),
+    )
+    const pickable = live.filter((e) => !onStickers.has(e.id))
     for (let offset = -1; offset <= DAYS_AHEAD; offset++) {
       const date = addDays(today, offset)
       if (made.some((round) => round.date === date)) continue
       const number = daysBetween(config.json.round1Date, date) + 1
       const [round] = await tx
         .insert(rounds)
-        .values({ date, number, source: 'auto', ...pickRound(date, live, made, random) })
+        .values({ date, number, source: 'auto', ...pickRound(date, pickable, made, random) })
         .returning()
       made.push(round!)
     }
@@ -49,7 +60,7 @@ export async function fillRounds(
       if (round.entryIds.every((id) => liveById.has(id))) continue
       const others = made.filter((other) => other !== round)
       const slots = round.entryIds.map((id) => liveById.get(id))
-      const picked = pickRound(round.date, live, others, random, slots)
+      const picked = pickRound(round.date, pickable, others, random, slots)
       await tx.update(rounds).set(picked).where(eq(rounds.id, round.id))
       Object.assign(round, picked)
     }
