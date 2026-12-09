@@ -11,7 +11,7 @@ export const logoResponse = createServerOnlyFn(async (entryId: string) => {
   if (!Number.isInteger(id) || id <= 0) return new Response(null, { status: 404 })
   const logo = await serveLogo(
     db(),
-    { storage: storage(), fetch: (url) => fetch(url), token: logoDevToken() },
+    { storage: storage(), fetch: (url, signal) => fetch(url, { signal }), token: logoDevToken() },
     id,
   )
   if (logo.status !== 200) return new Response(null, { status: 404 })

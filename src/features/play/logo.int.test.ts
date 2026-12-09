@@ -12,7 +12,7 @@ import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 import { diskStorage } from '~/shared/platform/storage'
 
-import { serveLogo } from './logo.server'
+import { serveLogo, type LogoFetch } from './logo.server'
 import { nextEntry, startRound } from './plays.server'
 import { categories, entries, rounds, settings } from './schema'
 
@@ -25,10 +25,18 @@ const store = diskStorage(folder)
 const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 9, 9, 9])
 
 // logo.dev's answer for a domain: a logo, or 404
-const logoDev = vi.fn(async (url: string) =>
+const logoDev = vi.fn<LogoFetch>(async (url) =>
   url.includes('known.example')
     ? new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } })
-    : new Response(null, { status: 404 }),
+    : url.includes('error.example')
+      ? // a 404 that still says image/png: only the status check can refuse it
+        new Response(new Uint8Array([1, 2, 3]), {
+          status: 404,
+          headers: { 'content-type': 'image/png' },
+        })
+      : url.includes('svg.example')
+        ? new Response('<svg/>', { headers: { 'content-type': 'image/svg+xml' } })
+        : new Response(null, { status: 404 }),
 )
 const deps = (token?: string | null) => ({
   storage: store,
@@ -120,6 +128,20 @@ describe('serveLogo', () => {
     logoDev.mockRejectedValueOnce(new Error('network'))
 
     expect(await serveLogo(db, deps(), ids[1]!)).toEqual({ status: 404 })
+  })
+
+  it('is 404 for an error status that still says image/png, and for an SVG', async () => {
+    for (const domain of ['error.example', 'svg.example']) {
+      await db.update(entries).set({ domain }).where(eq(entries.id, ids[1]!))
+
+      expect(await serveLogo(db, deps(), ids[1]!)).toEqual({ status: 404 })
+    }
+  })
+
+  it('gives the logo.dev call a timeout signal', async () => {
+    await serveLogo(db, deps(), ids[1]!)
+
+    expect(logoDev.mock.calls[0]![1]).toBeInstanceOf(AbortSignal)
   })
 })
 

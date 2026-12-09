@@ -8,10 +8,18 @@ import type { Storage } from '~/shared/platform/storage'
 import { entries, settings } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
-export type LogoFetch = (url: string) => Promise<Response>
+export type LogoFetch = (url: string, signal: AbortSignal) => Promise<Response>
 export type LogoResult = { status: 200; bytes: Uint8Array; contentType: string } | { status: 404 }
 
 const NOT_FOUND = { status: 404 } as const
+// the types storage knows; no SVG, which could run script from our origin
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const FETCH_TIMEOUT_MS = 4000
+
+type LogoEntry = Pick<typeof entries.$inferSelect, 'kind' | 'logoHidden'>
+/** Can this entry show a logo at all: a brand whose logo is not hidden. */
+const mayShowLogo = (entry: LogoEntry | undefined): entry is LogoEntry =>
+  !!entry && entry.kind === 'brand' && !entry.logoHidden
 const DOMAIN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/
 
 /** Is the logos flag on? On unless the settings turn it off (PRD §3.9). */
@@ -38,7 +46,7 @@ export async function logoPath(db: Db, entryId: number, logoDev: boolean) {
     })
     .from(entries)
     .where(eq(entries.id, entryId))
-  if (!entry || entry.kind !== 'brand' || entry.logoHidden) return null
+  if (!mayShowLogo(entry)) return null
   const shows = entry.logoKey !== null || (logoDev && !!entry.domain)
   return shows ? `/api/logo/${entryId}` : null
 }
@@ -51,7 +59,7 @@ export async function serveLogo(
 ): Promise<LogoResult> {
   if (!(await logosOn(db))) return NOT_FOUND
   const [entry] = await db.select().from(entries).where(eq(entries.id, entryId))
-  if (!entry || entry.kind !== 'brand' || entry.logoHidden) return NOT_FOUND
+  if (!mayShowLogo(entry)) return NOT_FOUND
 
   if (entry.logoKey) {
     const file = await deps.storage.get(entry.logoKey)
@@ -63,9 +71,9 @@ export async function serveLogo(
   // `fallback=404`: no generated monogram when logo.dev has no logo
   const url = `https://img.logo.dev/${domain}?token=${encodeURIComponent(deps.token)}&format=png&fallback=404`
   try {
-    const response = await deps.fetch(url)
-    const contentType = response.headers.get('content-type') ?? ''
-    if (!response.ok || !contentType.startsWith('image/')) return NOT_FOUND
+    const response = await deps.fetch(url, AbortSignal.timeout(FETCH_TIMEOUT_MS))
+    const contentType = (response.headers.get('content-type') ?? '').split(';')[0]!.trim()
+    if (!response.ok || !IMAGE_TYPES.includes(contentType)) return NOT_FOUND
     return { status: 200, bytes: new Uint8Array(await response.arrayBuffer()), contentType }
   } catch {
     return NOT_FOUND

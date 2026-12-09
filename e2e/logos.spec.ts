@@ -46,17 +46,22 @@ test('the play card shows an uploaded logo, and initials for a brand without one
   request,
 }) => {
   const entries = await roundEntries()
-  const ids = entries.map((e) => e.id)
   const withLogo = entries.find((e) => e.kind === 'brand')!
-  // a brand with a domain but no upload: without a token logo.dev is never asked
-  const other = entries.find((e) => e.id !== withLogo.id && e.kind === 'brand')
   const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  let other: { id: number }
   try {
-    await clearLogos(ids)
-    if (other) await db`update entries set domain = 'safaricom.co.ke' where id = ${other.id}`
+    // a brand with a domain but no upload: without a token logo.dev is never asked.
+    // Taken from the whole catalog, so the check never depends on today's round.
+    const [found] =
+      await db`select id from entries where kind = 'brand' and id <> ${withLogo.id} order by id limit 1`
+    if (!found) throw new Error('The catalog needs a second brand for this check')
+    other = { id: found.id as number }
+    await clearLogos([...entries.map((e) => e.id), other.id])
+    await db`update entries set domain = 'safaricom.co.ke' where id = ${other.id}`
   } finally {
     await db.end()
   }
+  const ids = [...entries.map((e) => e.id), other.id]
 
   try {
     await signInAsOwner(page, request)
@@ -69,7 +74,13 @@ test('the play card shows an uploaded logo, and initials for a brand without one
     await expect(page.getByTestId('logo-state')).toHaveText('Uploaded logo')
 
     expect((await request.get(`/api/logo/${withLogo.id}`)).status()).toBe(200)
-    if (other) expect((await request.get(`/api/logo/${other.id}`)).status()).toBe(404)
+    expect((await request.get(`/api/logo/${other.id}`)).status()).toBe(404)
+
+    // a full page load of a brand with no logo: the preview settles on the initials note
+    await page.goto(`/admin/entry/${other.id}`)
+    await expect(page.getByTestId('logo-state')).toHaveText('No logo: players see the initials')
+    await page.goto(`/admin/entry/${withLogo.id}`)
+    await expect(page.getByTestId('logo-state')).toHaveText('Uploaded logo')
 
     // the same browser, as a new guest
     await page.context().clearCookies()
