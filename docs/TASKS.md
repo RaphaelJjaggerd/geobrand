@@ -313,8 +313,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 1B.G Phase 1B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: done
-- Retries: 0
+- Status: todo
+- Retries: 1
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -348,6 +348,15 @@ sign-off line from the owner is in that card's Log, e.g.
      `AGENTS.md`: no instruction deleted (the three gotchas still have no code to apply to); added the `smoke.sh` command and a navigation line for the UI kit and `e2e/`.
   4. Limits: no cards proposed. The build speed and `smoke.sh` argument wishes are tooling friction (limit 2), dropped. Lines now: product 2493 (`src/` without tests and the generated route tree), tooling 478 (`scripts/`, `eslint/`, `eslint.config.js`).
   5. Decisions: no new cards, no parked item brought back, no `verify.sh` change.
+  Review: returned 2026-12-09
+  Checked by the reviewer: `verify.sh` passes. `bash scripts/smoke.sh` passed 39 with 1 skipped (the phone-only sheet test on web). Both fixes are in the code and each has a test that measures it: `Sheet.tsx:28` adds `max-w-none` under `web:max-w-[460px]`, and `today.spec.ts:141` checks `offsetLeft` 10 and the width at 20 px less than the viewport. The header and hero in `Today.tsx:21,32` stop at 560 px below the web layout, and `today.spec.ts:130` checks 560 px wide at x 70 on a 700 px viewport. The wishes in step 1 match the four card logs. No wish matches a trigger in §8. The line counts are recounted at 2493 and 478. Every carried note was checked: it is on the card it names, says what the source finding said, and F4 and the F14 account label were already on 2.8a and 4.1a. The 2.5a correction is true: `routes/api/health.ts` and `routes/api/auth/$.ts` import through `~/features/health` and `~/features/account`. The STANDARDS change answers the repeated finding from 1B.2 and 1B.3 as a judgement line, which is the right place for it.
+  Spec:
+  - [must] Log step 3, "Dropped as not user-facing: … §3.11 behaviours with no test other than those noted on 2.5b": this drops a PRD rule. PRD §3.11 lists the behaviour that "must survive, each covered by a test or a runtime check". After this gate, these behaviours have no test and no card will add one: pinch and wheel zoom, the idle spin easing the tilt back, dots from afar fading into land, the flat map fading into the sea, regions showing from a zoom depth (and one outline per country from afar), and `jump`. 2.8b covers `speed`/`idle` through the sticker scatter, and 1B.4 covers flick and reduced motion. "Not user-facing" is not the real reason. Players pinch and scroll to zoom on every play screen, and a hint jumps the map (§3.4 Hints), so a regression in any of these is one a player hits. The first project standard asks for a logged deviation with the real reason before a PRD rule is loosened, and the step 3 sweep is for fixing user defects, not for retiring PRD coverage. Fix: carry each behaviour as a log note to the card that first depends on it: pinch and wheel zoom to 2.5b, `jump` to 2.7a (the hint jumps to the first answer country). Put the drawing fades, region depth and tilt ease in a geo view unit test with the fake canvas, as a card in the next phase or on 2.5b. If the owner would rather loosen §3.11, log that as a deviation naming §3.11 and the owner's reason.
+  - [minor] Log step 3: "the other minor findings (tests, …)" also drops 1B.2's Lagos tap test, which only checks `unproject` against `project` (`e2e/globe.spec.ts:33`). The centre tap carries the 1B.2 criterion, so that is acceptable, but list it by name the way the others are listed, so a later gate does not have to rebuild the list.
+  Standards:
+  - [minor] `src/features/play/Today.tsx:21` and `:32`: the same `mx-auto w-full max-w-[560px] … web:max-w-none` cap is written on the header and on the hero. This is possible duplicated code. The prototype rule is one rule for every child of a view (`base.css:14`), so 2.8a's footer credits and 2.8b's stickers would each need another copy. Put the cap once on the column (for example a `*:` child variant) below the web layout.
+  - [minor] `e2e/today.spec.ts:130`: the test is named "nothing on Today is wider than 560 px" but measures only the header and the hero. The card would break the named case and the test would still pass. Add the card to the loop or name the two parts.
+  Reference: not used (the card has no `Ref:`).
 
 # Phase 2A: M2 daily round, rules and one entry
 
