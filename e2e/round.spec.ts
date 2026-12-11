@@ -225,3 +225,27 @@ test.describe('reporting an answer', () => {
     await expect(page.getByRole('button', { name: 'Report this answer' })).toBeEnabled()
   })
 })
+
+test('the reveal says how other players did, once an entry has stats', async ({
+  page,
+}, testInfo) => {
+  // the nightly job's rows, for whichever entry comes up
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    await db`
+      insert into entry_stats (entry_id, plays, country_pct, region_pct, updated_at)
+      select id, 8, 62, 31, now() from entries`
+    await page.goto('/play')
+    await dropPin(page)
+    await expect(page.getByTestId('crowd')).toBeHidden()
+    await lockButton(page).click()
+
+    await expect(page.getByTestId('crowd')).toHaveText(
+      '62% of players found the country, 31% the region.',
+    )
+    await page.screenshot({ path: testInfo.outputPath('crowd.png') })
+  } finally {
+    await db`delete from entry_stats`
+    await db.end()
+  }
+})

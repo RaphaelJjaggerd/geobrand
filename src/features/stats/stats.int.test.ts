@@ -16,7 +16,7 @@ const daysAgo = (days: number) => addDays(today, -days)
 
 const clean = async () => {
   await db.execute(
-    sql`truncate guesses, factchecks, reports, plays, rounds, entries, categories, settings restart identity`,
+    sql`truncate entry_stats, guesses, factchecks, reports, plays, rounds, entries, categories, settings restart identity`,
   )
   await db.execute(sql`delete from "user"`)
 }

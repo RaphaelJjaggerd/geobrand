@@ -1622,10 +1622,31 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.6 Nightly stats: the `entryStats` and `dailyStats` tables (revenue stays 0 until 6.2), the crowd line on the reveal, stale guest deletion
 - Read: PRD §3.6, §3.10, §3.3
 - Done when: Integration: rollup numbers match a hand-made fixture; a second run changes nothing; guests whose last play, or creation if they never played, is 91 days old are deleted with the §3.6 treatment; one who played 10 days ago is kept
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 4A.G (4.0c review): `src/jobs.ts` returns early when `FACTCHECK_WORKER=off`, so a job registered after that line never runs on the end-to-end servers. Put the switch around the factcheck's `boss.work` call only.
+  2026-12-11: Built: the `entry_stats` and `daily_stats` tables (migration 0008, `features/stats/schema.ts`); `rollUp` (`features/stats/rollup.server.ts`); `deleteStaleGuests` (`features/account/stale-guests.server.ts`); a `nightly-stats` queue at 03:00 UTC that runs both; `guess` returns `crowd`, and the reveal says "62% of players found the country, 31% the region." (prototype wording), or nothing for an entry with no stats. In `jobs.ts` the `FACTCHECK_WORKER` switch is now around the factcheck's `boss.work` only. Seven test files that truncate `entries` now truncate `entry_stats` too.
+  Integration tests, each seen failing with this one change made and then undone:
+  - "counts the filled guesses of each entry...": the `guessedAt` filter removed.
+  - "never puts more players in the region than in the country": the region counted over all guesses.
+  - "sums up the UTC day that just ended": guests counted as signups.
+  - "writes a day on which nobody played": a day with no plays skipped.
+  - "changes nothing": every run allowed to overwrite `updatedAt`.
+  - "brings both tables up to date...": no run allowed to overwrite an entry's row.
+  - "deletes a guest whose last play is 91 days old": the limit made 91.
+  - "deletes a guest who never played...": the fallback to `createdAt` removed.
+  - "keeps a guest who played 10 days ago": the first play read instead of the last.
+  - "keeps a guest until more than 90 days have passed": the limit made 89.
+  - "keeps an account": the guest filter removed.
+  - "keeps the plays and guesses without their user...": the delete skipped.
+  - "are nothing for an entry with no stats yet": zeros returned instead.
+  - "are the stored shares of the entry guessed": the entry filter removed.
+  End-to-end "the reveal says how other players did..." failed at phone and web before the line was built.
+  `pnpm format` and `verify.sh` pass; full `smoke.sh`: 151 passed, 1 skipped. Screenshots of the reveal viewed at phone and web. The built app was started once on the smoke database: both schedules were registered, and a `nightly-stats` job sent by hand filled both tables. The 03:00 firing itself was not waited for.
+  Open decisions taken: an entry's numbers cover every filled guess ever, in any mode, hinted, timed out and banned players included; "found the country" is a guess that scored; the region is the `inRightRegion` rule against the entry as it is now, counted only among those that scored; percentages are rounded to the nearest whole; the distance averages the guesses with a pin; one guess is enough to show the line. A day counts plays by `startedAt` in any mode; players are distinct users; a new player is one whose first play was that day; the average is of finished rounds, places left out (their total is the browser's); signups are accounts created that day. Stale guests: only plays count as use, not a report or a visit. The job does not run at app start (§3.10 gives that to the rounds step only), so a night the app is down leaves that day without a `daily_stats` row, and a fresh install shows no crowd line until its first 03:00. The prototype puts "Hint used, so 500 at most." before the crowd line; not added.
+  Stubs: `plusBuys` and `revenue` stay 0 until 6.2. `crowdStats({ roundId })` (§3.5) is not built: this card needs only the numbers `guess` returns, and I saw no card that names it.
+  Wish: one list of tables for the integration tests to truncate; a new foreign key to `entries` meant editing seven files.
 
 ## 4.7 Admin Players: search, plays, reports, ban, unban, delete
 - Read: PRD §3.9

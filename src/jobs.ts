@@ -2,13 +2,17 @@
 // `jobs-plugin.ts`. Bundled by Nitro, not by Start, so no `~/` imports.
 import { PgBoss } from 'pg-boss'
 
+import { deleteStaleGuests } from './features/account/stale-guests.server.ts'
 import { runFactcheck } from './features/factcheck/check.server.ts'
 import { FACTCHECK_QUEUE, type FactcheckJob } from './features/factcheck/queue.server.ts'
 import { fillRounds } from './features/play/rounds.ts'
+import { rollUp } from './features/stats/rollup.server.ts'
 import { createDb } from './shared/db/client.ts'
 import { databaseUrl } from './shared/db/url.ts'
 
 const NIGHTLY = 'nightly'
+// its own queue: the rounds step also runs at app start, this only at night
+const NIGHTLY_STATS = 'nightly-stats'
 
 export async function startJobs(url = databaseUrl()) {
   const boss = new PgBoss(url)
@@ -28,19 +32,34 @@ export async function startJobs(url = databaseUrl()) {
   await boss.schedule(NIGHTLY, '0 3 * * *', null, { tz: 'UTC' })
   await boss.send(NIGHTLY) // once at app start
 
-  await boss.createQueue(FACTCHECK_QUEUE)
-  // the end-to-end servers turn the worker off: it would call the real Wikidata
-  if (process.env.FACTCHECK_WORKER === 'off') return
-  await boss.work<FactcheckJob>(FACTCHECK_QUEUE, async ([job]) => {
+  await boss.createQueue(NIGHTLY_STATS)
+  await boss.work(NIGHTLY_STATS, async () => {
     try {
-      const summary = await runFactcheck(db, {
-        ids: job?.data?.ids,
-        contact: process.env.WIKIDATA_CONTACT,
-      })
-      console.log('jobs: factcheck', summary)
+      const now = new Date()
+      // first, so the day is counted while its guests are all still there
+      await rollUp(db, now)
+      await deleteStaleGuests(db, now)
     } catch (error) {
-      console.error('jobs: factcheck failed', error)
+      console.error('jobs: nightly stats failed', error)
       throw error
     }
   })
+  await boss.schedule(NIGHTLY_STATS, '0 3 * * *', null, { tz: 'UTC' })
+
+  await boss.createQueue(FACTCHECK_QUEUE)
+  // the end-to-end servers turn the worker off: it would call the real Wikidata
+  if (process.env.FACTCHECK_WORKER !== 'off') {
+    await boss.work<FactcheckJob>(FACTCHECK_QUEUE, async ([job]) => {
+      try {
+        const summary = await runFactcheck(db, {
+          ids: job?.data?.ids,
+          contact: process.env.WIKIDATA_CONTACT,
+        })
+        console.log('jobs: factcheck', summary)
+      } catch (error) {
+        console.error('jobs: factcheck failed', error)
+        throw error
+      }
+    })
+  }
 }

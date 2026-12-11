@@ -20,6 +20,10 @@ export const scoredAnswer = ({ answers, matched }: Pick<Result, 'answers' | 'mat
 
 const regionLine = ({ city, r, c }: Answer) => (r && r !== city ? `${r}, ${c}` : c)
 
+/** How other players did on this entry. */
+export const crowdLine = ({ countryPct, regionPct }: { countryPct: number; regionPct: number }) =>
+  `${countryPct}% of players found the country, ${regionPct}% the region.`
+
 export function revealText(kind: Kind, result: Result) {
   const { answers, grade, km, matched, timedOut } = result
   const answer = scoredAnswer(result)

@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
-import { user } from '~/shared/db/schema'
+import { entryStats, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 
@@ -27,7 +27,7 @@ const places = [
 
 const clean = async () => {
   await db.execute(
-    sql`truncate guesses, factchecks, reports, plays, rounds, entries, categories, settings restart identity`,
+    sql`truncate entry_stats, guesses, factchecks, reports, plays, rounds, entries, categories, settings restart identity`,
   )
   await db.execute(sql`delete from "user"`)
 }
@@ -87,6 +87,31 @@ function expectNoLeak(response: unknown, from = 0) {
     }
   })
 }
+
+describe('the crowd numbers on the reveal', () => {
+  it('are nothing for an entry with no stats yet', async () => {
+    const playId = await shown()
+
+    expect(await guess(db, as('ann'), { playId, idx: 0 })).toMatchObject({ crowd: null })
+  })
+
+  it('are the stored shares of the entry guessed', async () => {
+    const stats = (i: number, countryPct: number, regionPct: number) => ({
+      entryId: ids[i]!,
+      plays: 8,
+      countryPct,
+      regionPct,
+      avgKm: 100,
+      updatedAt: start,
+    })
+    await db.insert(entryStats).values([stats(0, 62, 31), stats(1, 12, 6)])
+    const playId = await shown()
+
+    const { crowd } = await guess(db, as('ann'), { playId, idx: 0 })
+
+    expect(crowd).toEqual({ countryPct: 62, regionPct: 31 })
+  })
+})
 
 describe('startRound', () => {
   it('creates a daily play and returns no entry', async () => {
@@ -388,6 +413,7 @@ describe('guess', () => {
       matched: 'base',
       timedOut: false,
       total: 1000,
+      crowd: null,
     })
     expect(await rows()).toMatchObject([
       { points: 1000, pinCountry: 'Italy', pinRegion: 'Turin', kmOff: 0, guessedAt: later(5) },

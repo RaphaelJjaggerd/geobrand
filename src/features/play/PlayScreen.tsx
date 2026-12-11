@@ -24,7 +24,7 @@ import { guess, hint, nextEntry, playResult, startRound } from './functions'
 import { OUT_OF_HINTS } from './inputs'
 import { localDate, localZone } from './local-date'
 import { RevealCard } from './RevealCard'
-import { entryLine, revealText, scoredAnswer } from './reveal-text'
+import { crowdLine, entryLine, revealText, scoredAnswer } from './reveal-text'
 import { Results, type RoundResult } from './Results'
 
 type Entry = NonNullable<Awaited<ReturnType<typeof nextEntry>>> & { playId: number }
@@ -401,6 +401,7 @@ export function PlayScreen() {
               grade={reveal.grade}
               points={reveal.points}
               text={revealText(entry.kind, reveal)}
+              crowd={reveal.crowd && crowdLine(reveal.crowd)}
             />
             <div className="flex gap-2.5">
               <IconButton

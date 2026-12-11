@@ -1,4 +1,5 @@
-// The dock after a guess: how it did, where it is from, the points and the meter.
+// The dock after a guess: how it did, where it is from, the points, the meter and, when
+// there are numbers, how other players did.
 import { useEffect, useState } from 'react'
 
 import { gradeColour, type Grade } from '~/shared/ui/Row'
@@ -7,6 +8,7 @@ type Props = {
   grade: Grade
   points: number
   text: { status: string; from: string; place: string; region: string; away: string }
+  crowd: string | null
 }
 
 const COUNT_MS = 700
@@ -28,7 +30,7 @@ function useCountUp(to: number) {
   return value
 }
 
-export function RevealCard({ grade, points, text }: Props) {
+export function RevealCard({ grade, points, text, crowd }: Props) {
   const shown = useCountUp(points)
   return (
     <div className="flex animate-pop flex-col gap-3">
@@ -61,6 +63,11 @@ export function RevealCard({ grade, points, text }: Props) {
           style={{ width: `${shown / 10}%` }}
         />
       </div>
+      {crowd && (
+        <p data-testid="crowd" className="text-[13px]">
+          {crowd}
+        </p>
+      )}
     </div>
   )
 }

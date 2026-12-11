@@ -7,7 +7,7 @@ import { isLocalDate } from '~/core/dates'
 import { isPlus } from '~/core/plus'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import { notBanned } from '~/shared/db/not-banned'
-import { user } from '~/shared/db/schema'
+import { entryStats, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
 
@@ -171,6 +171,11 @@ export async function guess(db: Db, { userId, now, map }: Caller & { map: Geo },
     points: score.pts,
     timedOut: !pin,
   })
+  // from last night's rollup; an entry nobody had guessed by then has none
+  const [crowd] = await db
+    .select({ countryPct: entryStats.countryPct, regionPct: entryStats.regionPct })
+    .from(entryStats)
+    .where(eq(entryStats.entryId, row.entryId))
   return {
     idx,
     answers: answers(entry!),
@@ -180,6 +185,7 @@ export async function guess(db: Db, { userId, now, map }: Caller & { map: Geo },
     matched,
     timedOut: !pin,
     total,
+    crowd: crowd ?? null,
   }
 }
 
