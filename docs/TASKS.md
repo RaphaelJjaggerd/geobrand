@@ -2055,7 +2055,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -2122,6 +2122,17 @@ sign-off line from the owner is in that card's Log, e.g.
   Recurring: this is the second return in a row where the gate's log says more than the tree carries out (first return: the retro left out four findings; this one: the remedy covers two of the cards it names). This is retry 2, so `/advise` is next.
   Hint: Both attempts wrote the log as prose first and edited the tree to match afterwards, so the log claimed more than the diff held; work the other way round: for each open item in the second return, make the edit in a file a later session actually reads (the 6.6 and 7.6 done criteria or a logged exemption for each, a step on the 6.G and 7.G cards carrying the "names the screen" rule, a log line on 6.0 for the two 5.0 minors, 6.0b naming the screenshot standard by its text instead of "line 24"), then log only what `git diff` shows. Before closing, read the retry log sentence by sentence against the diff, and any "from now on", "X fixes it" or "line N" with no edit behind it is either carried out or narrowed to what was done. The last two minors need one clause each (review stays the only catch for the retaken-decision class; the seen-failing decision stands but drop the pure-refactor reason), and nothing settled in the first two passes is reopened.
   Advised: 2026-12-11: hint. Both returns were the same gap, a gate log that says more than the tree carries out; the card and PRD are sound, so the fix is edits first and a log reconciled against the diff, not a third round of prose.
+  2026-12-11 (5.G retry 2, after the hint): docs only; edits made first, this log written from them. No source or test changed.
+  - 6.6 done criterion: added a Runtime (end-to-end) clause, a player flips the switch on the plans page, through that page and not a direct call.
+  - 7.6 done criterion: added a Runtime (end-to-end) clause, the owner closes a live room from the Admin Rooms screen, not a direct action call.
+  - 6.G and 7.G: each gets a step 6 (read the next phase's cards; an owner or player criterion names its screen, or the card is amended or logged exempt). Phase 7's next phase is 8: cards 8.1 and 8.2 and later are not checked by this edit; 6.G's step 6 covers 7.x, 7.G's covers 8.x.
+  - The gate's earlier claim "from Phase 6 on" is narrowed to what exists: 6.2 and 6.7 (earlier), 6.6 and 7.6 (now), and step 6 on 6.G and 7.G. 5.G itself has no step 6, since 6.x cards were checked by hand here: 6.0, 6.0b, 6.0c, 6.1 and 6.3 to 6.5 were not re-read for it in this retry.
+  - 6.0 log: a carry line for the two 5.0 minors (`.ts` extension in `e2e/long-address.ts:3`, the `'undefined'` message in `scripts/check-route-cases.ts`). I did not open either file, so whether they are still wrong is for 6.0 to see.
+  - 6.0b done criterion: "STANDARDS line 24" replaced by the line's own text ("A card that adds or changes a screen or sheet"). Only the card was changed; the STANDARDS line itself is still the old wording until 6.0b.
+  - Retry 1's "line 25 stands" meant the standard on a test going in through the screen; it is line 26 in `docs/STANDARDS.md` today (the inserted line shifted it). No edit made.
+  - Retaken-decision class (retro 2 to 4): review is still the only catch, since STANDARDS is read at review only. The new line has the same reach as line 20, which 5.3 and 5.4 broke anyway. Decision: accepted, one clause.
+  - Seen-failing decision stands (no check). The reason "would cost a retry on a pure refactor" is withdrawn: the standard asks for a line per new test, so a refactor with no new test owes none. The cost accepted is review time only.
+  - Nothing from the first two passes reopened. `pnpm format` and `verify.sh` pass (postgres, typecheck, test, lint, routes). No runtime criterion on this card.
 
 # Phase 6: M6 Plus
 
@@ -2132,10 +2143,11 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-11: from 5.G (5.1 review, repeat of 3.2, 3.3, 4.7).
+  2026-12-11: from 5.G (5.0 review minors, carried here): `e2e/long-address.ts:3` imports with a `.ts` extension, and `scripts/check-route-cases.ts` words a message with the literal `'undefined'`. This card rewrites that check and its helper, so fix both if still wrong.
 
 ## 6.0b A screenshots spec: one screenshot per screen and sheet, at phone and web, saved where a builder and reviewer can open it
 - Read: PRD §3.12
-- Done when: `bash scripts/smoke.sh e2e/screens.spec.ts` saves a screenshot of Today, Play (an entry and a reveal), Results, Archive, Practice sheet, Plus page, Places, Help and the sign-in sheet at phone and web into `Logs/screens/` (not committed); the card's log names the files viewed. AGENTS.md's Commands gets one line saying where they are. STANDARDS line 24 is changed to say a screen card's log names the `Logs/screens/` files it viewed.
+- Done when: `bash scripts/smoke.sh e2e/screens.spec.ts` saves a screenshot of Today, Play (an entry and a reveal), Results, Archive, Practice sheet, Plus page, Places, Help and the sign-in sheet at phone and web into `Logs/screens/` (not committed); the card's log names the files viewed. AGENTS.md's Commands gets one line saying where they are. The STANDARDS line that begins "A card that adds or changes a screen or sheet" is changed to say a screen card's log names the `Logs/screens/` files it viewed.
 - Status: todo
 - Retries: 0
 - Log:
@@ -2195,7 +2207,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 6.6 Provider by country with the switch on the plans page
 - Read: PRD §3.7
-- Done when: Integration: KE, NG, GH, ZA see Paystack, others Stripe; the switch overrides; M-Pesa passes show for KE only, whatever the switch says
+- Done when: Integration: KE, NG, GH, ZA see Paystack, others Stripe; the switch overrides; M-Pesa passes show for KE only, whatever the switch says. Runtime (end-to-end): a player flips the switch on the plans page and the provider shown changes; the test goes in through that page, not by a direct call to the provider choice
 - Status: todo
 - Retries: 0
 - Log:
@@ -2236,6 +2248,10 @@ sign-off line from the owner is in that card's Log, e.g.
      it, tooling smaller than product, about 10 cards per phase). Drop or
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
+  6. Next phase's cards: read each card of the next phase; a done criterion that is about the
+     owner or a player must name the screen it goes in through (Runtime, end-to-end), not only
+     an Integration line (5.4 and 5.1 were returned for a direct action call and SQL inserts).
+     Amend any card that does not, or log why it is exempt.
 - Log:
 
 # Phase 7: M7 rooms
@@ -2288,7 +2304,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 7.6 Admin Rooms (live rooms and close, through the signed calls to the service) and the nightly close step
 - Read: PRD §3.8, §3.9, §3.10
-- Done when: Integration: closing a room disconnects its players
+- Done when: Integration: closing a room disconnects its players. Runtime (end-to-end): the owner closes a live room from the Admin Rooms screen, not by a direct action call, and the room's players are disconnected
 - Status: todo
 - Retries: 0
 - Log:
@@ -2322,6 +2338,10 @@ sign-off line from the owner is in that card's Log, e.g.
      it, tooling smaller than product, about 10 cards per phase). Drop or
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
+  6. Next phase's cards: read each card of the next phase; a done criterion that is about the
+     owner or a player must name the screen it goes in through (Runtime, end-to-end), not only
+     an Integration line (5.4 and 5.1 were returned for a direct action call and SQL inserts).
+     Amend any card that does not, or log why it is exempt.
 - Log:
 
 # Phase 8: M8 ads and launch
