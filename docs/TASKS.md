@@ -2055,8 +2055,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: done
-- Retries: 0
+- Status: todo
+- Retries: 1
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -2093,6 +2093,13 @@ sign-off line from the owner is in that card's Log, e.g.
   AGENTS.md: nothing deleted, since I cannot show from the logs that a line went unused. Added one navigation pointer for Plus, practice and the archive, which sessions on 5.2 to 5.4a each had to search for.
   4. Limits: three cards, within about 10 a phase. None has an owner-only criterion; 6.0c is tests only, 6.0 and 6.0b are tooling and each guards what a user or reviewer hit more than once. Line counts: tooling (`scripts/`) 607; product (`src/`) 22,298; tests (`e2e/` and every `*test*`/`*spec*` file) 11,373 (`git ls-files` and `wc -l`).
   5. Decisions: the above. Nothing added to `verify.sh` or STANDARDS.md directly.
+  Review: returned 2026-12-11. `verify.sh` passed (no runtime criterion on this card). The reviewer checked the log's facts against the tree and the Phase 5 review logs. These hold: four `validateSearch` routes (`entries`, `players`, `play`, `reset-password`); STANDARDS lines 21, 24 and 28 are the standards the log names; `scripts/` is 607 lines and `src/` 22,298; §8 has no trigger a wish matches; the AGENTS.md pointer names real files; the 7.3 note matches the 5.3b review. The admin filters fall back to defaults (`.catch`), so "no user-hit defect" is believable before 6.0 checks it.
+  Spec:
+  - [must] Step 3 ("for each finding that appeared more than once, or that cost a retry"), log step 3: the retro takes four repeated findings. It leaves out four that each cost a retry in this phase: (1) a done criterion tested by a direct call or SQL inserts, not the way the app does it. This is the 5.1 `[must]` (replay test built from SQL inserts with a clock before the data) and the 5.4 `[must]` (owner price change through `adminActions.saveSettings`, not the Settings screen). That is two retries, both under STANDARDS line 25, which was itself written after 3.3, 3.4, 3.6 and 3.8. It is the same pattern as the screenshot standard that "has not held", and the log treats that one as a repeat. (2) 5.3 `[must]`: the hint restarted the 30 s, against locked D17. (3) 5.3 `[must]`: "one hint per round" was logged as a decision left open when §3.4 had decided it. That repeats STANDARDS line 20. (4) 5.4 `[must]`: the KES fields were left off and pre-empted 6.1's open question, and the log did not say so (the class line 20 covers). Give each a mechanical card, a STANDARDS line or a logged "nothing" with its reason, as the step asks. For (1), say why line 25 failed twice in one phase and what changes.
+  - [minor] Sweep ("every open finding in this phase's review logs, minor ones … included"): these open minors appear in neither the carried nor the dropped list, and each is still in the tree: 5.0 `e2e/long-address.ts:3` `.ts` import extension and `check-route-cases.ts` `'undefined'` message; 5.2 no test for `betterThan: null` on a *finished* practice play (`practice.int.test.ts:132` still checks an unfinished one), the unused `random` parameter (`plays.server.ts:44`), the serial `const [limit, plus]`; 5.3 the duplicated Out of free hints sheet (`PlayScreen.tsx:374`, `PlacesScreen.tsx:353`); 5.3b `tapped.current = onTap` written during render (`MapShell.tsx:56`); 5.4 `saving(page.plans)` worked out twice (`Plus.tsx:106-108`). None is a defect a user would hit, so a line each (carry, card or drop with reason) is enough. The `betterThan` test gap fits 6.0c.
+  - [minor] Seen-failing retro: the reviewers on 5.4a asked twice for this to become a check. "A script cannot tell whether a log line is true" misses the pattern. In all six cases the line was not false: it was missing, or it said "not run against broken code". A check, or a loop step that rejects a close with no per-test line, would catch that. Line 21 does send it to review. If that is the intended cost, say so.
+  Standards:
+  - [minor] Step 3 judgement rule, screenshot finding: 6.0b gives builders a screenshot to open. But nothing in STANDARDS line 24 or a screen card's done criteria points at `Logs/screens/`, so the next screen card can skip it exactly as seven did. Name the files-viewed line in the standard once 6.0b lands, or say why the AGENTS.md Commands line is enough.
 
 # Phase 6: M6 Plus
 
