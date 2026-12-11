@@ -45,7 +45,8 @@ test('a magic link signs a new player in under the first part of their email', a
   // signed in, nothing asks again
   await page.getByRole('button', { name: 'Go Plus' }).click()
   await page.getByRole('button', { name: 'Get Plus' }).click()
-  await expect(page.getByRole('status').getByText('Payments open soon.')).toBeVisible()
+  // signed in, the button goes to checkout (the stub, here)
+  await expect(page).toHaveURL(/\/plus\?checkout=stub/)
   await expect(sheet(page)).toBeHidden()
 })
 
@@ -117,9 +118,7 @@ test('a signed-in player who taps before the session is read is not asked to sig
   // the session says who the player is: there is no sheet, and a second tap buys
   await expect(async () => {
     await page.getByRole('button', { name: 'Get Plus' }).click()
-    await expect(page.getByRole('status').getByText('Payments open soon.')).toBeVisible({
-      timeout: 1000,
-    })
+    await expect(page).toHaveURL(/\/plus\?checkout=stub/, { timeout: 1000 })
   }).toPass()
   await expect(sheet(page)).toBeHidden()
 })

@@ -28,7 +28,7 @@ export const dailyStats = pgTable('daily_stats', {
   // null where no scored round was finished
   avgScore: integer('avg_score'),
   signups: integer('signups').notNull(),
-  // both from payments, which arrive with 6.2; revenue is in US cents
+  // both from payments; revenue is in US cents
   plusBuys: integer('plus_buys').notNull().default(0),
   revenue: integer('revenue').notNull().default(0),
 })

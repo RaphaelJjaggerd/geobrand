@@ -1,0 +1,249 @@
+// Stripe checkout and its webhook (PRD §3.7), with Stripe stubbed and the webhook signed
+// with a test secret.
+import { createHmac } from 'node:crypto'
+
+import { eq, sql } from 'drizzle-orm'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { DEFAULT_SETTINGS } from '~/core/settings'
+import { adminActions, type AdminCaller } from '~/features/admin/admin.server'
+import { startCheckout } from '~/features/billing/checkout.server'
+import { setupStripe } from '~/features/billing/stripe-setup.server'
+import { stubStripe } from '~/features/billing/stripe'
+import { stripeWebhook } from '~/features/billing/webhook.server'
+import { rollUp } from '~/features/stats/rollup.server'
+import { createDb } from '~/shared/db/client'
+import { hasPlus } from '~/shared/db/plus'
+import { clearSettingsCache } from '~/shared/db/settings'
+import { dailyStats, entitlements, payments, settings, user } from '~/shared/db/schema'
+import { databaseUrl } from '~/shared/db/url'
+
+const db = createDb(databaseUrl())
+afterAll(() => db.$client.end())
+
+const SECRET = 'whsec_test_only'
+process.env.STRIPE_WEBHOOK_SECRET = SECRET
+
+const now = new Date('2026-03-10T12:00:00Z')
+const owner: AdminCaller = { userId: 'owner', role: 'admin', now }
+const origin = 'https://geobrand.test'
+
+beforeEach(async () => {
+  await db.execute(
+    sql`truncate audit_log, settings, entitlements, payments, daily_stats restart identity cascade`,
+  )
+  await db.execute(sql`delete from "user"`)
+  await db.insert(user).values([
+    { id: 'owner', name: 'Owner', email: 'owner@example.com', role: 'admin' },
+    { id: 'ann', name: 'Ann', email: 'ann@example.com' },
+    { id: 'guest', name: 'Guest', email: 'guest@guest.invalid', isAnonymous: true },
+  ])
+  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01' } })
+  clearSettingsCache()
+})
+
+const completed = (over: Record<string, unknown> = {}, at = now) => ({
+  id: 'evt_1',
+  type: 'checkout.session.completed',
+  created: Math.floor(at.getTime() / 1000),
+  data: {
+    object: {
+      id: 'cs_1',
+      payment_status: 'paid',
+      amount_total: 299,
+      currency: 'usd',
+      subscription: 'sub_1',
+      invoice: 'in_1',
+      metadata: { userId: 'ann', plan: 'monthly' },
+      ...over,
+    },
+  },
+})
+
+/** A request signed as Stripe signs it. */
+function signed(event: unknown, { secret = SECRET, at = now } = {}) {
+  const body = JSON.stringify(event)
+  const t = Math.floor(at.getTime() / 1000)
+  const v1 = createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')
+  return new Request('https://geobrand.test/api/stripe/webhook', {
+    method: 'POST',
+    headers: { 'stripe-signature': `t=${t},v1=${v1}` },
+    body,
+  })
+}
+
+describe('the setup command', () => {
+  it('creates the product once, however many times it runs', async () => {
+    const { stripe, products } = stubStripe()
+    expect(await setupStripe(stripe)).toBe(true)
+    expect(await setupStripe(stripe)).toBe(false)
+    expect([...products]).toEqual(['geobrand-plus'])
+  })
+})
+
+describe('starting a checkout', () => {
+  it('charges the price in settings, and the next one after a change charges the new one', async () => {
+    const { stripe, checkouts } = stubStripe()
+    await startCheckout(db, stripe, { userId: 'ann', now, plan: 'monthly', origin })
+    await adminActions.saveSettings(db, owner, {
+      ...DEFAULT_SETTINGS,
+      prices: { ...DEFAULT_SETTINGS.prices, monthly: { USD: 399 } },
+    })
+    await startCheckout(db, stripe, { userId: 'ann', now, plan: 'monthly', origin })
+    expect(checkouts.map((c) => c.amount)).toEqual([299, 399])
+    expect(checkouts[1]).toMatchObject({ mode: 'subscription', interval: 'month', userId: 'ann' })
+  })
+
+  it('sends lifetime as a one-off payment', async () => {
+    const { stripe, checkouts } = stubStripe()
+    await startCheckout(db, stripe, { userId: 'ann', now, plan: 'lifetime', origin })
+    expect(checkouts[0]).toMatchObject({ mode: 'payment', amount: 5000 })
+    expect(checkouts[0]?.interval).toBeUndefined()
+  })
+
+  it('refuses a guest, a player who has Plus, and a plan with no price', async () => {
+    const { stripe, checkouts } = stubStripe()
+    await expect(
+      startCheckout(db, stripe, { userId: 'guest', now, plan: 'monthly', origin }),
+    ).rejects.toThrow('Create an account first')
+    await db
+      .insert(entitlements)
+      .values({ userId: 'ann', kind: 'lifetime', provider: 'admin', activeUntil: null })
+    await expect(
+      startCheckout(db, stripe, { userId: 'ann', now, plan: 'monthly', origin }),
+    ).rejects.toThrow('already on')
+    await db.delete(entitlements)
+    await adminActions.saveSettings(db, owner, {
+      ...DEFAULT_SETTINGS,
+      prices: { ...DEFAULT_SETTINGS.prices, yearly: {} },
+    })
+    await expect(
+      startCheckout(db, stripe, { userId: 'ann', now, plan: 'yearly', origin }),
+    ).rejects.toThrow('not on sale')
+    expect(checkouts).toEqual([])
+  })
+})
+
+describe('the webhook', () => {
+  it('turns a paid checkout into one payment and one entitlement, however often it is replayed', async () => {
+    for (let i = 0; i < 3; i++) {
+      expect((await stripeWebhook(db, signed(completed()), now)).status).toBe(200)
+    }
+    expect(await db.select().from(payments)).toMatchObject([
+      { userId: 'ann', providerRef: 'in_1', amount: 299, currency: 'USD', kind: 'monthly' },
+    ])
+    expect(await db.select().from(entitlements)).toMatchObject([
+      {
+        userId: 'ann',
+        kind: 'monthly',
+        provider: 'stripe',
+        providerRef: 'sub_1',
+        activeUntil: new Date('2026-04-10T12:00:00Z'),
+      },
+    ])
+    expect(await hasPlus(db, 'ann', now)).toBe(true)
+  })
+
+  it('makes a lifetime purchase last for life', async () => {
+    const event = completed({
+      subscription: null,
+      invoice: null,
+      payment_intent: 'pi_1',
+      amount_total: 5000,
+      metadata: { userId: 'ann', plan: 'lifetime' },
+    })
+    await stripeWebhook(db, signed(event), now)
+    expect(await db.select().from(entitlements)).toMatchObject([
+      { kind: 'lifetime', providerRef: 'pi_1', activeUntil: null },
+    ])
+  })
+
+  it('refuses a wrong secret, a stale signature and a missing one, and writes nothing', async () => {
+    const wrong = signed(completed(), { secret: 'whsec_other' })
+    const stale = signed(completed(), { at: new Date(now.getTime() - 10 * 60_000) })
+    const none = new Request('https://geobrand.test/x', { method: 'POST', body: '{}' })
+    for (const request of [wrong, stale, none])
+      expect((await stripeWebhook(db, request, now)).status).toBe(400)
+    expect(await db.select().from(payments)).toEqual([])
+    expect(await db.select().from(entitlements)).toEqual([])
+  })
+
+  it('answers 200 to an event it does not act on, and to an unpaid checkout', async () => {
+    const other = { ...completed(), type: 'customer.created' }
+    expect((await stripeWebhook(db, signed(other), now)).status).toBe(200)
+    const unpaid = completed({ payment_status: 'unpaid' })
+    expect((await stripeWebhook(db, signed(unpaid), now)).status).toBe(200)
+    expect(await db.select().from(payments)).toEqual([])
+  })
+
+  it('keeps a payment, with no user, when the user is deleted', async () => {
+    await stripeWebhook(db, signed(completed()), now)
+    await db.delete(user).where(eq(user.id, 'ann'))
+    expect(await db.select().from(payments)).toMatchObject([{ userId: null, amount: 299 }])
+    expect(await db.select().from(entitlements)).toEqual([])
+  })
+
+  it('records the payment with no user when the user was deleted before the webhook arrived', async () => {
+    await stripeWebhook(
+      db,
+      signed(completed({ metadata: { userId: 'gone', plan: 'monthly' } })),
+      now,
+    )
+    expect(await db.select().from(payments)).toMatchObject([{ userId: null }])
+    expect(await db.select().from(entitlements)).toEqual([])
+  })
+})
+
+describe('the nightly rollup of payments', () => {
+  it('counts a day’s buys and adds up its revenue in US cents, a non-dollar payment at the rate in settings', async () => {
+    await db
+      .update(settings)
+      .set({ json: { round1Date: '2026-03-01', exchangeRates: { KES: 0.0077 } } })
+    clearSettingsCache()
+    const day = new Date('2026-03-09T10:00:00Z')
+    await db.insert(payments).values([
+      {
+        provider: 'stripe',
+        providerRef: 'a',
+        amount: 299,
+        currency: 'USD',
+        kind: 'monthly',
+        createdAt: day,
+      },
+      // 200 000 KES cents = 2 000 KES = 15.40 USD
+      {
+        provider: 'paystack',
+        providerRef: 'b',
+        amount: 200_000,
+        currency: 'KES',
+        kind: 'yearly',
+        createdAt: day,
+      },
+      // another day, and a refunded one: neither counts
+      {
+        provider: 'stripe',
+        providerRef: 'c',
+        amount: 5000,
+        currency: 'USD',
+        kind: 'lifetime',
+        createdAt: new Date('2026-03-08T10:00:00Z'),
+      },
+      {
+        provider: 'stripe',
+        providerRef: 'd',
+        amount: 2400,
+        currency: 'USD',
+        kind: 'yearly',
+        createdAt: day,
+        status: 'refunded',
+      },
+    ])
+
+    await rollUp(db, now)
+    await rollUp(db, now)
+
+    expect(await db.select().from(dailyStats)).toMatchObject([
+      { date: '2026-03-09', plusBuys: 2, revenue: 299 + 1540 },
+    ])
+  })
+})

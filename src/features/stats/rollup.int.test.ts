@@ -23,7 +23,7 @@ const at = (time: string) => new Date(`${time}Z`)
 
 const clean = async () => {
   await db.execute(
-    sql`truncate daily_stats, entry_stats, guesses, factchecks, reports, plays, rounds, entries, categories restart identity`,
+    sql`truncate daily_stats, payments, entry_stats, guesses, factchecks, reports, plays, rounds, entries, categories restart identity`,
   )
   await db.execute(sql`delete from "user"`)
 }

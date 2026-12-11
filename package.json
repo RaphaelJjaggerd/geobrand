@@ -17,6 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "db:seed": "node --env-file-if-exists=.env scripts/seed.ts",
     "factcheck": "node --env-file-if-exists=.env scripts/factcheck.ts",
+    "stripe:setup": "node --env-file-if-exists=.env scripts/stripe-setup.ts",
     "map:build": "node scripts/build-map.ts"
   },
   "dependencies": {

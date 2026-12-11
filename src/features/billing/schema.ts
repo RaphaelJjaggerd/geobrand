@@ -1,6 +1,6 @@
 // The entitlements table (PRD §3.3). drizzle-kit and the seed script (plain `node`)
 // read this file, so no `~/` imports.
-import { index, pgTable, text } from 'drizzle-orm/pg-core'
+import { index, integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core'
 
 // The account feature's table, through the schema index. The index re-exports
 // this file too: the cycle is safe because `user` is read only inside `references`.
@@ -23,5 +23,37 @@ export const entitlements = pgTable(
     activeUntil: at('active_until'),
     createdAt: createdAt(),
   },
-  (table) => [index('entitlements_user_id_idx').on(table.userId)],
+  (table) => [
+    index('entitlements_user_id_idx').on(table.userId),
+    // a replayed webhook finds its row; a grant by hand has no ref, and nulls differ
+    uniqueIndex('entitlements_provider_ref_idx').on(table.provider, table.providerRef),
+  ],
+)
+
+/**
+ * One row per charge (PRD §3.3, §3.7). `userId` is nulled when the user is deleted, so the
+ * books keep the money. Idempotent on `(provider, providerRef)`.
+ */
+export const payments = pgTable(
+  'payments',
+  {
+    id: id(),
+    userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+    provider: text('provider', { enum: ['stripe', 'paystack', 'admin'] }).notNull(),
+    // the charge or invoice id
+    providerRef: text('provider_ref').notNull(),
+    // the currency's smallest unit
+    amount: integer('amount').notNull(),
+    // three letters, upper case
+    currency: text('currency').notNull(),
+    kind: text('kind', { enum: ['monthly', 'yearly', 'lifetime', 'pass30', 'pass365'] }).notNull(),
+    status: text('status', { enum: ['paid', 'refunded', 'disputed'] })
+      .notNull()
+      .default('paid'),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex('payments_provider_ref_idx').on(table.provider, table.providerRef),
+    index('payments_created_at_idx').on(table.createdAt),
+  ],
 )

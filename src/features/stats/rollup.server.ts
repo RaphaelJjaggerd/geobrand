@@ -5,8 +5,18 @@ import { and, eq, gte, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { addDays } from '../../core/dates.ts'
+import { withDefaults } from '../../core/settings.ts'
 import { inRightRegion } from '../../core/scoring.ts'
-import { dailyStats, entries, entryStats, guesses, plays, user } from '../../shared/db/schema.ts'
+import {
+  dailyStats,
+  entries,
+  entryStats,
+  guesses,
+  payments,
+  plays,
+  settings,
+  user,
+} from '../../shared/db/schema.ts'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 
@@ -89,8 +99,23 @@ async function rollUpDay(db: Db, date: string) {
     ),
   )
 
-  // Plus buys and revenue come from payments, which arrive with 6.2
-  const found = { ...played!, newPlayers, signups }
+  // Plus buys and revenue, in US cents: other currencies at the rate in settings now, since
+  // the rollup runs just after the day ends. A currency with no rate counts as a buy, not as money.
+  const [row] = await db.select().from(settings)
+  const rates = withDefaults(row?.json).exchangeRates as Record<string, number | undefined>
+  const paid = await db
+    .select({ amount: payments.amount, currency: payments.currency })
+    .from(payments)
+    .where(
+      and(eq(payments.status, 'paid'), gte(payments.createdAt, from), lt(payments.createdAt, to)),
+    )
+    .orderBy(payments.id)
+  const revenue = paid.reduce(
+    (sum, { amount, currency }) =>
+      sum + Math.round(amount * (currency === 'USD' ? 1 : (rates[currency] ?? 0))),
+    0,
+  )
+  const found = { ...played!, newPlayers, signups, plusBuys: paid.length, revenue }
   await db
     .insert(dailyStats)
     .values({ date, ...found })

@@ -1,5 +1,5 @@
-// The Plus page (PRD §3.12). Prices come from the price settings; buying is M6, so the
-// button asks a guest for an account and says payments are not open yet to anyone else.
+// The Plus page (PRD §3.12). Prices come from the price settings; the button asks a guest
+// for an account, and sends anyone else to the provider's checkout.
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
@@ -10,7 +10,7 @@ import { Panel } from '~/shared/ui/Panel'
 import { Toast } from '~/shared/ui/Toast'
 import { useToast } from '~/shared/ui/useToast'
 
-import { plusPage } from './functions'
+import { plusPage, startCheckout } from './functions'
 
 type Page = Awaited<ReturnType<typeof plusPage>>
 
@@ -58,11 +58,21 @@ export function Plus() {
       })
   }, [])
 
+  const saved = page ? saving(page.plans) : 0
   const plan = page?.plans.find((p) => p.id === chosen) ?? page?.plans[1] ?? page?.plans[0]
 
   // buying needs an account first, so a purchase is never tied to a guest session that could
-  // be lost; the checkout itself comes with M6
-  const buy = () => (account ? showToast('Payments open soon.') : setAsking(true))
+  // be lost
+  const buy = () => {
+    if (!account) return setAsking(true)
+    if (!plan) return
+    startCheckout({ data: { plan: plan.id } })
+      .then(({ url }) => window.location.assign(url))
+      .catch((error) => {
+        console.error(error)
+        showToast('Checkout could not start. Try again in a moment.')
+      })
+  }
 
   return (
     <div className="h-dvh overflow-y-auto bg-pink">
@@ -103,9 +113,9 @@ export function Plus() {
                   {dollars(p.cents)}
                 </b>
                 <span className="text-sm">{names[p.id].per}</span>
-                {p.id === 'yearly' && saving(page.plans) > 0 && (
+                {p.id === 'yearly' && saved > 0 && (
                   <span className="absolute -top-3 rounded-full border-2 border-ink bg-lime px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap">
-                    Save {saving(page.plans)}%
+                    Save {saved}%
                   </span>
                 )}
               </button>
@@ -118,9 +128,7 @@ export function Plus() {
               {page.plus ? 'Plus is on' : 'Get Plus'}
             </Button>
             <p className="text-center text-sm">
-              {page.plus
-                ? 'Thanks! Everything is unlocked.'
-                : 'Payments open soon. No payment is taken yet.'}
+              {page.plus ? 'Thanks! Everything is unlocked.' : 'You pay on Stripe’s secure page.'}
             </p>
           </>
         )}

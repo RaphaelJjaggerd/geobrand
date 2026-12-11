@@ -34,6 +34,7 @@ import { Route as AdminPanelRoundsRouteImport } from './routes/admin/_panel/roun
 import { Route as AdminPanelSettingsRouteImport } from './routes/admin/_panel/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiLogoEntryIdRouteImport } from './routes/api/logo/$entryId'
+import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
 import { Route as ApiTestMailRouteImport } from './routes/api/test/mail'
 import { Route as AdminPanelEntryIdRouteImport } from './routes/admin/_panel/entry.$id'
@@ -164,6 +165,11 @@ const ApiLogoEntryIdRoute = ApiLogoEntryIdRouteImport.update({
   path: '/api/logo/$entryId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
+  id: '/api/stripe/webhook',
+  path: '/api/stripe/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTestClockRoute = ApiTestClockRouteImport.update({
   id: '/api/test/clock',
   path: '/api/test/clock',
@@ -210,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
   '/admin/': typeof AdminPanelIndexRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
   '/admin': typeof AdminPanelIndexRoute
@@ -272,6 +280,7 @@ export interface FileRoutesById {
   '/admin/_panel/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
   '/admin/_panel/': typeof AdminPanelIndexRoute
@@ -305,6 +314,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/api/auth/$'
     | '/api/logo/$entryId'
+    | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
     | '/admin/'
@@ -335,6 +345,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/api/auth/$'
     | '/api/logo/$entryId'
+    | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
     | '/admin'
@@ -366,6 +377,7 @@ export interface FileRouteTypes {
     | '/admin/_panel/settings'
     | '/api/auth/$'
     | '/api/logo/$entryId'
+    | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
     | '/admin/_panel/'
@@ -388,6 +400,7 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiLogoEntryIdRoute: typeof ApiLogoEntryIdRoute
+  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiTestClockRoute: typeof ApiTestClockRoute
   ApiTestMailRoute: typeof ApiTestMailRoute
 }
@@ -569,6 +582,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLogoEntryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/stripe/webhook': {
+      id: '/api/stripe/webhook'
+      path: '/api/stripe/webhook'
+      fullPath: '/api/stripe/webhook'
+      preLoaderRoute: typeof ApiStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/test/clock': {
       id: '/api/test/clock'
       path: '/api/test/clock'
@@ -659,6 +679,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiLogoEntryIdRoute: ApiLogoEntryIdRoute,
+  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiTestClockRoute: ApiTestClockRoute,
   ApiTestMailRoute: ApiTestMailRoute,
 }

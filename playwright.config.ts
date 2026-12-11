@@ -22,6 +22,9 @@ const env = (at: number) => ({
   GOOGLE_CLIENT_SECRET: '',
   FACEBOOK_CLIENT_ID: '',
   FACEBOOK_CLIENT_SECRET: '',
+  // no key, so checkout is the stub; the secret is a made-up one the specs sign with
+  STRIPE_SECRET_KEY: '',
+  STRIPE_WEBHOOK_SECRET: 'whsec_smoke_only',
 })
 
 export default defineConfig({

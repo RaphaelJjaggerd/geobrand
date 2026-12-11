@@ -78,6 +78,13 @@
       "when": 1797012746332,
       "tag": "0010_marvelous_boom_boom",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797026232841,
+      "tag": "0011_dry_champions",
+      "breakpoints": true
     }
   ]
 }
