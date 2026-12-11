@@ -86,15 +86,16 @@ beforeEach(async () => {
 })
 
 describe('the factcheck', () => {
-  it('puts a mismatch and a missing item in the review queue, and a clean entry not', async () => {
+  it('puts a mismatch, a missing item and an error in the review queue, and a clean entry not', async () => {
     const summary = await runFactcheck(db, { fetch: fakeWikidata(), today, ...quick })
     expect(summary).toMatchObject({ checked: 3, mismatches: 2, errors: 1 })
     const queue = await adminActions.reviewQueue(db, owner)
-    expect(queue.map((e) => e.name)).toEqual(['Glock', 'Perrier'])
+    expect(queue.map((e) => e.name)).toEqual(['Glock', 'Perrier', 'Adidas'])
     expect(queue[0]!.factcheck).toMatch(
       /city: ours Deutsch-Wagram, Austria, Wikidata Ferlach \(P159, AT\) \(261 km off\)/,
     )
     expect(queue[1]!.factcheck).toMatch(/not found/)
+    expect(queue[2]!.factcheck).toMatch(/^not checked/)
   })
 
   it('counts a clean entry as checked, and an entry that errored as not', async () => {
@@ -157,12 +158,16 @@ describe('the factcheck', () => {
   it('takes a mismatch out of the queue when the owner presses Fixed, and puts it back on a new mismatch', async () => {
     await runFactcheck(db, { fetch: fakeWikidata(), today, ...quick })
     await adminActions.fixEntry(db, owner, { id: 2 })
-    expect((await adminActions.reviewQueue(db, owner)).map((e) => e.name)).toEqual(['Perrier'])
+    expect((await adminActions.reviewQueue(db, owner)).map((e) => e.name)).toEqual([
+      'Perrier',
+      'Adidas',
+    ])
     await db.delete(wikidataCache)
     await runFactcheck(db, { fetch: fakeWikidata(), today, ids: [2], ...quick })
     expect((await adminActions.reviewQueue(db, owner)).map((e) => e.name)).toEqual([
       'Glock',
       'Perrier',
+      'Adidas',
     ])
   })
 

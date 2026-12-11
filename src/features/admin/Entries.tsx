@@ -88,6 +88,7 @@ export function Entries() {
         ) as typeof current,
     })
   const pages = Math.max(1, Math.ceil(total / pageSize))
+  const categoryNames = new Map(choices.categories.map((c) => [c.slug, c.name]))
 
   return (
     <>
@@ -203,7 +204,7 @@ export function Entries() {
                 </th>
                 <td className="px-2 py-1">{row.kind}</td>
                 <td className="px-2 py-1">{row.label}</td>
-                <td className="px-2 py-1">{row.category}</td>
+                <td className="px-2 py-1">{categoryNames.get(row.category) ?? row.category}</td>
                 <td className="px-2 py-1">{row.tier}</td>
                 <td className="px-2 py-1">
                   {row.city}, {row.country}

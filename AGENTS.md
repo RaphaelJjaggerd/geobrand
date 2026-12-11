@@ -37,6 +37,7 @@ Models: `scripts/models.env`.
 
 - Server and request entry points: `src/server.ts`, `src/start.ts`.
 - Geo engine: `src/shared/geo/engine/`; geo view: `src/shared/geo/view/`.
+- Admin: `src/features/admin/` (each server function in `functions.ts` calls one action; actions in `*.server.ts`; input schemas in `inputs.ts`); routes in `src/routes/admin/_panel/`.
 - UI kit and app shell: `src/shared/ui/` (gallery at `/dev/ui`); runtime tests: `e2e/`.
 
 ## Commands

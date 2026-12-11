@@ -20,8 +20,10 @@ export function Categories() {
     try {
       await run()
       await router.invalidate()
+      return true
     } catch (error) {
       setProblem(error instanceof Error ? error.message : 'The change failed')
+      return false
     }
   }
 
@@ -42,8 +44,8 @@ export function Categories() {
     event.preventDefault()
     const form = event.currentTarget
     const name = String(new FormData(form).get('name') ?? '')
-    await change(() => adminAddCategory({ data: { name } }))
-    form.reset()
+    // a refused name stays in the field, to be corrected
+    if (await change(() => adminAddCategory({ data: { name } }))) form.reset()
   }
 
   return (

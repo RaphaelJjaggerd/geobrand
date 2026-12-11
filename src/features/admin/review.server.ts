@@ -1,6 +1,6 @@
 // The Review queue (PRD §3.9): entries to look at, with their open reports, and the
 // two one-step answers: fix the entry, or reject a report.
-import { and, asc, eq, inArray, lt, or } from 'drizzle-orm'
+import { and, asc, eq, inArray, lt, or, sql } from 'drizzle-orm'
 
 import { addDays } from '~/core/dates'
 import { describeFactcheck } from '~/features/factcheck'
@@ -29,16 +29,17 @@ const openReports = (tx: Db, entryId: number) =>
 export const reviewActions = {
   /**
    * Entries with status `review`, with an open report, or with `checkedAt` older than a year
-   * (never checked is not stale: the seed leaves it empty), or whose factcheck found a mismatch.
+   * (never checked is not stale: the seed leaves it empty), or whose factcheck found a mismatch
+   * or could not run.
    */
   async reviewQueue(db: Db, caller: AdminCaller) {
     requireAdmin(caller)
     const cutoff = addDays(dayOf(caller.now), -STALE_DAYS)
     const open = db.select({ id: reports.entryId }).from(reports).where(eq(reports.status, 'open'))
-    const mismatched = db
+    const flagged = db
       .select({ id: factchecks.entryId })
       .from(factchecks)
-      .where(eq(factchecks.status, 'mismatch'))
+      .where(inArray(factchecks.status, ['mismatch', 'error']))
     const rows = await db
       .select()
       .from(entries)
@@ -46,7 +47,7 @@ export const reviewActions = {
         or(
           eq(entries.status, 'review'),
           inArray(entries.id, open),
-          inArray(entries.id, mismatched),
+          inArray(entries.id, flagged),
           lt(entries.checkedAt, cutoff),
         ),
       )
@@ -87,7 +88,8 @@ export const reviewActions = {
 
   /**
    * The owner has corrected the entry (in its editor): every open report on it is
-   * fixed, `checkedAt` is today, and the entry is live again.
+   * fixed, `checkedAt` is today, and the entry is live again. A hidden entry stays
+   * hidden: only the owner's "Make live" brings it back.
    */
   async fixEntry(db: Db, caller: AdminCaller, input: { id: number; note?: string }) {
     requireAdmin(caller)
@@ -115,15 +117,18 @@ export const reviewActions = {
       write: async (tx) => {
         const changed = await tx
           .update(entries)
-          .set({ status: 'live', checkedAt: today })
+          .set({
+            status: sql`case when ${entries.status} = 'hidden' then ${entries.status} else 'live' end`,
+            checkedAt: today,
+          })
           .where(eq(entries.id, id))
           .returning({ id: entries.id })
         if (changed.length === 0) throw new Error('No such entry')
-        // the owner has looked at the factcheck's mismatch: it leaves the queue
+        // the owner has looked at the factcheck's mismatch or error: it leaves the queue
         await tx
           .update(factchecks)
           .set({ status: 'fixed' })
-          .where(and(eq(factchecks.entryId, id), eq(factchecks.status, 'mismatch')))
+          .where(and(eq(factchecks.entryId, id), inArray(factchecks.status, ['mismatch', 'error'])))
         const fixed = await tx
           .update(reports)
           .set({ status: 'fixed', resolvedNote: note ?? null, resolvedAt: caller.now })

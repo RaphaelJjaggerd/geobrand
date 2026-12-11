@@ -1051,10 +1051,6 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `logo.server.ts:67`: any `image/*` from logo.dev is passed through from our origin, including `image/svg+xml`. The card's own decision (3) refuses SVG uploads for exactly that reason. Allow only `image/png`, `image/jpeg` and `image/webp`, the types storage already knows.
   - [minor] `logo-route.ts:15`: the logo.dev fetch has no timeout, so a slow logo.dev holds the request open (once a token exists). `AbortSignal.timeout` of a few seconds would turn it into the 404 path.
   - [minor] `LogoPanel.tsx:46`: `file.type as 'image/png'`. A file the picker lets through with another or an empty type (drag and drop, "All files") comes back as zod's raw validation text in the alert. Check the type on the client and show the same plain message as for size.
-  2026-12-09: retry. Fixed the `[must]`: the date on Today is now the prototype's `.tag-date` (mist background, 2 px ink border, 8 px radius, 3/8 px padding, weight 700) and the row is `items-center`, as `.lead`. Also fixed the minors: a new e2e test advances the page clock past local midnight with no reload and expects the next round number (the `[date]` dependency is what it exercises); both time-zone tests now run in a zone far from UTC (`timezoneId: 'Pacific/Auckland'` on the e2e block, `process.env.TZ` in `countdown.test.ts`); the refusal test matches 'not today anywhere' for the two real dates (`'tomorrow'` fails zod first, so it keeps a bare `toThrow`); `CREDITS` is module-private.
-  Found and fixed: with the date as a bordered tag, the "reduced motion" phone test failed (the globe was resized after hydration). Cause: the heading "Today's round" plus the tag is too wide for the phone card and wrapped until the round number arrived. The heading and the tag are now `whitespace-nowrap`, and the empty tag is hidden, not removed, so the card keeps its height. That test passed at HEAD and passes again.
-  Checked: `pnpm format`, `verify.sh` passes; `smoke.sh e2e/today.spec.ts` passed 25 (1 skipped) on phone and web. Not checked: no screenshot of Today was viewed, and the new tests were not seen failing first (the no-reload test and the time-zone pins were not broken on purpose). The `countdown.ts` rename (`shortDate`) and the credits note for 8.2 were not done.
-  Wish: the screenshot-viewed and "broke X, Y failed" close-out rules the reviewer proposed for the 2B gate.
   2026-12-09 retry done: Fixed the [must]: `LogoPanel` renders the `<img>` only after mount (so its error event cannot fire before the handler is attached) and starts in a "Checking the logo…" state; the label is "Uploaded logo", "Logo from logo.dev" or the initials note only once the image has answered. Minors: `logo.server.ts` has one `mayShowLogo` check used by `logoPath` and `serveLogo` (the second entry read in `nextEntry` is left, since `logoPath` also needs the flag and the logo columns); logo.dev images are limited to png, jpeg and webp; the logo.dev call gets `AbortSignal.timeout(4000)` (the fetch type now takes a signal); `LogoPanel` checks the file type on the client with a plain message. Tests: the stub's 404 now carries `image/png` (so the status check stands alone), plus new cases for an SVG answer and for the timeout signal being passed; the end-to-end picks the second brand from the whole catalog and throws when there is none, and loads `/admin/entry/<id>` in full for a brand with no logo (expects the initials note) and for one with an upload. Seen failing: I did not break the code to see the new tests fail; the new tests were not run red first. The 4 s timeout itself (an actual slow response) is not tested, only that a signal is passed. `bash scripts/verify.sh` and `bash scripts/smoke.sh e2e/logos.spec.ts` pass (phone and web). No screenshot taken at phone or web this time either (the ninth card without one).
   Wishes: a shared settings reader (still).
   Review: approved 2026-12-09
@@ -1251,7 +1247,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.G Phase 3 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -1277,8 +1273,54 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-11: gate closed.
+  1. Wishes. 3.1: run one e2e project without a rebuild; (reviewer) a smoke step for screenshots. 3.2: a `slugOf` the seed and the admin share. 3.3: screenshots from `smoke.sh`; one test hook instead of `window.__picker` and `window.__globe`. 3.3b: screenshots from `smoke.sh`; put the globe page at a lat, lon and zoom; "seen failing" as a required log line. 3.4: client-safe types apart from `.server` files. 3.5: a shared settings reader (built by 3.9). 3.6: an entry search picker for the swap field; a shared "pickable pool" helper. 3.7: a clearer failure when an admin action has no sample. 3.8: a shared truncate helper for integration tests; a place for a human-run step; screenshots from `smoke.sh`; run the app with job workers off. 3.9: screenshots; the truncate helper. 3.9b: screenshots. 3.9c: an e2e helper that changes a setting and restores it.
+  2. Parked list: nothing comes back. No wish matches a trigger in §8 (`git remote -v` is empty, so CI stays parked; there is one admin). Gaps in what Phase 3 shipped became cards: 4.0b (the swap field takes an id the Entries list does not show) and 4.0c (§3.9 asks for the factcheck on one entry; only "all" exists).
+  3. Retro. Returns: 3.1 (the "every admin function" test missed a leak), 3.3 (clearing the founding place failed, tested only through the action), 3.3b (a test that passed with the bug; a criterion left open), 3.4 (round trip: frozen clock, clean data, missing columns), 3.5 (logo preview wrong on a full load), 3.6 (swap on an empty day; S5 entry inserted by SQL), 3.8 (criterion open, hand-written fixtures, job expiry, wrong domain filled). Blocks: 3.3b (owner decision on the harbour gap), 3.5 (logo.dev account), 3.8 (owner's first full run).
+     Repeated, mechanical: server functions outside the checked folder (3.1, cost a retry): card 4.0a. Repeated, judgement, added to `docs/STANDARDS.md`: tests that do not meet real conditions (3.3, 3.4, 3.6, 3.8); audit targets named two ways (3.2, 3.3); a bad address giving the bare error page (3.2, 3.3). The two-rule §4/§3.12 line is split (2B.G review).
+     "Seen failing" per test and the screenshot rule: the reviews asked this gate to make each a check. Not done: both are the project's own process, with no defect a user would meet that review did not catch (limit 2). The later logs mostly follow them: 3.8, 3.9, 3.9b and 3.9c viewed screenshots; 3.9 listed a break per test, 3.9b and 3.9c saw their new test fail first. If it slips again, the place to enforce it is `/task`'s close-out in the potato-eng skill, outside this repo.
+     Open findings swept. Fixed here, each with a test seen failing before the fix:
+     - "Fixed" made a hidden entry playable again (3.7): it now stays hidden, reports resolved. `review.int.test.ts` "leaves a hidden entry hidden": failed with `live`.
+     - Errored factchecks showed nowhere (3.8, 3.9): they are now in the Review queue, and Fixed clears them. `review.int.test.ts` "lists an entry whose factcheck errored…": failed with the entry missing. Two tests in `factcheck.int.test.ts` expected the errored Adidas to be absent; their expected lists now hold it.
+     - `/admin/entry/99999999` and `/admin/entry/9999999999` gave the bare error page (3.3): both go to the list. `entries.spec.ts` "an address for an entry that is not there…": failed at phone and web.
+     - `/admin/entries?tier=7` gave the bare error page (3.2): a bad filter value is now ignored. `entries.spec.ts` "a filter value the list does not know…": failed at phone and web.
+     - The Entries table showed the category slug (3.2): it shows the name. `entries.spec.ts` "names the category as the filter does": failed with "sport".
+     - A refused new category wiped the typed name (3.2). `entries.spec.ts` "keeps the name that was typed": failed with an empty field.
+     - "Play friends" wrapped to two lines at 360 px (2B.G review, never picked up): both buttons are one line. `today.spec.ts` "each fit on one line…": failed with 2 lines.
+     Docs: §3.11 now says New York's region is the borders mainland plus the islands (the deviation 3.3b logged); the 2.8a retry log pasted into 3.5's log is deleted (3.5 review).
+     Server traces in smoke (3.9b review): `AbortError` comes from `srvx` aborting a request when its response closes early, `ECONNRESET` from Node when an incoming request's socket closes. Read from the stack traces: the browser leaving a page mid-request. Not reproduced on its own, and not quieted.
+     Carried: the logo.dev timeout test to 8.7; the unaudited `/api/auth/admin/*` endpoints are already on 4.7.
+     Dropped (not met by a user): untested paths where the code is right (3.1 rethrow branch, 3.4 id twice, 3.6 `flagged` on an empty day, 3.7 two query clauses, 3.9c no-number wording), duplicated code and naming minors (3.3b, 3.4, 3.5, 3.6, 3.7, 3.9, 3.9b), the unused report `note`, the stale CSV comment and "Ready to save: 0 new" wording, the swap field sitting a few pixels off, smoke with workers off (no committed e2e queues a factcheck; 4.0c's criterion covers the one that will). Not viewed by anyone still: the Overview job table with rows, the factcheck button's failed state.
+     `AGENTS.md`: nothing deleted; one navigation line for the admin.
+  4. Limits: 4.0a, 4.0b, 4.0c. All need only the owner (1). A user would hit them: 4.0b and 4.0c are the owner on a screen; 4.0a guards against an admin function open to anyone, though none is today (2). 4.0a is a lint rule, tooling stays far under product (3). Phase 4A now has 10 cards (4). Lines: product 10,180 (tracked `src/` without `*.test.*`, `*.int.*` and the route tree), tooling 731 (`scripts/`, `eslint/`, `eslint.config.js`).
+  5. Decisions: three new cards, no parked item brought back, no `verify.sh` change in this card. Left open by the PRD and taken here: Fixed leaves a hidden entry hidden; an errored factcheck is a queue item. `pnpm format` and `verify.sh` pass; the full `smoke.sh` passed (1 skipped), run with a throwaway screenshot spec since deleted; screenshots viewed of Today (360 and web), Entries, Categories with a refusal, and the Review queue with an errored entry, at phone and web.
+  Wish: nothing the project lacks that is not above.
 
 # Phase 4A: M4 accounts
+
+## 4.0a Lint rule: `createServerFn` only in `src/features/*/functions.ts` (`features/dev` excepted)
+- Read: PRD §4, §3.9
+- Done when: `verify.sh` fails on a `createServerFn` in a route file and in a subfolder of a feature, each tried once and logged; it passes on the code as it is
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from 3.G (3.1 review): the admin refusal test reads only the top level of `features/admin`, so an admin server function anywhere else would ship with no role check and no failing test.
+
+## 4.0b Rounds calendar: pick the entry to swap in by name, not by typing its id
+- Read: PRD §3.9
+- Done when: Runtime (end-to-end): the owner types part of a name, picks the entry and it takes that place; screenshots viewed at phone and web
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from 3.G (3.6 wish): the swap field takes an entry id, and the Entries list shows none; the owner has to read it from the editor's address.
+
+## 4.0c Run the factcheck on one entry, from its editor
+- Read: PRD §3.9, §3.10
+- Done when: Runtime (end-to-end, workers must not reach the real Wikidata): the button on an entry's editor queues a job holding that entry's id only; screenshots viewed at phone and web
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from 3.G: §3.9 says "Run the factcheck on one or all"; 3.8 built "all" only. `requestFactcheck` already takes `ids`.
 
 ## 4.2 Guest linking: plays, guesses, reports move on sign-up (later cards add usage and room results), with the conflict rules
 - Read: PRD §3.6
@@ -1726,6 +1768,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 3.G (3.5 review): once `LOGO_DEV_TOKEN` exists, add a test that `logo-route.ts` passes the timeout signal on to `fetch`; nothing covers that line.
   2026-12-09: from 1B.4 review: `src/routes/__root.tsx` has the page title as a literal; read it from `APP_NAME` when the final name is set.
   2026-12-09: from 2.8b review: rounds avoid the home sticker sets of yesterday and later, which keeps up to 120 easy (tier 1 and 2) entries out of the pick each night. The "540 that 180 days need" count should allow for those 120 as well.
 ## 8.G Phase 8 gate

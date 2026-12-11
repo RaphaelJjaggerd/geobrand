@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
-import { auditLog, categories, entries, reports, user } from '~/shared/db/schema'
+import { auditLog, categories, entries, factchecks, reports, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, type AdminCaller } from './admin.server'
@@ -75,6 +75,21 @@ describe('the review queue', () => {
     expect(queue[1]!.reports).toHaveLength(1)
     expect(queue[2]).toMatchObject({ stale: true, reports: [] })
   })
+
+  it('lists an entry whose factcheck errored, until the owner presses Fixed', async () => {
+    await db.insert(factchecks).values({
+      entryId: 4,
+      status: 'error',
+      item: null,
+      findings: [{ check: 'error', ours: '', wikidata: 'timed out' }],
+      checkedAt: owner.now,
+    })
+    const queue = await adminActions.reviewQueue(db, owner)
+    expect(queue.find((e) => e.id === 4)?.factcheck).toBe('not checked, error: Wikidata timed out')
+
+    await adminActions.fixEntry(db, owner, { id: 4 })
+    expect((await adminActions.reviewQueue(db, owner)).map((e) => e.id)).not.toContain(4)
+  })
 })
 
 describe('fixing an entry', () => {
@@ -93,6 +108,13 @@ describe('fixing an entry', () => {
     const [other] = await db.select().from(reports).where(eq(reports.entryId, 2))
     expect(other!.status).toBe('open')
     expect((await adminActions.reviewQueue(db, owner)).map((e) => e.id)).toEqual([2, 3])
+  })
+
+  it('leaves a hidden entry hidden', async () => {
+    await db.update(entries).set({ status: 'hidden' }).where(eq(entries.id, 2))
+    expect(await adminActions.fixEntry(db, owner, { id: 2 })).toEqual({ fixed: 1 })
+    const [e] = await db.select().from(entries).where(eq(entries.id, 2))
+    expect(e).toMatchObject({ status: 'hidden', checkedAt: '2026-03-10' })
   })
 
   it('writes one audit row with the reports before and the state after', async () => {

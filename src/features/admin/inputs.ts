@@ -7,19 +7,21 @@ const blank = (value: unknown) => (value === '' ? undefined : value)
 // a search such as 2022 reaches here as a number, once the address bar's JSON is read
 const text = z.coerce.string().trim().max(100)
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema.optional())
+// a filter comes from the address bar, where anything can be typed: a bad one is ignored
+const filtering = <T extends z.ZodType>(schema: T) => optional(schema).catch(undefined)
 
 /** The Entries screen's search and filters (PRD §3.9); every field narrows the list. */
 export const entriesFilter = z.object({
-  search: optional(text),
-  kind: optional(z.enum(['brand', 'athlete'])),
-  category: optional(text),
-  label: optional(text),
-  tier: optional(z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]))),
-  country: optional(text),
-  status: optional(z.enum(['live', 'review', 'hidden'])),
+  search: filtering(text),
+  kind: filtering(z.enum(['brand', 'athlete'])),
+  category: filtering(text),
+  label: filtering(text),
+  tier: filtering(z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]))),
+  country: filtering(text),
+  status: filtering(z.enum(['live', 'review', 'hidden'])),
   /** Brands with neither an uploaded logo nor a domain to look one up by. */
-  noLogo: z.boolean().optional(),
-  page: z.int().positive().default(1),
+  noLogo: z.boolean().optional().catch(undefined),
+  page: z.int().positive().default(1).catch(1),
 })
 export type EntriesFilter = z.input<typeof entriesFilter>
 

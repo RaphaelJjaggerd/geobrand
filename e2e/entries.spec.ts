@@ -129,3 +129,47 @@ test('the owner searches by name and the categories screen lists the order', asy
   await expect(page.getByRole('button', { name: /^Move .* up$/ }).first()).toBeDisabled()
   await expect(page.getByRole('button', { name: /^Move .* down$/ }).last()).toBeDisabled()
 })
+
+test('an address for an entry that is not there goes back to the list', async ({
+  page,
+  request,
+}) => {
+  await signInAsOwner(page, request)
+  // no such row, and a number too big for the id column
+  for (const id of ['99999999', '9999999999']) {
+    await page.goto(`/admin/entry/${id}`)
+    await expect(page.getByRole('heading', { name: 'Entries' })).toBeVisible()
+  }
+})
+
+test('a filter value the list does not know is ignored, and the others still apply', async ({
+  page,
+  request,
+}) => {
+  await signInAsOwner(page, request)
+  await page.goto('/admin/entries?tier=7&status=gone&page=0&search=kipchoge')
+  await expect(page.getByRole('heading', { name: 'Entries' })).toBeVisible()
+  await expect(page.getByRole('rowheader')).toHaveText(['Eliud Kipchoge'])
+})
+
+test('the entries list names the category as the filter does', async ({ page, request }) => {
+  await signInAsOwner(page, request)
+  await page.goto('/admin/entries?search=kipchoge')
+  const category = page
+    .getByRole('row', { name: /Eliud Kipchoge/ })
+    .getByRole('cell')
+    .nth(2)
+  const names = await page.getByLabel('Category').locator('option').allTextContents()
+  await expect(category).toHaveText(/\S/)
+  expect(names).toContain(await category.textContent())
+})
+
+test('a refused new category keeps the name that was typed', async ({ page, request }) => {
+  await signInAsOwner(page, request)
+  await page.goto('/admin/categories')
+  const taken = await page.getByLabel('Name', { exact: true }).first().inputValue()
+  await page.getByLabel('New category').fill(taken)
+  await page.getByRole('button', { name: 'Add category' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByLabel('New category')).toHaveValue(taken)
+})

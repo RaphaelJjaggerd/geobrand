@@ -259,3 +259,16 @@ test('the credits are on Today and in How to play', async ({ page }) => {
   const sheet = page.getByRole('dialog', { name: 'How to play' })
   await expect(sheet.getByTestId('credits')).toContainText(credits)
 })
+
+test('Practice and Play friends each fit on one line on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/')
+  for (const name of ['Practice', 'Play friends']) {
+    const lines = await page.getByRole('button', { name }).evaluate((button) => {
+      const text = document.createRange()
+      text.selectNodeContents(button)
+      return new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size
+    })
+    expect(lines, name).toBe(1)
+  }
+})

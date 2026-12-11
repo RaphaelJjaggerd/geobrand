@@ -114,10 +114,10 @@ export function Today() {
             {finished ? "See today's result" : 'Play today'}
           </Button>
           <div className="grid grid-cols-2 gap-2.5">
-            <Button look="lime" onClick={soon}>
+            <Button look="lime" className="whitespace-nowrap px-2!" onClick={soon}>
               Practice
             </Button>
-            <Button look="sun" onClick={soon}>
+            <Button look="sun" className="whitespace-nowrap px-2!" onClick={soon}>
               Play friends
             </Button>
           </div>
