@@ -2055,8 +2055,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: done
-- Retries: 0
+- Status: todo
+- Retries: 1
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -2133,6 +2133,13 @@ sign-off line from the owner is in that card's Log, e.g.
   - Retaken-decision class (retro 2 to 4): review is still the only catch, since STANDARDS is read at review only. The new line has the same reach as line 20, which 5.3 and 5.4 broke anyway. Decision: accepted, one clause.
   - Seen-failing decision stands (no check). The reason "would cost a retry on a pure refactor" is withdrawn: the standard asks for a line per new test, so a refactor with no new test owes none. The cost accepted is review time only.
   - Nothing from the first two passes reopened. `pnpm format` and `verify.sh` pass (postgres, typecheck, test, lint, routes). No runtime criterion on this card.
+  Review: returned 2026-12-11. `verify.sh` passed (postgres, typecheck, test, lint, routes). The card has no runtime criterion. The reviewer read commit 6228a1e (docs only) and checked each line of the retry log against the diff. These hold: 6.6 and 7.6 each got a Runtime clause that goes in through the screen; 6.G and 7.G each got step 6; 6.0 carries the two 5.0 minors; 6.0b names the STANDARDS line by its text, which matches `docs/STANDARDS.md:25` word for word; "line 26" is the go-in-through-the-screen standard; the two last minors each got one clause and the pure-refactor reason was dropped; nothing settled earlier was reopened. The hint was followed: the log says no more than the diff does, apart from the items below.
+  Spec:
+  - [must] `docs/TASKS.md:2232` (6.G) and `docs/TASKS.md:2322` (7.G): both still say "Done when: all five steps below are logged", but this retry gave each a step 6 (`:2258-2261`, `:2348-2351`). Step 6 is how the remedy for the phase's costliest finding (5.1 and 5.4, two retries) reaches later card-writers, and the done criterion of the card that holds it does not count it. A builder who works to the done criterion, which is the reading this whole retro blames, can close 6.G with step 6 skipped. Make it "all six steps" on both cards, or put step 6's check into the done criterion itself.
+  - [minor] `docs/TASKS.md:2129`: "5.G itself has no step 6, since 6.x cards were checked by hand here: 6.0, 6.0b, 6.0c, 6.1 and 6.3 to 6.5 were not re-read for it in this retry." The two halves contradict each other. The second half is the true one. As a result, no hand check and no gate step covers 6.3 to 6.5: 6.G's step 6 reads 7.x. Candidates for a screen clause or a logged exemption: 6.3 (`:2189`) and 6.4 "deleting an account cancels its subscription first" (the player deletes from the account screen; Integration only), and 6.5 (`:2208`) "a pass checkout from outside Kenya is refused" (Integration only; probably exempt, since 6.6 hides the pass outside KE). The previous return named only 6.6 and 7.6, so this was not asked for. A line each, or narrowing that sentence, is enough.
+  Standards:
+  - Nothing new. The two step 6 texts are the same on purpose (template gate cards), so they are not duplication.
+  Recurring: this is the third return in a row where the gate's remedy is smaller in the tree than in its words. It is much smaller this time (one count). The class to watch at 6.G is a step added to a card whose done criterion is not updated with it.
 
 # Phase 6: M6 Plus
 
