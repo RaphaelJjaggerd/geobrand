@@ -2055,8 +2055,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: done
-- Retries: 1
+- Status: todo
+- Retries: 2
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -2111,6 +2111,15 @@ sign-off line from the owner is in that card's Log, e.g.
   Seen-failing retro: the reviewers asked whether this should be a check. Decision: no check, and this is the intended cost. In all six cases the line was missing or said "not run against broken code", and the reviewer broke the code each time, so the gap cost review time and no retry. A loop step that rejects a close with no per-test line would cost a retry on any card whose tests are not worth breaking (a pure refactor). The standard (line 21) keeps it a review check.
   Screenshot standard: 6.0b now ends with a change to STANDARDS line 24 naming `Logs/screens/` in a screen card's log, so the files-viewed line is a thing review can check.
   Limits: still three cards (6.0, 6.0b, 6.0c); no card added. Tooling and product line counts unchanged from the first pass (607 and 22,298).
+  Review: returned 2026-12-11. `verify.sh` passed. The card has no runtime criterion. The reviewer read commits 3896362 and cc64ff3 (docs only) against the tree. These hold: the new STANDARDS line covers (2) to (4) and is one line; each open minor from the first return now has a carry, a card or a drop with its reason; the 6.0c, 6.2 and 7.3 notes are in place; the seen-failing decision is logged as the intended cost, which the last minor asked for; the line counts have not changed, since no source changed.
+  Spec:
+  - [must] Retro (1), log line "What changes: from Phase 6 on, a done criterion that is about the owner or a player names the screen it goes in through (6.2's price change, 6.7's grant)". This is the remedy for the one finding that cost two retries this phase, and the tree only partly carries it out. Only 6.2 and 6.7 were changed. Two later cards still have owner or player criteria with no screen named: 6.6 ("the switch overrides", which a player does on the plans page; Integration only) and 7.6 ("closing a room disconnects its players", which the owner does from Admin Rooms; Integration only). 7.6 has the same shape as the 5.4 `[must]`. The convention is also written nowhere that a later card-writer reads. Your own diagnosis says line 25 failed because the builder never saw it, and a 5.G log line will not be seen either. Fix: amend 6.6 and 7.6, or log why each is exempt. Then put the rule where 6.G and 7.G will see it when they write cards (for example, as a step on those gate cards), or narrow the log's claim to the cards actually changed.
+  - [minor] Sweep, drop reason for the 5.0 minors ("6.0 rewrites that check and the helper, so it fixes both if still wrong"). 6.0's card does not mention either one, so its builder has no way to know. This is really a carry, so log it on 6.0 the way the `saving()` note went onto 6.2.
+  Standards:
+  - [minor] `docs/STANDARDS.md:23`: the inserted line shifts every project standard below it down by one. 6.0b's done criterion, written in the same commit, says "STANDARDS line 24 is changed", but line 24 is now the feature-shaped-thing line, and the screenshot line is 25. Name the line by its text, not its number. The retry log's "line 25 stands" also means today's line 26.
+  - [minor] Retro (2) to (4) against (1): the log says line 25 failed because STANDARDS is read at review only, then answers (2) to (4) with another STANDARDS line, which has the same reach. The gate step asks for exactly that, so it is not a defect. But line 20 already existed when 5.3 and 5.4 broke it. If the gate means review to stay the only catch for this class, say so in one clause.
+  - [minor] Seen-failing reason: "would cost a retry on any card whose tests are not worth breaking (a pure refactor)". The standard asks for a line per *new* test, so a refactor that adds no test owes no line, and a check would not fire on it. The decision stands as the intended cost. The reason given for it does not hold.
+  Recurring: this is the second return in a row where the gate's log says more than the tree carries out (first return: the retro left out four findings; this one: the remedy covers two of the cards it names). This is retry 2, so `/advise` is next.
 
 # Phase 6: M6 Plus
 
