@@ -111,8 +111,8 @@ const stubGoogle: Plugin = {
   },
 }
 
-/** Starts at Google's button, comes back through the callback, and returns the account's id. */
-async function signInWithGoogle(request: Browser, email: string) {
+/** Starts at Google's button and comes back to the callback with the code. */
+async function backFromGoogle(request: Browser, code: string) {
   const asked = await post(request, '/api/auth/sign-in/social', {
     provider: 'google',
     callbackURL: '/',
@@ -120,9 +120,15 @@ async function signInWithGoogle(request: Browser, email: string) {
   expect(asked.status).toBe(200)
   const { url } = (await asked.json()) as { url: string }
   const state = new URL(url).searchParams.get('state')!
-  const query = new URLSearchParams({ code: email, state })
+  const query = new URLSearchParams({ code, state })
   const back = await request(`/api/auth/callback/google?${query}`)
   expect(back.status).toBe(302)
+  return back
+}
+
+/** Signs in through Google and returns the account's id. */
+async function signInWithGoogle(request: Browser, email: string) {
+  const back = await backFromGoogle(request, email)
   // a refused sign-in redirects too, to an error page
   expect(back.headers.get('location')).toBe('/')
   return signedInId(request)
@@ -259,5 +265,15 @@ describe('one account per email', () => {
     expect(await signInWithGoogle(browser(), 'player@example.com')).toBe(account)
 
     expect(await accounts()).toEqual([{ id: account, nickname: 'player' }])
+  }, 60000)
+
+  it('does not sign Google in to it when Google has not verified the address', async () => {
+    await signInWithLink(browser(), 'player@example.com')
+    const request = browser()
+
+    const back = await backFromGoogle(request, 'unverified:player@example.com')
+
+    expect(back.headers.get('location')).toContain('error=account_not_linked')
+    expect(await (await request('/api/auth/get-session')).json()).toBeNull()
   }, 60000)
 })

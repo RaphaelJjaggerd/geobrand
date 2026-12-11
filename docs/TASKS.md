@@ -1361,7 +1361,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.1a Player sign-in: the Save your progress sheet with the reason line, Google, then the magic link from 3.1; ask-on-need flow
 - Read: PRD §2 D6, §3.6, §6
 - Done when: Runtime (end-to-end): a magic link, read from the test-only route, signs in; the reason line matches the trigger; a new account has the default nickname; the 4.2 linking test also passes for Google sign-up (Google's token exchange stubbed, no real Google keys needed); with no Google keys in the env the Google button is hidden and the magic link still works: a guest's plays and reports move to the new account
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-08: from 1A.G: the anonymous plugin deletes the guest on sign-up, which cascades to the guest's plays until 4.2 moves them. Set `onLinkAccount` here or land after 4.2 (1A.3 review).
@@ -1383,6 +1383,15 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Recurring (4.2 review): the log gives the integration tests one shared "seen failing" line ("4 of the 5 failed"), and says the end-to-end tests were "not run before the UI existed". The project standard asks for one line per new test, each with how it was broken. All the breaks above were done at review, and every test caught its case. A second card in a row has missed this, so the 4A gate should make it a check, for example a log template line that `/task` fills in for each test.
   - [minor] `src/features/play/Today.tsx:26-30`: `useAccount` is `null` until the session has been read, so a signed-in player who taps Go Plus or Play friends in that moment is asked to sign in again. Hold the buttons, or tell "not read yet" apart from "guest" (`undefined` against `null`).
   - [minor] `src/features/account/useAccount.ts:17` falls back to `defaultNickname` on the client for accounts made before this card. That is a second path that decides a nickname, and it would show a name the database does not hold if 4.3 changed the rule. A one-off migration that fills `nickname` for existing accounts would leave one source.
+  2026-12-11: Retry. Built: the [must] test, in which a guest on the server with no Google keys locks one entry and sends a report through the screen, signs in by magic link, and the same play and report rows then belong to the account. A test that an unverified Google email is not signed in to the magic-link account (the stub reports it unverified when the code starts with `unverified:`). A fix for the tap before the session is read: `useAccount` is `undefined` until then, and the sheet opens only once the player is known to be a guest. `from 4.1a:` lines on 5.4 and 7.2a. `dropPin` and `lockButton` moved to `e2e/pin.ts`, shared with `round.spec.ts`.
+  New tests, each with how it was seen failing:
+  - "a magic link moves a guest's play and report": the `linkGuest` call in `onLinkAccount` replaced with a no-op; failed at phone and web, the play's user null.
+  - "taps before the session is read": run before the fix; failed at phone and web, the sheet visible.
+  - "Google has not verified the address": `trustedProviders: ['google']` added to `auth.ts`; failed, redirected to `/` in place of the error.
+  `pnpm format` and `verify.sh` pass. Full `smoke.sh`: 121 passed, 1 skipped, 4 failed, the "after local midnight" tests of 4.0d. No screenshots taken: nothing looks different.
+  Open decisions taken: a signed-in player's tap made before the session is read does nothing. Left as is: the client's nickname fallback for older accounts (last [minor]).
+  The smoke database is kept between runs, so the move test uses a new address each time. Another session's smoke runs of these specs overlapped with this one around 14:30 local and blocked the port and the build lock; they were waited out.
+  Wish: `smoke.sh` starts from an empty database.
 
 ## 4.0d The "after local midnight" end-to-end tests fail after 11:00 UTC: `rounds.spec.ts` deletes a round they need
 - Read: PRD §6
@@ -1561,6 +1570,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4.1a: Today's Go Plus asks a guest to sign in before there is a Plus page. In the prototype it opens the page and the ask is on Get Plus (`plus.js:14`): move the ask to the buy button.
 
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
@@ -1690,6 +1700,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4.1a: Today's Play friends asks a guest to sign in. In the prototype the ask is on Start a room (`rooms.js:34`), and joining needs no account: move the ask to the create-room button.
 
 ## 7.2b The rooms service and the lobby: the service and its Dockerfile (in Compose unless OQ4 says otherwise), lobby with live player list and invite link
 - Read: PRD §3.8, §3.11, §4

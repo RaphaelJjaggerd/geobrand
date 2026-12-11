@@ -157,7 +157,8 @@ export function Today() {
         logoDev={logoDev}
         timerSeconds={seconds}
       />
-      <SignInSheet reason={signIn} onClose={() => setSignIn(null)} />
+      {/* a tap made before the session is read waits for it: only a guest is asked */}
+      <SignInSheet reason={account === null ? signIn : null} onClose={() => setSignIn(null)} />
     </Shell>
   )
 }
