@@ -2151,6 +2151,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 5.G (5.4 review): `Plus.tsx:106-108` works out `saving(page.plans)` twice; compute once while editing that page.
   2026-12-11: owner: no real Stripe keys for now; build against a stub and move the real keys and the real check to the launch checklist (8.7). Key precondition removed.
 
 ## 6.3 Stripe billing portal and subscription lifecycle (renew, cancel, expire), refunds and chargebacks (refunds issued in the Stripe dashboard, OQ10)
