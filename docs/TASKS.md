@@ -1239,6 +1239,14 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-11: found in 3.9 (`features/help/HelpSheet.tsx:23`).
   2026-12-11: How to play now states the timer from settings: a new `timerSeconds` server function in `features/play/functions.ts`, asked for by Today and passed to `HelpSheet`. Decisions the PRD left open: until the number arrives, or if the call fails, the sentence leaves the seconds out ("one at a time.") rather than guessing 30; Today asks once when it loads, so a page already open keeps the old number until reloaded. New test `e2e/help.spec.ts` saves 45 on the Settings screen, checks the sheet says 45 seconds, then saves 30 again; it failed at phone and web before the fix. The no-number wording has no test. Checked: the whole of `smoke.sh` passed (99 passed, 1 skipped); after it, only the screenshot line was removed from the new test, then `pnpm format` and `verify.sh` passed. Screenshots of the sheet at 45 seconds viewed at phone and web. No stubs.
   Wish: a shared e2e helper that changes a setting and restores it afterwards.
+  Review: approved 2026-12-11
+  Checked by the reviewer: covers `14537d3`. `verify.sh` passes (postgres, typecheck, test, lint). `smoke.sh e2e/help.spec.ts` passes at phone and web. The reviewer also ran a throwaway spec (deleted afterwards) that saved 45, opened How to play, took screenshots and restored 30. Both screenshots were viewed: the sheet reads "one at a time, 45 seconds each." at phone and at web, and the rest of the sheet and the credits line are unchanged.
+  Spec:
+  - The done criterion is met in the code and at runtime: `timerSeconds` reads the setting through `readSettings`, which the Settings save clears (PRD §3.2), so the sheet shows the saved value on the next load. The new test would fail against the old code, whose sentence was a fixed "30 seconds each". The open decisions (the seconds are left out until the number arrives; the number is read once per page load) are logged. No stubs, and nothing outside the card changed.
+  - [minor] `src/features/help/HelpSheet.tsx:27`: the wording without a number has no test. The log says so, and it is only a fallback.
+  Standards:
+  - Nothing to report. The new server function takes no input, like `logoDevCredit` next to it, so there is nothing for zod to check. The e2e `saveTimer` helper is the only one in `e2e/`, so nothing is duplicated (the shared helper is logged as a wish).
+  - [minor] `src/features/play/Today.tsx:36-37`: Today now makes two small GET calls when it loads (`logoDevCredit`, `timerSeconds`). Possible: merge them into one call if a third is added.
 
 ## 3.G Phase 3 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
