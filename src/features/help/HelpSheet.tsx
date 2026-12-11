@@ -13,14 +13,20 @@ export function HelpSheet({
   open,
   onClose,
   logoDev,
+  timerSeconds,
 }: {
   open: boolean
   onClose: () => void
   logoDev?: boolean
+  /** Left out of the text until it is known. */
+  timerSeconds?: number
 }) {
   return (
     <Sheet open={open} title="How to play" onClose={onClose}>
-      <p>You get five brands and athletes, one at a time, 30 seconds each.</p>
+      <p>
+        You get five brands and athletes, one at a time
+        {timerSeconds ? `, ${timerSeconds} seconds each` : ''}.
+      </p>
       <p>Drop a pin where each one is from, then lock it in.</p>
       {grades.map(({ grade, name, points }) => (
         <p key={grade} className="flex items-center gap-2">

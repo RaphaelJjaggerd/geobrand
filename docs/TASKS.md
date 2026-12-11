@@ -1233,10 +1233,12 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.9c How to play states the timer from settings: the sheet says "30 seconds each" whatever the Settings screen says
 - Read: PRD §3.12, §3.2
 - Done when: with the timer set to 45, How to play says 45 seconds; screenshots viewed at phone and web
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: found in 3.9 (`features/help/HelpSheet.tsx:23`).
+  2026-12-11: How to play now states the timer from settings: a new `timerSeconds` server function in `features/play/functions.ts`, asked for by Today and passed to `HelpSheet`. Decisions the PRD left open: until the number arrives, or if the call fails, the sentence leaves the seconds out ("one at a time.") rather than guessing 30; Today asks once when it loads, so a page already open keeps the old number until reloaded. New test `e2e/help.spec.ts` saves 45 on the Settings screen, checks the sheet says 45 seconds, then saves 30 again; it failed at phone and web before the fix. The no-number wording has no test. Checked: the whole of `smoke.sh` passed (99 passed, 1 skipped); after it, only the screenshot line was removed from the new test, then `pnpm format` and `verify.sh` passed. Screenshots of the sheet at 45 seconds viewed at phone and web. No stubs.
+  Wish: a shared e2e helper that changes a setting and restores it afterwards.
 
 ## 3.G Phase 3 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

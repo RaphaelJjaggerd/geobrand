@@ -4,6 +4,7 @@ import { getRequestHeaders } from '@tanstack/react-start/server'
 
 import { caller } from '~/features/account'
 import { db } from '~/shared/db/client'
+import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 import { now } from '~/shared/platform/clock'
@@ -36,6 +37,11 @@ export const nextEntry = createServerFn({ method: 'POST' })
 /** Whether a logo.dev logo can show, which the credits must then say (PRD §3.5). */
 export const logoDevCredit = createServerFn({ method: 'GET' }).handler(
   async () => logoDevToken() !== undefined && (await logosOn(db())),
+)
+
+/** The seconds each entry gets, which How to play states. */
+export const timerSeconds = createServerFn({ method: 'GET' }).handler(
+  async () => (await readSettings(db())).timerSeconds,
 )
 
 export const guess = createServerFn({ method: 'POST' })
