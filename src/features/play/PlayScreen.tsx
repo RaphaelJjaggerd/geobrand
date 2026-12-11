@@ -17,7 +17,7 @@ import { Toast } from '~/shared/ui/Toast'
 import { useToast } from '~/shared/ui/useToast'
 
 import { guess, hint, nextEntry, playResult, startRound } from './functions'
-import { NEEDS_PLUS, NO_ROUND, NOT_OVER_YET, OUT_OF_HINTS } from './inputs'
+import { NEEDS_PLUS, NO_ROUND, NOT_OVER_YET, OUT_OF_HINTS, PRACTICE_LIMIT } from './inputs'
 import { localDate, localZone } from './local-date'
 import { LOW_SECONDS, MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
 import { RevealCard } from './RevealCard'
@@ -62,14 +62,18 @@ const reportWho = (name: string, text: { place: string; region: string }) =>
 // what the server says of a past round that cannot be played
 const REFUSALS = [NEEDS_PLUS, NO_ROUND, NOT_OVER_YET]
 
-// Starts today's round, or the past one of `date`, or resumes it at the first entry not
-// yet guessed (D16).
-async function begin(date?: string) {
+// Starts today's round, or the past one of `date`, or a new practice round, or resumes a round
+// at the first entry not yet guessed (D16).
+async function begin(date?: string, practice?: boolean) {
   await ensureGuest()
   const today = localDate()
   const tz = localZone()
   const { playId, idx } = await startRound({
-    data: date ? { mode: 'archive', date, today, tz } : { mode: 'daily', date: today, tz },
+    data: practice
+      ? { mode: 'practice', today, tz }
+      : date
+        ? { mode: 'archive', date, today, tz }
+        : { mode: 'daily', date: today, tz },
   })
   // an entry left open past its time is closed as missed by `nextEntry`, so the grades are read after it
   const entry = idx < 5 ? await nextEntry({ data: { playId } }) : null
@@ -81,8 +85,11 @@ async function begin(date?: string) {
 const gradesByIndex = (rows: { idx: number; grade: Grade }[]) =>
   rows.reduce<Grade[]>((all, g) => Object.assign(all, { [g.idx]: g.grade }), [])
 
-/** `date` is the past round being replayed; without it, today's round. */
-export function PlayScreen({ date }: { date?: string }) {
+/**
+ * `date` is the past round being replayed; without it, today's round. `practice` plays a new
+ * brands practice round instead; it is not kept to resume, so leaving it ends it.
+ */
+export function PlayScreen({ date, practice }: { date?: string; practice?: boolean }) {
   const map = useRef<MapRef | null>(null)
   // read by the map's tap and by the timer, which outlive a render
   const placed = useRef<Pin | null>(null)
@@ -120,7 +127,7 @@ export function PlayScreen({ date }: { date?: string }) {
     // once, even when React runs effects twice
     if (started.current) return
     started.current = true
-    begin(date)
+    begin(date, practice)
       .then(({ earlier, entry: next }) => {
         setGrades(gradesByIndex(earlier.guesses))
         setTotal(earlier.total)
@@ -130,6 +137,9 @@ export function PlayScreen({ date }: { date?: string }) {
         setEntry(next)
       })
       .catch((error: unknown) => {
+        // the free practice rounds are used: Plus is the way on
+        if (practice && error instanceof Error && error.message === PRACTICE_LIMIT)
+          return void navigate({ to: '/plus', replace: true })
         // an address typed by hand; the archive shows which rounds can be played
         if (date && error instanceof Error && REFUSALS.includes(error.message))
           return void navigate({ to: '/archive', replace: true })
@@ -374,11 +384,17 @@ export function PlayScreen({ date }: { date?: string }) {
       )}
       <Toast message={toast} />
       <Sheet open={leaving} title="Leave this round?" onClose={() => setLeaving(false)}>
-        <p>
-          Your round is saved. {date ? 'Open it again from the Archive' : 'Come back today'} to
-          carry on from here. The timer keeps running while you are away, and an entry that runs out
-          of time scores 0.
-        </p>
+        {practice ? (
+          <p>
+            A practice round is not kept. Leave now and it still counts as one of your rounds today.
+          </p>
+        ) : (
+          <p>
+            Your round is saved. {date ? 'Open it again from the Archive' : 'Come back today'} to
+            carry on from here. The timer keeps running while you are away, and an entry that runs
+            out of time scores 0.
+          </p>
+        )}
         <Button look="primary" onClick={() => setLeaving(false)}>
           Keep playing
         </Button>

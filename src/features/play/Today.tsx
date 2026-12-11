@@ -169,7 +169,11 @@ export function Today() {
         logoDev={logoDev}
         timerSeconds={seconds}
       />
-      <PracticeSheet open={practising} onClose={() => setPractising(false)} onBrands={soon} />
+      <PracticeSheet
+        open={practising}
+        onClose={() => setPractising(false)}
+        onBrands={() => void navigate({ to: '/practice' })}
+      />
       {/* a tap made before the session is read waits for it: only a guest is asked */}
       <SignInSheet reason={account === null ? signIn : null} onClose={() => setSignIn(null)} />
       {account && (

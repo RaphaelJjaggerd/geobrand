@@ -22,7 +22,7 @@ const wording = ({ plus, left }: Left) =>
 type Props = {
   open: boolean
   onClose: () => void
-  // brands practice has no screen yet
+  // starts a brands practice round
   onBrands: () => void
 }
 
