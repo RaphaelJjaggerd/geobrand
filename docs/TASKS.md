@@ -1751,6 +1751,11 @@ sign-off line from the owner is in that card's Log, e.g.
   Open decisions taken: the 30 days end yesterday (UTC), since the nightly job writes a day after it ends and today has its own tiles; the charts are the seven numbers §3.9 lists for today, so `newPlayers` is not charted; a day with no row reads "No data" and draws no column; finish rate is on a 0 to 100% scale, the others up to their highest day; with no rows at all, one line says the numbers arrive at 03:00 UTC.
   Stubs: Plus buys and revenue chart as 0 until 6.2.
   Wish: one list of tables for the integration tests to truncate (also wished on 4.6, 4.7 and 4.8a).
+  Review: approved 2026-12-11. verify.sh passes; `smoke.sh e2e/admin-overview.spec.ts` passes at phone and web, and both screenshots were viewed: charts, the picked day and the table render as logged.
+  - [minor] Standards: `DailyCharts.tsx:9-10` copies the `number` and `money` formatters from `Overview.tsx:7-8` (possible duplicated code). Share them once a third screen needs them.
+  - [minor] Standards: `overview.int.test.ts:21` has a missing space in `factchecks,reports`. The truncate-list wish would fix this.
+  - [minor] Spec: `e2e/admin-overview.spec.ts:6` works out the days from the runner's clock and the server works them out from its own. A run that crosses 00:00 UTC would fail. It also leaves its `daily_stats` rows in the shared database.
+  - [minor] Spec: a day with no row and a day of zeros both draw no column (logged decision). Only the picked-day text tells them apart. A faint "no data" marker would help when someone scans the chart.
 
 ## 4.9 Email through Resend for every auth email (magic link, verification, password reset) when a key is set
 - Read: PRD §2 D7
