@@ -149,3 +149,109 @@ test('with Google keys the sheet leads with Google, which goes to Google', async
 
   await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//)
 })
+
+const accountSheet = (page: Page) => page.getByRole('dialog', { name: 'Your account' })
+
+/** The link in the last mail to this address, from the test mail route. */
+async function mailedLink(request: APIRequestContext, email: string) {
+  const mail = await request.get(`/api/test/mail?to=${email}`)
+  const { text } = (await mail.json()) as { text: string }
+  return text.match(/https?:\/\/\S+/)![0]
+}
+
+/** From the home screen: opens the sheet on its password form and fills it in. */
+async function fillPasswordForm(page: Page, email: string, password: string) {
+  await page.getByTestId('account-chip').getByRole('button').click()
+  await sheet(page).getByRole('button', { name: 'Use a password instead' }).click()
+  await sheet(page).getByLabel('Email').fill(email)
+  await sheet(page).getByLabel('Password', { exact: true }).fill(password)
+}
+
+test('email and password: sign up, verify, sign out, reset the password, sign in again', async ({
+  page,
+  request,
+}, testInfo) => {
+  const name = `keyed-${testInfo.project.name}-${Date.now()}`
+  const email = `${name}@example.com`
+  const chip = page.getByTestId('account-chip')
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    // a guest with a play, which should follow them
+    await page.goto('/play')
+    await dropPin(page)
+    await lockButton(page).click()
+    await expect(page.getByRole('button', { name: 'Report this answer' })).toBeVisible()
+    const session = await page.request.get('/api/auth/get-session')
+    const guest = ((await session.json()) as { user: { id: string } }).user.id
+    const [play] = await db`select id from plays where user_id = ${guest}`
+
+    await open(page)
+    await chip.getByRole('button').click()
+    await sheet(page).getByRole('button', { name: 'Use a password instead' }).click()
+    await sheet(page).getByRole('button', { name: 'Create an account' }).click()
+    await sheet(page).getByLabel('Email').fill(email)
+    await sheet(page).getByLabel('Password', { exact: true }).fill('first password')
+    await sheet(page).getByRole('button', { name: 'Create account' }).click()
+    await expect(sheet(page).getByRole('status')).toHaveText(
+      'Check your email to confirm your address.',
+    )
+
+    await open(page, await mailedLink(request, email))
+    await expect(chip).toHaveText(name)
+    const [account] = await db`select id from "user" where email = ${email}`
+    const [moved] = await db`select user_id from plays where id = ${play!.id}`
+    expect(moved?.user_id).toBe(account!.id)
+
+    await chip.getByRole('button').click()
+    await accountSheet(page).getByRole('button', { name: 'Sign out' }).click()
+    await expect(chip).toHaveText('Sign in')
+
+    await chip.getByRole('button').click()
+    await sheet(page).getByRole('button', { name: 'Use a password instead' }).click()
+    await sheet(page).getByRole('button', { name: 'Forgot password?' }).click()
+    await sheet(page).getByLabel('Email').fill(email)
+    await sheet(page).getByRole('button', { name: 'Send me a reset link' }).click()
+    await expect(sheet(page).getByRole('status')).toHaveText(
+      'If that address has an account, a reset link is on its way.',
+    )
+
+    await page.goto(await mailedLink(request, email))
+    // typing before React has taken over the page is lost
+    await expect(async () => {
+      await page.getByLabel('New password').fill('second password')
+      await page.getByRole('button', { name: 'Save new password' }).click()
+      await expect(page.getByRole('status')).toContainText('Password changed.', { timeout: 1000 })
+    }).toPass()
+    await page.getByRole('link', { name: 'Back to today' }).click()
+    await expect(page.locator('.globe canvas')).toBeVisible()
+    await expect(chip).toHaveText('Sign in')
+
+    await fillPasswordForm(page, email, 'first password')
+    await sheet(page).getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(sheet(page).getByRole('alert')).toHaveText('Wrong email or password.')
+    await sheet(page).getByLabel('Password', { exact: true }).fill('second password')
+    await sheet(page).getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(chip).toHaveText(name)
+
+    await chip.getByRole('button').click()
+    await accountSheet(page).getByLabel('Current password').fill('not the password')
+    await accountSheet(page).getByLabel('New password').fill('third password')
+    await accountSheet(page).getByRole('button', { name: 'Change password' }).click()
+    await expect(accountSheet(page).getByRole('alert')).toHaveText(
+      'That is not your current password.',
+    )
+    await accountSheet(page).getByLabel('Current password').fill('second password')
+    await accountSheet(page).getByRole('button', { name: 'Change password' }).click()
+    await expect(accountSheet(page).getByRole('status')).toHaveText('Password changed.')
+  } finally {
+    await db.end()
+  }
+})
+
+for (const search of ['?error=INVALID_TOKEN', '', '?token[]=1'])
+  test(`a reset page opened with "${search}" says the link no longer works`, async ({ page }) => {
+    await page.goto(`/reset-password${search}`)
+
+    await expect(page.getByRole('alert')).toContainText('That reset link no longer works.')
+    await expect(page.getByLabel('New password')).toHaveCount(0)
+  })

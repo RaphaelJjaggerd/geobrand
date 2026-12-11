@@ -1415,9 +1415,27 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.1b Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account
 - Read: PRD §2 D6 D7, §3.6, §6
 - Done when: Integration: password sign-in is refused until the email is verified; a wrong password is refused; a reset link works once and not after it expires; change password refuses a wrong current password; signing up with an email that already has an account does not create a second user. Runtime (end-to-end): sign up, verify through the link from the test-only route, sign out, reset the password through its link, sign in with the new one; the 4.2 linking test also passes for email-and-password sign-up sign-up: a guest's plays and reports move to the new account
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-11: Built: email and password in `auth.ts` (sign-in refused until verified and the refusal mails a new link; opening the verification link signs in, which links the guest; reset and verification links last an hour; a reset signs out every session). The sign-in sheet keeps the magic link first, with "Use a password instead" leading to sign in, create account and forgot password. New `/reset-password` page. A first Your account sheet, opened from the chip: who is signed in, change password (only for an account that has one) and sign out. An owner who signs up with a password gets `admin` when the address is verified (`user.update.after`). The dev-server and cookie-browser helpers moved from `linking.int.test.ts` to `tests/setup/auth-app.ts`. No migration: the tables already had the columns.
+  New tests, each with how it was seen failing (the `auth.ts` breaks were made one at a time and reverted):
+  - "refuses a password sign-in until the email is verified": `requireEmailVerification: false`.
+  - "refuses a wrong password": password check made to accept anything.
+  - "lets a reset link set a new password once": `revokeSessionsOnPasswordReset: false`. The second-use assertion was not broken on its own.
+  - "refuses a reset link after it expires": reset lifetime doubled. The test moves `expiresAt` into the past in the database in place of waiting.
+  - "changes the password only with the current one": password check made to accept anything.
+  - "no second user, and leaves the password": `onExistingUserSignUp` removed.
+  - "no second user, over a magic link account": `requireEmailVerification: false`.
+  - "makes the owner's address admin once it is verified": the update hook made to do nothing.
+  - both "guest linking by email and password" tests: `autoSignInAfterVerification: false`.
+  - end-to-end "email and password: sign up, verify, sign out, reset…" (also checks the guest's play moves, and change password): run before the UI existed; failed at phone and web.
+  - end-to-end "a reset page opened with …" (three addresses): run before the page existed; failed at phone and web.
+  `pnpm format` and `verify.sh` pass. Full `smoke.sh`: 133 passed, 1 skipped. Screenshots viewed at phone and web (sheet, account sheet, reset page), taken with a throwaway spec since deleted. The prototype has no password forms or reset page; they use the sheet's and the Today card's styles.
+  Open decisions taken: signing up with an address that has an account answers as if it worked (Better Auth's default, so it does not reveal who has an account) and mails the owner to use a sign-in link or "Forgot password?"; that is also how a magic-link or Google account gets a password. Passwords need 8 characters (Better Auth's default). Changing the password signs out other sessions. Sign-up asks for no name.
+  Stubs: the Your account sheet has no nickname or delete (4.3).
+  Gaps, from reading Better Auth's code, not tried: an expired verification link comes back with `?error=` and no message (as magic links do); a link opened in another browser does not link the guest until they sign in with the password in their own; Google sign-in is refused for an address whose password sign-up was never verified (a magic link works, and removes that password); if someone signs up with another person's address and that person opens the mailed link, the password that was typed becomes valid.
+  Wish: none new.
 
 ## 4.1c Facebook sign-in behind the `facebook` flag (off by default)
 - Read: PRD §2 D6, §3.6, §3.9
@@ -1433,6 +1451,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4.1b: `account/AccountSheet.tsx` exists with change password and sign out; add the nickname and delete to it.
 
 ## 4.4 Streaks and Stats: `myStats`, tiles, last-rounds bars
 - Read: PRD §3.4, §3.12
@@ -1517,6 +1536,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4.1b: there is a fourth auth email, "You already have an account" (`onExistingUserSignUp`), which has no link.
   2026-12-11: owner: no real Resend keys for now; build against a stub and move the real keys and the real check to the launch checklist (8.7). Key precondition removed.
 
 ## 4B.G Phase 4B gate

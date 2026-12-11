@@ -1,9 +1,11 @@
-// The Save your progress sheet (PRD §3.6): why it is asking, then Google, then email.
+// The Save your progress sheet (PRD §3.6): why it is asking, then Google, then email,
+// by a sign-in link or a password.
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { Button } from '~/shared/ui/Button'
 import { Sheet } from '~/shared/ui/Sheet'
 
+import { Field, NewPasswordField } from './Field'
 import { signInMethods } from './functions'
 import { authClient } from './guest'
 
@@ -17,6 +19,28 @@ const reasons = {
 
 export type SignInReason = keyof typeof reasons
 
+/** The email form on show: what its button says, and where its links lead. */
+const forms = {
+  link: { submit: 'Send me a sign-in link', others: ['password'] },
+  password: { submit: 'Sign in', others: ['signUp', 'forgot', 'link'] },
+  signUp: { submit: 'Create account', others: ['password'] },
+  forgot: { submit: 'Send me a reset link', others: ['password'] },
+} as const
+
+type Form = keyof typeof forms
+
+const linkText = (to: Form, from: Form) =>
+  ({
+    link: 'Email me a link instead',
+    password: from === 'link' ? 'Use a password instead' : 'Sign in with a password',
+    signUp: 'Create an account',
+    forgot: 'Forgot password?',
+  })[to]
+
+type Outcome = { sent: string } | { failed: string } | null
+
+const failed = { failed: 'Signing in did not work. Try again.' }
+
 type Props = {
   // null: the sheet is closed
   reason: SignInReason | null
@@ -25,8 +49,11 @@ type Props = {
 
 export function SignInSheet({ reason, onClose }: Props) {
   const [google, setGoogle] = useState(false)
+  const [form, setForm] = useState<Form>('link')
   const [email, setEmail] = useState('')
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
+  const [password, setPassword] = useState('')
+  const [sending, setSending] = useState(false)
+  const [outcome, setOutcome] = useState<Outcome>(null)
 
   useEffect(() => {
     signInMethods()
@@ -35,7 +62,7 @@ export function SignInSheet({ reason, onClose }: Props) {
       .catch(console.error)
   }, [])
 
-  // either way of signing in leaves the page, and comes back to where the player was
+  // every way of signing in leaves the page, and comes back to where the player was
   const callbackURL = () => window.location.pathname
 
   async function withGoogle() {
@@ -43,18 +70,63 @@ export function SignInSheet({ reason, onClose }: Props) {
       provider: 'google',
       callbackURL: callbackURL(),
     })
-    if (error) setState('failed')
+    if (error) setOutcome(failed)
   }
 
-  async function sendLink(event: FormEvent) {
+  async function send(): Promise<Outcome> {
+    if (form === 'link') {
+      const { error } = await authClient.signIn.magicLink({ email, callbackURL: callbackURL() })
+      return error ? failed : { sent: 'Check your email for the link.' }
+    }
+    if (form === 'signUp') {
+      const { error } = await authClient.signUp.email({
+        // no name asked for: the nickname starts as the first part of the email
+        name: '',
+        email,
+        password,
+        callbackURL: callbackURL(),
+      })
+      return error ? failed : { sent: 'Check your email to confirm your address.' }
+    }
+    if (form === 'forgot') {
+      const { error } = await authClient.requestPasswordReset({
+        email,
+        redirectTo: '/reset-password',
+      })
+      return error
+        ? failed
+        : { sent: 'If that address has an account, a reset link is on its way.' }
+    }
+    // success loads the page again, signed in
+    const { error } = await authClient.signIn.email({
+      email,
+      password,
+      callbackURL: callbackURL(),
+    })
+    if (!error) return null
+    if (error.code === 'EMAIL_NOT_VERIFIED')
+      return { failed: 'Confirm your email first: we have sent you a new link.' }
+    return error.code === 'INVALID_EMAIL_OR_PASSWORD'
+      ? { failed: 'Wrong email or password.' }
+      : failed
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault()
-    setState('sending')
-    const { error } = await authClient.signIn.magicLink({ email, callbackURL: callbackURL() })
-    setState(error ? 'failed' : 'sent')
+    setSending(true)
+    setOutcome(null)
+    setOutcome(await send())
+    setSending(false)
+  }
+
+  function show(next: Form) {
+    setForm(next)
+    setPassword('')
+    setOutcome(null)
   }
 
   function close() {
-    setState('idle')
+    show('link')
     onClose()
   }
 
@@ -68,24 +140,38 @@ export function SignInSheet({ reason, onClose }: Props) {
           Continue with Google
         </Button>
       )}
-      <form onSubmit={sendLink} className="grid gap-3">
-        <label className="grid gap-1 text-sm font-bold">
-          Email
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="h-12 rounded-xl border-3 border-ink px-3 text-base font-normal"
+      <form onSubmit={submit} className="grid gap-3">
+        <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />
+        {form === 'password' && (
+          <Field
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={setPassword}
           />
-        </label>
-        <Button look="primary" type="submit" disabled={state === 'sending'}>
-          Send me a sign-in link
+        )}
+        {form === 'signUp' && (
+          <NewPasswordField label="Password" value={password} onChange={setPassword} />
+        )}
+        <Button look="primary" type="submit" disabled={sending}>
+          {forms[form].submit}
         </Button>
       </form>
-      {state === 'sent' && <p role="status">Check your email for the link.</p>}
-      {state === 'failed' && <p role="alert">Signing in did not work. Try again.</p>}
+      {outcome && 'sent' in outcome && <p role="status">{outcome.sent}</p>}
+      {outcome && 'failed' in outcome && <p role="alert">{outcome.failed}</p>}
+      <div className="flex flex-wrap justify-center gap-x-4 text-[13px]">
+        {forms[form].others.map((other) => (
+          <button
+            key={other}
+            type="button"
+            className="py-1 font-extrabold underline"
+            onClick={() => show(other)}
+          >
+            {linkText(other, form)}
+          </button>
+        ))}
+      </div>
     </Sheet>
   )
 }

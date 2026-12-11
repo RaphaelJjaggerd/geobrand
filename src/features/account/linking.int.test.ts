@@ -3,35 +3,34 @@
 // itself is stubbed: only its token exchange is answered here.
 import { fileURLToPath } from 'node:url'
 
-import { sql } from 'drizzle-orm'
-import { createServer, type Plugin, type ViteDevServer } from 'vite'
+import { eq, sql } from 'drizzle-orm'
+import type { Plugin } from 'vite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { db } from '~/shared/db/client'
 import { categories, entries, guesses, plays, reports, rounds, user } from '~/shared/db/schema'
 
+import {
+  openMailedLink,
+  post,
+  sessionUserId,
+  signIn,
+  signUp,
+  startApp,
+  type Browser,
+} from '../../../tests/setup/auth-app'
 import { googlePerson } from '../../../tests/setup/google-token-stub'
 
-let server: ViteDevServer
-let origin: string
+let app: Awaited<ReturnType<typeof startApp>>
 
 beforeAll(async () => {
-  process.env.TEST_MODE = '1'
   process.env.GOOGLE_CLIENT_ID = 'test-client-id'
   process.env.GOOGLE_CLIENT_SECRET = 'test-client-secret'
-  server = await createServer({
-    server: { host: '127.0.0.1', port: 0 },
-    logLevel: 'error',
-    plugins: [stubGoogle],
-  })
-  await server.listen()
-  const address = server.httpServer!.address()
-  if (!address || typeof address === 'string') throw new Error('dev server has no port')
-  origin = `http://127.0.0.1:${address.port}`
+  app = await startApp([stubGoogle])
 }, 60000)
 
 afterAll(async () => {
-  await server.close()
+  await app.close()
   await db().$client.end()
 })
 
@@ -45,38 +44,9 @@ beforeEach(async () => {
   await db().execute(sql`delete from "user"`)
 })
 
-type Browser = ReturnType<typeof browser>
+const browser = () => app.browser()
 
-/** Keeps cookies and sends its origin, as far as auth cares. */
-function browser() {
-  const cookies = new Map<string, string>()
-  return async (path: string, init: RequestInit = {}) => {
-    const headers = new Headers(init.headers)
-    headers.set('origin', origin)
-    headers.set('cookie', [...cookies].map(([k, v]) => `${k}=${v}`).join('; '))
-    const response = await fetch(`${origin}${path}`, { ...init, headers, redirect: 'manual' })
-    for (const cookie of response.headers.getSetCookie()) {
-      const pair = cookie.split(';')[0]!
-      const at = pair.indexOf('=')
-      cookies.set(pair.slice(0, at), pair.slice(at + 1))
-    }
-    return response
-  }
-}
-
-const post = (request: Browser, path: string, body: object) =>
-  request(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-
-async function signedInId(request: Browser) {
-  const session = (await (await request('/api/auth/get-session')).json()) as {
-    user: { id: string }
-  } | null
-  return session!.user.id
-}
+const signedInId = async (request: Browser) => (await sessionUserId(request))!
 
 async function becomeGuest(request: Browser) {
   expect((await post(request, '/api/auth/sign-in/anonymous', {})).status).toBe(200)
@@ -87,11 +57,7 @@ async function becomeGuest(request: Browser) {
 async function signInWithLink(request: Browser, email: string) {
   const asked = await post(request, '/api/auth/sign-in/magic-link', { email, callbackURL: '/' })
   expect(asked.status).toBe(200)
-  const mail = await request(`/api/test/mail?to=${encodeURIComponent(email)}`)
-  const { text } = (await mail.json()) as { text: string }
-  // Better Auth builds the link with its default address.
-  const url = new URL(text.match(/https?:\/\/\S+/)![0])
-  expect((await request(`${url.pathname}${url.search}`)).status).toBe(302)
+  expect((await openMailedLink(request, email)).status).toBe(302)
   return signedInId(request)
 }
 
@@ -131,6 +97,22 @@ async function signInWithGoogle(request: Browser, email: string) {
   const back = await backFromGoogle(request, email)
   // a refused sign-in redirects too, to an error page
   expect(back.headers.get('location')).toBe('/')
+  return signedInId(request)
+}
+
+/**
+ * A new address signs up and opens the verification link in the same browser; an address
+ * with an account signs in with its password. Returns the account's id.
+ */
+async function signInWithPassword(request: Browser, email: string) {
+  const password = 'first password'
+  const existing = await db().select({ id: user.id }).from(user).where(eq(user.email, email))
+  if (existing.length) {
+    expect((await signIn(request, email, password)).status).toBe(200)
+  } else {
+    expect((await signUp(request, email, password)).status).toBe(200)
+    expect((await openMailedLink(request, email)).status).toBe(302)
+  }
   return signedInId(request)
 }
 
@@ -206,9 +188,10 @@ const reportRows = () =>
 const accounts = () => db().select({ id: user.id, nickname: user.nickname }).from(user)
 
 describe.each([
-  { method: 'magic link', signIn: signInWithLink, nickname: 'player' },
-  { method: 'Google', signIn: signInWithGoogle, nickname: googlePerson.name },
-])('guest linking by $method', ({ signIn, nickname }) => {
+  { method: 'magic link', signInBy: signInWithLink, nickname: 'player' },
+  { method: 'email and password', signInBy: signInWithPassword, nickname: 'player' },
+  { method: 'Google', signInBy: signInWithGoogle, nickname: googlePerson.name },
+])('guest linking by $method', ({ signInBy, nickname }) => {
   it("moves a guest's daily play, its guesses and a report to the new account", async () => {
     const { entryIds, roundIds } = await seed()
     const request = browser()
@@ -216,7 +199,7 @@ describe.each([
     await playDaily(guest, roundIds[0], entryIds[0], 100)
     await report(guest, entryIds[0], 'from the guest')
 
-    const account = await signIn(request, 'player@example.com')
+    const account = await signInBy(request, 'player@example.com')
 
     expect(account).not.toBe(guest)
     expect(await playRows()).toEqual([{ userId: account, roundId: roundIds[0], total: 100 }])
@@ -230,7 +213,7 @@ describe.each([
   it("keeps the account's row where both have the same round or report, and moves the rest", async () => {
     const { entryIds, roundIds } = await seed()
     const earlier = browser()
-    const account = await signIn(earlier, 'player@example.com')
+    const account = await signInBy(earlier, 'player@example.com')
     await playDaily(account, roundIds[0], entryIds[0], 200)
     await report(account, entryIds[0], 'from the account')
 
@@ -241,7 +224,7 @@ describe.each([
     await report(guest, entryIds[0], 'from the guest')
     await report(guest, entryIds[1], 'only the guest')
 
-    expect(await signIn(request, 'player@example.com')).toBe(account)
+    expect(await signInBy(request, 'player@example.com')).toBe(account)
 
     expect(await playRows()).toEqual([
       { userId: account, roundId: roundIds[0], total: 200 },

@@ -2,6 +2,7 @@ import { createServerOnlyFn } from '@tanstack/react-start'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { admin, anonymous, magicLink } from 'better-auth/plugins'
+import { eq } from 'drizzle-orm'
 
 import { db } from '~/shared/db/client'
 import * as schema from '~/shared/db/schema'
@@ -13,12 +14,49 @@ import { linkGuest } from './link-guest.server'
 import { defaultNickname } from './nickname'
 
 const MAGIC_LINK_MINUTES = 5
+// verification and password reset links
+const EMAIL_LINK_SECONDS = 60 * 60
 
 const createAuth = () =>
   betterAuth({
     database: drizzleAdapter(db(), { provider: 'pg', schema }),
     // input: false: no auth request may set it; Your account (4.3) will.
     user: { additionalFields: { nickname: { type: 'string', required: false, input: false } } },
+    // Password sign-in works only once the address is verified, so nobody can claim
+    // someone else's (PRD §3.6).
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      resetPasswordTokenExpiresIn: EMAIL_LINK_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: ({ user, url }) =>
+        mail().send({
+          to: user.email,
+          subject: 'Reset your password',
+          text: `Open this link to choose a new password:\n${url}\n\nIt works once and expires in an hour.`,
+        }),
+      // The sign-up answers as if it had worked, so that it does not tell a stranger who
+      // has an account; the address's owner is told here.
+      onExistingUserSignUp: ({ user }) =>
+        mail().send({
+          to: user.email,
+          subject: 'You already have an account',
+          text: 'Someone, hopefully you, tried to sign up with this address, which already has an account. Sign in with a sign-in link, or use "Forgot password" to set a new password.',
+        }),
+    },
+    emailVerification: {
+      expiresIn: EMAIL_LINK_SECONDS,
+      // a refused sign-in mails a fresh link
+      sendOnSignIn: true,
+      // opened in the guest's browser, this signs in and so links the guest
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: ({ user, url }) =>
+        mail().send({
+          to: user.email,
+          subject: 'Confirm your email',
+          text: `Open this link to confirm your email and sign in:\n${url}\n\nIt expires in an hour.`,
+        }),
+    },
     // An email that already has an account signs in to it; Better Auth does this for
     // Google only when Google reports the address verified.
     socialProviders: { google: googleKeys() ?? undefined },
@@ -31,11 +69,21 @@ const createAuth = () =>
               ? undefined
               : defaultNickname(created.name, created.email)
             // Only a verified address can be the owner's: a magic link verifies it, and a
-            // password sign-up (4.1b) must not become admin before its email is confirmed.
+            // password sign-up must not become admin before its email is confirmed.
             const role = created.emailVerified
               ? roleFor(created.email, typeof created.role === 'string' ? created.role : null)
               : created.role
             return { data: { ...created, nickname, role } }
+          },
+        },
+        // an owner who signed up with a password becomes admin when the address is verified
+        update: {
+          after: async (updated) => {
+            if (!updated.emailVerified || roleFor(updated.email) !== 'admin') return
+            await db()
+              .update(schema.user)
+              .set({ role: 'admin' })
+              .where(eq(schema.user.id, updated.id))
           },
         },
       },

@@ -2,7 +2,13 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
-import { ensureGuest, SignInSheet, useAccount, type SignInReason } from '~/features/account'
+import {
+  AccountSheet,
+  ensureGuest,
+  SignInSheet,
+  useAccount,
+  type SignInReason,
+} from '~/features/account'
 import { Credits, HelpSheet } from '~/features/help'
 import type { MapView } from '~/shared/geo/view/map-view'
 import { homeGlobe } from '~/shared/geo/view/skin'
@@ -28,6 +34,7 @@ export function Today() {
   // an account is asked for only when something needs one; Plus (5.4) and rooms (7.2) are
   // still to come, so with an account there is nothing to show yet
   const needsAccount = (reason: SignInReason) => () => (account ? soon() : setSignIn(reason))
+  const [accountOpen, setAccountOpen] = useState(false)
   const navigate = useNavigate()
   const [finished, setFinished] = useState(false)
   const [roundNumber, setRoundNumber] = useState<number | null>(null)
@@ -77,9 +84,8 @@ export function Today() {
             <IconButton label="How to play" round onClick={() => setHelp(true)}>
               <HelpIcon />
             </IconButton>
-            {/* Your account (4.3) will open from here once signed in */}
             <span data-testid="account-chip">
-              <Chip onClick={needsAccount('account')}>
+              <Chip onClick={account ? () => setAccountOpen(true) : needsAccount('account')}>
                 <span className="max-w-[10ch] truncate">{account?.nickname ?? 'Sign in'}</span>
               </Chip>
             </span>
@@ -159,6 +165,13 @@ export function Today() {
       />
       {/* a tap made before the session is read waits for it: only a guest is asked */}
       <SignInSheet reason={account === null ? signIn : null} onClose={() => setSignIn(null)} />
+      {account && (
+        <AccountSheet
+          open={accountOpen}
+          nickname={account.nickname}
+          onClose={() => setAccountOpen(false)}
+        />
+      )}
     </Shell>
   )
 }
