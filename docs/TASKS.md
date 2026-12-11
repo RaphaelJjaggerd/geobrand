@@ -2041,10 +2041,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.4b The sign-in end-to-end tests fail since 5.4 moved the ask to the Plus page's buy button
 - Read: PRD §3.12
 - Done when: Runtime (end-to-end): `e2e/sign-in.spec.ts` passes at phone and web; Go Plus opens the Plus page and Get Plus asks a guest to sign in; a signed-in player's Get Plus is not asked
-- Status: in-progress
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 5.4a: six tests fail at HEAD (before 5.4a): "Go Plus asks a guest to sign in and says why", "a magic link signs a new player in…" and "a signed-in player who taps before the session is read is not asked to sign in", each at phone and web. They tap Today's Go Plus, which now just opens `/plus` (5.4).
+  2026-12-11 (5.4b): test-only fix in `e2e/sign-in.spec.ts`; no source changed. Removed the "Go Plus asks a guest to sign in" row from the loop (`plus.spec.ts` already asserts that path through Get Plus). The signed-in magic-link test now taps Go Plus then Get Plus and expects the "Payments open soon." toast with no sheet. The early-tap test opens `/plus`, lets the first `get-session` through (it enables Get Plus) and holds the later one that says who the player is, taps, expects no sheet, releases, then expects a second tap to buy. Decision: the Plus page has no account chip, so that test no longer asserts the chip. Seen failing: I changed `Plus.tsx` so the sheet opens whenever `asking` is set (ignoring the held session) and the early-tap test failed at phone and web on `toBeHidden`; change undone. The other changed assertions were not run against broken code. `pnpm format` and `verify.sh` pass; `smoke.sh e2e/sign-in.spec.ts` 28 passed, and `e2e/plus.spec.ts` passed in the earlier run. No screenshots (no UI change).
 
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
