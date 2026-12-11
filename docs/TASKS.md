@@ -2161,11 +2161,13 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 6.0 Widen the address check to routes with `validateSearch`: each needs an end-to-end case that opens it with a value that is not valid and expects a list or the screen's normal state, never the bare error page
 - Read: docs/STANDARDS.md, scripts/verify.sh, PRD §3.12
 - Done when: `verify.sh` fails, naming the route, when a `.tsx` route under `src/routes/` with `validateSearch` has no call to a helper that opens it with an invalid search value and expects no error text (the `routes` check from 5.0, extended). It passes with `admin/_panel/entries`, `admin/_panel/players`, `play` and `reset-password` covered; any of them found going to the error page is fixed on this card. Seen failing with one of the cases removed.
-- Status: in-progress
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 5.G (5.1 review, repeat of 3.2, 3.3, 4.7).
   2026-12-11: from 5.G (5.0 review minors, carried here): `e2e/long-address.ts:3` imports with a `.ts` extension, and `scripts/check-route-cases.ts` words a message with the literal `'undefined'`. This card rewrites that check and its helper, so fix both if still wrong.
+  2026-12-12: built. `e2e/invalid-search.ts` (`invalidSearchShowsNormalState(route, {search, shows})`: opens the route with the search string, signs in as owner for `/admin` routes, expects the screen's normal state and no "Something went wrong") and `e2e/invalid-search.spec.ts` with four cases (entries `tier=9&page=-3&kind=zzz...`, players `page=abc&search[]=x`, play `date=2026-13-45`, reset-password `token=123`). `scripts/check-route-cases.ts` now checks both rules in one pass: a `$` route needs `longAddressGoesToList`, a route containing `validateSearch` needs `invalidSearchShowsNormalState`; the verify line is unchanged. None of the four routes went to the error page, so no route fix was needed. Carried minors fixed: the `.ts` extension is dropped from the `long-address.ts` import; the check now reports a route with no `createFileRoute` path instead of printing `'undefined'`. The STANDARDS address line now names both helpers. Open decision taken: the error page is detected by the text "Something went wrong" (the existing archive spec's marker); `/play` is also covered in `archive.spec.ts`, left as is. Stubs: none. Wish: the check matches `validateSearch` as text, so a mention in a comment would demand a case.
+  Seen failing: the new cases passed against the running app (8 of 8, phone and web); I did not break a route to see them fail. The check was seen failing by deleting the reset-password call: `error: src\routes\reset-password.tsx: no invalid search case...`, exit 1; restored, exit 0. `verify.sh` all passed.
 
 ## 6.0b A screenshots spec: one screenshot per screen and sheet, at phone and web, saved where a builder and reviewer can open it
 - Read: PRD §3.12
