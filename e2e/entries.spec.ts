@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 
 import { fillEntry, iceland, tapPlace } from './entry-form'
+import { longAddressGoesToList } from './long-address'
 import { signInAsOwner } from './sign-in-as-owner'
 
 // inland Norway, away from the coast
@@ -52,6 +53,11 @@ test('clearing the founding place removes it, and a refusal reads as a sentence'
   await expect(page.getByLabel('Founding city')).toHaveValue('')
   await expect(page.getByLabel('Founding country')).toHaveValue('')
   await expect(page.getByTestId('origin-pin')).toContainText('not picked')
+})
+
+longAddressGoesToList('/admin/_panel/entry/$id', {
+  url: /\/admin\/entries/,
+  shows: (page) => page.getByRole('heading', { name: 'Entries' }),
 })
 
 test('a bad entry address goes back to the list', async ({ page, request }) => {

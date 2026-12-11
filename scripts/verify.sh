@@ -32,4 +32,5 @@ echo "postgres: ok"
 run typecheck pnpm run typecheck
 run test      pnpm run test
 run lint      pnpm run lint
+run routes    node scripts/check-route-cases.ts
 echo "verify: all passed"

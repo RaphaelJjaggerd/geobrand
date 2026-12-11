@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
+import { longAddressGoesToList } from './long-address'
 import { signInAsOwner } from './sign-in-as-owner'
 
 /** Makes an account by signing in by magic link, apart from the page's own session. */
@@ -71,17 +72,22 @@ test('a search with a null byte in it is ignored on the players list', async ({
 })
 
 // ids typed into the address bar that name no player (docs/STANDARDS.md: back to the list)
-for (const [what, id] of [
-  ['longer than any id', 'x'.repeat(101)],
-  ['with a null byte in it', '%00'],
-] as const)
-  test(`a player address ${what} goes back to the list`, async ({ page, playwright, baseURL }) => {
-    const owner = await playwright.request.newContext({ baseURL })
-    await signInAsOwner(page, owner)
+longAddressGoesToList('/admin/_panel/player/$id', {
+  url: /\/admin\/players/,
+  shows: (page) => page.getByLabel('Search by email or nickname'),
+})
 
-    await page.goto(`/admin/player/${id}`)
+test('a player address with a null byte in it goes back to the list', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const owner = await playwright.request.newContext({ baseURL })
+  await signInAsOwner(page, owner)
 
-    await expect(page).toHaveURL(/\/admin\/players/)
-    await expect(page.getByLabel('Search by email or nickname')).toBeVisible()
-    await owner.dispose()
-  })
+  await page.goto('/admin/player/%00')
+
+  await expect(page).toHaveURL(/\/admin\/players/)
+  await expect(page.getByLabel('Search by email or nickname')).toBeVisible()
+  await owner.dispose()
+})

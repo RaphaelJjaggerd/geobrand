@@ -1835,10 +1835,18 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.0 A check that every page route with a parameter has an over-long value case
 - Read: docs/STANDARDS.md, scripts/verify.sh
 - Done when: `verify.sh` fails, naming the route, when a `.tsx` route under `src/routes/` with a `$` parameter has no end-to-end case that opens it with an over-long value and expects a list. It passes with `entry.$id.tsx` and `player.$id.tsx` covered. Seen failing with one of their cases removed.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 4B.G: a bad id reaching the bare error page came up on 3.2, 3.3 and 4.7 (4.7 was returned for it). The cases are in `e2e/entries.spec.ts` (entry) and `e2e/admin-players.spec.ts` (player); `src/routes/api/` is not a screen.
+  2026-12-11: built. `scripts/check-route-cases.ts`, run by `verify.sh` as `routes`, takes every `.tsx` file under `src/routes/` with `$` in its path and wants a `longAddressGoesToList('<its createFileRoute id>', ...)` call in an e2e spec. The helper (`e2e/long-address.ts`) signs in as the owner, opens the route with 101 characters in each parameter, and expects the list URL and something on the list. The player's "longer than any id" case is now this call (its null byte case stays, written out on its own); the entry route had no over-long case (its cases used `abc` and too-big numbers), so it got one.
+  Decisions: a named call rather than searching specs for long strings, so the check does not guess what a test does. The check cannot tell that the URL a caller passes is really a list, and a call inside a `/* */` comment would count. A future route that must be opened signed out needs the helper changed.
+  Seen failing:
+  - "an over-long /admin/_panel/player/$id address goes back to the list": the `safeParse` guard taken out of `player.$id.tsx`; failed at phone and web, the address stayed on the player.
+  - "an over-long /admin/_panel/entry/$id address goes back to the list": the number guard taken out of `entry.$id.tsx`; failed at phone and web, the address stayed on the entry.
+  - The `routes` check: run before either call existed, it named both routes. With the player call and its import removed, `verify.sh` failed at `routes` naming `player.$id.tsx` (with only the call commented out, lint failed first on the unused import).
+  `pnpm format` and `verify.sh` pass. `bash scripts/smoke.sh e2e/entries.spec.ts e2e/admin-players.spec.ts`: 30 passed. The full smoke suite was not run.
+  Stubs: none. Wish: nothing new.
 
 ## 5.1 Entitlements table and core `isPlus`; Archive list and replay with the 7 day rule
 - Read: PRD §3.1, §3.3, §3.4, §3.5
