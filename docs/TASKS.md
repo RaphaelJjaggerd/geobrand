@@ -1494,6 +1494,10 @@ sign-off line from the owner is in that card's Log, e.g.
   Open decisions taken: a nickname is at most 30 characters; deleting needs a session under a day old (Better Auth's default), and an older one is told to sign out and in again; no password is asked for.
   Stubs: `account/cancel-subscription.server.ts` does nothing until M6 (noted on 6.3). `entitlements` and `dailyUsage` do not exist yet; 5.1 and 5.2 already require them to go with the user.
   Wish: none new.
+  Review: approved 2026-12-11
+  Checked by the reviewer: covers `fa4bf43`. `verify.sh` passes (postgres, typecheck, test, lint). `smoke.sh e2e/sign-in.spec.ts -g "Your account"` passes at phone and web. The integration test deletes through the real `/api/auth/delete-user` endpoint, the one the sheet calls. Seeding plays, guesses and reports with SQL is fine here because the criterion names no recorded data. The create hook still overrides any `nickname` a sign-up sends now that the field takes input. The prototype's account sheet (`index.html:246`) has only the name and Sign out, so logging the new parts as additions is correct.
+  - [minor] `src/features/account/cancel-subscription.server.ts:3`, `auth.ts:34`: no test shows that "Throwing here keeps the account". When 6.3 fills in `cancelSubscription`, add an integration test where the cancel fails and the user, their plays and their reports are all still there.
+  - [minor] `src/features/account/nickname.ts:3`: the limit is 30 characters, but the prototype's name field has `maxlength="20"` (`index.html:241`). The 30 is logged as an open decision but the log does not mention the prototype's 20. It is harmless, but the room and leaderboard rows that show a nickname (7.x, 4.5) should be checked at 30 characters on the phone.
 
 ## 4.4 Streaks and Stats: `myStats`, tiles, last-rounds bars
 - Read: PRD §3.4, §3.12
