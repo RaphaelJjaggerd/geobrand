@@ -1334,10 +1334,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.0c Run the factcheck on one entry, from its editor
 - Read: PRD §3.9, §3.10
 - Done when: Runtime (end-to-end, workers must not reach the real Wikidata): the button on an entry's editor queues a job holding that entry's id only; screenshots viewed at phone and web
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 3.G: §3.9 says "Run the factcheck on one or all"; 3.8 built "all" only. `requestFactcheck` already takes `ids`.
+  2026-12-11: Built: the entry editor has a "Run factcheck on this entry" button for a saved entry (not on New entry), which calls `adminRequestFactcheck` with that id. The button moved out of `Entries.tsx` into `FactcheckButton.tsx`, used by both screens. `e2e/factcheck.spec.ts` clicks it and asserts at least one `factcheck` job exists and each holds `{ ids: [that id] }`; seen failing before the button existed, passing after at phone and web. So that no worker reaches Wikidata, `src/jobs.ts` registers no factcheck worker when `FACTCHECK_WORKER=off`, which `playwright.config.ts` sets on both servers. Screenshots viewed at phone and web, taken with a throwaway spec since deleted. `pnpm format` and `verify.sh` pass; `entries.spec.ts` and `factcheck.spec.ts` pass, the rest of the end-to-end suite was not run. Open decisions taken: the button sits with Save and the status buttons; it checks the saved entry, not unsaved edits in the form; the message after it is the same as for "all". No stubs. Wish: a shared end-to-end helper that waits for hydration (this spec clicks in a `toPass` loop, as `rounds.spec.ts` does for typing).
 
 ## 4.2 Guest linking: plays, guesses, reports move on sign-up (later cards add usage and room results), with the conflict rules
 - Read: PRD §3.6

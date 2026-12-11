@@ -9,6 +9,7 @@ import { mapStyle } from '~/shared/geo/view/skin'
 import { Button } from '~/shared/ui/Button'
 import { Globe } from '~/shared/ui/Globe'
 
+import { FactcheckButton } from './FactcheckButton'
 import { adminSaveEntry, adminSetEntryStatus } from './functions'
 import { LogoPanel } from './LogoPanel'
 
@@ -360,6 +361,7 @@ export function EntryEditor() {
                         : 'Hide'}
                   </Button>
                 ))}
+            {entry && <FactcheckButton id={entry.id} />}
           </div>
           {problem && (
             <p role="alert" className="font-bold sm:col-span-2">

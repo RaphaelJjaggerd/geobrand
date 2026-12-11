@@ -1,45 +1,14 @@
 // The Entries screen (PRD §3.9): search and filters over every entry. Editing is 3.3.
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import { Button } from '~/shared/ui/Button'
 
 import { EntriesCsv } from './EntriesCsv'
-import { adminRequestFactcheck } from './functions'
+import { FactcheckButton } from './FactcheckButton'
 import type { EntriesFilter } from './inputs'
 
 const route = getRouteApi('/admin/_panel/entries')
-/** Queues the factcheck job for every entry; the differences arrive in the Review queue. */
-function FactcheckButton() {
-  const [state, setState] = useState<'idle' | 'sending' | 'queued' | 'failed'>('idle')
-  return (
-    <span className="flex flex-wrap items-center gap-2">
-      <Button
-        className="h-10"
-        disabled={state === 'sending'}
-        onClick={async () => {
-          setState('sending')
-          try {
-            await adminRequestFactcheck({ data: {} })
-            setState('queued')
-          } catch {
-            setState('failed')
-          }
-        }}
-      >
-        Run factcheck on all
-      </Button>
-      {state === 'queued' && (
-        <span className="text-sm font-bold">Queued: see the Review queue.</span>
-      )}
-      {state === 'failed' && (
-        <span role="alert" className="text-sm font-bold">
-          Could not queue it.
-        </span>
-      )}
-    </span>
-  )
-}
 
 const field = 'h-10 rounded-xl border-3 border-ink bg-paper px-2 font-normal'
 

@@ -14,6 +14,8 @@ const env = (at: number) => ({
   ADMIN_EMAILS: 'owner@example.com',
   // logos are uploaded here; LOGO_DEV_TOKEN is deliberately not set
   UPLOAD_DIR: '.data/e2e-uploads',
+  // a queued factcheck is never run here, so nothing reaches the real Wikidata
+  FACTCHECK_WORKER: 'off',
 })
 
 export default defineConfig({

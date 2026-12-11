@@ -29,6 +29,8 @@ export async function startJobs(url = databaseUrl()) {
   await boss.send(NIGHTLY) // once at app start
 
   await boss.createQueue(FACTCHECK_QUEUE)
+  // the end-to-end servers turn the worker off: it would call the real Wikidata
+  if (process.env.FACTCHECK_WORKER === 'off') return
   await boss.work<FactcheckJob>(FACTCHECK_QUEUE, async ([job]) => {
     try {
       const summary = await runFactcheck(db, {
