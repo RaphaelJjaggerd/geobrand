@@ -10,7 +10,7 @@ import { adminActions, type AdminCaller } from '~/features/admin/admin.server'
 import { cancelSubscriptionWith } from '~/features/account/cancel-subscription.server'
 import { billingPortal, startCheckout } from '~/features/billing/checkout.server'
 import { setupStripe } from '~/features/billing/stripe-setup.server'
-import { stubStripe } from '~/shared/platform/stripe'
+import { STRIPE_API_VERSION, stripeApi, stubStripe } from '~/shared/platform/stripe'
 import { stripeWebhook } from '~/features/billing/webhook.server'
 import { rollUp } from '~/features/stats/rollup.server'
 import { createDb } from '~/shared/db/client'
@@ -300,8 +300,14 @@ describe('the subscription lifecycle', () => {
     expect(await hasPlus(db, 'ann', new Date('2026-04-09T12:00:00Z'))).toBe(true)
     expect((await db.select().from(entitlements))[0]?.activeUntil).toEqual(later)
 
-    await send(event('customer.subscription.deleted', { id: 'sub_1' }, later), later)
     expect(await hasPlus(db, 'ann', new Date('2026-04-10T12:00:01Z'))).toBe(false)
+  })
+
+  it('ends Plus when the subscription is deleted before its period is over', async () => {
+    const early = new Date('2026-03-20T00:00:00Z')
+    expect(await hasPlus(db, 'ann', new Date('2026-03-21T00:00:00Z'))).toBe(true)
+    await send(event('customer.subscription.deleted', { id: 'sub_1' }, early), early)
+    expect(await hasPlus(db, 'ann', new Date('2026-03-21T00:00:00Z'))).toBe(false)
   })
 
   it('ends Plus when the period runs out with no renewal', async () => {
@@ -315,6 +321,15 @@ describe('the subscription lifecycle', () => {
     await send(event('charge.refunded', { id: 'ch_1', invoice: 'in_1', refunded: true }))
     expect(await hasPlus(db, 'ann', now)).toBe(false)
     expect((await db.select().from(payments))[0]?.status).toBe('refunded')
+  })
+
+  it('revokes Plus for a chargeback on a subscription, which names a charge and a payment intent and no invoice', async () => {
+    const { stripe, invoices } = stubStripe()
+    invoices.set('pi_1', 'in_1')
+    const dispute = event('charge.dispute.created', { charge: 'ch_1', payment_intent: 'pi_1' })
+    await stripeWebhook(db, signed(dispute), now, stripe)
+    expect(await hasPlus(db, 'ann', now)).toBe(false)
+    expect((await db.select().from(payments))[0]?.status).toBe('disputed')
   })
 
   it('revokes Plus for a chargeback on a one-off lifetime purchase', async () => {
@@ -340,7 +355,7 @@ describe('deleting an account', () => {
   it('cancels its subscription first', async () => {
     const { stripe, cancelled } = stubStripe()
     await send(completed())
-    await cancelSubscriptionWith(db, stripe, 'ann')
+    await cancelSubscriptionWith(db, stripe, 'ann', now)
     expect(cancelled).toEqual(['sub_1'])
   })
 
@@ -356,7 +371,7 @@ describe('deleting an account', () => {
       },
       { userId: 'ann', kind: 'lifetime', provider: 'admin', activeUntil: null },
     ])
-    await cancelSubscriptionWith(db, stripe, 'ann')
+    await cancelSubscriptionWith(db, stripe, 'ann', now)
     expect(cancelled).toEqual([])
   })
 
@@ -368,8 +383,68 @@ describe('deleting an account', () => {
         throw new Error('Stripe is down')
       },
     }
-    await expect(cancelSubscriptionWith(db, failing, 'ann')).rejects.toThrow('Stripe is down')
+    await expect(cancelSubscriptionWith(db, failing, 'ann', now)).rejects.toThrow('Stripe is down')
     expect(await db.select().from(user).where(eq(user.id, 'ann'))).toHaveLength(1)
+  })
+})
+
+describe('a player whose first subscription ended and who subscribed again', () => {
+  beforeEach(async () => {
+    await db.insert(entitlements).values([
+      {
+        userId: 'ann',
+        kind: 'monthly',
+        provider: 'stripe',
+        providerRef: 'sub_old',
+        activeUntil: new Date('2026-01-10T00:00:00Z'),
+      },
+      {
+        userId: 'ann',
+        kind: 'yearly',
+        provider: 'stripe',
+        providerRef: 'sub_new',
+        activeUntil: new Date('2027-03-01T00:00:00Z'),
+      },
+    ])
+  })
+
+  it('is sent to the portal of the running subscription', async () => {
+    const urls: string[] = []
+    const { stripe } = stubStripe()
+    const spy = { ...stripe, portalUrl: async (id: string) => (urls.push(id), 'https://x.test') }
+    await billingPortal(db, spy, { userId: 'ann', now, origin })
+    expect(urls).toEqual(['sub_new'])
+  })
+
+  it('cancels only the running subscription when the account is deleted', async () => {
+    const { stripe, cancelled } = stubStripe()
+    await cancelSubscriptionWith(db, stripe, 'ann', now)
+    expect(cancelled).toEqual(['sub_new'])
+  })
+
+  it('has nothing to manage once the running one has ended', async () => {
+    const { stripe } = stubStripe()
+    await db.update(entitlements).set({ activeUntil: new Date('2026-03-10T11:00:00Z') })
+    expect(await billingPortal(db, stripe, { userId: 'ann', now, origin })).toBeNull()
+  })
+})
+
+describe('the Stripe calls', () => {
+  it('say which API version they are written for', async () => {
+    const seen: string[] = []
+    const real = globalThis.fetch
+    process.env.STRIPE_SECRET_KEY = 'sk_test_only'
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      seen.push(new Headers(init?.headers).get('stripe-version') ?? '')
+      return new Response('{}')
+    }) as typeof fetch
+    try {
+      await stripeApi().cancelSubscription('sub_1')
+    } finally {
+      globalThis.fetch = real
+      delete process.env.STRIPE_SECRET_KEY
+    }
+    expect(seen).toEqual([STRIPE_API_VERSION])
   })
 })
 
@@ -377,9 +452,9 @@ describe('the billing portal', () => {
   it('gives a subscriber Stripe’s page, and a player with none nothing', async () => {
     const { stripe } = stubStripe()
     await send(completed())
-    expect(await billingPortal(db, stripe, { userId: 'ann', origin })).toBe(
+    expect(await billingPortal(db, stripe, { userId: 'ann', now, origin })).toBe(
       `${origin}/plus?portal=stub`,
     )
-    expect(await billingPortal(db, stripe, { userId: 'owner', origin })).toBeNull()
+    expect(await billingPortal(db, stripe, { userId: 'owner', now, origin })).toBeNull()
   })
 })

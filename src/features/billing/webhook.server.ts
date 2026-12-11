@@ -8,6 +8,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 
 import { entitlements, payments, user } from '~/shared/db/schema'
+import { stripeApi, type StripeApi } from '~/shared/platform/stripe'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 type Tx = Pick<Db, 'select' | 'insert' | 'update'>
@@ -163,11 +164,21 @@ const endNow = (db: Tx, id: number, at: Date) =>
     )
 
 /** A refund or a chargeback: the payment is marked and the Plus it bought ends. */
-async function reversed(db: Tx, object: unknown, status: 'refunded' | 'disputed', at: Date) {
+async function reversed(
+  db: Tx,
+  stripe: StripeApi,
+  object: unknown,
+  status: 'refunded' | 'disputed',
+  at: Date,
+) {
   const named = money.parse(object)
   // a partial refund leaves Plus on
   if (status === 'refunded' && named.refunded !== true) return
-  const refs = [named.invoice, named.payment_intent].filter((ref): ref is string => !!ref)
+  // a dispute carries no invoice, only the payment intent, and a subscription's payment is
+  // keyed by its invoice: ask Stripe which invoice that intent paid
+  const invoiceRef =
+    named.invoice ?? (named.payment_intent ? await stripe.invoiceOf(named.payment_intent) : null)
+  const refs = [invoiceRef, named.payment_intent].filter((ref): ref is string => !!ref)
   if (!refs.length) return
   const rows = await db
     .update(payments)
@@ -192,28 +203,33 @@ async function expired(db: Tx, object: unknown, at: Date) {
  * among them `customer.subscription.updated`: a cancel there keeps Plus to the period end,
  * which `activeUntil` already is.
  */
-export async function handleStripeEvent(db: Db, body: unknown) {
+export async function handleStripeEvent(db: Db, stripe: StripeApi, body: unknown) {
   const { type, created, data } = event.parse(body)
   const at = new Date(created * 1000)
   const object = data.object
   await db.transaction(async (tx) => {
     if (type === 'checkout.session.completed') await completed(tx, object, at)
     else if (type === 'invoice.paid') await renewed(tx, object, at)
-    else if (type === 'charge.refunded') await reversed(tx, object, 'refunded', at)
-    else if (type === 'charge.dispute.created') await reversed(tx, object, 'disputed', at)
+    else if (type === 'charge.refunded') await reversed(tx, stripe, object, 'refunded', at)
+    else if (type === 'charge.dispute.created') await reversed(tx, stripe, object, 'disputed', at)
     else if (type === 'customer.subscription.deleted') await expired(tx, object, at)
   })
 }
 
 /** The route's work: 503 with no secret set, 400 for a bad signature or body, else 200. */
-export async function stripeWebhook(db: Db, request: Request, now: Date) {
+export async function stripeWebhook(
+  db: Db,
+  request: Request,
+  now: Date,
+  stripe: StripeApi = stripeApi(),
+) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET
   if (!secret) return new Response('Stripe is not set up', { status: 503 })
   const body = await request.text()
   if (!validSignature(body, request.headers.get('stripe-signature'), secret, now))
     return new Response('Bad signature', { status: 400 })
   try {
-    await handleStripeEvent(db, JSON.parse(body))
+    await handleStripeEvent(db, stripe, JSON.parse(body))
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError)
       return new Response('Bad event', { status: 400 })

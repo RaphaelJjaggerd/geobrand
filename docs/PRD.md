@@ -176,6 +176,7 @@ auditLog: id, adminId, action, target, before (json), after (json), createdAt
 | `rooms.code` is unique among open rooms only | Codes are reused after a room closes |
 | `entries.category` holds the category's slug | A rename does not rewrite entries |
 | `dailyStats.revenue` is in US cents | Payments come in several currencies; others convert at the rate in settings on the day |
+| `payments.entitlementId` added | A refund or chargeback names a payment, and the Plus it bought is the entitlement to end (§3.7) |
 
 **What deleting a row does**, as foreign key actions, so each table carries its
 own rule from the card that creates it:

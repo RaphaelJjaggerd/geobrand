@@ -6,6 +6,13 @@
 /** Stripe's id for the one product every Plus plan hangs off. */
 export const PRODUCT_ID = 'geobrand-plus'
 
+/**
+ * The one API version this app is written against, sent on every call. The webhook reads
+ * `invoice.subscription` and `charge.invoice`, which Stripe removed in 2025-03-31.basil, so
+ * the webhook endpoint must be created at this same version (launch check, 8.7).
+ */
+export const STRIPE_API_VERSION = '2024-06-20'
+
 export type CheckoutRequest = {
   mode: 'subscription' | 'payment'
   /** US cents */
@@ -26,6 +33,8 @@ export type StripeApi = {
   cancelSubscription: (id: string) => Promise<void>
   /** Stripe's hosted page where the customer of this subscription manages it. */
   portalUrl: (subscriptionId: string, returnUrl: string) => Promise<string>
+  /** The invoice a payment intent paid, or null for a one-off charge (a dispute names only the intent). */
+  invoiceOf: (paymentIntentId: string) => Promise<string | null>
 }
 
 /** Stripe's form encoding: nested keys as `a[b][0]`. */
@@ -46,6 +55,7 @@ function realStripe(key: string): StripeApi {
       method,
       headers: {
         authorization: `Bearer ${key}`,
+        'stripe-version': STRIPE_API_VERSION,
         'content-type': 'application/x-www-form-urlencoded',
       },
       body: body ? new URLSearchParams(encode(body)) : undefined,
@@ -64,6 +74,11 @@ function realStripe(key: string): StripeApi {
     async cancelSubscription(id) {
       const response = await call('DELETE', `/subscriptions/${id}`)
       if (!response.ok && response.status !== 404) throw new Error(`Stripe: ${response.status}`)
+    },
+    async invoiceOf(paymentIntentId) {
+      const response = await call('GET', `/payment_intents/${paymentIntentId}`)
+      if (!response.ok) throw new Error(`Stripe: ${response.status}`)
+      return ((await response.json()) as { invoice?: string | null }).invoice ?? null
     },
     async portalUrl(subscriptionId, returnUrl) {
       const found = await call('GET', `/subscriptions/${subscriptionId}`)
@@ -106,11 +121,14 @@ export function stubStripe() {
   const products = new Set<string>()
   const checkouts: CheckoutRequest[] = []
   const cancelled: string[] = []
+  /** payment intent to the invoice it paid, set by a test */
+  const invoices = new Map<string, string>()
   const stripe: StripeApi = {
     findProduct: async (id) => products.has(id),
     createProduct: async (id) => void products.add(id),
     cancelSubscription: async (id) => void cancelled.push(id),
     portalUrl: async (_id, returnUrl) => `${returnUrl}?portal=stub`,
+    invoiceOf: async (intent) => invoices.get(intent) ?? null,
     async createCheckout(request) {
       checkouts.push(request)
       // the amount is in the address, so a test can see what would have been charged
@@ -123,7 +141,7 @@ export function stubStripe() {
       return { url: url.toString() }
     },
   }
-  return { stripe, products, checkouts, cancelled }
+  return { stripe, products, checkouts, cancelled, invoices }
 }
 
 /** The Stripe for this process: the real one when a key is set, else the stub. */

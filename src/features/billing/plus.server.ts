@@ -18,7 +18,7 @@ export async function plusPage(db: Db, { userId, now }: { userId: string; now: D
   return {
     plus: await hasPlus(db, userId, now),
     // a Stripe subscription to manage on Stripe's page
-    manage: (await subscriptionOf(db, userId)) !== null,
+    manage: (await subscriptionOf(db, userId, now)) !== null,
     // the free amounts the perks set Plus against
     practicePerDay,
     archiveDays: FREE_ARCHIVE_DAYS,

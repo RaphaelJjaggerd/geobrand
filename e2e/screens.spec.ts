@@ -3,6 +3,7 @@
 // shoots is showing, so a screenshot is never of the wrong thing.
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
+import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
 import { open, sheet } from './sign-in-by-link'
 
@@ -67,4 +68,22 @@ test('Archive, Plus and Places', async ({ page }, testInfo) => {
   await expect(page.getByRole('timer')).toBeVisible()
   await expect(page.getByTestId('entry-name')).not.toBeEmpty()
   await shoot(page, testInfo, 'places')
+})
+
+test('Plus for a subscriber, with its Manage subscription button', async ({ page }, testInfo) => {
+  await page.goto('/plus')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // the guest is created by the page; wait for the session
+  await expect
+    .poll(async () => (await page.request.get('/api/auth/get-session')).text())
+    .not.toBe('null')
+  await makePlus(page, { subscriber: true })
+  await page.reload()
+  const manage = page.getByRole('button', { name: 'Manage subscription' })
+  await expect(manage).toBeVisible()
+  await shoot(page, testInfo, 'plus-subscriber')
+
+  // with no Stripe key the portal is the stub, which comes back to the Plus page
+  await manage.click()
+  await expect(page).toHaveURL(/portal=stub/)
 })

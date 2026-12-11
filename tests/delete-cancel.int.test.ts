@@ -6,7 +6,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { adminActions, type AdminCaller } from '~/features/admin/admin.server'
 import { db } from '~/shared/db/client'
-import { entitlements, user } from '~/shared/db/schema'
+import { entitlements, plays, user } from '~/shared/db/schema'
 
 const state = vi.hoisted(() => ({ fail: false, cancelled: [] as string[] }))
 vi.mock('~/shared/platform/stripe', async (original) => {
@@ -45,7 +45,7 @@ beforeEach(async () => {
       kind: 'monthly',
       provider: 'stripe',
       providerRef: 'sub_1',
-      activeUntil: new Date('2026-04-10T00:00:00Z'),
+      activeUntil: new Date('2099-04-10T00:00:00Z'),
     })
 })
 
@@ -56,12 +56,16 @@ describe('deleting a player with a subscription', () => {
     expect(await db().select().from(user).where(eq(user.id, 'ann'))).toEqual([])
   })
 
-  it('keeps the player and their Plus when the cancel throws', async () => {
+  it('keeps the player, their Plus and their plays when the cancel throws', async () => {
+    await db()
+      .insert(plays)
+      .values({ userId: 'ann', mode: 'practice', startedAt: new Date(), clientDate: '2026-03-10' })
     state.fail = true
     await expect(adminActions.deletePlayer(db(), owner, { id: 'ann' })).rejects.toThrow(
       'Stripe is down',
     )
     expect(await db().select().from(user).where(eq(user.id, 'ann'))).toHaveLength(1)
     expect(await db().select().from(entitlements)).toHaveLength(1)
+    expect(await db().select().from(plays)).toHaveLength(1)
   })
 })

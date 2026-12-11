@@ -1,10 +1,10 @@
 // Starting a Stripe checkout (PRD §3.7): the amount is read from the price settings, the
 // same setting the plans page shows, and sent inline, so no Stripe price has to exist.
-import { and, eq, like } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
-import { hasPlus } from '~/shared/db/plus'
-import { entitlements, user } from '~/shared/db/schema'
+import { hasPlus, runningSubscriptions } from '~/shared/db/plus'
+import { user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 
 import type { StripeApi } from '~/shared/platform/stripe'
@@ -44,27 +44,17 @@ export async function startCheckout(
   })
 }
 
-/** The running Stripe subscription of a user, if they have one. */
-export async function subscriptionOf(db: Db, userId: string) {
-  const [row] = await db
-    .select({ ref: entitlements.providerRef })
-    .from(entitlements)
-    .where(
-      and(
-        eq(entitlements.userId, userId),
-        eq(entitlements.provider, 'stripe'),
-        like(entitlements.providerRef, 'sub_%'),
-      ),
-    )
-  return row?.ref ?? null
+/** The running Stripe subscription of a user, if they have one: the newest period. */
+export async function subscriptionOf(db: Db, userId: string, now: Date) {
+  return (await runningSubscriptions(db, userId, now))[0] ?? null
 }
 
 /** Stripe's page for managing a subscription (PRD §3.7), or null for a player with none. */
 export async function billingPortal(
   db: Db,
   stripe: StripeApi,
-  { userId, origin }: { userId: string; origin: string },
+  { userId, now, origin }: { userId: string; now: Date; origin: string },
 ) {
-  const ref = await subscriptionOf(db, userId)
+  const ref = await subscriptionOf(db, userId, now)
   return ref ? stripe.portalUrl(ref, `${origin}/plus`) : null
 }
