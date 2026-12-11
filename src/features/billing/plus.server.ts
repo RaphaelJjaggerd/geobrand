@@ -6,6 +6,8 @@ import { FREE_ARCHIVE_DAYS } from '~/core/plus'
 import { hasPlus } from '~/shared/db/plus'
 import { readSettings } from '~/shared/db/settings'
 
+import { subscriptionOf } from './checkout.server'
+
 type Db = PostgresJsDatabase<Record<string, unknown>>
 
 /** The Plus plans, in the order the page shows them. */
@@ -15,6 +17,8 @@ export async function plusPage(db: Db, { userId, now }: { userId: string; now: D
   const { prices, practicePerDay } = await readSettings(db)
   return {
     plus: await hasPlus(db, userId, now),
+    // a Stripe subscription to manage on Stripe's page
+    manage: (await subscriptionOf(db, userId)) !== null,
     // the free amounts the perks set Plus against
     practicePerDay,
     archiveDays: FREE_ARCHIVE_DAYS,

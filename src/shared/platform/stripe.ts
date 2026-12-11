@@ -1,4 +1,5 @@
-// Stripe behind an interface (PRD §3.7). With STRIPE_SECRET_KEY set it calls Stripe's REST
+// Stripe behind an interface (PRD §3.7), shared because deleting an account cancels its
+// subscription (§3.6). With STRIPE_SECRET_KEY set it calls Stripe's REST
 // API; without it, a stub that keeps what it was asked and sends the player to a local page,
 // so nothing here needs a real key until the launch checklist (8.7).
 
@@ -21,6 +22,10 @@ export type StripeApi = {
   findProduct: (id: string) => Promise<boolean>
   createProduct: (id: string, name: string) => Promise<void>
   createCheckout: (request: CheckoutRequest) => Promise<{ url: string }>
+  /** Ends a subscription now. One already gone is not an error. */
+  cancelSubscription: (id: string) => Promise<void>
+  /** Stripe's hosted page where the customer of this subscription manages it. */
+  portalUrl: (subscriptionId: string, returnUrl: string) => Promise<string>
 }
 
 /** Stripe's form encoding: nested keys as `a[b][0]`. */
@@ -56,6 +61,21 @@ function realStripe(key: string): StripeApi {
       const response = await call('POST', '/products', { id, name })
       if (!response.ok) throw new Error(`Stripe: ${response.status}`)
     },
+    async cancelSubscription(id) {
+      const response = await call('DELETE', `/subscriptions/${id}`)
+      if (!response.ok && response.status !== 404) throw new Error(`Stripe: ${response.status}`)
+    },
+    async portalUrl(subscriptionId, returnUrl) {
+      const found = await call('GET', `/subscriptions/${subscriptionId}`)
+      if (!found.ok) throw new Error(`Stripe: ${found.status}`)
+      const { customer } = (await found.json()) as { customer: string }
+      const response = await call('POST', '/billing_portal/sessions', {
+        customer,
+        return_url: returnUrl,
+      })
+      if (!response.ok) throw new Error(`Stripe: ${response.status}`)
+      return ((await response.json()) as { url: string }).url
+    },
     async createCheckout(request) {
       const price = {
         currency: 'usd',
@@ -85,9 +105,12 @@ function realStripe(key: string): StripeApi {
 export function stubStripe() {
   const products = new Set<string>()
   const checkouts: CheckoutRequest[] = []
+  const cancelled: string[] = []
   const stripe: StripeApi = {
     findProduct: async (id) => products.has(id),
     createProduct: async (id) => void products.add(id),
+    cancelSubscription: async (id) => void cancelled.push(id),
+    portalUrl: async (_id, returnUrl) => `${returnUrl}?portal=stub`,
     async createCheckout(request) {
       checkouts.push(request)
       // the amount is in the address, so a test can see what would have been charged
@@ -100,7 +123,7 @@ export function stubStripe() {
       return { url: url.toString() }
     },
   }
-  return { stripe, products, checkouts }
+  return { stripe, products, checkouts, cancelled }
 }
 
 /** The Stripe for this process: the real one when a key is set, else the stub. */

@@ -47,6 +47,10 @@ export const payments = pgTable(
     // three letters, upper case
     currency: text('currency').notNull(),
     kind: text('kind', { enum: ['monthly', 'yearly', 'lifetime', 'pass30', 'pass365'] }).notNull(),
+    // the Plus this charge bought: a refund or chargeback ends it
+    entitlementId: integer('entitlement_id').references(() => entitlements.id, {
+      onDelete: 'set null',
+    }),
     status: text('status', { enum: ['paid', 'refunded', 'disputed'] })
       .notNull()
       .default('paid'),

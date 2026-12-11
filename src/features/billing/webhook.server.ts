@@ -1,14 +1,16 @@
 // Stripe's webhook (PRD §3.7): the signature is checked, then a paid checkout writes its
-// payment and its entitlement. A replayed event finds both rows and writes nothing.
+// payment and entitlement, a renewal moves `activeUntil`, and a refund, a chargeback or an
+// ended subscription ends Plus. A replayed event writes nothing twice.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-import { eq } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 
 import { entitlements, payments, user } from '~/shared/db/schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
+type Tx = Pick<Db, 'select' | 'insert' | 'update'>
 
 const TOLERANCE_SECONDS = 300
 
@@ -47,7 +49,7 @@ const session = z.object({
   }),
 })
 
-/** When a first period ends. Renewals move it (6.3). */
+/** When a first period ends. A renewal moves it to the period its invoice covers. */
 function firstPeriodEnd(plan: 'monthly' | 'yearly' | 'lifetime', from: Date) {
   if (plan === 'lifetime') return null
   const end = new Date(from)
@@ -55,45 +57,151 @@ function firstPeriodEnd(plan: 'monthly' | 'yearly' | 'lifetime', from: Date) {
   return end
 }
 
-/** Handles one verified event. Events this app does not act on are accepted and ignored. */
-export async function handleStripeEvent(db: Db, body: unknown) {
-  const parsed = event.parse(body)
-  if (parsed.type !== 'checkout.session.completed') return
-  const checkout = session.parse(parsed.data.object)
-  if (checkout.payment_status !== 'paid') return
+const invoice = z.object({
+  id: z.string(),
+  subscription: z.string().nullish(),
+  billing_reason: z.string().nullish(),
+  amount_paid: z.number().int(),
+  currency: z.string(),
+  lines: z.object({ data: z.array(z.object({ period: z.object({ end: z.number() }) })).min(1) }),
+})
 
+// A refunded charge and a dispute name the money by its invoice (a subscription's) or its
+// payment intent (a one-off), which is what `payments.providerRef` holds.
+const money = z.object({
+  invoice: z.string().nullish(),
+  payment_intent: z.string().nullish(),
+  refunded: z.boolean().optional(),
+})
+
+const subscription = z.object({ id: z.string() })
+
+async function completed(db: Tx, checkoutObject: unknown, at: Date) {
+  const checkout = session.parse(checkoutObject)
+  if (checkout.payment_status !== 'paid') return
   const { plan, userId } = checkout.metadata
-  const at = new Date(parsed.created * 1000)
   // a subscription is one entitlement, whose ref is the subscription; a one-off is the charge
   const entitlementRef = checkout.subscription ?? checkout.payment_intent ?? checkout.id
   const paymentRef = checkout.invoice ?? checkout.payment_intent ?? checkout.id
 
-  await db.transaction(async (tx) => {
-    // a user deleted since the checkout started leaves the payment with no user
-    const [found] = await tx.select({ id: user.id }).from(user).where(eq(user.id, userId))
-    await tx
-      .insert(payments)
+  // a user deleted since the checkout started leaves the payment with no user
+  const [found] = await db.select({ id: user.id }).from(user).where(eq(user.id, userId))
+  if (found)
+    await db
+      .insert(entitlements)
       .values({
-        userId: found?.id ?? null,
-        provider: 'stripe',
-        providerRef: paymentRef,
-        amount: checkout.amount_total,
-        currency: checkout.currency.toUpperCase(),
+        userId,
         kind: plan,
-        createdAt: at,
+        provider: 'stripe',
+        providerRef: entitlementRef,
+        activeUntil: firstPeriodEnd(plan, at),
       })
       .onConflictDoNothing()
-    if (found)
-      await tx
-        .insert(entitlements)
-        .values({
-          userId,
-          kind: plan,
-          provider: 'stripe',
-          providerRef: entitlementRef,
-          activeUntil: firstPeriodEnd(plan, at),
-        })
-        .onConflictDoNothing()
+  const [entitlement] = await db
+    .select({ id: entitlements.id })
+    .from(entitlements)
+    .where(and(eq(entitlements.provider, 'stripe'), eq(entitlements.providerRef, entitlementRef)))
+  await db
+    .insert(payments)
+    .values({
+      userId: found?.id ?? null,
+      provider: 'stripe',
+      providerRef: paymentRef,
+      amount: checkout.amount_total,
+      currency: checkout.currency.toUpperCase(),
+      kind: plan,
+      entitlementId: entitlement?.id ?? null,
+      createdAt: at,
+    })
+    .onConflictDoNothing()
+}
+
+/** A subscription's next charge: one payment, and the same entitlement runs on. */
+async function renewed(db: Tx, invoiceObject: unknown, at: Date) {
+  const paid = invoice.parse(invoiceObject)
+  // the first invoice is the checkout's, which wrote it
+  if (paid.billing_reason !== 'subscription_cycle' || !paid.subscription) return
+  const [entitlement] = await db
+    .select()
+    .from(entitlements)
+    .where(
+      and(eq(entitlements.provider, 'stripe'), eq(entitlements.providerRef, paid.subscription)),
+    )
+  if (!entitlement) return
+  const [added] = await db
+    .insert(payments)
+    .values({
+      userId: entitlement.userId,
+      provider: 'stripe',
+      providerRef: paid.id,
+      amount: paid.amount_paid,
+      currency: paid.currency.toUpperCase(),
+      kind: entitlement.kind,
+      entitlementId: entitlement.id,
+      createdAt: at,
+    })
+    .onConflictDoNothing()
+    .returning({ id: payments.id })
+  // a replayed invoice adds no payment, so it moves nothing
+  if (added)
+    await db
+      .update(entitlements)
+      .set({ activeUntil: new Date(Math.max(...paid.lines.data.map((l) => l.period.end)) * 1000) })
+      .where(eq(entitlements.id, entitlement.id))
+}
+
+/** Ends an entitlement now, or leaves it if it ends sooner. */
+const endNow = (db: Tx, id: number, at: Date) =>
+  db
+    .update(entitlements)
+    .set({ activeUntil: at })
+    .where(
+      and(
+        eq(entitlements.id, id),
+        or(isNull(entitlements.activeUntil), gt(entitlements.activeUntil, at)),
+      ),
+    )
+
+/** A refund or a chargeback: the payment is marked and the Plus it bought ends. */
+async function reversed(db: Tx, object: unknown, status: 'refunded' | 'disputed', at: Date) {
+  const named = money.parse(object)
+  // a partial refund leaves Plus on
+  if (status === 'refunded' && named.refunded !== true) return
+  const refs = [named.invoice, named.payment_intent].filter((ref): ref is string => !!ref)
+  if (!refs.length) return
+  const rows = await db
+    .update(payments)
+    .set({ status })
+    .where(and(eq(payments.provider, 'stripe'), inArray(payments.providerRef, refs)))
+    .returning({ entitlementId: payments.entitlementId })
+  for (const { entitlementId } of rows) if (entitlementId) await endNow(db, entitlementId, at)
+}
+
+/** A cancelled subscription whose period has run out: Plus ends where it ends. */
+async function expired(db: Tx, object: unknown, at: Date) {
+  const { id } = subscription.parse(object)
+  const [entitlement] = await db
+    .select({ id: entitlements.id })
+    .from(entitlements)
+    .where(and(eq(entitlements.provider, 'stripe'), eq(entitlements.providerRef, id)))
+  if (entitlement) await endNow(db, entitlement.id, at)
+}
+
+/**
+ * Handles one verified event. Events this app does not act on are accepted and ignored,
+ * among them `customer.subscription.updated`: a cancel there keeps Plus to the period end,
+ * which `activeUntil` already is.
+ */
+export async function handleStripeEvent(db: Db, body: unknown) {
+  const { type, created, data } = event.parse(body)
+  const at = new Date(created * 1000)
+  const object = data.object
+  await db.transaction(async (tx) => {
+    if (type === 'checkout.session.completed') await completed(tx, object, at)
+    else if (type === 'invoice.paid') await renewed(tx, object, at)
+    else if (type === 'charge.refunded') await reversed(tx, object, 'refunded', at)
+    else if (type === 'charge.dispute.created') await reversed(tx, object, 'disputed', at)
+    else if (type === 'customer.subscription.deleted') await expired(tx, object, at)
   })
 }
 

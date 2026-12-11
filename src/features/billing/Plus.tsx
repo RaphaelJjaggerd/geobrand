@@ -10,7 +10,7 @@ import { Panel } from '~/shared/ui/Panel'
 import { Toast } from '~/shared/ui/Toast'
 import { useToast } from '~/shared/ui/useToast'
 
-import { plusPage, startCheckout } from './functions'
+import { billingPortal, plusPage, startCheckout } from './functions'
 
 type Page = Awaited<ReturnType<typeof plusPage>>
 
@@ -74,6 +74,14 @@ export function Plus() {
       })
   }
 
+  const manage = () =>
+    billingPortal()
+      .then((url) => url && window.location.assign(url))
+      .catch((error) => {
+        console.error(error)
+        showToast('The subscription page could not open. Try again in a moment.')
+      })
+
   return (
     <div className="h-dvh overflow-y-auto bg-pink">
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3.5 p-4 pt-[calc(16px+env(safe-area-inset-top))]">
@@ -127,6 +135,11 @@ export function Plus() {
             <Button look="blue" disabled={page.plus || !plan} onClick={buy}>
               {page.plus ? 'Plus is on' : 'Get Plus'}
             </Button>
+            {page.manage && (
+              <Button look="plain" onClick={manage}>
+                Manage subscription
+              </Button>
+            )}
             <p className="text-center text-sm">
               {page.plus ? 'Thanks! Everything is unlocked.' : 'You pay on Stripe’s secure page.'}
             </p>

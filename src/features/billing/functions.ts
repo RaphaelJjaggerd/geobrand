@@ -5,12 +5,19 @@ import { z } from 'zod'
 import { caller } from '~/features/account'
 import { db } from '~/shared/db/client'
 
-import { startCheckout as start, STRIPE_PLANS } from './checkout.server'
+import { billingPortal as portal, startCheckout as start, STRIPE_PLANS } from './checkout.server'
 import * as plus from './plus.server'
-import { stripeApi } from './stripe'
+import { stripeApi } from '~/shared/platform/stripe'
 
 export const plusPage = createServerFn({ method: 'GET' }).handler(async () =>
   plus.plusPage(db(), await caller()),
+)
+
+export const billingPortal = createServerFn({ method: 'POST' }).handler(async () =>
+  portal(db(), stripeApi(), {
+    ...(await caller()),
+    origin: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
+  }),
 )
 
 export const startCheckout = createServerFn({ method: 'POST' })

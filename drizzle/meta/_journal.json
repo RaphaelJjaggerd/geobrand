@@ -85,6 +85,13 @@
       "when": 1797026232841,
       "tag": "0011_dry_champions",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797027613453,
+      "tag": "0012_special_husk",
+      "breakpoints": true
     }
   ]
 }

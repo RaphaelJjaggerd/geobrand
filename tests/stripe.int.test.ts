@@ -7,9 +7,10 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_SETTINGS } from '~/core/settings'
 import { adminActions, type AdminCaller } from '~/features/admin/admin.server'
-import { startCheckout } from '~/features/billing/checkout.server'
+import { cancelSubscriptionWith } from '~/features/account/cancel-subscription.server'
+import { billingPortal, startCheckout } from '~/features/billing/checkout.server'
 import { setupStripe } from '~/features/billing/stripe-setup.server'
-import { stubStripe } from '~/features/billing/stripe'
+import { stubStripe } from '~/shared/platform/stripe'
 import { stripeWebhook } from '~/features/billing/webhook.server'
 import { rollUp } from '~/features/stats/rollup.server'
 import { createDb } from '~/shared/db/client'
@@ -245,5 +246,140 @@ describe('the nightly rollup of payments', () => {
     expect(await db.select().from(dailyStats)).toMatchObject([
       { date: '2026-03-09', plusBuys: 2, revenue: 299 + 1540 },
     ])
+  })
+})
+
+const event = (type: string, object: Record<string, unknown>, at = now) => ({
+  id: `evt_${type}_${at.getTime()}`,
+  type,
+  created: Math.floor(at.getTime() / 1000),
+  data: { object },
+})
+const send = (e: unknown, at = now) => stripeWebhook(db, signed(e, { at }), at)
+const unix = (iso: string) => Math.floor(new Date(iso).getTime() / 1000)
+
+const renewal = (over: Record<string, unknown> = {}) => ({
+  id: 'in_2',
+  subscription: 'sub_1',
+  billing_reason: 'subscription_cycle',
+  amount_paid: 299,
+  currency: 'usd',
+  lines: { data: [{ period: { end: unix('2026-05-10T12:00:00Z') } }] },
+  ...over,
+})
+
+describe('the subscription lifecycle', () => {
+  const later = new Date('2026-04-10T12:00:00Z')
+  beforeEach(async () => {
+    await send(completed())
+  })
+
+  it('moves activeUntil on the same entitlement for a renewal, and adds one payment, once', async () => {
+    for (let i = 0; i < 2; i++) await send(event('invoice.paid', renewal(), later), later)
+
+    expect(await db.select().from(entitlements)).toMatchObject([
+      { providerRef: 'sub_1', activeUntil: new Date('2026-05-10T12:00:00Z') },
+    ])
+    const rows = await db.select().from(payments).orderBy(payments.id)
+    expect(rows.map((p) => p.providerRef)).toEqual(['in_1', 'in_2'])
+  })
+
+  it('does not count the first invoice again, which the checkout wrote', async () => {
+    await send(
+      event('invoice.paid', renewal({ id: 'in_1', billing_reason: 'subscription_create' })),
+    )
+    expect(await db.select().from(payments)).toHaveLength(1)
+  })
+
+  it('keeps Plus to the period end after a cancel, and ends it there', async () => {
+    const cancel = event('customer.subscription.updated', {
+      id: 'sub_1',
+      cancel_at_period_end: true,
+    })
+    expect((await send(cancel)).status).toBe(200)
+    expect(await hasPlus(db, 'ann', new Date('2026-04-09T12:00:00Z'))).toBe(true)
+    expect((await db.select().from(entitlements))[0]?.activeUntil).toEqual(later)
+
+    await send(event('customer.subscription.deleted', { id: 'sub_1' }, later), later)
+    expect(await hasPlus(db, 'ann', new Date('2026-04-10T12:00:01Z'))).toBe(false)
+  })
+
+  it('ends Plus when the period runs out with no renewal', async () => {
+    expect(await hasPlus(db, 'ann', new Date('2026-04-11T00:00:00Z'))).toBe(false)
+  })
+
+  it('revokes Plus for a refund, and leaves a partial one alone', async () => {
+    await send(event('charge.refunded', { id: 'ch_1', invoice: 'in_1', refunded: false }))
+    expect(await hasPlus(db, 'ann', now)).toBe(true)
+
+    await send(event('charge.refunded', { id: 'ch_1', invoice: 'in_1', refunded: true }))
+    expect(await hasPlus(db, 'ann', now)).toBe(false)
+    expect((await db.select().from(payments))[0]?.status).toBe('refunded')
+  })
+
+  it('revokes Plus for a chargeback on a one-off lifetime purchase', async () => {
+    await db.delete(entitlements)
+    await send(
+      completed({
+        subscription: null,
+        invoice: null,
+        payment_intent: 'pi_9',
+        id: 'cs_9',
+        metadata: { userId: 'ann', plan: 'lifetime' },
+      }),
+    )
+    expect(await hasPlus(db, 'ann', later)).toBe(true)
+
+    await send(event('charge.dispute.created', { charge: 'ch_9', payment_intent: 'pi_9' }))
+    expect(await hasPlus(db, 'ann', later)).toBe(false)
+    expect((await db.select().from(payments)).map((p) => p.status)).toContain('disputed')
+  })
+})
+
+describe('deleting an account', () => {
+  it('cancels its subscription first', async () => {
+    const { stripe, cancelled } = stubStripe()
+    await send(completed())
+    await cancelSubscriptionWith(db, stripe, 'ann')
+    expect(cancelled).toEqual(['sub_1'])
+  })
+
+  it('does not ask Stripe about a one-off purchase or a grant by hand', async () => {
+    const { stripe, cancelled } = stubStripe()
+    await db.insert(entitlements).values([
+      {
+        userId: 'ann',
+        kind: 'lifetime',
+        provider: 'stripe',
+        providerRef: 'pi_1',
+        activeUntil: null,
+      },
+      { userId: 'ann', kind: 'lifetime', provider: 'admin', activeUntil: null },
+    ])
+    await cancelSubscriptionWith(db, stripe, 'ann')
+    expect(cancelled).toEqual([])
+  })
+
+  it('throws when Stripe fails, and the user row is untouched', async () => {
+    await send(completed())
+    const failing = {
+      ...stubStripe().stripe,
+      cancelSubscription: async () => {
+        throw new Error('Stripe is down')
+      },
+    }
+    await expect(cancelSubscriptionWith(db, failing, 'ann')).rejects.toThrow('Stripe is down')
+    expect(await db.select().from(user).where(eq(user.id, 'ann'))).toHaveLength(1)
+  })
+})
+
+describe('the billing portal', () => {
+  it('gives a subscriber Stripe’s page, and a player with none nothing', async () => {
+    const { stripe } = stubStripe()
+    await send(completed())
+    expect(await billingPortal(db, stripe, { userId: 'ann', origin })).toBe(
+      `${origin}/plus?portal=stub`,
+    )
+    expect(await billingPortal(db, stripe, { userId: 'owner', origin })).toBeNull()
   })
 })
