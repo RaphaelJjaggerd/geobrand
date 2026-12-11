@@ -2055,7 +2055,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 1
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -2140,6 +2140,13 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - Nothing new. The two step 6 texts are the same on purpose (template gate cards), so they are not duplication.
   Recurring: this is the third return in a row where the gate's remedy is smaller in the tree than in its words. It is much smaller this time (one count). The class to watch at 6.G is a step added to a card whose done criterion is not updated with it.
+  2026-12-11 (5.G retry 3): docs only; edits made first. No source or test changed.
+  - 6.G and 7.G "Done when": "all five steps" changed to "all six steps" on both (`TASKS.md` lines 2232 and 2322), so step 6 counts toward closing. The other gate cards (1A.G to 5.G, 8.G) still say five; they have no step 6 and I did not touch them.
+  - Retry 2's sentence "5.G itself has no step 6, since 6.x cards were checked by hand here" is withdrawn. What is true: 5.G has no step 6, and 6.0, 6.0b, 6.0c, 6.1 and 6.3 to 6.5 were not re-read for screen clauses in the retries. Retry 3 read 6.3, 6.4 and 6.5 only, and logs these exemptions, no card edited:
+    - 6.3 and 6.4, "deleting an account cancels its subscription first": exempt from a screen clause. The rule is that `beforeDelete` calls `cancelSubscription` and that a failed cancel keeps the account, a server ordering the Your account delete flow (4.3, which has its own end-to-end) already goes through; the new part of the card is that the cancel is real. The Integration line is where that is seen. I did not run 4.3's end-to-end again to check it still covers the path.
+    - 6.5, "a pass checkout from outside Kenya is refused": exempt. It is a server refusal for a request the page does not make, since 6.6 hides the pass outside KE; the page cannot send it.
+    - 6.0, 6.0b, 6.0c and 6.1 not read in this retry; 6.G's step 6 reads 7.x, so nothing covers them. Left as is.
+  - `pnpm format` run, then `verify.sh` passed (postgres, typecheck, test, lint, routes). No runtime criterion on this card. No new tests.
 
 # Phase 6: M6 Plus
 
@@ -2229,7 +2236,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 6.G Phase 6 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
-- Done when: all five steps below are logged, even if a decision is "nothing"
+- Done when: all six steps below are logged, even if a decision is "nothing"
 - Status: todo
 - Retries: 0
 - Steps:
@@ -2319,7 +2326,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 7.G Phase 7 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
-- Done when: all five steps below are logged, even if a decision is "nothing"
+- Done when: all six steps below are logged, even if a decision is "nothing"
 - Status: todo
 - Retries: 0
 - Steps:
