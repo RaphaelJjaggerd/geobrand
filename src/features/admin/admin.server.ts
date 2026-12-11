@@ -4,6 +4,7 @@ import { desc, eq } from 'drizzle-orm'
 
 import { auditLog, user } from '~/shared/db/schema'
 
+import { analyticsActions } from './analytics.server'
 import { catalogActions } from './catalog.server'
 import { csvActions } from './csv.server'
 import { logoActions } from './logos.server'
@@ -17,6 +18,7 @@ import { requireAdmin, type AdminCaller, type Db } from './guard.server'
 export { audited, requireAdmin, type AdminCaller } from './guard.server'
 
 export const adminActions = {
+  ...analyticsActions,
   ...catalogActions,
   ...csvActions,
   ...logoActions,

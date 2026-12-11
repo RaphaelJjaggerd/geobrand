@@ -34,6 +34,10 @@ export const adminMe = createServerFn({ method: 'GET' }).handler(async () =>
   adminActions.me(db(), await caller()),
 )
 
+export const adminAnalytics = createServerFn({ method: 'GET' }).handler(async () =>
+  adminActions.analytics(db(), await caller()),
+)
+
 export const adminAuditLog = createServerFn({ method: 'GET' }).handler(async () =>
   adminActions.auditLog(db(), await caller()),
 )

@@ -21,6 +21,7 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as DevGlobeRouteImport } from './routes/dev/globe'
 import { Route as DevUiRouteImport } from './routes/dev/ui'
 import { Route as AdminPanelIndexRouteImport } from './routes/admin/_panel/index'
+import { Route as AdminPanelAnalyticsRouteImport } from './routes/admin/_panel/analytics'
 import { Route as AdminPanelAuditRouteImport } from './routes/admin/_panel/audit'
 import { Route as AdminPanelCategoriesRouteImport } from './routes/admin/_panel/categories'
 import { Route as AdminPanelEntriesRouteImport } from './routes/admin/_panel/entries'
@@ -93,6 +94,11 @@ const DevUiRoute = DevUiRouteImport.update({
 const AdminPanelIndexRoute = AdminPanelIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
+const AdminPanelAnalyticsRoute = AdminPanelAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
   getParentRoute: () => AdminPanelRoute,
 } as any)
 const AdminPanelAuditRoute = AdminPanelAuditRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
+  '/admin/analytics': typeof AdminPanelAnalyticsRoute
   '/admin/audit': typeof AdminPanelAuditRoute
   '/admin/categories': typeof AdminPanelCategoriesRoute
   '/admin/entries': typeof AdminPanelEntriesRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
+  '/admin/analytics': typeof AdminPanelAnalyticsRoute
   '/admin/audit': typeof AdminPanelAuditRoute
   '/admin/categories': typeof AdminPanelCategoriesRoute
   '/admin/entries': typeof AdminPanelEntriesRoute
@@ -227,6 +235,7 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
+  '/admin/_panel/analytics': typeof AdminPanelAnalyticsRoute
   '/admin/_panel/audit': typeof AdminPanelAuditRoute
   '/admin/_panel/categories': typeof AdminPanelCategoriesRoute
   '/admin/_panel/entries': typeof AdminPanelEntriesRoute
@@ -256,6 +265,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
+    | '/admin/analytics'
     | '/admin/audit'
     | '/admin/categories'
     | '/admin/entries'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
+    | '/admin/analytics'
     | '/admin/audit'
     | '/admin/categories'
     | '/admin/entries'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/dev/globe'
     | '/dev/ui'
+    | '/admin/_panel/analytics'
     | '/admin/_panel/audit'
     | '/admin/_panel/categories'
     | '/admin/_panel/entries'
@@ -427,6 +439,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelIndexRouteImport
       parentRoute: typeof AdminPanelRoute
     }
+    '/admin/_panel/analytics': {
+      id: '/admin/_panel/analytics'
+      path: '/analytics'
+      fullPath: '/admin/analytics'
+      preLoaderRoute: typeof AdminPanelAnalyticsRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
     '/admin/_panel/audit': {
       id: '/admin/_panel/audit'
       path: '/audit'
@@ -534,6 +553,7 @@ const DevRouteChildren: DevRouteChildren = {
 const DevRouteWithChildren = DevRoute._addFileChildren(DevRouteChildren)
 
 interface AdminPanelRouteChildren {
+  AdminPanelAnalyticsRoute: typeof AdminPanelAnalyticsRoute
   AdminPanelAuditRoute: typeof AdminPanelAuditRoute
   AdminPanelCategoriesRoute: typeof AdminPanelCategoriesRoute
   AdminPanelEntriesRoute: typeof AdminPanelEntriesRoute
@@ -547,6 +567,7 @@ interface AdminPanelRouteChildren {
 }
 
 const AdminPanelRouteChildren: AdminPanelRouteChildren = {
+  AdminPanelAnalyticsRoute: AdminPanelAnalyticsRoute,
   AdminPanelAuditRoute: AdminPanelAuditRoute,
   AdminPanelCategoriesRoute: AdminPanelCategoriesRoute,
   AdminPanelEntriesRoute: AdminPanelEntriesRoute,

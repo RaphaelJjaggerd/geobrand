@@ -1706,9 +1706,24 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.8a Admin Analytics
 - Read: PRD §3.9
 - Done when: Integration: each analytics query matches a fixture
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-11: Built: the Analytics screen (`/admin/analytics`, in the nav) and one read-only action, `analytics` (`features/admin/analytics.server.ts`): entries most got right and wrong, countries whose entries are known best, easiest and hardest rounds, where players are from, day 1 and day 7 return. The nav test now expects 9 links.
+  Integration tests (`features/admin/analytics.int.test.ts`): all 8 failed before the action existed. Afterwards each was seen failing with one change, then undone:
+  - "ranks them by the share that found the country...": the region tiebreak removed.
+  - "lists ten at each end": the limit made 11.
+  - "shares out every filled guess...": the `guessedAt` filter removed.
+  - "ranks them by the average of their finished daily plays": the daily filter removed.
+  - "counts each player once...": plays counted instead of distinct players.
+  - "counts who played again...": a day that is not over yet counted.
+  - "leaves out players who first played more than 90 days ago": the window made 91.
+  - "has empty lists and no one to return": the left join on first plays made an inner join.
+  The browser test `e2e/admin-analytics.spec.ts` (headings and the two return tiles, not the numbers) and the 9-link nav test failed at phone and web before the screen was built.
+  `pnpm format` and `verify.sh` pass; full `smoke.sh`: 159 passed, 1 skipped. Screenshots viewed at phone and web; the smoke database had no `entry_stats` rows and no player country, so the two entry tables and a named country were not seen in a browser.
+  Open decisions taken: the entry lists read the nightly `entryStats`, so they are as old as last night; "right" is finding the country, ties by region then by more guesses; ten entries and ten rounds at each end, with no minimum number of guesses or plays (so with ten rounds or fewer the two round lists hold the same ones). Countries go by where the entry is based, over every filled guess. Rounds are ranked by finished daily plays only. Where players are from covers all time, guests and banned players included, deleted players not; a player seen in two countries counts in both. Return means a play exactly 1 (or 7) UTC days after the first, counted once that day is over, over first plays of the last 90 days, because older guests who never came back have been deleted (§3.6).
+  Stubs: none. Player countries read "Not known" wherever `plays.ipCountry` is empty; the real header is 8.5.
+  Wish: one list of tables for the integration tests to truncate (also wished on 4.6 and 4.7).
 
 ## 4.8b Overview 30 day charts from `dailyStats`
 - Read: PRD §3.9

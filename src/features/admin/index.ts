@@ -1,5 +1,6 @@
 export { AdminLayout } from './AdminLayout'
 export {
+  adminAnalytics,
   adminAuditLog,
   adminCategories,
   adminEntries,
@@ -21,6 +22,7 @@ export {
   adminSettings,
 } from './functions'
 export { EntryEditor } from './EntryEditor'
+export { Analytics } from './Analytics'
 export { AuditLog } from './AuditLog'
 export { Categories } from './Categories'
 export { Entries } from './Entries'
