@@ -2208,9 +2208,10 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 6.1 Paystack recurring rules: look up the current rules, write the findings, including which currency Kenya, Nigeria, Ghana and South Africa are each charged in, and whether a Paystack call returns a hosted manage-subscription link, and a recommendation into OQ3
 - Read: PRD §3.7, §9
 - Done when: OQ3 holds the findings with sources and a recommendation; precondition for 6.4: the owner's answer is logged
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  - 2026-12-12: Wrote findings, sources and a recommendation into PRD §9.2 OQ3. Research was three web searches; I read result snippets only, opened no Paystack page in full, and made no Paystack call. Found: subscriptions are card only (Direct Debit in Nigeria); M-Pesa is not recurring, so passes stay one-off; a hosted manage link exists (`GET /subscription/:code/manage/link`); currencies by country are the account's settlement currency (NG NGN/USD, GH GHS, KE KES/USD, ZA ZAR), with no official per-player table found. Left unconfirmed, and listed in OQ3: plan currency vs account currency, one account across four countries, current fees. Decision taken: no PRD section changed; the recommendation keeps §3.7. Owner's answer (account country and chargeable currencies) is still open and is 6.4's precondition: 6.4 should be set `blocked` until a dated sign-off is logged. Stubs: none. Wish: a fetch tool that opens Paystack docs pages in full here.
 
 ## 6.2 Stripe checkout and webhook: monthly, yearly, lifetime; the `payments` table, writes to it and `entitlements`, idempotent; revenue (US cents) and Plus buys in the nightly rollup; the Stripe setup command; the checkout amount from the price settings (inline `price_data`)
 - Read: PRD §3.7, §3.3, §3.10
