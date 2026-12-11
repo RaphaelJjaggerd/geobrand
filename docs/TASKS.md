@@ -1847,6 +1847,10 @@ sign-off line from the owner is in that card's Log, e.g.
   - The `routes` check: run before either call existed, it named both routes. With the player call and its import removed, `verify.sh` failed at `routes` naming `player.$id.tsx` (with only the call commented out, lint failed first on the unused import).
   `pnpm format` and `verify.sh` pass. `bash scripts/smoke.sh e2e/entries.spec.ts e2e/admin-players.spec.ts`: 30 passed. The full smoke suite was not run.
   Stubs: none. Wish: nothing new.
+  Review: approved 2026-12-11
+  `verify.sh` passes (`routes: ok`). With the entry call commented out, `node scripts/check-route-cases.ts` exits 1 naming `entry.$id.tsx` and its route id; put back. `smoke.sh e2e/entries.spec.ts e2e/admin-players.spec.ts -g "address"`: 10 passed at phone and web. I broke the player guard myself (the `safeParse` line in `player.$id.tsx` taken out): the new over-long case failed at web, the address stayed on `/admin/player/xxx…`; put back, and the tree is clean. The only `$` routes are the two admin `.tsx` routes and two under `src/routes/api/`, which are `.ts` and rightly not checked. Every new test has a seen-failing line.
+  - [minor] Standards: `e2e/long-address.ts:3` imports `./sign-in-as-owner.ts` with the extension; every other import in `e2e/` leaves it off (as the two specs in this diff do).
+  - [minor] Spec: `scripts/check-route-cases.ts:10,18`: a `$` route with no `createFileRoute('...')` string (or a call written with double quotes) is reported as missing, with `'undefined'` in the message for the first. It fails safe, so no harm, but the message would mislead.
 
 ## 5.1 Entitlements table and core `isPlus`; Archive list and replay with the 7 day rule
 - Read: PRD §3.1, §3.3, §3.4, §3.5
