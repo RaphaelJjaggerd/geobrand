@@ -1622,7 +1622,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.6 Nightly stats: the `entryStats` and `dailyStats` tables (revenue stays 0 until 6.2), the crowd line on the reveal, stale guest deletion
 - Read: PRD §3.6, §3.10, §3.3
 - Done when: Integration: rollup numbers match a hand-made fixture; a second run changes nothing; guests whose last play, or creation if they never played, is 91 days old are deleted with the §3.6 treatment; one who played 10 days ago is kept
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-11: from 4A.G (4.0c review): `src/jobs.ts` returns early when `FACTCHECK_WORKER=off`, so a job registered after that line never runs on the end-to-end servers. Put the switch around the factcheck's `boss.work` call only.
@@ -1655,6 +1655,12 @@ sign-off line from the owner is in that card's Log, e.g.
   - [must] `src/features/play/plays.int.test.ts:98` "are the stored shares of the entry guessed" does not fail when the thing it is named for breaks. The log says it was seen failing with "the entry filter removed". I removed `.where(eq(entryStats.entryId, row.entryId))` from `src/features/play/plays.server.ts:178` and ran the test: it still passes (2 passed), then I put the line back. The cause: the stats for `ids[0]` are inserted first and the guess is at index 0, so a select with no filter returns the right row anyway. Make the guessed entry's stats something other than the first or only row (for example, insert `ids[1]` before `ids[0]`, or guess at index 1), break it again, and log what you saw. The end-to-end test fills every entry with the same numbers, so it cannot catch this either. This repeats the "seen failing" standard already returned on earlier cards: the log claimed a failure that did not happen.
   - [minor] `e2e/round.spec.ts:235`: the insert fails with `duplicate key ... entry_stats_pkey` when the smoke database already has `entry_stats` rows. My first `smoke.sh e2e/round.spec.ts -g "other players"` failed on phone for that reason. The rows came from the job you sent by hand on the smoke database (its `daily_stats` row for 2026-12-10 is still there). It passed at phone and web on a second run. Clear the table first, or use `on conflict do update`.
   - [minor] `src/features/stats/rollup.server.ts:22`: every night this runs two queries per entry ever guessed, over the whole history of guesses. That is fine at launch, but one grouped query (or a `guessedAt` window) will be needed once guesses grow.
+  2026-12-11 (retry 1):
+  - [must] fixed. "are the stored shares of the entry guessed" now inserts stats for `ids[1]`, `ids[0]`, `ids[2]` in that order and guesses `ids[0]`. With `.where(eq(entryStats.entryId, row.entryId))` removed, the old test passed (2 passed); the new one failed (expected 62/31, received 12/6). With the line restored it passed.
+  - [minor] e2e insert: the test now deletes from `entry_stats` first. With one row left in the smoke database, the old test failed on phone with the duplicate key; the new one passed at phone and web.
+  - [minor] later 03:00 steps: yes, they go on `nightly-stats`, because `nightly` also runs at app start. Noted on 6.5 and 7.6.
+  - [minor] two queries per entry: not changed; the review calls it fine at launch.
+  `pnpm format` and `verify.sh` pass. Of the end-to-end tests, only the crowd line one was run.
 
 ## 4.7 Admin Players: search, plays, reports, ban, unban, delete
 - Read: PRD §3.9
@@ -1823,6 +1829,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4.6: the nightly expiry and reminder step goes on the `nightly-stats` queue in `src/jobs.ts` (03:00 UTC only), not on `nightly`, which also runs at app start.
 
 ## 6.6 Provider by country with the switch on the plans page
 - Read: PRD §3.7
@@ -1920,6 +1927,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4.6: the nightly close step goes on the `nightly-stats` queue in `src/jobs.ts` (03:00 UTC only), not on `nightly`, which also runs at app start.
 
 ## 7.G Phase 7 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

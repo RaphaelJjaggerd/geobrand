@@ -232,6 +232,8 @@ test('the reveal says how other players did, once an entry has stats', async ({
   // the nightly job's rows, for whichever entry comes up
   const db = postgres(process.env.DATABASE_URL!, { max: 1 })
   try {
+    // the smoke database may have rows already, from a job that ran on it
+    await db`delete from entry_stats`
     await db`
       insert into entry_stats (entry_id, plays, country_pct, region_pct, updated_at)
       select id, 8, 62, 31, now() from entries`

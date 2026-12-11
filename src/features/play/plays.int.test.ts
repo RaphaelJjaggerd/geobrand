@@ -104,7 +104,8 @@ describe('the crowd numbers on the reveal', () => {
       avgKm: 100,
       updatedAt: start,
     })
-    await db.insert(entryStats).values([stats(0, 62, 31), stats(1, 12, 6)])
+    // other entries on both sides, so neither the first row nor the last is the right one
+    await db.insert(entryStats).values([stats(1, 12, 6), stats(0, 62, 31), stats(2, 90, 45)])
     const playId = await shown()
 
     const { crowd } = await guess(db, as('ann'), { playId, idx: 0 })
