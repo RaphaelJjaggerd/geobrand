@@ -44,11 +44,10 @@ const planNames: Record<Plan, string> = {
   pass365: 'M-Pesa pass, 365 days',
 }
 
-// the M-Pesa passes are Kenya's, in shillings only; the Plus plans take the other currencies
+// the M-Pesa passes are Kenya's, in shillings only; the Plus plans take every currency, KES
+// included, because which currency each Paystack country is charged in is card 6.1's finding
 const priceCurrencies = (plan: Plan) =>
-  plan === 'pass30' || plan === 'pass365'
-    ? (['KES'] as const)
-    : PRICE_CURRENCIES.filter((code) => code !== 'KES')
+  plan === 'pass30' || plan === 'pass365' ? (['KES'] as const) : PRICE_CURRENCIES
 
 const labels: Record<string, string> = Object.fromEntries(numbers)
 

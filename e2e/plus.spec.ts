@@ -1,6 +1,7 @@
 // The free-limit surfaces (PRD §3.4, §3.7, §3.12): rounds left, the Plus page, and what leads to it.
 import { expect, test } from '@playwright/test'
 
+import { signInAsOwner } from './sign-in-as-owner'
 import { open } from './sign-in-by-link'
 
 test('the Practice sheet shows the rounds left, and the fourth round opens Plus', async ({
@@ -27,6 +28,11 @@ test('the Practice sheet shows the rounds left, and the fourth round opens Plus'
   )
   await sheet.getByRole('button', { name: /^Places/ }).click()
   await expect(page).toHaveURL(/\/plus$/)
+  // Brands and athletes goes there too, not to "Coming soon."
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Practice' }).click()
+  await sheet.getByRole('button', { name: /^Brands/ }).click()
+  await expect(page).toHaveURL(/\/plus$/)
 
   // and the fourth, started by its address, goes the same way
   await page.goto('/places')
@@ -48,4 +54,35 @@ test('Go Plus opens the Plus page with the prices, and buying as a guest asks fo
   const ask = page.getByRole('dialog', { name: 'Save your progress' })
   await expect(ask).toBeVisible()
   await expect(ask).toContainText('Create an account first, so your Plus is never lost.')
+})
+
+test('a Plus price typed on the Settings screen is the price the Plus page shows', async ({
+  page,
+  request,
+}) => {
+  const save = async (cents: string) => {
+    await page.goto('/admin/settings')
+    const field = page.getByLabel('Plus monthly, USD')
+    // typing before React takes over is lost, so type until the save holds
+    await expect(async () => {
+      await field.fill(cents)
+      await page.getByRole('button', { name: 'Save settings' }).click()
+      await expect(page.getByRole('status')).toHaveText('Saved.', { timeout: 1000 })
+    }).toPass()
+  }
+  await signInAsOwner(page, request)
+  // Plus in shillings can be priced too, on the Plus plans
+  await page.goto('/admin/settings')
+  await expect(page.getByLabel('Plus lifetime, KES')).toBeVisible()
+  await save('399')
+  try {
+    await page.goto('/plus')
+    await expect(page.getByTestId('price-monthly')).toHaveText('$3.99')
+    // the other prices went through the same save untouched
+    await expect(page.getByTestId('price-yearly')).toHaveText('$24')
+    await expect(page.getByTestId('price-lifetime')).toHaveText('$50')
+  } finally {
+    // the other specs share this database
+    await save('299')
+  }
 })

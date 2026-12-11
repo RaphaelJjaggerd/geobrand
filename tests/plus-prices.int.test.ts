@@ -31,6 +31,8 @@ describe('the Plus page read', () => {
   it("offers the spec's three prices before anyone has set any", async () => {
     expect(await plusPage(db, ann)).toEqual({
       plus: false,
+      practicePerDay: 3,
+      archiveDays: 7,
       plans: [
         { id: 'monthly', cents: 299 },
         { id: 'yearly', cents: 2400 },

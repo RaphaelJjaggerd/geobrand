@@ -3,7 +3,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
-import { FREE_ARCHIVE_DAYS } from '~/core/plus'
 import { ensureGuest, SignInSheet, useAccount } from '~/features/account'
 import { Button, IconButton } from '~/shared/ui/Button'
 import { CloseIcon } from '~/shared/ui/icons'
@@ -21,9 +20,24 @@ const names = {
   lifetime: { name: 'Lifetime', per: 'once' },
 }
 
+/** What the yearly plan saves against twelve months of the monthly one, as a whole percent. */
+const saving = (plans: Page['plans']) => {
+  const monthly = plans.find((p) => p.id === 'monthly')?.cents
+  const yearly = plans.find((p) => p.id === 'yearly')?.cents
+  return monthly && yearly ? Math.round((1 - yearly / (monthly * 12)) * 100) : 0
+}
+
+/** The perks, with the free amounts Plus is set against (from settings, not written here). */
+const perks = (page: Page | null | undefined) => [
+  'No ads',
+  page ? `Unlimited practice (free: ${page.practicePerDay} a day)` : 'Unlimited practice',
+  page ? `Every past round (free: last ${page.archiveDays} days)` : 'Every past round',
+  'Unlimited hints',
+  'Rooms for 12, and you pick the round',
+]
+
 /** Dollars from cents: $2.99, and $24 when there are no cents to show. */
-export const dollars = (cents: number) =>
-  `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`
+const dollars = (cents: number) => `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`
 
 export function Plus() {
   const [page, setPage] = useState<Page | null>()
@@ -60,42 +74,55 @@ export function Plus() {
           </IconButton>
         </div>
         <Panel className="flex flex-col gap-2 p-4">
-          <p>No ads</p>
-          <p>Unlimited practice</p>
-          <p>Every past round, not only the last {FREE_ARCHIVE_DAYS} days</p>
-          <p>Unlimited hints</p>
-          <p>Rooms for 12, and you pick the round</p>
+          {perks(page).map((text) => (
+            <p key={text} className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="size-6 flex-none rounded-full border-3 border-ink bg-lime"
+              />
+              {text}
+            </p>
+          ))}
         </Panel>
         {page === null && <p role="alert">The plans could not be loaded. Try again in a moment.</p>}
-        {page?.plus ? (
-          <Panel className="p-4">
-            <p role="status">Plus is on. Everything is unlocked.</p>
-          </Panel>
-        ) : (
-          page && (
-            <>
-              <div role="group" aria-label="Plan" className="grid gap-2.5">
-                {page.plans.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={plan?.id === p.id}
-                    onClick={() => setChosen(p.id)}
-                    className="flex items-center justify-between gap-3 rounded-2xl border-3 border-ink bg-paper p-4 text-left aria-pressed:bg-sun"
-                  >
-                    <b>{names[p.id].name}</b>
-                    <span>
-                      <b data-testid={`price-${p.id}`}>{dollars(p.cents)}</b> {names[p.id].per}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <Button look="blue" disabled={!plan} onClick={buy}>
-                Get Plus
-              </Button>
-              <p className="text-center text-sm">Payments open soon. No payment is taken yet.</p>
-            </>
-          )
+        {page && !page.plus && (
+          <div role="group" aria-label="Plan" className="mt-2 grid grid-cols-3 gap-2">
+            {page.plans.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={plan?.id === p.id}
+                onClick={() => setChosen(p.id)}
+                className="relative flex flex-col items-center gap-0.5 rounded-2xl border-3 border-ink bg-paper px-1.5 pt-4 pb-3 aria-pressed:-translate-x-0.5 aria-pressed:-translate-y-0.5 aria-pressed:bg-sun aria-pressed:shadow-drop"
+              >
+                <b>{names[p.id].name}</b>
+                <b
+                  data-testid={`price-${p.id}`}
+                  className="text-[26px] font-extrabold tracking-tight"
+                >
+                  {dollars(p.cents)}
+                </b>
+                <span className="text-sm">{names[p.id].per}</span>
+                {p.id === 'yearly' && saving(page.plans) > 0 && (
+                  <span className="absolute -top-3 rounded-full border-2 border-ink bg-lime px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap">
+                    Save {saving(page.plans)}%
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        {page && (
+          <>
+            <Button look="blue" disabled={page.plus || !plan} onClick={buy}>
+              {page.plus ? 'Plus is on' : 'Get Plus'}
+            </Button>
+            <p className="text-center text-sm">
+              {page.plus
+                ? 'Thanks! Everything is unlocked.'
+                : 'Payments open soon. No payment is taken yet.'}
+            </p>
+          </>
         )}
       </div>
       <SignInSheet

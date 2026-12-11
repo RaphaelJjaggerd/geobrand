@@ -34,6 +34,8 @@ export function PracticeSheet({ open, onClose, onBrands }: Props) {
   // read each time it opens: a round started since then has used one
   useEffect(() => {
     if (!open) return
+    // not the last count: a round started since has made it one too many
+    setLeft(undefined)
     ensureGuest()
       .then(() => practiceLeft({ data: { date: localDate() } }))
       .then(setLeft)

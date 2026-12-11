@@ -21,13 +21,12 @@ const amount = z
   .positive('Enter a number above 0')
   .max(100_000_000, 'That is too much')
   .optional()
-const planPrices = z.object({
-  USD: amount,
-  KES: amount,
-  NGN: amount,
-  GHS: amount,
-  ZAR: amount,
-})
+const planPrices = z.object(
+  Object.fromEntries(PRICE_CURRENCIES.map((code) => [code, amount])) as Record<
+    PriceCurrency,
+    typeof amount
+  >,
+)
 
 const rate = z.number('Enter a number above 0').positive('Enter a number above 0').optional()
 
@@ -51,13 +50,12 @@ export const settingsValues = z
     /** US dollars for one unit of the currency. One left out is not set yet. */
     exchangeRates: z.object({ KES: rate, NGN: rate, GHS: rate, ZAR: rate }),
     /** What each plan costs in each currency, in its smallest unit (D25). */
-    prices: z.object({
-      monthly: planPrices,
-      yearly: planPrices,
-      lifetime: planPrices,
-      pass30: planPrices,
-      pass365: planPrices,
-    }),
+    prices: z.object(
+      Object.fromEntries(PLANS.map((plan) => [plan, planPrices])) as Record<
+        Plan,
+        typeof planPrices
+      >,
+    ),
   })
   .refine((s) => s.roomSizeFree <= s.roomSizePlus, {
     message: 'A free room cannot be bigger than a Plus room',
