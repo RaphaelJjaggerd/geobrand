@@ -10,6 +10,7 @@ const tz = z.string().max(64).optional()
 export const startInput = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('daily'), date, tz }),
   z.object({ mode: z.literal('archive'), date, today: date, tz }),
+  z.object({ mode: z.literal('practice'), today: date, tz }),
 ])
 
 export const dayInput = z.object({ date })
@@ -17,6 +18,7 @@ export const dayInput = z.object({ date })
 /** The refusals of an archive round; the server throws them and the screen matches them. */
 export const NOT_OVER_YET = 'That round is not over everywhere yet'
 export const NEEDS_PLUS = 'Older rounds come with Plus'
+export const PRACTICE_LIMIT = 'No free practice rounds left today'
 export const NO_ROUND = 'There is no round for that day'
 
 export const playInput = z.object({ playId })

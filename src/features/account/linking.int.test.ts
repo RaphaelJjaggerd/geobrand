@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '~/shared/db/client'
 import {
   categories,
+  dailyUsage,
   entries,
   guesses,
   plays,
@@ -231,6 +232,30 @@ describe.each([
     expect(await reportRows()).toEqual([
       { userId: account, entryId: entryIds[0], note: 'from the account' },
       { userId: account, entryId: entryIds[1], note: 'only the guest' },
+    ])
+  }, 60000)
+})
+
+describe('guest linking and daily usage', () => {
+  it("adds the guest's usage to the account's on the same day, and moves other days", async () => {
+    const earlier = browser()
+    const account = await signInWithLink(earlier, 'player@example.com')
+    await db().insert(dailyUsage).values({ userId: account, date: '2026-03-10', practiceRounds: 2 })
+
+    const request = browser()
+    const guest = await becomeGuest(request)
+    await db()
+      .insert(dailyUsage)
+      .values([
+        { userId: guest, date: '2026-03-10', practiceRounds: 1, adHints: 1 },
+        { userId: guest, date: '2026-03-11', practiceRounds: 3 },
+      ])
+
+    expect(await signInWithLink(request, 'player@example.com')).toBe(account)
+
+    expect(await db().select().from(dailyUsage).orderBy(dailyUsage.date)).toEqual([
+      { userId: account, date: '2026-03-10', practiceRounds: 3, adHints: 1 },
+      { userId: account, date: '2026-03-11', practiceRounds: 3, adHints: 0 },
     ])
   }, 60000)
 })

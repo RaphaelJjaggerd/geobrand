@@ -44,7 +44,8 @@ export function Results({ result, onHome }: { result: RoundResult; onHome: () =>
       <main className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col gap-4 p-4 pt-[calc(16px+env(safe-area-inset-top))]">
         <Panel className="flex flex-col items-center gap-1 p-5 text-center">
           <p className="text-sm font-bold">
-            {APP_NAME} #{result.roundNumber}
+            {APP_NAME}
+            {result.roundNumber === null ? '' : ` #${result.roundNumber}`}
           </p>
           <h1 data-testid="results-title" className="text-[34px] font-extrabold leading-tight">
             {title(result.total)}

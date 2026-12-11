@@ -1,12 +1,12 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 
 import { db } from '~/shared/db/client'
-import { guesses, plays, reports } from '~/shared/db/schema'
+import { dailyUsage, guesses, plays, reports } from '~/shared/db/schema'
 
 /**
  * Moves what a guest did to the account they signed in to (PRD §3.6). Where both have a
  * daily play of the same round, or a report on the same entry, the account's row stays.
- * 5.2 adds `dailyUsage`, 7.4 `roomResults`.
+ * `dailyUsage` is added together. 7.4 adds `roomResults`.
  */
 export async function linkGuest(guestId: string, accountId: string) {
   await db().transaction(async (tx) => {
@@ -35,5 +35,14 @@ export async function linkGuest(guestId: string, accountId: string) {
       .delete(reports)
       .where(and(eq(reports.userId, guestId), inArray(reports.entryId, reportedEntries)))
     await tx.update(reports).set({ userId: accountId }).where(eq(reports.userId, guestId))
+
+    // the guest's day counts are added to the account's; a day only the guest has moves over
+    await tx.execute(sql`
+      insert into daily_usage (user_id, date, practice_rounds, ad_hints)
+      select ${accountId}, date, practice_rounds, ad_hints from daily_usage where user_id = ${guestId}
+      on conflict (user_id, date) do update set
+        practice_rounds = daily_usage.practice_rounds + excluded.practice_rounds,
+        ad_hints = daily_usage.ad_hints + excluded.ad_hints`)
+    await tx.delete(dailyUsage).where(eq(dailyUsage.userId, guestId))
   })
 }

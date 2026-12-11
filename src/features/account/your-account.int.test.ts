@@ -7,6 +7,7 @@ import { db } from '~/shared/db/client'
 import {
   account,
   categories,
+  dailyUsage,
   entitlements,
   entries,
   guesses,
@@ -84,6 +85,7 @@ async function seedActivity(userId: string) {
     .insert(reports)
     .values({ userId, entryId: entry!.id, reason: 'other', clientDate: '2026-01-01' })
   await db().insert(entitlements).values({ userId, kind: 'lifetime', provider: 'admin' })
+  await db().insert(dailyUsage).values({ userId, date: '2026-01-01', practiceRounds: 2 })
 }
 
 const nicknameOf = async (id: string) => {
@@ -105,6 +107,7 @@ describe('your account', () => {
     expect(await db().select({ userId: guesses.userId }).from(guesses)).toEqual([{ userId: null }])
     expect(await db().select().from(reports)).toEqual([])
     expect(await db().select().from(entitlements)).toEqual([])
+    expect(await db().select().from(dailyUsage)).toEqual([])
     expect(await sessionUserId(request)).toBeNull()
   }, 60000)
 

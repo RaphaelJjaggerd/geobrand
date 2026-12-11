@@ -128,5 +128,6 @@ export const title = (t: number) =>
 const SQUARE: Record<Grade, string> = { good: '🟩', close: '🟨', bad: '🟥' }
 
 /** The text a player shares: name, round, total, one square per entry. */
-export const shareText = (name: string, round: number, total: number, grades: Grade[]) =>
-  `${name} #${round}  ${total.toLocaleString('en-US')}/5,000\n${grades.map((g) => SQUARE[g]).join('')}`
+// a practice play has no round number
+export const shareText = (name: string, round: number | null, total: number, grades: Grade[]) =>
+  `${name}${round === null ? '' : ` #${round}`}  ${total.toLocaleString('en-US')}/5,000\n${grades.map((g) => SQUARE[g]).join('')}`

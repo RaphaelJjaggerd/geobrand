@@ -1927,7 +1927,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.2 Brands practice: server picked and scored, the exclusion window (OQ9), 3 a day via the new `dailyUsage` table, which guest linking adds together
 - Read: PRD §3.4, §3.3, §3.6
 - Done when: Integration: the fourth practice round in a day is refused without Plus; no practice entry is in yesterday's, today's or tomorrow's round; signing up adds the guest's usage to the account's; deleting a user removes their usage; with an entitlement the fourth practice round starts
-- Status: todo
+- Status: in-progress
 - Retries: 0
 - Log:
   2026-12-11: from 4A.G (4.5 review): `playResult` works out `betterThan` for every finished play (`plays.server.ts`), assuming it has a round. A practice play has none: limit it to daily and archive (the prototype's `results.js:24`). The same goes for places plays (5.3).

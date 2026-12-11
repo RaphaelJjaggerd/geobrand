@@ -1,9 +1,10 @@
 // A player's round on the server (PRD §3.5): the play, the entry shown, the guess.
 // Callers pass who is asking, the time and the map, so tests choose them.
-import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
-import { isLocalDate, isPastEverywhere } from '~/core/dates'
+import { addDays, isLocalDate, isPastEverywhere } from '~/core/dates'
+import { pickRound } from '~/core/picking'
 import { needsPlus } from '~/core/plus'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import { notBanned } from '~/shared/db/not-banned'
@@ -21,10 +22,11 @@ import {
   NOT_OVER_YET,
   OUT_OF_HINTS,
   playInput,
+  PRACTICE_LIMIT,
   startInput,
 } from './inputs'
 import { logoPath } from './logo.server'
-import { entries, guesses, plays, rounds } from './schema'
+import { dailyUsage, entries, guesses, plays, rounds } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 type Caller = { userId: string; now: Date }
@@ -35,14 +37,24 @@ const timerMs = async (db: Db) => (await readSettings(db)).timerSeconds * 1000
 
 export async function startRound(
   db: Db,
-  { userId, now, ipCountry }: Caller & { ipCountry: string | null },
+  {
+    userId,
+    now,
+    ipCountry,
+    random = Math.random,
+  }: Caller & { ipCountry: string | null; random?: () => number },
   input: unknown,
 ) {
   const start = startInput.parse(input)
-  const { mode, date, tz } = start
+  const { mode, tz } = start
   const today = start.mode === 'daily' ? start.date : start.today
   if (!isLocalDate(today, now)) throw new Error('That date is not today anywhere')
-  if (mode === 'archive') {
+  if (start.mode === 'practice') {
+    const play = await practicePlay(db, { userId, now, random }, today, { tz, ipCountry })
+    return { playId: play.id, idx: 0 }
+  }
+  const { date } = start
+  if (start.mode === 'archive') {
     if (!isPastEverywhere(date, now)) throw new Error(NOT_OVER_YET)
     if (needsPlus(date, today) && !(await hasPlus(db, userId, now))) throw new Error(NEEDS_PLUS)
   }
@@ -64,6 +76,62 @@ export async function startRound(
 }
 
 type NewPlay = typeof plays.$inferInsert & { userId: string; roundId: number }
+
+/**
+ * A new brands practice play (§3.4): five entries picked here, none from yesterday's, today's
+ * or tomorrow's round, and the day's count raised in the same transaction. Without Plus the
+ * count stops at the `practicePerDay` setting. A pick that fails uses no round of the allowance.
+ */
+async function practicePlay(
+  db: Db,
+  { userId, now, random }: Caller & { random: () => number },
+  today: string,
+  { tz, ipCountry }: { tz: string | undefined; ipCountry: string | null },
+) {
+  const [limit, plus] = [(await readSettings(db)).practicePerDay, await hasPlus(db, userId, now)]
+  const held = await db
+    .select({ entryIds: rounds.entryIds })
+    .from(rounds)
+    .where(and(gte(rounds.date, addDays(today, -1)), lte(rounds.date, addDays(today, 1))))
+  const off = new Set(held.flatMap((round) => round.entryIds))
+  const live = await db
+    .select({ id: entries.id, tier: entries.tier, kind: entries.kind })
+    .from(entries)
+    .where(eq(entries.status, 'live'))
+  const { entryIds } = pickRound(
+    today,
+    live.filter((entry) => !off.has(entry.id)),
+    [],
+    random,
+  )
+
+  return db.transaction(async (tx) => {
+    // one statement, so two calls at once cannot both take the last round
+    const used = await tx
+      .insert(dailyUsage)
+      .values({ userId, date: today, practiceRounds: 1 })
+      .onConflictDoUpdate({
+        target: [dailyUsage.userId, dailyUsage.date],
+        set: { practiceRounds: sql`${dailyUsage.practiceRounds} + 1` },
+        setWhere: plus ? undefined : sql`${dailyUsage.practiceRounds} < ${limit}`,
+      })
+      .returning()
+    if (!used.length || (!plus && limit < 1)) throw new Error(PRACTICE_LIMIT)
+    const [made] = await tx
+      .insert(plays)
+      .values({
+        userId,
+        mode: 'practice',
+        startedAt: now,
+        clientDate: today,
+        tz,
+        ipCountry,
+        entryIds,
+      })
+      .returning()
+    return made!
+  })
+}
 
 /** The one daily play of the round, made if need be. Refused after any other play of it. */
 async function dailyPlay(db: Db, values: NewPlay) {
@@ -139,6 +207,13 @@ async function fill(db: Db, playId: number, idx: number, values: Filled) {
   })
 }
 
+/** The play's five entries: its own for practice, else its round's. */
+async function playEntryIds(db: Db, play: typeof plays.$inferSelect) {
+  if (play.entryIds) return play.entryIds
+  const [round] = await db.select().from(rounds).where(eq(rounds.id, play.roundId!))
+  return round!.entryIds
+}
+
 /** The only call that shows an entry and starts its clock. Null when all are guessed. */
 export async function nextEntry(
   db: Db,
@@ -164,8 +239,7 @@ export async function nextEntry(
 
   const idx = open?.idx ?? rows.length
   if (idx >= ENTRIES) return null
-  const [round] = await db.select().from(rounds).where(eq(rounds.id, play.roundId!))
-  const entryId = open?.entryId ?? round!.entryIds[idx]!
+  const entryId = open?.entryId ?? (await playEntryIds(db, play))[idx]!
   if (!open) {
     await db
       .insert(guesses)
@@ -317,12 +391,16 @@ export async function playResult(db: Db, caller: Caller & { map: Geo }, input: u
           ),
         )
     : []
-  const [round] = await db.select().from(rounds).where(eq(rounds.id, play.roundId!))
+  // a practice play has no round: no number, no one to be better than
+  const [round] = play.roundId
+    ? await db.select().from(rounds).where(eq(rounds.id, play.roundId))
+    : []
   return {
-    roundNumber: round!.number,
+    roundNumber: round?.number ?? null,
     total: play.total,
     finished: play.finishedAt !== null,
-    betterThan: play.finishedAt ? await betterThan(db, caller, round!.id, play.total) : null,
+    betterThan:
+      play.finishedAt && round ? await betterThan(db, caller, round.id, play.total) : null,
     guesses: rows.map((row) => {
       const entry = found.find((e) => e.id === row.entryId)!
       const pin = row.lat !== null && row.lon !== null ? { lat: row.lat, lon: row.lon } : null

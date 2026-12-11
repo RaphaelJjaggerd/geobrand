@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   unique,
   uniqueIndex,
@@ -121,6 +122,23 @@ export const plays = pgTable(
       .on(table.userId, table.roundId)
       .where(sql`${table.mode} = 'daily'`),
   ],
+)
+
+/**
+ * What a user used on a local day (PRD §3.3): practice rounds now, ad hints in M8.
+ * A deleted user's usage goes with them.
+ */
+export const dailyUsage = pgTable(
+  'daily_usage',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    date: date('date').notNull(),
+    practiceRounds: integer('practice_rounds').notNull().default(0),
+    adHints: integer('ad_hints').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.date] })],
 )
 
 /** One row per entry shown: made when it is shown, filled once when it is guessed. */
