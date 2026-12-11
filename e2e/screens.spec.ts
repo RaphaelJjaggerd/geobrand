@@ -1,0 +1,70 @@
+// Screenshots of every screen and sheet at phone and web (PRD §3.12), saved to Logs/screens/
+// (not committed) so a builder and a reviewer can open them. Each test asserts the screen it
+// shoots is showing, so a screenshot is never of the wrong thing.
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
+
+import { dropPin, lockButton } from './pin'
+import { open, sheet } from './sign-in-by-link'
+
+async function shoot(page: Page, testInfo: TestInfo, name: string) {
+  // a sheet slides in and the globe turns: let the page settle before the picture
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `Logs/screens/${testInfo.project.name}-${name}.png` })
+}
+
+test('Today, the Practice sheet, Help and the sign-in sheet', async ({ page }, testInfo) => {
+  await open(page)
+  await expect(page.getByTestId('today-card')).toBeVisible()
+  await shoot(page, testInfo, 'today')
+
+  await page.getByRole('button', { name: 'Practice' }).click()
+  await expect(page.getByRole('dialog', { name: 'Practice' })).toBeVisible()
+  await shoot(page, testInfo, 'practice-sheet')
+  await page.getByRole('button', { name: 'Close' }).click()
+
+  await page.getByRole('button', { name: 'How to play' }).click()
+  await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible()
+  await shoot(page, testInfo, 'help')
+  await page.getByRole('button', { name: 'Close' }).click()
+
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(sheet(page)).toBeVisible()
+  await shoot(page, testInfo, 'sign-in-sheet')
+})
+
+test('Play: an entry, its reveal and the results', async ({ page }, testInfo) => {
+  await page.goto('/play')
+  await expect(page.getByRole('list', { name: 'Progress' })).toContainText('1: playing')
+  await dropPin(page)
+  await shoot(page, testInfo, 'play-entry')
+
+  await lockButton(page).click()
+  await expect(page.getByTestId('status')).toBeVisible()
+  await shoot(page, testInfo, 'play-reveal')
+
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('button', { name: i === 4 ? 'See results' : 'Next' }).click()
+    if (i < 4) {
+      await dropPin(page)
+      await lockButton(page).click()
+      await expect(page.getByTestId('status')).toBeVisible()
+    }
+  }
+  await expect(page.getByTestId('results-total')).toBeVisible()
+  await shoot(page, testInfo, 'results')
+})
+
+test('Archive, Plus and Places', async ({ page }, testInfo) => {
+  await page.goto('/archive')
+  await expect(page.getByRole('heading', { level: 1, name: 'Archive' })).toBeVisible()
+  await shoot(page, testInfo, 'archive')
+
+  await page.goto('/plus')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await shoot(page, testInfo, 'plus')
+
+  await page.goto('/places')
+  await expect(page.getByRole('timer')).toBeVisible()
+  await expect(page.getByTestId('entry-name')).not.toBeEmpty()
+  await shoot(page, testInfo, 'places')
+})

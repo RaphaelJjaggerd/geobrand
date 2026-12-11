@@ -2177,10 +2177,13 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 6.0b A screenshots spec: one screenshot per screen and sheet, at phone and web, saved where a builder and reviewer can open it
 - Read: PRD §3.12
 - Done when: `bash scripts/smoke.sh e2e/screens.spec.ts` saves a screenshot of Today, Play (an entry and a reveal), Results, Archive, Practice sheet, Plus page, Places, Help and the sign-in sheet at phone and web into `Logs/screens/` (not committed); the card's log names the files viewed. AGENTS.md's Commands gets one line saying where they are. The STANDARDS line that begins "A card that adds or changes a screen or sheet" is changed to say a screen card's log names the `Logs/screens/` files it viewed.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 5.G (the screenshot standard was missed on 5.3 twice, 5.3b, 5.4 twice, 5.4a twice).
+  2026-12-12: built. `e2e/screens.spec.ts`, three tests (Today with the Practice sheet, Help and the sign-in sheet; Play entry, reveal and results; Archive, Plus and Places), each asserting its screen shows before it shoots. It writes `Logs/screens/<phone|web>-<name>.png`, 20 files (today, practice-sheet, help, sign-in-sheet, play-entry, play-reveal, results, archive, plus, places). `Logs/` is already git-ignored. AGENTS.md Commands has one line on where they are; the STANDARDS screen line now says a screen card's log names the `Logs/screens/` files it viewed. Open decision taken: Help is the "How to play" sheet on Today (no Help page exists). Stubs: none. Wish: a settle signal from the sheets and globe, so the 600 ms wait before each shot is not a fixed pause.
+  Files viewed for this card: `phone-sign-in-sheet.png`, `phone-practice-sheet.png`, `phone-results.png`, `web-play-reveal.png`. The other 16 were saved but I did not open them.
+  Seen failing: the spec is a screenshot saver, not a behaviour test; its assertions only gate the shot, and I did not break any screen to see them fail. `bash scripts/smoke.sh e2e/screens.spec.ts` passed 6 of 6.
 
 ## 6.0c Close the test gaps left open by the Phase 5 reviews
 - Read: PRD §3.4, §3.7

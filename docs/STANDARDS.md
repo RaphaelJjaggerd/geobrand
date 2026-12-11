@@ -22,7 +22,7 @@ Two rules decide what goes in this file:
 
 - Before a log calls something an open decision, search the PRD for it (the section and the locked D-numbers); a decision the PRD already made is followed, not retaken, and a field or rule that belongs to a later card is stubbed, not filled in early (5.3 restarted the 30 s against D17, logged "one hint per round" as open when §3.4 had set it, and 5.4 added KES fields ahead of 6.1).
 - A card that adds a feature-shaped thing reads PRD §4 and puts it where §4 lists it.
-- A card that adds or changes a screen or sheet reads §3.12, matches the prototype or logs the departure, and views a screenshot at phone and web before it closes.
+- A card that adds or changes a screen or sheet reads §3.12, matches the prototype or logs the departure, and views a screenshot at phone and web before it closes; the card's log names the `Logs/screens/` files it viewed (`bash scripts/smoke.sh e2e/screens.spec.ts` makes them).
 - A test for a done criterion meets the conditions the real app does: it goes in through the screen where the criterion is about the owner or a player, runs later than the data it reads was written, and uses the seeded or recorded data where the criterion names it (3.3, 3.4, 3.6 and 3.8 were returned for a direct action call, a frozen clock, an SQL insert and hand-written answers).
 - A done criterion is covered clause by clause, and every thing it names is asserted (4.1a was returned for the clause "with no Google keys … plays and reports move", which no test checked; 4.1b's screen test moved a play but not the report it names).
 - An audit row names its target as `<thing> <id>`, the same for create and change.

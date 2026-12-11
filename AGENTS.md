@@ -47,6 +47,7 @@ Models: `scripts/models.env`.
 
 - Verify: `scripts/verify.sh`
 - Runtime checks (build and Playwright): `bash scripts/smoke.sh` (Playwright filters pass through, e.g. `e2e/today.spec.ts` or `-g "text"`; a card id is ignored)
+- Screenshots at phone and web (not committed): `bash scripts/smoke.sh e2e/screens.spec.ts` saves them to `Logs/screens/<phone|web>-<screen>.png`; open the ones a card touches.
 - Local Postgres (needed by verify and dev): `docker compose up -d --wait`
 - Loop: `scripts/run-tasks.sh`
 - Plan: `/prd` (grills into `docs/BRIEF.md` first), then `scripts/prd-review.sh`
