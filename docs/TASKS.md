@@ -2055,7 +2055,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 1
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -2100,6 +2100,17 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Seen-failing retro: the reviewers on 5.4a asked twice for this to become a check. "A script cannot tell whether a log line is true" misses the pattern. In all six cases the line was not false: it was missing, or it said "not run against broken code". A check, or a loop step that rejects a close with no per-test line, would catch that. Line 21 does send it to review. If that is the intended cost, say so.
   Standards:
   - [minor] Step 3 judgement rule, screenshot finding: 6.0b gives builders a screenshot to open. But nothing in STANDARDS line 24 or a screen card's done criteria points at `Logs/screens/`, so the next screen card can skip it exactly as seven did. Name the files-viewed line in the standard once 6.0b lands, or say why the AGENTS.md Commands line is enough.
+  2026-12-11 (5.G retry 1): every `[must]` and minor answered; no source or test changed (docs only).
+  Retro, the four findings the first pass left out:
+  - (1) A criterion tested by a direct call or SQL inserts (5.1, 5.4; before them 3.3, 3.4, 3.6, 3.8). Why line 25 failed twice in one phase: STANDARDS is read at review only (its own header), so the builder never saw it, and the card's done criterion did not say how to get in. Not a check: a script cannot tell a direct action call in an integration test from a legitimate one. What changes: from Phase 6 on, a done criterion that is about the owner or a player names the screen it goes in through (6.2's price change, 6.7's grant), and the reviewer's break is how a shortcut is caught. No new line; line 25 stands.
+  - (2), (3), (4) 5.3's hint restarting the 30 s against D17, 5.3's "one hint per round" logged as open when §3.4 had set it, and 5.4's KES fields ahead of 6.1: one judgement class, "a decision the PRD already made, or a later card's, retaken in a card". Line 20 covers only loosening a rule, so one line is added to STANDARDS (above the feature-shaped-thing line). Not mechanical.
+  Sweep of the open minors the first pass left out:
+  - Carried to a card: 5.2 no test of `betterThan: null` on a finished practice play, added to 6.0c.
+  - Carried to the card that touches the code: 5.3 the duplicated Out of free hints sheet (`PlayScreen.tsx:374`, `PlacesScreen.tsx:353`) goes to 7.3, which adds a third map screen and has the same copy-risk as the tap handler; 5.4 `saving(page.plans)` worked out twice (`Plus.tsx:106-108`) goes to 6.2, which edits that page.
+  - Dropped, with the reason: 5.0 `e2e/long-address.ts:3` `.ts` import extension and the `'undefined'` message in `check-route-cases.ts` (6.0 rewrites that check and the helper, so it fixes both if still wrong); 5.2 the unused `random` parameter (`plays.server.ts:44`) and the serial `const [limit, plus]` (no user effect, no reader hurt); 5.3b `tapped.current = onTap` written during render (`MapShell.tsx:56`; works, and 7.3 touches `MapShell` and can change it).
+  Seen-failing retro: the reviewers asked whether this should be a check. Decision: no check, and this is the intended cost. In all six cases the line was missing or said "not run against broken code", and the reviewer broke the code each time, so the gap cost review time and no retry. A loop step that rejects a close with no per-test line would cost a retry on any card whose tests are not worth breaking (a pure refactor). The standard (line 21) keeps it a review check.
+  Screenshot standard: 6.0b now ends with a change to STANDARDS line 24 naming `Logs/screens/` in a screen card's log, so the files-viewed line is a thing review can check.
+  Limits: still three cards (6.0, 6.0b, 6.0c); no card added. Tooling and product line counts unchanged from the first pass (607 and 22,298).
 
 # Phase 6: M6 Plus
 
@@ -2113,7 +2124,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 6.0b A screenshots spec: one screenshot per screen and sheet, at phone and web, saved where a builder and reviewer can open it
 - Read: PRD §3.12
-- Done when: `bash scripts/smoke.sh e2e/screens.spec.ts` saves a screenshot of Today, Play (an entry and a reveal), Results, Archive, Practice sheet, Plus page, Places, Help and the sign-in sheet at phone and web into `Logs/screens/` (not committed); the card's log names the files viewed. AGENTS.md's Commands gets one line saying where they are.
+- Done when: `bash scripts/smoke.sh e2e/screens.spec.ts` saves a screenshot of Today, Play (an entry and a reveal), Results, Archive, Practice sheet, Plus page, Places, Help and the sign-in sheet at phone and web into `Logs/screens/` (not committed); the card's log names the files viewed. AGENTS.md's Commands gets one line saying where they are. STANDARDS line 24 is changed to say a screen card's log names the `Logs/screens/` files it viewed.
 - Status: todo
 - Retries: 0
 - Log:
@@ -2121,7 +2132,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 6.0c Close the test gaps left open by the Phase 5 reviews
 - Read: PRD §3.4, §3.7
-- Done when: Runtime (end-to-end): a Plus player takes a second hint on the places screen with no sheet, and a non-Plus player gets the Out of free hints sheet (now both asserted); the practice share text reads "GeoBrand practice  N/5,000"; the lime Practice button at the free limit goes to `/plus`; the Plus price e2e restores the whole `prices` setting in `finally`. Each new assertion seen failing against a deliberate break, one line per test in the log.
+- Done when: Runtime (end-to-end): a Plus player takes a second hint on the places screen with no sheet, and a non-Plus player gets the Out of free hints sheet (now both asserted); the practice share text reads "GeoBrand practice  N/5,000"; the lime Practice button at the free limit goes to `/plus`; the Plus price e2e restores the whole `prices` setting in `finally`; `betterThan` is null on a finished practice play (`practice.int.test.ts`, which checks only an unfinished one). Each new assertion seen failing against a deliberate break, one line per test in the log.
 - Status: todo
 - Retries: 0
 - Log:
@@ -2136,7 +2147,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 6.2 Stripe checkout and webhook: monthly, yearly, lifetime; the `payments` table, writes to it and `entitlements`, idempotent; revenue (US cents) and Plus buys in the nightly rollup; the Stripe setup command; the checkout amount from the price settings (inline `price_data`)
 - Read: PRD §3.7, §3.3, §3.10
-- Done when: Integration: running the setup command twice (Stripe stubbed) creates the product once; after a price change in settings the next checkout session carries the new amount; a replayed webhook creates one entitlement; deleting a user keeps their payments with no user; a non-dollar payment rolls up in US cents. Runtime (end-to-end, Stripe stubbed): a checkout completed through a signed test webhook (a test secret, not a real key) unlocks the archive.
+- Done when: Integration: running the setup command twice (Stripe stubbed) creates the product once; after a price change made through the admin Settings screen (not `saveSettings` called directly) the next checkout session carries the new amount; a replayed webhook creates one entitlement; deleting a user keeps their payments with no user; a non-dollar payment rolls up in US cents. Runtime (end-to-end, Stripe stubbed): a checkout completed through a signed test webhook (a test secret, not a real key) unlocks the archive.
 - Status: todo
 - Retries: 0
 - Log:
@@ -2179,7 +2190,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 6.7 Admin Payments log; grant and revoke Plus by hand (`admin` provider, OQ7)
 - Read: PRD §3.9
-- Done when: Integration: a grant shows in `isPlus` and the audit log; revoke ends it
+- Done when: Integration: a grant shows in `isPlus` and the audit log; revoke ends it. Runtime (end-to-end): the owner grants and revokes through the Payments screen, not by a direct action call
 - Status: todo
 - Retries: 0
 - Log:
@@ -2247,6 +2258,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-11: from 5.G (5.3b review): `MapShell` still leaves the tap handler (pin drop) and the "fit the world once the card is there" effect copied in `PlayScreen` and `PlacesScreen`. Move them into the shell (for example `canPin` plus `onPin(pin)`, and a `fitWhen` flag) before the rooms screen makes a third copy; `LOW_SECONDS` moves next to `TimerBar`.
+  2026-12-11: from 5.G (5.3 review): the Out of free hints sheet is copied in `PlayScreen.tsx:374` and `PlacesScreen.tsx:353`; share one before the rooms screen copies it again.
 
 ## 7.4 Results: final standings, signed post to `/api/rooms/result`, the `roomResults` table, Play again (fetches a new round); guest linking covers room results
 - Read: PRD §3.8, §3.3
