@@ -1661,6 +1661,9 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] later 03:00 steps: yes, they go on `nightly-stats`, because `nightly` also runs at app start. Noted on 6.5 and 7.6.
   - [minor] two queries per entry: not changed; the review calls it fine at launch.
   `pnpm format` and `verify.sh` pass. Of the end-to-end tests, only the crowd line one was run.
+  Review: approved 2026-12-11
+  `verify.sh` passes. I removed `.where(eq(entryStats.entryId, row.entryId))` from `src/features/play/plays.server.ts:178` again and ran "are the stored shares of the entry guessed": it now fails (expected 62/31, received 12/6), as logged. Then I put the line back. `smoke.sh e2e/round.spec.ts -g "other players"` passed at phone and web on a smoke database that already had `entry_stats` rows. The notes on 6.5 and 7.6 are log lines only and match §3.10, which runs those steps at 03:00 only.
+  - [minor] `src/jobs.ts:15`: once 6.5 and 7.6 put pass expiry and room closing on `nightly-stats`, the name will no longer say what the queue runs. Rename it (for example `nightly-0300`) when the first non-stats step joins it, and fix the comment to match.
 
 ## 4.7 Admin Players: search, plays, reports, ban, unban, delete
 - Read: PRD §3.9
