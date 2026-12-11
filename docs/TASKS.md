@@ -1222,6 +1222,13 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-11: 3.9 added a "Settings" link, so the nav has seven.
   2026-12-11: the admin nav now wraps (`AdminLayout.tsx`): on a phone the seven links take two rows, on web one. Decision the PRD left open: wrap, not a sideways scroll or a menu button. New test in `e2e/admin.spec.ts`, "every admin nav link is inside the viewport", runs at both sizes; before the fix it failed at phone on "Review queue" (66% in view) and passed at web. It checks the Overview page only; the nav is the shared layout. Checked: `pnpm format`, `verify.sh` and the whole of `smoke.sh` pass (97 passed, 1 skipped); screenshots of Overview viewed at phone and web. The smoke server printed `AbortError` and `ECONNRESET` traces during passing tests; their cause was not looked into. No stubs.
   Wish: a smoke step that screenshots named routes at both sizes (as in 3.8 and 3.9).
+  Review: approved 2026-12-11
+  Checked by the reviewer: covers `deaf163`. `verify.sh` passes (postgres, typecheck, test, lint). `smoke.sh e2e/admin.spec.ts` passes, 8 of 8. With `flex-wrap` taken out of the nav class, the new test failed at phone on a link 66% in view ("viewport ratio 0.657") and passed at web, as the log says; the code was restored afterwards. The reviewer viewed both screenshots: at phone the seven links take two rows and none is clipped; at web they take one row, with the email at the right.
+  Spec:
+  - The done criterion is met in the code and tested: every link is checked at `ratio: 1` at the phone size, and the count of 7 means a dropped link fails the test too. PRD §3.9 says nothing about the nav, and the choice to wrap is logged.
+  Standards:
+  - [minor] Possible duplication, `e2e/admin.spec.ts:18`: this diff brings `signInAsOwner` into the file, but the next test still writes out the same sign-in steps by hand. Only its final checks (the Overview heading, then the Audit log link) are its own.
+  - [minor] The reviewer saw the `AbortError` / `ECONNRESET` traces from the smoke server too, during tests that passed. They are noise for now, but they will hide a real server error in the smoke output. The 3.G sweep should either explain them or quiet them.
 
 ## 3.9c How to play states the timer from settings: the sheet says "30 seconds each" whatever the Settings screen says
 - Read: PRD §3.12, §3.2
