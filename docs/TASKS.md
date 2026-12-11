@@ -1920,6 +1920,9 @@ sign-off line from the owner is in that card's Log, e.g.
   - "keeps the first finished score on the Archive list after a replay": break, `listArchive` ordered by `desc(finishedAt)` so the replay's score is taken; failed.
   `pnpm format` and `verify.sh` pass. `smoke.sh e2e/archive.spec.ts`: 10 passed. The full smoke suite was not run.
   Stubs: none. Wish: the 5.G gate item (a `validateSearch` check, as 5.0 did for `$id`) stands; not built here.
+  Review: approved 2026-12-11
+  Checked by the reviewer: `verify.sh` passes. `smoke.sh e2e/archive.spec.ts e2e/round.spec.ts e2e/today.spec.ts`: 61 passed, 1 skipped. Both returned `[must]`s are fixed. The reviewer broke each fix once and put it back. With `?? mine.at(-1)` in place of `?? mine[0]` in `listArchive`, `tests/archive-replay.int.test.ts` failed. With `play.tsx` back to the raw `Route.useSearch()`, all six new `/play?date=` cases failed (3 values, phone and web). The replay test plays the round twice through `startRound`/`nextEntry`/`guess`, with totals above 0 and then 0, and reads the list at a later clock, as asked.
+  - [minor] Standards, `src/routes/play.tsx:11`: the comment gives the cause as fact ("the router keeps search keys the validator drops"), but the log says it was not confirmed. TanStack Router does merge the parent's raw search into a route's search, so the comment is most likely right. Still, the same gap applies to every route with `validateSearch`, and the fix only covers `/play`. A validator that returns `{ date: undefined }` would fix the route at its source. The 5.G gate item (an invalid value e2e case for each `validateSearch` route) is the place to settle it for every route. **Repeat** noted in the last return: this is the fourth card with an address-bar value problem.
 
 ## 5.2 Brands practice: server picked and scored, the exclusion window (OQ9), 3 a day via the new `dailyUsage` table, which guest linking adds together
 - Read: PRD §3.4, §3.3, §3.6
