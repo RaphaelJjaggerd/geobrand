@@ -2016,7 +2016,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.4a Brands practice screen: the Practice sheet's Brands and athletes starts a brands practice round and plays it through to Results
 - Read: PRD §3.4, §3.12
 - Done when: Runtime (end-to-end): from the Practice sheet, Brands and athletes plays five entries and shows a result, and the sheet then shows one round fewer
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-11: from 5.4: `startRound` already starts `practice`, but no screen plays it (`PlayScreen` starts only daily and archive). `PracticeSheet`'s `onBrands` is a "Coming soon." toast until then; `e2e/today.spec.ts` asserts that toast and changes with this card.
@@ -2030,6 +2030,7 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] AGENTS.md "one line per new test saying how it was seen failing": the log says the new test was not run against broken code. The reviewer's break above stands in for it.
   - [minor] Possible primitive obsession, `PlayScreen.tsx:92`: `{ date?: string; practice?: boolean }` allows `date` and `practice` together, and `begin` quietly lets practice win. A single `mode` prop (`{ kind: 'daily' } | { kind: 'archive', date } | { kind: 'practice' }`) would rule that out. `back` (`:119`) would also stop treating practice as "not archive".
   - Recurring, for 5.G: this is the sixth screen card in a row whose log says no screenshot was viewed (5.3 twice, 5.3b, 5.4 twice, 5.4a). It is the second time in a row that a screenshot would have shown an unlogged prototype departure, and that departure is the `[must]` here. The test not broken on purpose recurs too (5.2, 5.4, 5.4a). The gate should make a screenshot step part of `smoke.sh` and make the "seen failing" line a check.
+  2026-12-11 (5.4a retry 1): [must] fixed. `Results` takes an optional `onAgain`, set only for practice: the header reads "GeoBrand · Practice", the buttons are a lime "Practice" beside "Done" (as the prototype's `btnAgain`), and the share text reads "GeoBrand practice  N/5,000" (the prototype writes the mode). The lime button re-keys `PlayScreen` in `routes/practice.tsx`, so another round starts through the same `startRound` free-limit check (at the limit it goes to `/plus`). Minor, fixed: leaving a practice round (Done, Leave) uses `replace`, so Back no longer reopens `/practice`; `/practice` opened by address with no rounds left is now asserted in `plus.spec.ts`. Minor, not done: the single `mode` prop in place of `date` and `practice` (left as is; `practice` wins in `begin`). Tests seen failing: none run against broken code by me; the three new/changed assertions (Practice tag and lime button start another round, Done then Back leaves /practice, `/practice` with no rounds goes to Plus) were not run against broken code. `pnpm format` and `verify.sh` pass; `smoke.sh` on practice, plus and today specs pass at phone and web (43 passed, 1 skipped). I did not view screenshots. Wish: `smoke.sh` taking a screenshot to look at per screen card (the reviewer's 5.G point).
 
 ## 5.4b The sign-in end-to-end tests fail since 5.4 moved the ask to the Plus page's buy button
 - Read: PRD §3.12

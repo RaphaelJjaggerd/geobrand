@@ -37,6 +37,9 @@ test('the Practice sheet shows the rounds left, and the fourth round opens Plus'
   // and the fourth, started by its address, goes the same way
   await page.goto('/places')
   await expect(page).toHaveURL(/\/plus$/)
+  // so does brands practice
+  await page.goto('/practice')
+  await expect(page).toHaveURL(/\/plus$/)
 })
 
 test('Go Plus opens the Plus page with the prices, and buying as a guest asks for an account', async ({

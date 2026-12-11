@@ -27,9 +27,18 @@ function answerLine(g: RoundResult['guesses'][number]) {
   return answer ? [answer.city, answer.c].filter(Boolean).join(', ') : ''
 }
 
-export function Results({ result, onHome }: { result: RoundResult; onHome: () => void }) {
+export function Results({
+  result,
+  onHome,
+  onAgain,
+}: {
+  result: RoundResult
+  onHome: () => void
+  // set for a practice round: it is tagged "Practice" and offers another one (the prototype's lime button)
+  onAgain?: () => void
+}) {
   const text = shareText(
-    APP_NAME,
+    onAgain ? `${APP_NAME} practice` : APP_NAME,
     result.roundNumber,
     result.total,
     result.guesses.map((g) => g.grade),
@@ -52,6 +61,7 @@ export function Results({ result, onHome }: { result: RoundResult; onHome: () =>
           <p className="text-sm font-bold">
             {APP_NAME}
             {result.roundNumber === null ? '' : ` #${result.roundNumber}`}
+            {onAgain && ' · Practice'}
           </p>
           <h1 data-testid="results-title" className="text-[34px] font-extrabold leading-tight">
             {title(result.total)}
@@ -106,7 +116,16 @@ export function Results({ result, onHome }: { result: RoundResult; onHome: () =>
           <Button look="blue" onClick={() => void share()}>
             {copy === 'copied' ? 'Copied!' : 'Share result'}
           </Button>
-          <Button onClick={onHome}>Done</Button>
+          {onAgain ? (
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button look="lime" onClick={onAgain}>
+                Practice
+              </Button>
+              <Button onClick={onHome}>Done</Button>
+            </div>
+          ) : (
+            <Button onClick={onHome}>Done</Button>
+          )}
         </div>
       </main>
     </div>

@@ -89,7 +89,16 @@ const gradesByIndex = (rows: { idx: number; grade: Grade }[]) =>
  * `date` is the past round being replayed; without it, today's round. `practice` plays a new
  * brands practice round instead; it is not kept to resume, so leaving it ends it.
  */
-export function PlayScreen({ date, practice }: { date?: string; practice?: boolean }) {
+export function PlayScreen({
+  date,
+  practice,
+  onAgain,
+}: {
+  date?: string
+  practice?: boolean
+  // starts another practice round
+  onAgain?: () => void
+}) {
   const map = useRef<MapRef | null>(null)
   // read by the map's tap and by the timer, which outlive a render
   const placed = useRef<Pin | null>(null)
@@ -116,7 +125,8 @@ export function PlayScreen({ date, practice }: { date?: string; practice?: boole
   const [toast, showToast] = useToast()
   const navigate = useNavigate()
   // where this round was started from
-  const back = () => void navigate({ to: date ? '/archive' : '/' })
+  // a practice round is left with `replace`, so Back does not reopen /practice and start another
+  const back = () => void navigate({ to: date ? '/archive' : '/', replace: practice })
 
   const fail = (error: unknown) => {
     console.error(error)
@@ -266,7 +276,8 @@ export function PlayScreen({ date, practice }: { date?: string; practice?: boole
     (_, i) => grades[i] ?? (i === entry?.idx ? 'now' : 'todo'),
   )
 
-  if (result) return <Results result={result} onHome={back} />
+  if (result)
+    return <Results result={result} onHome={back} onAgain={practice ? onAgain : undefined} />
 
   return (
     <MapShell
