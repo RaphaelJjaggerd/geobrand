@@ -1415,7 +1415,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.1b Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account
 - Read: PRD §2 D6 D7, §3.6, §6
 - Done when: Integration: password sign-in is refused until the email is verified; a wrong password is refused; a reset link works once and not after it expires; change password refuses a wrong current password; signing up with an email that already has an account does not create a second user. Runtime (end-to-end): sign up, verify through the link from the test-only route, sign out, reset the password through its link, sign in with the new one; the 4.2 linking test also passes for email-and-password sign-up sign-up: a guest's plays and reports move to the new account
-- Status: in-progress
+- Status: todo
 - Retries: 0
 - Log:
 
