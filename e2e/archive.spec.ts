@@ -97,3 +97,12 @@ test('a round from 8 days ago says it needs Plus, from the list and by its addre
   await expect(page).toHaveURL(/\/archive$/)
   await expect(page.getByRole('heading', { name: 'Archive' })).toBeVisible()
 })
+
+// An address-bar value is anything: a date that is no date plays today's round
+for (const bad of ['abc', '1900-02-29', '2026-13-45']) {
+  test(`/play?date=${bad} plays today's round, not the error page`, async ({ page }) => {
+    await page.goto(`/play?date=${bad}`)
+    await expect(page.getByRole('list', { name: 'Progress' })).toContainText('1: playing')
+    await expect(page.getByText('Something went wrong')).toHaveCount(0)
+  })
+}

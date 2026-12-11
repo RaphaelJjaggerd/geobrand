@@ -116,15 +116,6 @@ describe('listArchive', () => {
     expect(early.rounds.map((r) => r.waiting)).toEqual([true, false])
   })
 
-  it('keeps the first finished score after a replay', async () => {
-    await made(3)
-    await played('ann', daysAgo(3), 'archive', 1000, { finished: false, at: 1 })
-    await played('ann', daysAgo(3), 'archive', 2000, { at: 2 })
-    await played('ann', daysAgo(3), 'archive', 4000, { at: 3 })
-
-    expect(await row(daysAgo(3))).toMatchObject({ score: 2000 })
-  })
-
   it('shows the daily score over an archive play finished before it', async () => {
     await made(3)
     await played('ann', daysAgo(3), 'archive', 4000, { at: 1 })

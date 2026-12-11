@@ -1855,7 +1855,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.1 Entitlements table and core `isPlus`; Archive list and replay with the 7 day rule
 - Read: PRD §3.1, §3.3, §3.4, §3.5
 - Done when: Integration: day 8 is locked without Plus and open with an `admin` entitlement; archive plays never count for streaks or the leaderboard. Runtime (end-to-end): replay a 3 day old round. Integration: the list keeps the first finished score after a replay; deleting a user removes their entitlements; with an entitlement a second hint in a round is granted
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-09: from 1B.1: page through `listArchive`, not 30 days only (made-in-ui F11).
@@ -1909,6 +1909,17 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `src/features/archive/Archive.tsx`: the "Soon" tag and the "opens once its day is over everywhere" toast are not in the prototype. §3.5 asks for the state, so they are fine, but the 3.12 standard wants the departure logged.
   Standards:
   - [must] "A value from the address bar can be anything: a screen ignores it or goes back to a list, never to the bare error page." `/play?date=abc` and `/play?date=1900-02-29` land on the play screen's dead end, "Something went wrong. Reload to try again." Reloading does the same. Seen at phone and web. The captured server call shows the raw value reaching `startRound` as `{ mode: 'archive', date: 'abc', today, tz }`, so `playSearch` (`src/features/play/search.ts`) is not what `Route.useSearch()` hands to `PlayScreen` (`src/routes/play.tsx:7-13`). The likely cause is that TanStack Router keeps the search keys the validator leaves out. Returning `{ date: undefined }`, or checking again in `Play`, would deal with it. The log claims the opposite ("a `date` that is not a date is ignored and plays today's"), and no test checks it. The zod refusal is not in `REFUSALS` (`PlayScreen.tsx`), so it falls through to `fail`. Add an e2e case for a value that is not a date, one that fails without the fix. **Repeat:** this is the fourth card where an address-bar value reaches the bare error state (3.2, 3.3, 4.7, now 5.1). The check that 5.0 added covers `$id` routes with an over-long id, not search parameters. The 5.G gate should widen it: every route with `validateSearch` gets an e2e case with a value that is not valid.
+  2026-12-11: retry. Fixed the `[must]`s.
+  - Standards must: `Play` in `src/routes/play.tsx` now runs `playSearch` on what `useSearch()` hands it, so a `date` that is no date is dropped there whatever the router kept. I did not confirm that the router keeps the key (the reviewer's guess); the e2e cases failed before and pass after. New e2e cases in `e2e/archive.spec.ts`: `/play?date=` with `abc`, `1900-02-29` and `2026-13-45` plays today's round and shows no error text.
+  - Spec must: the "keeps the first finished score" test is gone from `archive.int.test.ts` and is now `tests/archive-replay.int.test.ts` (`tests/` because a feature may not import another feature). It plays the round through `startRound`/`nextEntry`/`guess` twice (pins on the answers, then pins in the sea, totals above 0 and 0), then reads `listArchive` at a later clock.
+  - Spec minor, `userId` filter: break, `hasPlus` with the `userId` filter replaced by `true`; "stays locked on an entitlement that has ended, or is somebody else’s" failed.
+  - Spec minor, two archive starts at once: accepted, not changed. Two requests together make two unfinished archive plays; scores are not affected because the list takes the first finished play. The screen guards the double effect.
+  - Spec minor, departures from the prototype: the "Soon" tag and the "opens once its day is over everywhere" toast on a day not yet over everywhere are not in the prototype; §3.5 asks for that state.
+  Seen failing:
+  - The three `/play?date=` cases: before the `play.tsx` change, all six (3 values, phone and web) failed with no Progress list.
+  - "keeps the first finished score on the Archive list after a replay": break, `listArchive` ordered by `desc(finishedAt)` so the replay's score is taken; failed.
+  `pnpm format` and `verify.sh` pass. `smoke.sh e2e/archive.spec.ts`: 10 passed. The full smoke suite was not run.
+  Stubs: none. Wish: the 5.G gate item (a `validateSearch` check, as 5.0 did for `$id`) stands; not built here.
 
 ## 5.2 Brands practice: server picked and scored, the exclusion window (OQ9), 3 a day via the new `dailyUsage` table, which guest linking adds together
 - Read: PRD §3.4, §3.3, §3.6
