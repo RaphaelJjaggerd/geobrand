@@ -2147,6 +2147,14 @@ sign-off line from the owner is in that card's Log, e.g.
     - 6.5, "a pass checkout from outside Kenya is refused": exempt. It is a server refusal for a request the page does not make, since 6.6 hides the pass outside KE; the page cannot send it.
     - 6.0, 6.0b, 6.0c and 6.1 not read in this retry; 6.G's step 6 reads 7.x, so nothing covers them. Left as is.
   - `pnpm format` run, then `verify.sh` passed (postgres, typecheck, test, lint, routes). No runtime criterion on this card. No new tests.
+  Review: approved 2026-12-12. `verify.sh` passed (postgres, typecheck, test, lint, routes). The card has no runtime criterion. The reviewer read commit 4e194d3 (docs only) and checked the retry log against the diff and the tree. These hold: 6.G and 7.G say "all six steps", and both have a step 6. 1A.G to 5.G and 8.G still say five and have no step 6. Retry 2's contradictory sentence is withdrawn and replaced by what is true. 4.3 does have its own end-to-end test ("Your account: change the nickname, then delete the account", `e2e/sign-in.spec.ts:355`), and it presses Delete account in the sheet, so the 6.3/6.4 exemption stands on a real test. The 6.5 exemption matches 6.6's "passes show for KE only, whatever the switch says". The log says no more than the diff does.
+  Spec:
+  - [minor] Retry 3 log, "6.0, 6.0b, 6.0c and 6.1 not read … nothing covers them": the reviewer read them and found no gap. 6.0 and 6.0b are tooling, 6.0c is already a Runtime (end-to-end) criterion, and 6.1 is research. So nothing is missing, but the log leaves open a question one read would have closed.
+  - [minor] 6.3/6.4 exemption: it names only the player's own delete. The owner's `deletePlayer` from Admin Players (4.7) also calls the cancel first. The same reasoning covers it (the new part is that the cancel is real, and the order was already there), but 6.3's builder should test both paths in Integration. 6.3's 4.7 log line already asks for this.
+  Standards:
+  - [minor] Retry 3 log, "`TASKS.md` lines 2232 and 2322": those were the line numbers before this commit. After it they are 2239 and 2329. This is the same class as the retry 1 minor (name a line by its text, not its number). It does no harm here, because the card names are given too.
+  - [minor] Bookkeeping, not the builder's: `Retries: 1` on this card, but it was returned three times. Earlier reviews did not increment it.
+  Recurring: the class the previous return said to watch, a step added without its done criterion, is now closed for 6.G and 7.G. At 6.G, watch the gate log for claims that the tree does not carry out (three returns here).
 
 # Phase 6: M6 Plus
 
