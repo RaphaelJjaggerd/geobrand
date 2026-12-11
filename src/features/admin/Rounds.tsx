@@ -1,15 +1,15 @@
 // The Rounds screen (PRD §3.9): the next 60 days, swap, lock and regenerate.
 import { getRouteApi, useRouter } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 
 import { Button } from '~/shared/ui/Button'
 
+import { EntryPicker } from './EntryPicker'
 import { adminLockRound, adminRegenerateRound, adminSwapEntry } from './functions'
 
 const route = getRouteApi('/admin/_panel/rounds')
 // the five places of a day with no round yet: a swap into one makes the round
 const PLACES = [null, null, null, null, null]
-const field = 'h-10 w-24 rounded-xl border-3 border-ink bg-paper px-2'
 
 export function Rounds() {
   const days = route.useLoaderData()
@@ -25,12 +25,6 @@ export function Rounds() {
     } catch (error) {
       setProblem(error instanceof Error ? error.message : 'The change failed')
     }
-  }
-
-  function swap(date: string, idx: number, event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const entryId = Number(new FormData(event.currentTarget).get('entryId'))
-    return change(() => adminSwapEntry({ data: { date, idx, entryId } }))
   }
 
   return (
@@ -96,24 +90,12 @@ export function Rounds() {
                           : 'Missing entry'}
                     </span>
                     {!day.readOnly && (
-                      <form onSubmit={(event) => swap(day.date, idx, event)} className="flex gap-1">
-                        <input
-                          name="entryId"
-                          type="number"
-                          min={1}
-                          required
-                          placeholder="Entry id"
-                          aria-label={`Entry id for place ${idx + 1} of ${day.date}`}
-                          className={field}
-                        />
-                        <Button
-                          type="submit"
-                          className="h-10"
-                          aria-label={`Swap place ${idx + 1} of ${day.date}`}
-                        >
-                          Swap
-                        </Button>
-                      </form>
+                      <EntryPicker
+                        label={`Swap place ${idx + 1} of ${day.date}`}
+                        onPick={(entryId) =>
+                          change(() => adminSwapEntry({ data: { date: day.date, idx, entryId } }))
+                        }
+                      />
                     )}
                   </li>
                 ))}

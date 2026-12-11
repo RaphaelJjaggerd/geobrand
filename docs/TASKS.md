@@ -1319,10 +1319,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.0b Rounds calendar: pick the entry to swap in by name, not by typing its id
 - Read: PRD §3.9
 - Done when: Runtime (end-to-end): the owner types part of a name, picks the entry and it takes that place; screenshots viewed at phone and web
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 3.G (3.6 wish): the swap field takes an entry id, and the Entries list shows none; the owner has to read it from the editor's address.
+  2026-12-11: Built: each editable place on the Rounds calendar has a name search (`EntryPicker.tsx`) in place of the id field and Swap button; picking a match swaps it in. It reuses `adminEntries` filtered to `live`, so no server change. `e2e/rounds.spec.ts` now types part of the name in lower case, picks the entry and checks it takes place 1; it passed at phone and web. Screenshots of the open list viewed at both, taken with a throwaway spec since deleted. `pnpm format` and `verify.sh` pass; the rest of the end-to-end suite was not run. Open decisions taken: picking swaps at once, with no confirm step (a swap can be swapped back); the list shows the first page of matches (50, by name) with tier, label and city, and says how many more there are; entries on the home globe or already in the round still appear and are refused by the server on picking; each keystroke searches, with no delay. No test covers the "no match", "more" or "search failed" lines. No stubs. Wishes: none.
 
 ## 4.0c Run the factcheck on one entry, from its editor
 - Read: PRD §3.9, §3.10

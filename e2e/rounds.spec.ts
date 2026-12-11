@@ -50,9 +50,18 @@ test('an entry swapped into the day after tomorrow shows in that round when the 
   await expect(page.locator(`[data-date="${today}"]`)).toContainText('Read-only')
   await expect(page.getByRole('button', { name: `Lock ${today}` })).toHaveCount(0)
 
-  await row.getByLabel(`Entry id for place 1 of ${dayAfterTomorrow}`).fill(String(id))
-  await row.getByRole('button', { name: `Swap place 1 of ${dayAfterTomorrow}` }).click()
-  await expect(row).toContainText(`#${id} ${name}`)
+  // part of the name, in the wrong case, finds it; picking it swaps it in
+  const search = row.getByLabel(`Swap place 1 of ${dayAfterTomorrow}`)
+  const found = row.getByRole('button', { name: new RegExp(`^${name} `) })
+  // typing before the page has hydrated finds nothing: type again until it does
+  await expect(async () => {
+    await search.fill('')
+    await search.fill(name.slice('E2E '.length).toLowerCase())
+    await expect(found).toBeVisible({ timeout: 2000 })
+  }).toPass()
+  await found.click()
+  await expect(row.getByRole('listitem').first()).toContainText(`#${id} ${name}`)
+  await expect(search).toHaveValue('')
 
   // the server's clock and the page's both reach noon UTC on that day
   const noon = new Date(`${dayAfterTomorrow}T12:00:00Z`).getTime()
