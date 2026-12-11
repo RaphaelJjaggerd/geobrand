@@ -1306,10 +1306,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.0a Lint rule: `createServerFn` only in `src/features/*/functions.ts` (`features/dev` excepted)
 - Read: PRD §4, §3.9
 - Done when: `verify.sh` fails on a `createServerFn` in a route file and in a subfolder of a feature, each tried once and logged; it passes on the code as it is
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 3.G (3.1 review): the admin refusal test reads only the top level of `features/admin`, so an admin server function anywhere else would ship with no role check and no failing test.
+  2026-12-11: Built: `eslint.config.js` restricts importing `createServerFn` from `@tanstack/react-start` everywhere except `src/features/*/functions.ts` and `src/features/dev/**`, with ESLint's built-in `no-restricted-imports`. Tried once each, `verify.sh` failing at lint with that rule as the only error: a `createServerFn` added to `src/routes/stats.tsx`, and one in a new `src/features/admin/probe/functions.ts` (subfolder). Both probes removed; `pnpm format` and `verify.sh` then pass on the code as it is. Open decision taken: the rule restricts the import, not the call; a dynamic `import()` of the package is not covered. No automated test of the rule added (the card asks for the one-off tries). No stubs. Wishes: none.
 
 ## 4.0b Rounds calendar: pick the entry to swap in by name, not by typing its id
 - Read: PRD §3.9

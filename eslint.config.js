@@ -39,6 +39,25 @@ export default tseslint.config(
     },
   },
   {
+    // One place per feature for server functions, so none ships unseen by that
+    // feature's checks (the admin's role refusal test reads only there).
+    ignores: ['src/features/*/functions.ts', 'src/features/dev/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@tanstack/react-start',
+              importNames: ['createServerFn'],
+              message: 'Server functions go in src/features/<feature>/functions.ts.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['eslint/**/*.js', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
