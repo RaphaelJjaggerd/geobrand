@@ -1825,6 +1825,10 @@ sign-off line from the owner is in that card's Log, e.g.
   5. Decisions: one new card (5.0), no parked item, no new standard, no `verify.sh` change in this card.
      `pnpm format` and `verify.sh` pass. `bash scripts/smoke.sh --repeat-each=3`: 495 passed, 3 skipped.
   Wish: nothing new.
+  Review: approved 2026-12-11
+  `verify.sh` passes. `smoke.sh e2e/entries.spec.ts e2e/admin-players.spec.ts -g "null byte"`: 6 passed at phone and web. I broke the fix myself: with `.refine(noNullByte)` taken off `text` in `inputs.ts`, both new search tests failed at phone and web (no Entries heading, no search box), as logged; put back, and the tree is clean. All five steps are logged and I checked them against the phase: the wishes match the 4.6 to 4.9 logs; no §8 trigger is met; the two returns (4.6, 4.7) are the ones in the logs; the carried notes are on 6.5, 8.4 and 8.5 (4.7's cancel note was already on 6.3); 5.0 is a check, not a standard, which fits a mechanical repeat; the line counts (11,446 and 750) match when I recount. `text` is used only by the list filters, so the null-byte refusal changes nothing else.
+  - [minor] Standards: `AGENTS.md:32` says "Do not add rules here", and the gate's own step 3 allows only deletions and navigation lines in AGENTS.md. The seen-failing rule was added to the "Every closed card logs" line anyway. The reason is logged and sound (`/task` never reads STANDARDS), so I let it stand, but it is the first rule placed there. **Repeat:** seen-failing has now been missed on 2.2, 2.3, 4.6, 4.7 and 4.9. If it comes back in phase 5, the 5.G gate should make it mechanical: for example, a script that lists the test names a card's commit adds and fails if any of them is not quoted in the card's log.
+  - [minor] Standards: `src/features/admin/inputs.ts:48,107,123`: the admin write inputs (`requiredText`, `categoryName`, the review `note`) still let a null byte through to Postgres. A pasted null byte in the entry editor gives a server error instead of a form message. Only the owner can do this, so it is not a user defect, but `noNullByte` is now right there to reuse.
 
 # Phase 5: M5 archive and practice
 
