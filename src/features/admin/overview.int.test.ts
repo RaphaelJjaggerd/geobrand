@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { enqueueFactcheck } from '~/features/factcheck'
 import { createDb } from '~/shared/db/client'
-import { categories, entries, plays, reports, user } from '~/shared/db/schema'
+import { categories, dailyStats, entries, plays, reports, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, type AdminCaller } from './admin.server'
@@ -18,7 +18,7 @@ const tomorrow = new Date('2026-03-11T00:00:00Z')
 
 beforeEach(async () => {
   await db.execute(
-    sql`truncate guesses, factchecks, reports, plays, rounds, entries, categories restart identity cascade`,
+    sql`truncate daily_stats, guesses, factchecks,reports, plays, rounds, entries, categories restart identity cascade`,
   )
   await db.execute(sql`delete from "user"`)
 })
@@ -121,5 +121,90 @@ describe('the overview', () => {
 
     expect(databaseBytes).toBeGreaterThan(1_000_000)
     expect(jobs).toEqual([{ queue: 'factcheck', waiting: 2, active: 0, failed: 0 }])
+  })
+})
+
+const stats = (date: string, over: Partial<typeof dailyStats.$inferInsert> = {}) => ({
+  date,
+  players: 0,
+  newPlayers: 0,
+  plays: 0,
+  finished: 0,
+  avgScore: null,
+  signups: 0,
+  ...over,
+})
+const noStats = (date: string) => ({
+  date,
+  players: null,
+  plays: null,
+  finishRate: null,
+  averageScore: null,
+  signups: null,
+  plusBuys: null,
+  revenueCents: null,
+})
+
+describe('the 30 day charts', () => {
+  it('show the stored numbers of each of the 30 UTC days before today', async () => {
+    await db.insert(dailyStats).values([
+      // a day too old, and today
+      stats('2026-02-07', { players: 99 }),
+      stats('2026-03-10', { players: 99 }),
+      // inserted newest first
+      stats('2026-03-09', {
+        players: 40,
+        newPlayers: 12,
+        plays: 3,
+        finished: 2,
+        avgScore: 3100,
+        signups: 5,
+        plusBuys: 2,
+        revenue: 1498,
+      }),
+      stats('2026-02-08', { players: 7, plays: 8, finished: 8, avgScore: 2500, signups: 1 }),
+    ])
+
+    const { days } = await adminActions.overview(db, owner)
+
+    expect(days).toHaveLength(30)
+    expect(days[0]).toEqual({
+      date: '2026-02-08',
+      players: 7,
+      plays: 8,
+      finishRate: 100,
+      averageScore: 2500,
+      signups: 1,
+      plusBuys: 0,
+      revenueCents: 0,
+    })
+    expect(days[29]).toEqual({
+      date: '2026-03-09',
+      players: 40,
+      plays: 3,
+      finishRate: 67,
+      averageScore: 3100,
+      signups: 5,
+      plusBuys: 2,
+      revenueCents: 1498,
+    })
+  })
+
+  it('leave a day with no stored stats empty, not zero', async () => {
+    await db.insert(dailyStats).values(stats('2026-03-09', { players: 4 }))
+
+    const { days } = await adminActions.overview(db, owner)
+
+    expect(days[1]).toEqual(noStats('2026-02-09'))
+    expect(days[28]).toEqual(noStats('2026-03-08'))
+  })
+
+  it('have no finish rate on a day with no plays, and 0 where none was finished', async () => {
+    await db.insert(dailyStats).values([stats('2026-03-08'), stats('2026-03-09', { plays: 2 })])
+
+    const { days } = await adminActions.overview(db, owner)
+
+    expect(days[28]).toMatchObject({ players: 0, plays: 0, finishRate: null })
+    expect(days[29]).toMatchObject({ plays: 2, finishRate: 0 })
   })
 })

@@ -1738,9 +1738,19 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.8b Overview 30 day charts from `dailyStats`
 - Read: PRD §3.9
 - Done when: Integration: the chart data matches a fixture
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-11: Built: "Last 30 days" on the Overview. The `overview` action now returns `days` (`features/admin/overview.server.ts`), and `features/admin/DailyCharts.tsx` draws one column chart each for players, plays, finish rate, average score, sign-ups, Plus buys and revenue, with the same numbers in a table behind "Show as a table". Hover, tap or the arrow keys, Home and End pick a day, and every chart shows that day.
+  Integration tests (`features/admin/overview.int.test.ts`): the 3 new ones failed before `days` existed. Afterwards each was seen failing with one change, then undone:
+  - "show the stored numbers of each of the 30 UTC days before today": revenue read from `plusBuys`.
+  - "leave a day with no stored stats empty, not zero": missing players made 0.
+  - "have no finish rate on a day with no plays...": a rate given for a day with no plays.
+  The browser test `e2e/admin-overview.spec.ts` failed at phone and web before the charts were built (no "Last 30 days" heading). It does not press Home or End, or tap.
+  `pnpm format` and `verify.sh` pass; full `smoke.sh`: 161 passed, 1 skipped. Screenshots viewed at phone and web.
+  Open decisions taken: the 30 days end yesterday (UTC), since the nightly job writes a day after it ends and today has its own tiles; the charts are the seven numbers §3.9 lists for today, so `newPlayers` is not charted; a day with no row reads "No data" and draws no column; finish rate is on a 0 to 100% scale, the others up to their highest day; with no rows at all, one line says the numbers arrive at 03:00 UTC.
+  Stubs: Plus buys and revenue chart as 0 until 6.2.
+  Wish: one list of tables for the integration tests to truncate (also wished on 4.6, 4.7 and 4.8a).
 
 ## 4.9 Email through Resend for every auth email (magic link, verification, password reset) when a key is set
 - Read: PRD §2 D7

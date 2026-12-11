@@ -1,9 +1,9 @@
-// The Overview's counts and server health (PRD §3.9). "Today" is the UTC day, as in
-// `dailyStats` (§3.4). The 30 day charts come with 4.8b, the last backup with 8.4b.
+// The Overview's counts, 30 day charts and server health (PRD §3.9). "Today" is the UTC day, as in
+// `dailyStats` (§3.4). The last backup comes with 8.4b.
 import { and, count, countDistinct, eq, gte, lt, sql } from 'drizzle-orm'
 
 import { addDays } from '~/core/dates'
-import { plays, reports, user } from '~/shared/db/schema'
+import { dailyStats, plays, reports, user } from '~/shared/db/schema'
 
 import { requireAdmin, type AdminCaller, type Db } from './guard.server'
 
@@ -29,6 +29,30 @@ async function jobQueue(db: Db) {
     order by name
   `)
   return [...rows]
+}
+
+/** The 30 days before `today`, oldest first. A day the nightly job wrote no row for is nulls. */
+async function lastDays(db: Db, today: string) {
+  const first = addDays(today, -30)
+  const rows = await db
+    .select()
+    .from(dailyStats)
+    .where(and(gte(dailyStats.date, first), lt(dailyStats.date, today)))
+  const byDate = new Map(rows.map((row) => [row.date, row]))
+  return Array.from({ length: 30 }, (_, i) => {
+    const date = addDays(first, i)
+    const row = byDate.get(date)
+    return {
+      date,
+      players: row?.players ?? null,
+      plays: row?.plays ?? null,
+      finishRate: row?.plays ? Math.round((row.finished / row.plays) * 100) : null,
+      averageScore: row?.avgScore ?? null,
+      signups: row?.signups ?? null,
+      plusBuys: row?.plusBuys ?? null,
+      revenueCents: row?.revenue ?? null,
+    }
+  })
 }
 
 export const overviewActions = {
@@ -72,6 +96,7 @@ export const overviewActions = {
       plusBuys: 0,
       revenueCents: 0,
       openReports: open!.n,
+      days: await lastDays(db, date),
       databaseBytes: Number(size!.bytes),
       jobs: await jobQueue(db),
     }

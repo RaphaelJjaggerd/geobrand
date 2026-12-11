@@ -1,5 +1,7 @@
-// The Overview screen (PRD §3.9): today's counts and the server's health.
+// The Overview screen (PRD §3.9): today's counts, the last 30 days and the server's health.
 import { getRouteApi, Link } from '@tanstack/react-router'
+
+import { DailyCharts } from './DailyCharts'
 
 const route = getRouteApi('/admin/_panel/')
 const number = new Intl.NumberFormat('en-US')
@@ -50,6 +52,9 @@ export function Overview() {
           Open reports: {number.format(o.openReports)}
         </Link>
       </p>
+
+      <h2 className="mt-6 text-xl font-extrabold">Last 30 days</h2>
+      <DailyCharts days={o.days} />
 
       <h2 className="mt-6 text-xl font-extrabold">Server health</h2>
       <Counts label="Server health" counts={[['Database size', megabytes(o.databaseBytes)]]} />
