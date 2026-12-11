@@ -1182,9 +1182,26 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.9 Settings screen (live, no deploy) and Overview counts, database size and job queue
 - Read: PRD §3.9, §3.2
 - Done when: Integration: a changed practice limit is what the next settings read returns, without a restart (5.2 enforces it); Overview counts match a fixture; database size and job queue are shown
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-11: built the Settings screen (`/admin/settings`) and the Overview (`/admin`). `core/settings.ts` (zod schema, defaults, `withDefaults`); `shared/db/settings.ts` (`readSettings` with a 5 s cache, `clearSettingsCache`); `admin/settings.server.ts` (read, audited save, then clears the cache); `admin/overview.server.ts` (today's players, plays, finish rate, average score, sign-ups, open reports, database size, jobs waiting, running and failed per queue). The timer, the report limit and the logos flag now read through `readSettings`; `rounds.ts` and `rounds.server.ts` still read `round1Date` from the row, which the screen does not edit.
+  Decisions the PRD left open: "today" is the UTC day of `startedAt`; players, plays, finish rate and average cover every mode; the average is over finished plays; a sign-up is a non-guest user created today (the owner counts); "hint caps" is one setting, ad hints a day (the one free hint a round stays a rule), default 3; reports a day is on the screen too; defaults for ads, rooms and Paystack are off; exchange rates are US dollars for one unit of KES, NGN, GHS or ZAR, empty until set; ranges: timer 10 to 120 s, daily limits 0 to 100, room sizes 2 to 50 with free not above Plus.
+  Stubs: Plus buys and revenue are 0 until 6.2. Practice limit, ad hint cap, room sizes, exchange rates and the ads, rooms, Paystack and Facebook flags are stored and read by nothing yet (5.2, 8.1, 7.x, 6.x, 4.1c). No price fields (5.4), no charts (4.8b), no last backup (8.4b).
+  Tests, each with the break it was seen failing under, one break at a time:
+  - reads the defaults: default timer set to 31.
+  - changed practice limit reaches the next read: the save no longer clears the cache.
+  - answers from its cache: cache time set to 0.
+  - keeps the round 1 date: the save writes only the screen's values.
+  - writes the audit log: the action renamed.
+  - refuses a timer of zero / half a practice round / a negative ad hint cap / an exchange rate of zero: validation removed.
+  - refuses a free room bigger than a Plus room: that rule removed.
+  - counts the UTC day: the end-of-day bound removed.
+  - no average with no finished play: the average made 0.
+  - database size and job queue: new jobs left out of "waiting".
+  The role refusal tests generated for the three new actions were not broken. `tests/setup/settings-cache.ts` clears the cache before each integration test, since tests write the row directly.
+  Checked: `pnpm format`, `verify.sh` and the whole of `smoke.sh` pass (97 passed, 1 skipped). A throwaway spec (not committed) saved a setting through the form, reloaded it, and saw the refusal of an empty field; screenshots of Overview and Settings viewed at phone and web, and the refusal at phone. The Overview was seen with an empty job queue and no plays today; the job table was not viewed. The nav still clips on phone (3.9b), now with one more link.
+  Wish: a smoke step that screenshots named routes at both sizes (as in 3.8); a shared truncate helper for integration tests (as in 3.8).
 
 ## 3.9b Admin nav fits a phone: at 390 px wide "Review queue" is cut off at the right edge and "Audit log" is off screen
 - Read: PRD §3.9
@@ -1193,6 +1210,15 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-11: seen in the 3.8 screenshots of `/admin/entries`.
+  2026-12-11: 3.9 added a "Settings" link, so the nav has seven.
+
+## 3.9c How to play states the timer from settings: the sheet says "30 seconds each" whatever the Settings screen says
+- Read: PRD §3.12, §3.2
+- Done when: with the timer set to 45, How to play says 45 seconds; screenshots viewed at phone and web
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: found in 3.9 (`features/help/HelpSheet.tsx:23`).
 
 ## 3.G Phase 3 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

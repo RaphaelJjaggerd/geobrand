@@ -5,6 +5,7 @@ import path from 'node:path'
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { DEFAULT_SETTINGS } from '~/core/settings'
 import { createDb } from '~/shared/db/client'
 import { auditLog, categories, entries, reports, rounds, settings, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
@@ -98,6 +99,7 @@ const samples: Record<string, unknown> = {
   fixEntry: { id: 1 },
   rejectReport: { reportId: 1 },
   requestFactcheck: {},
+  saveSettings: DEFAULT_SETTINGS,
 }
 const logRows = () => db.select().from(auditLog)
 

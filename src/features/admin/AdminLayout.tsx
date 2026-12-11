@@ -9,6 +9,7 @@ const screens = [
   { to: '/admin/categories', label: 'Categories' },
   { to: '/admin/rounds', label: 'Rounds' },
   { to: '/admin/review', label: 'Review queue' },
+  { to: '/admin/settings', label: 'Settings' },
   { to: '/admin/audit', label: 'Audit log' },
 ] as const
 

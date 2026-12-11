@@ -25,6 +25,7 @@ export default defineConfig({
           name: 'integration',
           include: [`tests/${integration}`, `src/${integration}`],
           globalSetup: ['tests/setup/database.ts'],
+          setupFiles: ['tests/setup/settings-cache.ts'],
           env: { DATABASE_URL: testDatabaseUrl },
           fileParallelism: false,
         },

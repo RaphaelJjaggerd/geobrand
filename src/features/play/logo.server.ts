@@ -3,9 +3,10 @@
 import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
+import { readSettings } from '~/shared/db/settings'
 import type { Storage } from '~/shared/platform/storage'
 
-import { entries, settings } from './schema'
+import { entries } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 export type LogoFetch = (url: string, signal: AbortSignal) => Promise<Response>
@@ -23,10 +24,7 @@ const mayShowLogo = (entry: LogoEntry | undefined): entry is LogoEntry =>
 const DOMAIN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/
 
 /** Is the logos flag on? On unless the settings turn it off (PRD §3.9). */
-export async function logosOn(db: Db) {
-  const [config] = await db.select().from(settings)
-  return config?.json.flags?.logos ?? true
-}
+export const logosOn = async (db: Db) => (await readSettings(db)).flags.logos
 
 /** The logo.dev token, when this server has one. Without it only uploads show. */
 export const logoDevToken = () => process.env.LOGO_DEV_TOKEN || undefined

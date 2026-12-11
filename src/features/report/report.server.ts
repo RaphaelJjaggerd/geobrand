@@ -3,15 +3,14 @@ import { and, count, eq, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { isLocalDate } from '~/core/dates'
-import { entries, reports, settings } from '~/shared/db/schema'
+import { entries, reports } from '~/shared/db/schema'
+import { readSettings } from '~/shared/db/settings'
 
 import { ALREADY_REPORTED, REPORT_LIMIT, reportInput } from './inputs'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 type Caller = { userId: string; now: Date }
 
-// until the Settings screen (3.9) writes `reportsPerDay`
-const REPORTS_PER_DAY = 10
 // open reports that take an entry out of future rounds (§3.4)
 const REPORTS_TO_REVIEW = 3
 
@@ -22,8 +21,7 @@ const REPORTS_TO_REVIEW = 3
 export async function reportAnswer(db: Db, { userId, now }: Caller, input: unknown) {
   const { entryId, reason, note, date } = reportInput.parse(input)
   if (!isLocalDate(date, now)) throw new Error('That date is not today anywhere')
-  const [config] = await db.select().from(settings)
-  const limit = config?.json.reportsPerDay ?? REPORTS_PER_DAY
+  const { reportsPerDay: limit } = await readSettings(db)
 
   await db.transaction(async (tx) => {
     // one player's reports queue up, so two sent at once cannot both pass the daily count

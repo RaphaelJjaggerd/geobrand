@@ -6,23 +6,19 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { isLocalDate } from '~/core/dates'
 import { isPlus } from '~/core/plus'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
+import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
 
 import { dayInput, guessInput, hintInput, OUT_OF_HINTS, playInput, startInput } from './inputs'
 import { logoPath } from './logo.server'
-import { entries, guesses, plays, rounds, settings } from './schema'
+import { entries, guesses, plays, rounds } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 type Caller = { userId: string; now: Date }
 
-// until the Settings screen (3.9) writes `timerSeconds`
-const TIMER_SECONDS = 30
 const ENTRIES = 5
 
-async function timerMs(db: Db) {
-  const [config] = await db.select().from(settings)
-  return (config?.json.timerSeconds ?? TIMER_SECONDS) * 1000
-}
+const timerMs = async (db: Db) => (await readSettings(db)).timerSeconds * 1000
 
 export async function startRound(
   db: Db,

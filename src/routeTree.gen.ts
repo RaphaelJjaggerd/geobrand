@@ -25,6 +25,7 @@ import { Route as AdminPanelCategoriesRouteImport } from './routes/admin/_panel/
 import { Route as AdminPanelEntriesRouteImport } from './routes/admin/_panel/entries'
 import { Route as AdminPanelReviewRouteImport } from './routes/admin/_panel/review'
 import { Route as AdminPanelRoundsRouteImport } from './routes/admin/_panel/rounds'
+import { Route as AdminPanelSettingsRouteImport } from './routes/admin/_panel/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiLogoEntryIdRouteImport } from './routes/api/logo/$entryId'
 import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
@@ -111,6 +112,11 @@ const AdminPanelRoundsRoute = AdminPanelRoundsRouteImport.update({
   path: '/rounds',
   getParentRoute: () => AdminPanelRoute,
 } as any)
+const AdminPanelSettingsRoute = AdminPanelSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/admin/entries': typeof AdminPanelEntriesRoute
   '/admin/review': typeof AdminPanelReviewRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
+  '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/test/clock': typeof ApiTestClockRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/admin/entries': typeof AdminPanelEntriesRoute
   '/admin/review': typeof AdminPanelReviewRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
+  '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/test/clock': typeof ApiTestClockRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/admin/_panel/entries': typeof AdminPanelEntriesRoute
   '/admin/_panel/review': typeof AdminPanelReviewRoute
   '/admin/_panel/rounds': typeof AdminPanelRoundsRoute
+  '/admin/_panel/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/test/clock': typeof ApiTestClockRoute
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/admin/entries'
     | '/admin/review'
     | '/admin/rounds'
+    | '/admin/settings'
     | '/api/auth/$'
     | '/api/logo/$entryId'
     | '/api/test/clock'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/admin/entries'
     | '/admin/review'
     | '/admin/rounds'
+    | '/admin/settings'
     | '/api/auth/$'
     | '/api/logo/$entryId'
     | '/api/test/clock'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/admin/_panel/entries'
     | '/admin/_panel/review'
     | '/admin/_panel/rounds'
+    | '/admin/_panel/settings'
     | '/api/auth/$'
     | '/api/logo/$entryId'
     | '/api/test/clock'
@@ -406,6 +418,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelRoundsRouteImport
       parentRoute: typeof AdminPanelRoute
     }
+    '/admin/_panel/settings': {
+      id: '/admin/_panel/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminPanelSettingsRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -462,6 +481,7 @@ interface AdminPanelRouteChildren {
   AdminPanelEntriesRoute: typeof AdminPanelEntriesRoute
   AdminPanelReviewRoute: typeof AdminPanelReviewRoute
   AdminPanelRoundsRoute: typeof AdminPanelRoundsRoute
+  AdminPanelSettingsRoute: typeof AdminPanelSettingsRoute
   AdminPanelIndexRoute: typeof AdminPanelIndexRoute
   AdminPanelEntryIdRoute: typeof AdminPanelEntryIdRoute
 }
@@ -472,6 +492,7 @@ const AdminPanelRouteChildren: AdminPanelRouteChildren = {
   AdminPanelEntriesRoute: AdminPanelEntriesRoute,
   AdminPanelReviewRoute: AdminPanelReviewRoute,
   AdminPanelRoundsRoute: AdminPanelRoundsRoute,
+  AdminPanelSettingsRoute: AdminPanelSettingsRoute,
   AdminPanelIndexRoute: AdminPanelIndexRoute,
   AdminPanelEntryIdRoute: AdminPanelEntryIdRoute,
 }

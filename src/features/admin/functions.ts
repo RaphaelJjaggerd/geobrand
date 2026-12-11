@@ -2,6 +2,7 @@
 // Each one calls the action of the same name in `adminActions`; the refusal test checks it.
 import { createServerFn } from '@tanstack/react-start'
 
+import { settingsValues } from '~/core/settings'
 import { caller } from '~/features/account'
 import { db } from '~/shared/db/client'
 
@@ -117,3 +118,15 @@ export const adminRequestFactcheck = createServerFn({ method: 'POST' })
 export const adminRejectReport = createServerFn({ method: 'POST' })
   .validator(reviewReject)
   .handler(async ({ data }) => adminActions.rejectReport(db(), await caller(), data))
+
+export const adminOverview = createServerFn({ method: 'GET' }).handler(async () =>
+  adminActions.overview(db(), await caller()),
+)
+
+export const adminSettings = createServerFn({ method: 'GET' }).handler(async () =>
+  adminActions.settings(db(), await caller()),
+)
+
+export const adminSaveSettings = createServerFn({ method: 'POST' })
+  .validator(settingsValues)
+  .handler(async ({ data }) => adminActions.saveSettings(db(), await caller(), data))

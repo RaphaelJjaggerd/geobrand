@@ -14,6 +14,8 @@ import {
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 
+import type { StoredSettings } from '../../core/settings.ts'
+
 // The account feature's table, through the schema index. The index re-exports
 // this file too: the cycle is safe because `user` is read only inside `references`.
 import { at, createdAt, id } from '../../shared/db/columns.ts'
@@ -89,13 +91,8 @@ export const homeStickerSets = pgTable('home_sticker_sets', {
 export const settings = pgTable('settings', {
   id: integer('id').primaryKey(),
   json: jsonb('json')
-    .$type<{
-      round1Date: string
-      timerSeconds?: number
-      reportsPerDay?: number
-      /** Feature flags (PRD §3.9); 3.9 adds the screen. A flag left out takes its default. */
-      flags?: { logos?: boolean }
-    }>()
+    // the round 1 date is the seed's, the rest the Settings screen's
+    .$type<StoredSettings & { round1Date: string }>()
     .notNull(),
 })
 
