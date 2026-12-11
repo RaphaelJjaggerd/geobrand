@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { adminActions, type AdminCaller } from './admin.server'
+import recorded from './factcheck.fixtures.json'
 import { createDb } from '~/shared/db/client'
 import { categories, entries, factchecks, user, wikidataCache } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
@@ -14,85 +15,64 @@ afterAll(() => db.$client.end())
 const owner: AdminCaller = { userId: 'owner', role: 'admin', now: new Date('2026-03-10T12:00:00Z') }
 const today = '2026-03-10'
 
-const entry = (name: string, extra: Partial<typeof entries.$inferInsert> = {}) => ({
+const entry = (
+  name: string,
+  year: number,
+  [city, country, region]: [string, string, string],
+  [lat, lon]: [number, number],
+  extra: Partial<typeof entries.$inferInsert> = {},
+) => ({
   name,
   initials: name.slice(0, 2),
   kind: 'brand' as const,
   label: 'Phones',
   category: 'food',
   tier: 1 as const,
-  year: 1997,
-  city: 'Nairobi',
-  lat: -1.29,
-  lon: 36.82,
-  country: 'Kenya',
-  region: 'Nairobi',
+  year,
+  city,
+  lat,
+  lon,
+  country,
+  region,
   checkedAt: '2026-01-01',
   ...extra,
 })
 
-// Recorded shapes of the two Wikidata APIs. Search answers by name; the query answers by item.
-const search: Record<string, string[]> = { Acme: ['Q1'], Bolt: ['Q2'], Dune: ['Q4'], Eve: ['Q5'] }
-const v = (value: string) => ({ value })
-const row = (item: string, extra: Record<string, { value: string }>) => ({
-  item: v('http://www.wikidata.org/entity/' + item),
-  human: v('false'),
-  ...extra,
-})
-const hq = (name: string, lat: number, lon: number, iso: string) => ({
-  prop: v('http://www.wikidata.org/prop/direct/P159'),
-  place: v('http://www.wikidata.org/entity/Q999'),
-  placeLabel: v(name),
-  coord: v(`Point(${lon} ${lat})`),
-  iso: v(iso),
-})
-const items: Record<string, unknown[]> = {
-  // matches Acme; two rows (one per fact) the way SPARQL returns them
-  Q1: [
-    row('Q1', {
-      ...hq('Nairobi', -1.29, 36.82, 'KE'),
-      date: v('1997-01-01T00:00:00Z'),
-      site: v('https://www.acme.example/en/'),
-    }),
-  ],
-  // Bolt is headquartered in Berlin, and has a website that must not replace our domain
-  Q2: [
-    row('Q2', {
-      ...hq('Berlin', 52.52, 13.4, 'DE'),
-      date: v('1997-01-01T00:00:00Z'),
-      site: v('https://other.example'),
-    }),
-  ],
-  // Eve's namesake is in Berlin, with a website that must not become Eve's domain
-  Q5: [
-    row('Q5', {
-      ...hq('Berlin', 52.52, 13.4, 'DE'),
-      date: v('1997-01-01T00:00:00Z'),
-      site: v('https://namesake.example'),
-    }),
-  ],
-}
+const safaricom = () =>
+  entry('Safaricom', 1997, ['Nairobi', 'Kenya', 'Nairobi'], [-1.28333, 36.81667])
+const glock = () =>
+  entry('Glock', 1963, ['Deutsch-Wagram', 'Austria', 'Lower Austria'], [48.29972, 16.56667], {
+    domain: 'glock.example',
+  })
+const perrier = () => entry('Perrier', 1863, ['Vergèze', 'France', 'Gard'], [43.74404, 4.22109])
+const indomie = () =>
+  entry('Indomie', 1972, ['Jakarta', 'Indonesia', 'Jakarta'], [-6.21462, 106.84513])
+const adidas = () =>
+  entry('Adidas', 1949, ['Herzogenaurach', 'Germany', 'Bavaria'], [49.56798, 10.88565])
 
-function fakeWikidata(calls: string[] = [], failFor = 'Dune') {
+// Real Wikidata answers by request URL, copied from `wikidata_cache` after the first full
+// run (2026-12-11). The one under an empty `search=` is a real error answer (a 200 with an
+// `error` field), asked for by hand the same day.
+const answers: Record<string, unknown> = recorded
+const errorAnswer =
+  answers[
+    'https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&type=item&limit=6&search='
+  ]
+
+/** Replays the recorded answers. A search for Adidas gets the error answer; anything else unrecorded is a 404. */
+function fakeWikidata(calls: string[] = []) {
   return (async (input: string | URL | Request) => {
     const url = String(input)
     calls.push(url)
-    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
-    if (url.includes('wbsearchentities')) {
-      const name = decodeURIComponent(url.split('search=')[1]!)
-      if (name === failFor) return json({ error: { code: 'internal_api_error' } }) // a 200 with an error
-      return json({ search: (search[name] ?? []).map((id) => ({ id })) })
-    }
-    const query = decodeURIComponent(url.split('query=')[1]!)
-    const bindings = [...query.matchAll(/wd:(Q\d+)/g)].flatMap((m) => items[m[1]!] ?? [])
-    return json({ results: { bindings } })
+    const body = url.endsWith('&search=Adidas') ? errorAnswer : answers[url]
+    return new Response(JSON.stringify(body ?? {}), { status: body ? 200 : 404 })
   }) as typeof fetch
 }
 
 const quick = { waitMs: 0, retryMs: 0 }
 
-// entries: 1 Acme (matches, no domain), 2 Bolt (Berlin, domain set), 3 Cara (not on Wikidata),
-// 4 Dune (Wikidata answers with an error)
+// entries: 1 Safaricom (matches, no domain), 2 Glock (Wikidata says Ferlach; domain set),
+// 3 Perrier (no candidate matches), 4 Adidas (Wikidata answers with an error)
 beforeEach(async () => {
   await db.execute(
     sql`truncate audit_log, factchecks, wikidata_cache, reports, entries, categories restart identity cascade`,
@@ -102,14 +82,7 @@ beforeEach(async () => {
     .insert(user)
     .values({ id: 'owner', name: 'owner', email: 'o@example.com', role: 'admin' })
   await db.insert(categories).values({ name: 'Food', slug: 'food', sortOrder: 1 })
-  await db
-    .insert(entries)
-    .values([
-      entry('Acme'),
-      entry('Bolt', { domain: 'bolt.example' }),
-      entry('Cara'),
-      entry('Dune'),
-    ])
+  await db.insert(entries).values([safaricom(), glock(), perrier(), adidas()])
 })
 
 describe('the factcheck', () => {
@@ -117,8 +90,10 @@ describe('the factcheck', () => {
     const summary = await runFactcheck(db, { fetch: fakeWikidata(), today, ...quick })
     expect(summary).toMatchObject({ checked: 3, mismatches: 2, errors: 1 })
     const queue = await adminActions.reviewQueue(db, owner)
-    expect(queue.map((e) => e.name)).toEqual(['Bolt', 'Cara'])
-    expect(queue[0]!.factcheck).toMatch(/city: ours Nairobi, Kenya, Wikidata Berlin \(P159, DE\)/)
+    expect(queue.map((e) => e.name)).toEqual(['Glock', 'Perrier'])
+    expect(queue[0]!.factcheck).toMatch(
+      /city: ours Deutsch-Wagram, Austria, Wikidata Ferlach \(P159, AT\) \(261 km off\)/,
+    )
     expect(queue[1]!.factcheck).toMatch(/not found/)
   })
 
@@ -127,56 +102,68 @@ describe('the factcheck', () => {
     const checked = Object.fromEntries(
       (await db.select().from(entries)).map((e) => [e.name, e.checkedAt]),
     )
-    expect(checked.Acme).toBe(today)
-    expect(checked.Dune).toBe('2026-01-01')
-    const [dune] = await db.select().from(factchecks).where(eq(factchecks.entryId, 4))
-    expect(dune!.status).toBe('error')
+    expect(checked.Safaricom).toBe(today)
+    expect(checked.Adidas).toBe('2026-01-01')
+    const [errored] = await db.select().from(factchecks).where(eq(factchecks.entryId, 4))
+    expect(errored!.status).toBe('error')
   })
 
   it('does not cache an answer that holds an error', async () => {
     await runFactcheck(db, { fetch: fakeWikidata(), today, ...quick })
     const urls = (await db.select().from(wikidataCache)).map((r) => r.url)
-    expect(urls.some((u) => u.includes('search=Dune'))).toBe(false)
-    expect(urls.some((u) => u.includes('search=Acme'))).toBe(true)
+    expect(urls.some((u) => u.includes('search=Adidas'))).toBe(false)
+    expect(urls.some((u) => u.includes('search=Safaricom'))).toBe(true)
   })
 
   it('does not ask Wikidata twice for a cached answer, and asks again when it is old', async () => {
     const calls: string[] = []
-    const fetch = fakeWikidata(calls, 'none')
-    await runFactcheck(db, { fetch, today, ...quick })
+    const fetch = fakeWikidata(calls)
+    const ids = [1, 2, 3] // not Adidas: an error is never cached, so it is always asked again
+    await runFactcheck(db, { fetch, today, ids, ...quick })
     const first = calls.length
-    expect(first).toBeGreaterThan(0)
-    await runFactcheck(db, { fetch, today, ...quick })
+    expect(first).toBe(6)
+    await runFactcheck(db, { fetch, today, ids, ...quick })
     expect(calls.length).toBe(first)
     const later = () => new Date(Date.now() + 31 * 864e5)
-    await runFactcheck(db, { fetch, today, now: later, ...quick })
+    await runFactcheck(db, { fetch, today, ids, now: later, ...quick })
     expect(calls.length).toBe(2 * first)
   })
 
-  it('gives a brand with no domain the official website, and leaves an owner-set domain alone', async () => {
+  it('gives a brand with no domain the official website', async () => {
     const summary = await runFactcheck(db, { fetch: fakeWikidata(), today, ...quick })
     const domains = Object.fromEntries(
       (await db.select().from(entries)).map((e) => [e.name, e.domain]),
     )
-    expect(domains).toMatchObject({ Acme: 'acme.example', Bolt: 'bolt.example', Cara: null })
+    expect(domains).toMatchObject({ Safaricom: 'safaricom.co.ke', Perrier: null })
     expect(summary.domainsFilled).toBe(1)
   })
 
+  it('leaves an owner-set domain alone on an item that matches', async () => {
+    await db.update(entries).set({ domain: 'owner.example' }).where(eq(entries.id, 1))
+    const summary = await runFactcheck(db, { fetch: fakeWikidata(), today, ids: [1], ...quick })
+    expect(summary).toMatchObject({ mismatches: 0, domainsFilled: 0 })
+    const [row] = await db.select().from(entries).where(eq(entries.id, 1))
+    expect(row!.domain).toBe('owner.example')
+  })
+
   it('does not fill a domain from an item that disagrees with the entry on place', async () => {
-    await db.insert(entries).values(entry('Eve'))
+    await db.insert(entries).values(indomie())
     const summary = await runFactcheck(db, { fetch: fakeWikidata(), today, ids: [5], ...quick })
     expect(summary).toMatchObject({ mismatches: 1, domainsFilled: 0 })
-    const [eve] = await db.select().from(entries).where(eq(entries.id, 5))
-    expect(eve!.domain).toBeNull()
+    const [row] = await db.select().from(entries).where(eq(entries.id, 5))
+    expect(row!.domain).toBeNull()
   })
 
   it('takes a mismatch out of the queue when the owner presses Fixed, and puts it back on a new mismatch', async () => {
     await runFactcheck(db, { fetch: fakeWikidata(), today, ...quick })
     await adminActions.fixEntry(db, owner, { id: 2 })
-    expect((await adminActions.reviewQueue(db, owner)).map((e) => e.name)).toEqual(['Cara'])
+    expect((await adminActions.reviewQueue(db, owner)).map((e) => e.name)).toEqual(['Perrier'])
     await db.delete(wikidataCache)
     await runFactcheck(db, { fetch: fakeWikidata(), today, ids: [2], ...quick })
-    expect((await adminActions.reviewQueue(db, owner)).map((e) => e.name)).toEqual(['Bolt', 'Cara'])
+    expect((await adminActions.reviewQueue(db, owner)).map((e) => e.name)).toEqual([
+      'Glock',
+      'Perrier',
+    ])
   })
 
   it('keeps an earlier mismatch when a later run errors', async () => {

@@ -1,0 +1,1075 @@
+{
+  "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&type=item&limit=6&search=Glock": {
+    "search": [
+      {
+        "id": "Q22674980",
+        "url": "//www.wikidata.org/wiki/Q22674980",
+        "label": "Glock",
+        "match": {
+          "text": "Glock",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q22674980",
+        "pageid": 24699895,
+        "display": {
+          "label": {
+            "value": "Glock",
+            "language": "en"
+          },
+          "description": {
+            "value": "family name",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q22674980",
+        "repository": "wikidata",
+        "description": "family name"
+      },
+      {
+        "id": "Q702135",
+        "url": "//www.wikidata.org/wiki/Q702135",
+        "label": "Glock Ges.m.b.H.",
+        "match": {
+          "text": "Glock Ges.m.b.H.",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q702135",
+        "pageid": 660664,
+        "display": {
+          "label": {
+            "value": "Glock Ges.m.b.H.",
+            "language": "en"
+          },
+          "description": {
+            "value": "Austrian weapons manufacturing company",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q702135",
+        "repository": "wikidata",
+        "description": "Austrian weapons manufacturing company"
+      },
+      {
+        "id": "Q739882",
+        "url": "//www.wikidata.org/wiki/Q739882",
+        "label": "Glock",
+        "match": {
+          "text": "Glock",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q739882",
+        "pageid": 695926,
+        "display": {
+          "label": {
+            "value": "Glock",
+            "language": "en"
+          },
+          "description": {
+            "value": "brand of polymer-framed semi-automatic pistols",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q739882",
+        "repository": "wikidata",
+        "description": "brand of polymer-framed semi-automatic pistols"
+      },
+      {
+        "id": "Q16870209",
+        "url": "//www.wikidata.org/wiki/Q16870209",
+        "label": "Glöckner",
+        "match": {
+          "text": "Glöckner",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q16870209",
+        "pageid": 18471514,
+        "display": {
+          "label": {
+            "value": "Glöckner",
+            "language": "en"
+          },
+          "description": {
+            "value": "family name",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q16870209",
+        "repository": "wikidata",
+        "description": "family name"
+      },
+      {
+        "id": "Q83351730",
+        "url": "//www.wikidata.org/wiki/Q83351730",
+        "label": "Glocker",
+        "match": {
+          "text": "Glocker",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q83351730",
+        "pageid": 82670759,
+        "display": {
+          "label": {
+            "value": "Glocker",
+            "language": "en"
+          },
+          "description": {
+            "value": "family name",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q83351730",
+        "repository": "wikidata",
+        "description": "family name"
+      },
+      {
+        "id": "Q22813787",
+        "url": "//www.wikidata.org/wiki/Q22813787",
+        "label": "Glock",
+        "match": {
+          "text": "Glock",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q22813787",
+        "pageid": 24835059,
+        "display": {
+          "label": {
+            "value": "Glock",
+            "language": "en"
+          },
+          "description": {
+            "value": "brand name",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q22813787",
+        "repository": "wikidata",
+        "description": "brand name"
+      }
+    ],
+    "success": 1,
+    "searchinfo": {
+      "search": "Glock"
+    },
+    "search-continue": 6
+  },
+  "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&type=item&limit=6&search=Indomie": {
+    "search": [
+      {
+        "id": "Q27859",
+        "url": "//www.wikidata.org/wiki/Q27859",
+        "label": "Indomie",
+        "match": {
+          "text": "Indomie",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q27859",
+        "pageid": 31257,
+        "display": {
+          "label": {
+            "value": "Indomie",
+            "language": "en"
+          },
+          "description": {
+            "value": "instant noodles product line",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q27859",
+        "repository": "wikidata",
+        "description": "instant noodles product line"
+      },
+      {
+        "id": "Q113453897",
+        "url": "//www.wikidata.org/wiki/Q113453897",
+        "label": "Indomie Lomo",
+        "match": {
+          "text": "Indomie Lomo",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q113453897",
+        "pageid": 108227493,
+        "display": {
+          "label": {
+            "value": "Indomie Lomo",
+            "language": "en"
+          },
+          "description": {
+            "value": "2004 Nigerian film",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q113453897",
+        "repository": "wikidata",
+        "description": "2004 Nigerian film"
+      },
+      {
+        "id": "Q136400784",
+        "url": "//www.wikidata.org/wiki/Q136400784",
+        "label": "Northern Noodles Limited, Kaduna",
+        "match": {
+          "text": "Indomie factory, Kaduna",
+          "type": "alias",
+          "language": "en"
+        },
+        "title": "Q136400784",
+        "pageid": 130092415,
+        "aliases": ["Indomie factory, Kaduna"],
+        "display": {
+          "label": {
+            "value": "Northern Noodles Limited, Kaduna",
+            "language": "en"
+          },
+          "description": {
+            "value": "Food production firm",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q136400784",
+        "repository": "wikidata",
+        "description": "Food production firm"
+      },
+      {
+        "id": "Q56415550",
+        "url": "//www.wikidata.org/wiki/Q56415550",
+        "label": "Indomie Nigeria",
+        "match": {
+          "text": "Indomie Nigeria",
+          "type": "label",
+          "language": "id"
+        },
+        "title": "Q56415550",
+        "pageid": 56354682,
+        "display": {
+          "label": {
+            "value": "Indomie Nigeria",
+            "language": "id"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q56415550",
+        "repository": "wikidata"
+      }
+    ],
+    "success": 1,
+    "searchinfo": {
+      "search": "Indomie"
+    }
+  },
+  "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&type=item&limit=6&search=Perrier": {
+    "search": [
+      {
+        "id": "Q21448963",
+        "url": "//www.wikidata.org/wiki/Q21448963",
+        "label": "Perrier",
+        "match": {
+          "text": "Perrier",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q21448963",
+        "pageid": 23494596,
+        "display": {
+          "label": {
+            "value": "Perrier",
+            "language": "en"
+          },
+          "description": {
+            "value": "family name",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q21448963",
+        "repository": "wikidata",
+        "description": "family name"
+      },
+      {
+        "id": "Q274724",
+        "url": "//www.wikidata.org/wiki/Q274724",
+        "label": "Perrier",
+        "match": {
+          "text": "Perrier",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q274724",
+        "pageid": 265721,
+        "display": {
+          "label": {
+            "value": "Perrier",
+            "language": "en"
+          },
+          "description": {
+            "value": "commune in Puy-de-Dôme, France",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q274724",
+        "repository": "wikidata",
+        "description": "commune in Puy-de-Dôme, France"
+      },
+      {
+        "id": "Q927667",
+        "url": "//www.wikidata.org/wiki/Q927667",
+        "label": "Edmond Perrier",
+        "match": {
+          "text": "Perrier",
+          "type": "alias",
+          "language": "en"
+        },
+        "title": "Q927667",
+        "pageid": 878039,
+        "aliases": ["Perrier"],
+        "display": {
+          "label": {
+            "value": "Edmond Perrier",
+            "language": "en"
+          },
+          "description": {
+            "value": "French zoologist (1844-1921)",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q927667",
+        "repository": "wikidata",
+        "description": "French zoologist (1844-1921)"
+      },
+      {
+        "id": "Q82566",
+        "url": "//www.wikidata.org/wiki/Q82566",
+        "label": "François Perrier",
+        "match": {
+          "text": "Perrier",
+          "type": "alias",
+          "language": "en"
+        },
+        "title": "Q82566",
+        "pageid": 85002,
+        "aliases": ["Perrier"],
+        "display": {
+          "label": {
+            "value": "François Perrier",
+            "language": "en"
+          },
+          "description": {
+            "value": "French painter and engraver",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q82566",
+        "repository": "wikidata",
+        "description": "French painter and engraver"
+      },
+      {
+        "id": "Q117423352",
+        "url": "//www.wikidata.org/wiki/Q117423352",
+        "label": "Perrier",
+        "match": {
+          "text": "Perrier",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q117423352",
+        "pageid": 112186826,
+        "display": {
+          "label": {
+            "value": "Perrier",
+            "language": "en"
+          },
+          "description": {
+            "value": "1760--1824; Perrier; Perrier",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q117423352",
+        "repository": "wikidata",
+        "description": "1760--1824; Perrier; Perrier"
+      },
+      {
+        "id": "Q1073588",
+        "url": "//www.wikidata.org/wiki/Q1073588",
+        "label": "Perriers-sur-Andelle",
+        "match": {
+          "text": "Perriers-sur-Andelle",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q1073588",
+        "pageid": 1022010,
+        "display": {
+          "label": {
+            "value": "Perriers-sur-Andelle",
+            "language": "en"
+          },
+          "description": {
+            "value": "commune in Eure, France",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q1073588",
+        "repository": "wikidata",
+        "description": "commune in Eure, France"
+      }
+    ],
+    "success": 1,
+    "searchinfo": {
+      "search": "Perrier"
+    },
+    "search-continue": 6
+  },
+  "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&type=item&limit=6&search=Safaricom": {
+    "search": [
+      {
+        "id": "Q7398410",
+        "url": "//www.wikidata.org/wiki/Q7398410",
+        "label": "Safaricom",
+        "match": {
+          "text": "Safaricom",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q7398410",
+        "pageid": 7308036,
+        "display": {
+          "label": {
+            "value": "Safaricom",
+            "language": "en"
+          },
+          "description": {
+            "value": "mobile network operator in Kenya",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q7398410",
+        "repository": "wikidata",
+        "description": "mobile network operator in Kenya"
+      },
+      {
+        "id": "Q107175263",
+        "url": "//www.wikidata.org/wiki/Q107175263",
+        "label": "Safaricom Telecommunications Ethiopia",
+        "match": {
+          "text": "Safaricom Telecommunications Ethiopia",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q107175263",
+        "pageid": 102420179,
+        "display": {
+          "label": {
+            "value": "Safaricom Telecommunications Ethiopia",
+            "language": "en"
+          },
+          "description": {
+            "value": "Ethiopian mobile network operator",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q107175263",
+        "repository": "wikidata",
+        "description": "Ethiopian mobile network operator"
+      },
+      {
+        "id": "Q136442991",
+        "url": "//www.wikidata.org/wiki/Q136442991",
+        "label": "Safaricom Youth Orchestra",
+        "match": {
+          "text": "Safaricom Youth Orchestra",
+          "type": "label",
+          "language": "en"
+        },
+        "title": "Q136442991",
+        "pageid": 130134119,
+        "display": {
+          "label": {
+            "value": "Safaricom Youth Orchestra",
+            "language": "en"
+          },
+          "description": {
+            "value": "orchestra based in Kenya",
+            "language": "en"
+          }
+        },
+        "concepturi": "http://www.wikidata.org/entity/Q136442991",
+        "repository": "wikidata",
+        "description": "orchestra based in Kenya"
+      }
+    ],
+    "success": 1,
+    "searchinfo": {
+      "search": "Safaricom"
+    }
+  },
+  "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fitem%20%3FitemLabel%20%3Fprop%20%3Fplace%20%3FplaceLabel%20%3Fcoord%20%3Fiso%20%3Fdate%20%3Fhuman%20%3Fsite%20WHERE%20%7B%0A%20%20%20%20VALUES%20%3Fitem%20%7B%20wd%3AQ7398410%20wd%3AQ107175263%20wd%3AQ136442991%20%7D%0A%20%20%20%20BIND(EXISTS%20%7B%20%3Fitem%20wdt%3AP31%20wd%3AQ5%20%7D%20AS%20%3Fhuman)%0A%20%20%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP571%20%3Fdate%20%7D%0A%20%20%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP856%20%3Fsite%20%7D%0A%20%20%20%20OPTIONAL%20%7B%0A%20%20%20%20%20%20VALUES%20%3Fprop%20%7B%20wdt%3AP159%20wdt%3AP740%20%7D%0A%20%20%20%20%20%20%3Fitem%20%3Fprop%20%3Fplace%20.%0A%20%20%20%20%20%20OPTIONAL%20%7B%20%3Fplace%20wdt%3AP625%20%3Fcoord%20%7D%0A%20%20%20%20%20%20OPTIONAL%20%7B%20%3Fplace%20wdt%3AP17%20%3Fpc%20.%20%3Fpc%20wdt%3AP297%20%3Fiso%20%7D%0A%20%20%20%20%7D%0A%20%20%20%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22en%22.%20%7D%0A%20%20%7D": {
+    "head": {
+      "vars": [
+        "item",
+        "itemLabel",
+        "prop",
+        "place",
+        "placeLabel",
+        "coord",
+        "iso",
+        "date",
+        "human",
+        "site"
+      ]
+    },
+    "results": {
+      "bindings": [
+        {
+          "iso": {
+            "type": "literal",
+            "value": "KE"
+          },
+          "date": {
+            "type": "literal",
+            "value": "1997-01-01T00:00:00Z",
+            "datatype": "http://www.w3.org/2001/XMLSchema#dateTime"
+          },
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q7398410"
+          },
+          "prop": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/prop/direct/P159"
+          },
+          "site": {
+            "type": "uri",
+            "value": "https://www.safaricom.co.ke"
+          },
+          "coord": {
+            "type": "literal",
+            "value": "Point(36.817222222 -1.286388888)",
+            "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "place": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3870"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Safaricom",
+            "xml:lang": "en"
+          },
+          "placeLabel": {
+            "type": "literal",
+            "value": "Nairobi",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q107175263"
+          },
+          "site": {
+            "type": "uri",
+            "value": "https://safaricom.et/"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Safaricom Telecommunications Ethiopia",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "date": {
+            "type": "literal",
+            "value": "2014-04-01T00:00:00Z",
+            "datatype": "http://www.w3.org/2001/XMLSchema#dateTime"
+          },
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q136442991"
+          },
+          "site": {
+            "type": "uri",
+            "value": "https://www.safaricom.co.ke/youthorchestra/"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Safaricom Youth Orchestra",
+            "xml:lang": "en"
+          }
+        }
+      ]
+    }
+  },
+  "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fitem%20%3FitemLabel%20%3Fprop%20%3Fplace%20%3FplaceLabel%20%3Fcoord%20%3Fiso%20%3Fdate%20%3Fhuman%20%3Fsite%20WHERE%20%7B%0A%20%20%20%20VALUES%20%3Fitem%20%7B%20wd%3AQ27859%20wd%3AQ113453897%20wd%3AQ136400784%20wd%3AQ56415550%20%7D%0A%20%20%20%20BIND(EXISTS%20%7B%20%3Fitem%20wdt%3AP31%20wd%3AQ5%20%7D%20AS%20%3Fhuman)%0A%20%20%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP571%20%3Fdate%20%7D%0A%20%20%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP856%20%3Fsite%20%7D%0A%20%20%20%20OPTIONAL%20%7B%0A%20%20%20%20%20%20VALUES%20%3Fprop%20%7B%20wdt%3AP159%20wdt%3AP740%20%7D%0A%20%20%20%20%20%20%3Fitem%20%3Fprop%20%3Fplace%20.%0A%20%20%20%20%20%20OPTIONAL%20%7B%20%3Fplace%20wdt%3AP625%20%3Fcoord%20%7D%0A%20%20%20%20%20%20OPTIONAL%20%7B%20%3Fplace%20wdt%3AP17%20%3Fpc%20.%20%3Fpc%20wdt%3AP297%20%3Fiso%20%7D%0A%20%20%20%20%7D%0A%20%20%20%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22en%22.%20%7D%0A%20%20%7D": {
+    "head": {
+      "vars": [
+        "item",
+        "itemLabel",
+        "prop",
+        "place",
+        "placeLabel",
+        "coord",
+        "iso",
+        "date",
+        "human",
+        "site"
+      ]
+    },
+    "results": {
+      "bindings": [
+        {
+          "iso": {
+            "type": "literal",
+            "value": "NG"
+          },
+          "date": {
+            "type": "literal",
+            "value": "1972-01-01T00:00:00Z",
+            "datatype": "http://www.w3.org/2001/XMLSchema#dateTime"
+          },
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q27859"
+          },
+          "prop": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/prop/direct/P159"
+          },
+          "site": {
+            "type": "uri",
+            "value": "http://www.indomie.com/"
+          },
+          "coord": {
+            "type": "literal",
+            "value": "Point(3.35 6.5)",
+            "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "place": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q994119"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Indomie",
+            "xml:lang": "en"
+          },
+          "placeLabel": {
+            "type": "literal",
+            "value": "Surulere",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "iso": {
+            "type": "literal",
+            "value": "NG"
+          },
+          "date": {
+            "type": "literal",
+            "value": "1972-01-01T00:00:00Z",
+            "datatype": "http://www.w3.org/2001/XMLSchema#dateTime"
+          },
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q27859"
+          },
+          "prop": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/prop/direct/P159"
+          },
+          "site": {
+            "type": "uri",
+            "value": "http://www.indomie.com/"
+          },
+          "coord": {
+            "type": "literal",
+            "value": "Point(3.349 6.4926)",
+            "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "place": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q994119"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Indomie",
+            "xml:lang": "en"
+          },
+          "placeLabel": {
+            "type": "literal",
+            "value": "Surulere",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q56415550"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Q56415550"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q113453897"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Indomie Lomo",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "date": {
+            "type": "literal",
+            "value": "2010-09-10T00:00:00Z",
+            "datatype": "http://www.w3.org/2001/XMLSchema#dateTime"
+          },
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q136400784"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Northern Noodles Limited, Kaduna",
+            "xml:lang": "en"
+          }
+        }
+      ]
+    }
+  },
+  "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fitem%20%3FitemLabel%20%3Fprop%20%3Fplace%20%3FplaceLabel%20%3Fcoord%20%3Fiso%20%3Fdate%20%3Fhuman%20%3Fsite%20WHERE%20%7B%0A%20%20%20%20VALUES%20%3Fitem%20%7B%20wd%3AQ21448963%20wd%3AQ274724%20wd%3AQ927667%20wd%3AQ82566%20wd%3AQ117423352%20wd%3AQ1073588%20%7D%0A%20%20%20%20BIND(EXISTS%20%7B%20%3Fitem%20wdt%3AP31%20wd%3AQ5%20%7D%20AS%20%3Fhuman)%0A%20%20%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP571%20%3Fdate%20%7D%0A%20%20%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP856%20%3Fsite%20%7D%0A%20%20%20%20OPTIONAL%20%7B%0A%20%20%20%20%20%20VALUES%20%3Fprop%20%7B%20wdt%3AP159%20wdt%3AP740%20%7D%0A%20%20%20%20%20%20%3Fitem%20%3Fprop%20%3Fplace%20.%0A%20%20%20%20%20%20OPTIONAL%20%7B%20%3Fplace%20wdt%3AP625%20%3Fcoord%20%7D%0A%20%20%20%20%20%20OPTIONAL%20%7B%20%3Fplace%20wdt%3AP17%20%3Fpc%20.%20%3Fpc%20wdt%3AP297%20%3Fiso%20%7D%0A%20%20%20%20%7D%0A%20%20%20%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22en%22.%20%7D%0A%20%20%7D": {
+    "head": {
+      "vars": [
+        "item",
+        "itemLabel",
+        "prop",
+        "place",
+        "placeLabel",
+        "coord",
+        "iso",
+        "date",
+        "human",
+        "site"
+      ]
+    },
+    "results": {
+      "bindings": [
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q82566"
+          },
+          "human": {
+            "type": "literal",
+            "value": "true",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "François Perrier",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q274724"
+          },
+          "site": {
+            "type": "uri",
+            "value": "http://www.perrier63.fr/"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Perrier",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q927667"
+          },
+          "human": {
+            "type": "literal",
+            "value": "true",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Edmond Perrier",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q1073588"
+          },
+          "site": {
+            "type": "uri",
+            "value": "http://www.cdcla.fr"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Perriers-sur-Andelle",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q21448963"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Perrier",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q117423352"
+          },
+          "human": {
+            "type": "literal",
+            "value": "true",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Perrier",
+            "xml:lang": "en"
+          }
+        }
+      ]
+    }
+  },
+  "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fitem%20%3FitemLabel%20%3Fprop%20%3Fplace%20%3FplaceLabel%20%3Fcoord%20%3Fiso%20%3Fdate%20%3Fhuman%20%3Fsite%20WHERE%20%7B%0A%20%20%20%20VALUES%20%3Fitem%20%7B%20wd%3AQ22674980%20wd%3AQ702135%20wd%3AQ739882%20wd%3AQ16870209%20wd%3AQ83351730%20wd%3AQ22813787%20%7D%0A%20%20%20%20BIND(EXISTS%20%7B%20%3Fitem%20wdt%3AP31%20wd%3AQ5%20%7D%20AS%20%3Fhuman)%0A%20%20%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP571%20%3Fdate%20%7D%0A%20%20%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP856%20%3Fsite%20%7D%0A%20%20%20%20OPTIONAL%20%7B%0A%20%20%20%20%20%20VALUES%20%3Fprop%20%7B%20wdt%3AP159%20wdt%3AP740%20%7D%0A%20%20%20%20%20%20%3Fitem%20%3Fprop%20%3Fplace%20.%0A%20%20%20%20%20%20OPTIONAL%20%7B%20%3Fplace%20wdt%3AP625%20%3Fcoord%20%7D%0A%20%20%20%20%20%20OPTIONAL%20%7B%20%3Fplace%20wdt%3AP17%20%3Fpc%20.%20%3Fpc%20wdt%3AP297%20%3Fiso%20%7D%0A%20%20%20%20%7D%0A%20%20%20%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22en%22.%20%7D%0A%20%20%7D": {
+    "head": {
+      "vars": [
+        "item",
+        "itemLabel",
+        "prop",
+        "place",
+        "placeLabel",
+        "coord",
+        "iso",
+        "date",
+        "human",
+        "site"
+      ]
+    },
+    "results": {
+      "bindings": [
+        {
+          "iso": {
+            "type": "literal",
+            "value": "AT"
+          },
+          "date": {
+            "type": "literal",
+            "value": "1963-01-01T00:00:00Z",
+            "datatype": "http://www.w3.org/2001/XMLSchema#dateTime"
+          },
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q702135"
+          },
+          "prop": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/prop/direct/P159"
+          },
+          "site": {
+            "type": "uri",
+            "value": "https://eu.glock.com/en"
+          },
+          "coord": {
+            "type": "literal",
+            "value": "Point(14.301944444 46.526944444)",
+            "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "place": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q610514"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Glock Ges.m.b.H.",
+            "xml:lang": "en"
+          },
+          "placeLabel": {
+            "type": "literal",
+            "value": "Ferlach",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q739882"
+          },
+          "site": {
+            "type": "uri",
+            "value": "http://www.glock.com/"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Glock",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q16870209"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Glöckner",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q22674980"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Glock",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "date": {
+            "type": "literal",
+            "value": "1999-03-24T00:00:00Z",
+            "datatype": "http://www.w3.org/2001/XMLSchema#dateTime"
+          },
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q22813787"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Glock",
+            "xml:lang": "en"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q83351730"
+          },
+          "human": {
+            "type": "literal",
+            "value": "false",
+            "datatype": "http://www.w3.org/2001/XMLSchema#boolean"
+          },
+          "itemLabel": {
+            "type": "literal",
+            "value": "Glocker",
+            "xml:lang": "en"
+          }
+        }
+      ]
+    }
+  },
+  "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&type=item&limit=6&search=": {
+    "error": {
+      "code": "missingparam",
+      "info": "The \"search\" parameter must be set.",
+      "*": "See https://www.wikidata.org/w/api.php for API usage. Subscribe to the mediawiki-api-announce mailing list at &lt;https://lists.wikimedia.org/postorius/lists/mediawiki-api-announce.lists.wikimedia.org/&gt; for notice of API deprecations and breaking changes."
+    },
+    "servedby": "mw-api-ext.eqiad.main-f8f949d77-s4p4d"
+  }
+}

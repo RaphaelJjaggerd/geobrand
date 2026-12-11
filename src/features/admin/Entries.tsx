@@ -13,7 +13,7 @@ const route = getRouteApi('/admin/_panel/entries')
 function FactcheckButton() {
   const [state, setState] = useState<'idle' | 'sending' | 'queued' | 'failed'>('idle')
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex flex-wrap items-center gap-2">
       <Button
         className="h-10"
         disabled={state === 'sending'}
