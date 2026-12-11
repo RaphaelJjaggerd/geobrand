@@ -15,9 +15,10 @@ import { Globe } from '~/shared/ui/Globe'
 import { MinusIcon, PlusIcon, WholeWorldIcon } from '~/shared/ui/icons'
 import { Panel } from '~/shared/ui/Panel'
 import { Pips, type Pip } from '~/shared/ui/Pips'
+import { Sheet } from '~/shared/ui/Sheet'
 import { TimerBar } from '~/shared/ui/TimerBar'
 
-import { finishPlaces, placesSet, startRound, timerSeconds } from './functions'
+import { finishPlaces, placesPlus, placesSet, startRound, timerSeconds } from './functions'
 import { PRACTICE_LIMIT } from './inputs'
 import { localDate, localZone } from './local-date'
 import { RevealCard } from './RevealCard'
@@ -96,7 +97,6 @@ function resultOf(done: Done[]): RoundResult {
     guesses: done.map((d, idx) => ({
       idx,
       name: d.place.name,
-      kind: 'brand' as const,
       answers: d.place.answers,
       points: d.score.pts,
       grade: grade(d.score),
@@ -117,6 +117,8 @@ export function PlacesScreen() {
   // read by the map's tap and by the timer, which outlive a render
   const placed = useRef<Pin | null>(null)
   const open = useRef(false)
+  const hintedRef = useRef<string[] | null>(null)
+  const plus = useRef(false)
   const started = useRef(false)
   const round = useRef<{ playId: number; places: Place[]; ms: number } | null>(null)
 
@@ -133,6 +135,7 @@ export function PlacesScreen() {
   // the round's one free hint, and the countries it named for this card
   const [hintSpent, setHintSpent] = useState(false)
   const [hinted, setHinted] = useState<string[] | null>(null)
+  const [outOfHints, setOutOfHints] = useState(false)
   const navigate = useNavigate()
   const back = () => void navigate({ to: '/' })
 
@@ -149,6 +152,7 @@ export function PlacesScreen() {
     placed.current = null
     open.current = true
     setPin(null)
+    hintedRef.current = null
     setHinted(null)
     setReveal(null)
     setMsLeft(ms)
@@ -166,7 +170,8 @@ export function PlacesScreen() {
       const { playId } = await startRound({
         data: { mode: 'places', today: localDate(), tz: localZone() },
       })
-      const [set, seconds] = await Promise.all([placesSet(), timerSeconds()])
+      const [set, seconds, hasPlus] = await Promise.all([placesSet(), timerSeconds(), placesPlus()])
+      plus.current = hasPlus
       const places = pickPlaces(set, Math.random)
       round.current = { playId, places, ms: seconds * 1000 }
       show(places, 0, seconds * 1000)
@@ -204,12 +209,13 @@ export function PlacesScreen() {
     open.current = false
     const current = round.current.places[idx]!
     const sent = placed.current
-    const spent = hinted !== null
+    // read from a ref: a lock that changed with the hint would restart the card's timer (D17)
+    const spent = hintedRef.current !== null
     const score = scorePlace(current, sent, spent, map.current.geo)
     const one = { place: current, score, pin: sent, hinted: spent && current.kind !== 'country' }
     setDone((before) => [...before, one])
     setReveal(one)
-  }, [idx, hinted])
+  }, [idx])
 
   // counts down, and locks at zero
   useEffect(() => {
@@ -282,11 +288,13 @@ export function PlacesScreen() {
       .catch(fail)
   }
 
-  // the free hint: the country of the place, once a round, never on a country card
+  // the free hint: the country of the place, once a round (Plus: any number), never on a country card
   const takeHint = () => {
     if (!place) return
+    if (hintSpent && !plus.current) return setOutOfHints(true)
     const countries = distinct(place)
     setHintSpent(true)
+    hintedRef.current = countries
     setHinted(countries)
     map.current?.view.jump(countries[0]!)
   }
@@ -302,7 +310,7 @@ export function PlacesScreen() {
     (_, i) => (done[i] ? grade(done[i].score) : i === idx ? 'now' : 'todo') as Pip,
   )
   const total = placesTotal(done.map((d) => d.score.pts))
-  const canHint = !!place && place.kind !== 'country' && (!hintSpent || hinted !== null)
+  const canHint = !!place && place.kind !== 'country'
 
   if (result) return <Results result={result} onHome={back} />
 
@@ -441,6 +449,14 @@ export function PlacesScreen() {
           </div>
         )}
       </div>
+      <Sheet open={outOfHints} title="Out of free hints" onClose={() => setOutOfHints(false)}>
+        <p>You get one free hint a round. Plus gives you as many as you like.</p>
+        {/* the Plus screen arrives with 5.4 */}
+        <Button look="primary" onClick={() => setOutOfHints(false)}>
+          Go Plus
+        </Button>
+        <Button onClick={() => setOutOfHints(false)}>Not now</Button>
+      </Sheet>
     </main>
   )
 }

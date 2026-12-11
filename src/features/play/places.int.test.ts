@@ -7,7 +7,7 @@ import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 
 import { PRACTICE_LIMIT } from './inputs'
-import { finishPlaces, placesSet } from './places.server'
+import { finishPlaces, placesPlus, placesSet } from './places.server'
 import { nextEntry, startRound } from './plays.server'
 import { categories, dailyUsage, entries, plays, rounds, settings } from './schema'
 
@@ -84,6 +84,12 @@ describe('places practice', () => {
     expect((await db.select().from(dailyUsage))[0]!.practiceRounds).toBe(3)
     const modes = (await db.select().from(plays)).map((p) => p.mode).sort()
     expect(modes).toEqual(['places', 'places', 'practice'])
+  })
+
+  it('says whether the player has Plus', async () => {
+    expect(await placesPlus(db, as('ann'))).toBe(false)
+    await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
+    expect(await placesPlus(db, as('ann'))).toBe(true)
   })
 
   it('starts the fourth places round with an entitlement', async () => {

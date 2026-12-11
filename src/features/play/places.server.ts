@@ -4,6 +4,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { buildPlaces } from '~/core/places'
+import { hasPlus } from '~/shared/db/plus'
 import type { Geo } from '~/shared/geo/engine/geo'
 
 import { finishPlacesInput } from './inputs'
@@ -30,6 +31,10 @@ export async function placesSet(db: Db, { map }: { map: Geo }) {
     .where(eq(entries.status, 'live'))
   return buildPlaces(live, map)
 }
+
+/** Whether the player has Plus, which lifts the places round's one free hint (PRD §3.4). */
+export const placesPlus = (db: Db, { userId, now }: { userId: string; now: Date }) =>
+  hasPlus(db, userId, now)
 
 /** Saves the total the browser counted, once, and ends the play. The total is untrusted. */
 export async function finishPlaces(

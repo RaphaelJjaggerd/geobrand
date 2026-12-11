@@ -9,7 +9,13 @@ import { Dot, Row } from '~/shared/ui/Row'
 
 import type { playResult } from './functions'
 
-export type RoundResult = Awaited<ReturnType<typeof playResult>>
+type PlayedResult = Awaited<ReturnType<typeof playResult>>
+// a places row is no entry, so it has no entry kind
+export type RoundResult = Omit<PlayedResult, 'guesses'> & {
+  guesses: (Omit<PlayedResult['guesses'][number], 'kind'> & {
+    kind?: PlayedResult['guesses'][number]['kind']
+  })[]
+}
 
 // said in words as well as colour
 const WORD: Record<Grade, string> = { good: 'Region', close: 'Country', bad: 'Missed' }

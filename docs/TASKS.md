@@ -1946,7 +1946,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.1, §3.4, §3.5
 - Ref: made-in-engine
 - Done when: Unit: a pin inside Kenya scores 1,000 for the Kenya card. Integration: places rounds count towards the 3 a day. Runtime (end-to-end): a places round finishes with no hint on the country card
-- Status: todo
+- Status: in-progress
 - Retries: 1
 - Log:
   2026-12-08: from 1A.G: `pickPlaces` pushes `undefined` when a pool is empty (`game.js:78`); skip or refill that kind (1A.6 review). Question for the owner: 11 country centres lie outside their country (Israel's is in the West Bank, Vietnam's in Laos). Keep them, or use the centre of the largest shape?

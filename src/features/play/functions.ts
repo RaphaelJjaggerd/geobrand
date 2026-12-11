@@ -69,6 +69,10 @@ export const placesSet = createServerFn({ method: 'GET' }).handler(() =>
   places.placesSet(db(), { map: map() }),
 )
 
+export const placesPlus = createServerFn({ method: 'GET' }).handler(async () =>
+  places.placesPlus(db(), await caller()),
+)
+
 export const finishPlaces = createServerFn({ method: 'POST' })
   .validator(finishPlacesInput)
   .handler(async ({ data }) => places.finishPlaces(db(), await caller(), data))

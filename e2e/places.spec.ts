@@ -3,6 +3,42 @@ import postgres from 'postgres'
 
 import { dropPin, lockButton } from './pin'
 
+test('the hint does not restart the card timer, and the second hint opens the Plus sheet', async ({
+  page,
+}) => {
+  await page.goto('/places')
+  const timer = page.getByRole('timer')
+  const left = async () => Number((await timer.innerText()).trim())
+  const hint = page.getByRole('button', { name: 'Hint', exact: true })
+
+  // the country card has no hint
+  await expect(page.getByText(/^(Country|Region|City)$/)).toHaveText('Country')
+  await dropPin(page)
+  await lockButton(page).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+
+  await expect(page.getByText(/^(Country|Region|City)$/)).toHaveText('Region')
+  await page.waitForTimeout(3000)
+  const before = await left()
+  expect(before).toBeLessThan(28)
+  await hint.click()
+  await expect(page.getByTestId('hint')).toBeVisible()
+  await page.waitForTimeout(700)
+  expect(await left()).toBeLessThanOrEqual(before)
+
+  await dropPin(page)
+  await lockButton(page).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+
+  // one free hint a round: the next card's hint asks for Plus
+  await expect(page.getByText(/^(Country|Region|City)$/)).toHaveText('Region')
+  await hint.click()
+  const sheet = page.getByRole('dialog', { name: 'Out of free hints' })
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByRole('button', { name: 'Go Plus' })).toBeVisible()
+  await expect(page.getByTestId('hint')).toHaveCount(0)
+})
+
 test('a places round finishes, with no hint on the country card', async ({ page }) => {
   await page.goto('/places')
   const hint = page.getByRole('button', { name: 'Hint' })

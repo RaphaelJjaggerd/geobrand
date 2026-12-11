@@ -35,9 +35,23 @@ describe('scorePlace', () => {
     expect(score.region).toBe(true)
   })
 
-  it('scores a pin in the next country by distance, not 1,000', () => {
+  it('scores 0 for a pin in the next country', () => {
     const score = scorePlace(named('country', 'Kenya'), { lat: 0.35, lon: 32.58 }, false, geo)
     expect(score.pts).toBe(0)
+  })
+
+  it('gives a region card no 25 km rule: a pin in another region, within 25 km of the answer, is under 1,000', () => {
+    const region = places.find((p) => p.kind === 'region')!
+    const answer = region.answers[0]!
+    // walk east from the answer's point until the pin leaves its region
+    let pin: { lat: number; lon: number } | undefined
+    for (let step = 1; step <= 40 && !pin; step++) {
+      const lon = answer.lon + step * 0.01
+      if (geo.hit(answer.lat, lon)?.r !== answer.r) pin = { lat: answer.lat, lon }
+    }
+    expect(pin).toBeDefined()
+    expect(geo.km(answer.lat, answer.lon, pin!.lat, pin!.lon)).toBeLessThan(25)
+    expect(scorePlace(region, pin!, false, geo).pts).toBeLessThan(1000)
   })
 
   it('takes no hint on a country card, and caps a region card at 500', () => {
