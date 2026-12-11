@@ -325,3 +325,56 @@ for (const search of ['?error=INVALID_TOKEN', '', '?token[]=1'])
     await expect(page.getByRole('alert')).toContainText('That reset link no longer works.')
     await expect(page.getByLabel('New password')).toHaveCount(0)
   })
+
+test('Your account: change the nickname, then delete the account', async ({
+  page,
+  request,
+}, testInfo) => {
+  const name = `leaver-${testInfo.project.name}-${Date.now()}`
+  const email = `${name}@example.com`
+  const chip = page.getByTestId('account-chip')
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    await open(page)
+    await chip.getByRole('button').click()
+    await signInByLink(page, request, email)
+    await expect(chip).toHaveText(name)
+
+    await chip.getByRole('button').click()
+    const nickname = accountSheet(page).getByLabel('Nickname')
+    await expect(nickname).toHaveValue(name)
+    await nickname.fill('Globetrotter')
+    await accountSheet(page).getByRole('button', { name: 'Save nickname' }).click()
+    await expect(accountSheet(page).getByRole('status')).toHaveText('Nickname saved.')
+    await expect(chip).toHaveText('Globetrotter')
+    await open(page)
+    await expect(chip).toHaveText('Globetrotter')
+
+    // a session over a day old is told to sign in again
+    await chip.getByRole('button').click()
+    const [account] = await db`select id from "user" where email = ${email}`
+    await db`update session set created_at = now() - interval '25 hours' where user_id = ${account!.id}`
+    const ask = accountSheet(page).getByRole('button', { name: 'Delete account' })
+    const confirm = accountSheet(page).getByRole('button', { name: 'Delete for good' })
+    await ask.click()
+    await confirm.click()
+    await expect(accountSheet(page).getByRole('alert')).toHaveText(
+      'To delete your account, first sign out and sign in again.',
+    )
+    await db`update session set created_at = now() where user_id = ${account!.id}`
+
+    // asked twice, and the first can be taken back
+    await accountSheet(page).getByRole('button', { name: 'Keep my account' }).click()
+    await expect(confirm).toHaveCount(0)
+    await ask.click()
+    // the last refusal is not shown again
+    await expect(accountSheet(page).getByRole('alert')).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath('delete-account.png') })
+    await confirm.click()
+
+    await expect(chip).toHaveText('Sign in')
+    expect(await db`select id from "user" where email = ${email}`).toHaveLength(0)
+  } finally {
+    await db.end()
+  }
+})

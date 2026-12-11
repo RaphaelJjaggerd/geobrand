@@ -1479,10 +1479,21 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.3 Your account sheet: nickname, sign out, delete account (subscription cancel stubbed until M6)
 - Read: PRD §3.6
 - Done when: Integration: after delete the user is gone, plays and guesses remain with no user, reports and entitlements (where those tables exist) are gone
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 4.1b: `account/AccountSheet.tsx` exists with change password and sign out; add the nickname and delete to it.
+  2026-12-11: Built: the Your account sheet has a nickname field and "Delete account", asked twice (sign out and change password were there from 4.1b). Both use Better Auth's own endpoints: `/update-user`, with `nickname` now accepted and checked by zod (trimmed, 1 to 30 characters), and `/delete-user`, whose `beforeDelete` calls `cancelSubscription`. The existing foreign keys keep plays and guesses with no user and drop reports; no migration.
+  New tests, each with how it was seen failing:
+  - "deletes the user, keeping plays and guesses with no user, and drops reports": run before delete-user was enabled; 404.
+  - "does not delete from a session over a day old": `session: { freshAge: 0 }` added to `auth.ts`; the delete answered 200.
+  - "changes the nickname, trimmed, to one somebody else may have": run before the field was accepted; 400.
+  - "refuses a nickname that is blank or over 30 characters": the validator removed; answered 200.
+  - end-to-end "Your account: change the nickname, then delete the account": run before the UI existed; failed at phone and web. Its "last refusal is not shown again" assertion was run before that bug was fixed; failed at phone and web.
+  `pnpm format` and `verify.sh` pass. Full `smoke.sh`, run after the last change: 137 passed, 1 skipped. Screenshots of the delete step viewed at phone and web. The prototype's sheet has no nickname or delete; they use the sheet's styles.
+  Open decisions taken: a nickname is at most 30 characters; deleting needs a session under a day old (Better Auth's default), and an older one is told to sign out and in again; no password is asked for.
+  Stubs: `account/cancel-subscription.server.ts` does nothing until M6 (noted on 6.3). `entitlements` and `dailyUsage` do not exist yet; 5.1 and 5.2 already require them to go with the user.
+  Wish: none new.
 
 ## 4.4 Streaks and Stats: `myStats`, tiles, last-rounds bars
 - Read: PRD §3.4, §3.12
@@ -1687,6 +1698,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4.3: fill in `cancelSubscription` (`account/cancel-subscription.server.ts`), which Better Auth's `beforeDelete` calls; throwing there keeps the account.
 
 ## 6.4 Paystack checkout and webhook: card subscriptions and lifetime; the Paystack setup command; a plan per price (found by name or created); the manage-subscription link in `billingPortal`
 - Precondition (human): OQ3 answered (the owner's answer is logged on 6.1). `/task` blocks here until a dated sign-off line from the owner appears in Log.

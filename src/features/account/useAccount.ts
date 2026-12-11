@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { authClient, ensureGuest } from './guest'
 import { defaultNickname } from './nickname'
 
-/** The signed-in account, null for a guest, or undefined until the session has been read. */
+/**
+ * The signed-in account, null for a guest, or undefined until the session has been read;
+ * and what to call once the nickname has been changed.
+ */
 export function useAccount() {
   const [account, setAccount] = useState<{ nickname: string } | null>()
+  const renamed = useCallback((nickname: string) => setAccount({ nickname }), [])
 
   useEffect(() => {
     ensureGuest()
@@ -23,5 +27,5 @@ export function useAccount() {
       })
   }, [])
 
-  return account
+  return [account, renamed] as const
 }

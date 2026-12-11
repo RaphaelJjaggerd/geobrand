@@ -29,7 +29,7 @@ export function Today() {
   const [help, setHelp] = useState(false)
   const [toast, showToast] = useToast()
   const soon = () => showToast('Coming soon.')
-  const account = useAccount()
+  const [account, renamed] = useAccount()
   const [signIn, setSignIn] = useState<SignInReason | null>(null)
   // an account is asked for only when something needs one; Plus (5.4) and rooms (7.2) are
   // still to come, so with an account there is nothing to show yet
@@ -169,6 +169,7 @@ export function Today() {
         <AccountSheet
           open={accountOpen}
           nickname={account.nickname}
+          onRenamed={renamed}
           onClose={() => setAccountOpen(false)}
         />
       )}

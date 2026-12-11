@@ -10,8 +10,9 @@ import * as schema from '~/shared/db/schema'
 import { mail } from '~/shared/platform/mail'
 
 import { roleFor } from './admin-emails'
+import { cancelSubscription } from './cancel-subscription.server'
 import { linkGuest } from './link-guest.server'
-import { defaultNickname } from './nickname'
+import { defaultNickname, nicknameInput } from './nickname'
 import { facebookKeys, googleKeys } from './provider-keys'
 import { facebookOn } from './sign-in-methods.server'
 
@@ -22,8 +23,16 @@ const EMAIL_LINK_SECONDS = 60 * 60
 const createAuth = () =>
   betterAuth({
     database: drizzleAdapter(db(), { provider: 'pg', schema }),
-    // input: false: no auth request may set it; Your account (4.3) will.
-    user: { additionalFields: { nickname: { type: 'string', required: false, input: false } } },
+    user: {
+      // Your account changes it through /update-user. A new account's is set by the
+      // create hook below, whatever the sign-up sent.
+      additionalFields: {
+        nickname: { type: 'string', required: false, validator: { input: nicknameInput } },
+      },
+      // The foreign keys keep or drop what the user did (PRD §3.3). With no password sent,
+      // Better Auth refuses a session over a day old.
+      deleteUser: { enabled: true, beforeDelete: (user) => cancelSubscription(user.id) },
+    },
     // Password sign-in works only once the address is verified, so nobody can claim
     // someone else's (PRD §3.6).
     emailAndPassword: {
