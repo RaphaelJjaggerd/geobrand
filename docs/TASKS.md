@@ -1403,10 +1403,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.0d The "after local midnight" end-to-end tests fail after 11:00 UTC: `rounds.spec.ts` deletes a round they need
 - Read: PRD §6
 - Done when: Runtime (end-to-end): `bash scripts/smoke.sh e2e/rounds.spec.ts e2e/today.spec.ts` passes when run after 11:00 UTC (or with the clock arranged so that Auckland is a day ahead of UTC)
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 4.1a: all 4 runs of the two tests fail, with and without 4.1a's changes. Likely cause, from reading the specs and not tried: the tests run in Pacific/Auckland, so their "tomorrow" is then the UTC day after tomorrow, whose round the clean-up in `rounds.spec.ts` deletes; rounds are refilled only at server start and nightly.
+  2026-12-11: Cause confirmed: before the fix, `bash scripts/smoke.sh e2e/rounds.spec.ts e2e/today.spec.ts` at 11:54 UTC failed the 4 "after local midnight" runs, and the smoke database then had no round for 2026-12-13. Fixed in `e2e/rounds.spec.ts` only: it waits for the server to have filled the day after tomorrow's round, keeps a copy, and after the test restores its entries, source, locked and flagged in place of deleting it. After the fix the same command, finished at 11:58 UTC, passed 35 with 1 skipped (the phone-only sheet test on web), and the 12-13 round was still there. `pnpm format` and `verify.sh` pass; the other end-to-end specs were not run. Open decisions taken: none. No stubs. Wish: `smoke.sh` starts from an empty database (also noted by 4.1a).
 
 ## 4.1b Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account
 - Read: PRD §2 D6 D7, §3.6, §6

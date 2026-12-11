@@ -11,16 +11,40 @@ const DAY = 24 * 60 * 60 * 1000
 const dayAfterTomorrow = new Date(Date.now() + 2 * DAY).toISOString().slice(0, 10)
 const name = `E2E Swap ${Date.now()}`
 
-// the smoke database persists between runs: remove the entry, and the round the test made
-test.afterEach(async ({ request }) => {
-  await request.post('/api/test/clock', { data: { offsetMs: 0 } })
+type Round = {
+  id: number
+  entry_ids: number[]
+  source: string
+  locked: boolean
+  flagged: boolean
+}
+let before: Round | undefined
+
+// the server fills this round at start; other specs need it, so it is put back, not deleted
+test.beforeEach(async () => {
   const db = postgres(process.env.DATABASE_URL!, { max: 1 })
   try {
-    const [round] = await db`select id from rounds where date = ${dayAfterTomorrow}`
-    if (round) {
-      await db`delete from plays where round_id = ${round.id}`
-      await db`delete from rounds where id = ${round.id}`
-    }
+    await expect(async () => {
+      ;[before] = await db<Round[]>`
+        select id, entry_ids, source, locked, flagged from rounds where date = ${dayAfterTomorrow}`
+      expect(before).toBeDefined()
+    }).toPass({ timeout: 15_000 })
+  } finally {
+    await db.end()
+  }
+})
+
+// the smoke database persists between runs: restore the round, remove the play and the entry
+test.afterEach(async ({ request }) => {
+  await request.post('/api/test/clock', { data: { offsetMs: 0 } })
+  if (!before) return
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    await db`delete from plays where round_id = ${before.id}`
+    await db`
+      update rounds set entry_ids = ${before.entry_ids}, source = ${before.source},
+        locked = ${before.locked}, flagged = ${before.flagged}
+      where id = ${before.id}`
     await db`delete from entries where name = ${name}`
   } finally {
     await db.end()
