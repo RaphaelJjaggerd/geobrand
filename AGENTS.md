@@ -39,6 +39,7 @@ Models: `scripts/models.env`.
 - Geo engine: `src/shared/geo/engine/`; geo view: `src/shared/geo/view/`.
 - Admin: `src/features/admin/` (each server function in `functions.ts` calls one action; actions in `*.server.ts`; input schemas in `inputs.ts`); routes in `src/routes/admin/_panel/`.
 - Accounts: `src/features/account/`; signing in from a test: `tests/setup/auth-app.ts` (integration), `e2e/sign-in-by-link.ts` and `e2e/sign-in-as-owner.ts`.
+- Plus, practice, archive: `src/features/billing/` (Plus page, `isPlus`); `src/features/play/` (brands and places practice share `startRound`, `countedPlay` and the `dailyUsage` row; `MapShell.tsx` is the play screens' map); `src/features/archive/`.
 - Background jobs and their schedules: `src/jobs.ts`; nightly stats: `src/features/stats/`.
 - UI kit and app shell: `src/shared/ui/` (gallery at `/dev/ui`); runtime tests: `e2e/`.
 

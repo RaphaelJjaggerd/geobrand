@@ -2055,7 +2055,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -2081,8 +2081,44 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-11 (5.G):
+  1. Wishes, from the Phase 5 logs: (a) a check for `validateSearch` routes, as 5.0 did for `$id` (5.1, twice); (b) a screenshot to look at per screen card, in `smoke.sh` (5.4a, and the reviewer's point on 5.3, 5.3b, 5.4, 5.4a); (c) a general `plus` read in place of `placesPlus` (5.3 and 5.4 reviews); (d) the `dollars` money formatter to move out of `Plus.tsx` when a second currency needs it (5.4); (e) `PracticeSheet`'s `onBrands` prop is now a bare navigate (5.4a). 5.0, 5.2, 5.3b and 5.4b logged no wish.
+  2. Parked list (PRD §8): no wish matches a trigger (no player ask for weekly boards, no second rooms server, no mobile app, no brand sponsor, no remote repository, no second admin, no market ask). Nothing comes back. Gaps in what the phase shipped became cards 6.0, 6.0b and 6.0c. (c), (d) and (e) stay wishes: 6.2 and 6.4 add the second currency and the next reader of the plus answer, so they do the change then.
+  3. Retro. Repeated findings:
+  - An address-bar value reaching the bare error page: 3.2, 3.3, 4.7, 5.1 (returned for it). The standard exists (STANDARDS line 28); 5.0 covered `$id` routes. Mechanical: card 6.0 widens the check to `validateSearch` routes (four today: `entries`, `players`, `play`, `reset-password`).
+  - A screen card with no screenshot viewed and an unlogged prototype departure: 5.3 (twice), 5.3b, 5.4 (twice), 5.4a (twice); the departures were the `[must]` on 5.4 and 5.4a, each a retry. The standard exists (line 24) and has not held. Mechanical aid: card 6.0b, a spec that saves one screenshot per screen at phone and web, so the builder has something to open. Nothing new in STANDARDS.
+  - New tests not seen failing: 5.2, 5.4 (twice), 5.4a (twice), 5.4b. The standard exists (line 21) and the reviewer breaks the code to cover it each time, so no retry came of it alone. Not made a check: a script cannot tell whether a log line is true. Nothing new.
+  - Duplicated map code: 5.3 (resolved by 5.3b). 5.3b left the tap handler and the fit effect copied in `PlayScreen` and `PlacesScreen`; noted on 7.3, which would copy them a third time. Not a card now: no user is affected.
+  Sweep of open minors in the review logs, a user-hit defect first: none found. Test gaps left from reviews, taken as card 6.0c: a Plus player's second hint on the places screen (5.3), the practice share text and the lime Practice button at the free limit (5.4a), the Plus e2e restoring all prices in `finally` (5.4). Dropped, with the reason: 5.1 two archive starts at once (accepted in its log, no effect on scores); 5.2 `limit < 1` branch and the guest-usage SQL insert (owner setting, no user effect); 5.4b `++checks` fails loudly; the primitive-obsession notes (`mode` prop, `onAgain`) are "possible" and stay minor until places Results needs its own tag.
+  AGENTS.md: nothing deleted, since I cannot show from the logs that a line went unused. Added one navigation pointer for Plus, practice and the archive, which sessions on 5.2 to 5.4a each had to search for.
+  4. Limits: three cards, within about 10 a phase. None has an owner-only criterion; 6.0c is tests only, 6.0 and 6.0b are tooling and each guards what a user or reviewer hit more than once. Line counts: tooling (`scripts/`) 607; product (`src/`) 22,298; tests (`e2e/` and every `*test*`/`*spec*` file) 11,373 (`git ls-files` and `wc -l`).
+  5. Decisions: the above. Nothing added to `verify.sh` or STANDARDS.md directly.
 
 # Phase 6: M6 Plus
+
+## 6.0 Widen the address check to routes with `validateSearch`: each needs an end-to-end case that opens it with a value that is not valid and expects a list or the screen's normal state, never the bare error page
+- Read: docs/STANDARDS.md, scripts/verify.sh, PRD §3.12
+- Done when: `verify.sh` fails, naming the route, when a `.tsx` route under `src/routes/` with `validateSearch` has no call to a helper that opens it with an invalid search value and expects no error text (the `routes` check from 5.0, extended). It passes with `admin/_panel/entries`, `admin/_panel/players`, `play` and `reset-password` covered; any of them found going to the error page is fixed on this card. Seen failing with one of the cases removed.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from 5.G (5.1 review, repeat of 3.2, 3.3, 4.7).
+
+## 6.0b A screenshots spec: one screenshot per screen and sheet, at phone and web, saved where a builder and reviewer can open it
+- Read: PRD §3.12
+- Done when: `bash scripts/smoke.sh e2e/screens.spec.ts` saves a screenshot of Today, Play (an entry and a reveal), Results, Archive, Practice sheet, Plus page, Places, Help and the sign-in sheet at phone and web into `Logs/screens/` (not committed); the card's log names the files viewed. AGENTS.md's Commands gets one line saying where they are.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from 5.G (the screenshot standard was missed on 5.3 twice, 5.3b, 5.4 twice, 5.4a twice).
+
+## 6.0c Close the test gaps left open by the Phase 5 reviews
+- Read: PRD §3.4, §3.7
+- Done when: Runtime (end-to-end): a Plus player takes a second hint on the places screen with no sheet, and a non-Plus player gets the Out of free hints sheet (now both asserted); the practice share text reads "GeoBrand practice  N/5,000"; the lime Practice button at the free limit goes to `/plus`; the Plus price e2e restores the whole `prices` setting in `finally`. Each new assertion seen failing against a deliberate break, one line per test in the log.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from 5.G (minors on 5.3, 5.4 and 5.4a).
 
 ## 6.1 Paystack recurring rules: look up the current rules, write the findings, including which currency Kenya, Nigeria, Ghana and South Africa are each charged in, and whether a Paystack call returns a hosted manage-subscription link, and a recommendation into OQ3
 - Read: PRD §3.7, §9
@@ -2203,6 +2239,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 5.G (5.3b review): `MapShell` still leaves the tap handler (pin drop) and the "fit the world once the card is there" effect copied in `PlayScreen` and `PlacesScreen`. Move them into the shell (for example `canPin` plus `onPin(pin)`, and a `fitWhen` flag) before the rooms screen makes a third copy; `LOW_SECONDS` moves next to `TimerBar`.
 
 ## 7.4 Results: final standings, signed post to `/api/rooms/result`, the `roomResults` table, Play again (fetches a new round); guest linking covers room results
 - Read: PRD §3.8, §3.3
