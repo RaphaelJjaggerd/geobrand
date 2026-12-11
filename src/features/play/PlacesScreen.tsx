@@ -118,12 +118,11 @@ export function PlacesScreen() {
   const back = () => void navigate({ to: '/' })
 
   const fail = (error: unknown) => {
+    // the free rounds are used: Plus is the way on
+    if (error instanceof Error && error.message === PRACTICE_LIMIT)
+      return void navigate({ to: '/plus', replace: true })
     console.error(error)
-    setMessage(
-      error instanceof Error && error.message === PRACTICE_LIMIT
-        ? 'No free practice rounds left today.'
-        : 'Something went wrong. Reload to try again.',
-    )
+    setMessage('Something went wrong. Reload to try again.')
   }
 
   const show = (places: Place[], at: number, ms: number) => {
@@ -353,8 +352,7 @@ export function PlacesScreen() {
     >
       <Sheet open={outOfHints} title="Out of free hints" onClose={() => setOutOfHints(false)}>
         <p>You get one free hint a round. Plus gives you as many as you like.</p>
-        {/* the Plus screen arrives with 5.4 */}
-        <Button look="primary" onClick={() => setOutOfHints(false)}>
+        <Button look="primary" onClick={() => void navigate({ to: '/plus' })}>
           Go Plus
         </Button>
         <Button onClick={() => setOutOfHints(false)}>Not now</Button>

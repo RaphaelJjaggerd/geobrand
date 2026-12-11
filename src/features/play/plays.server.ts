@@ -82,6 +82,19 @@ export async function startRound(
   return { playId: play.id, idx: filled.length }
 }
 
+/** The free practice rounds left on the player's day, brands and places together (§3.4); null with Plus. */
+export async function practiceLeft(db: Db, { userId, now }: Caller, input: unknown) {
+  const { date } = dayInput.parse(input)
+  if (!isLocalDate(date, now)) throw new Error('That date is not today anywhere')
+  if (await hasPlus(db, userId, now)) return { plus: true, left: null }
+  const { practicePerDay } = await readSettings(db)
+  const [row] = await db
+    .select({ used: dailyUsage.practiceRounds })
+    .from(dailyUsage)
+    .where(and(eq(dailyUsage.userId, userId), eq(dailyUsage.date, date)))
+  return { plus: false, left: Math.max(0, practicePerDay - (row?.used ?? 0)) }
+}
+
 type NewPlay = typeof plays.$inferInsert & { userId: string; roundId: number }
 
 /** Five entries for brands practice, none from yesterday's, today's or tomorrow's round. */

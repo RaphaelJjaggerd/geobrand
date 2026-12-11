@@ -24,6 +24,7 @@ import { shortDate, untilNextRound } from './countdown'
 import { logoDevCredit, timerSeconds, todayStatus } from './functions'
 import { HomeStickers } from './HomeStickers'
 import { localDate } from './local-date'
+import { PracticeSheet } from './PracticeSheet'
 
 export function Today() {
   const [help, setHelp] = useState(false)
@@ -31,9 +32,10 @@ export function Today() {
   const soon = () => showToast('Coming soon.')
   const [account, renamed] = useAccount()
   const [signIn, setSignIn] = useState<SignInReason | null>(null)
-  // an account is asked for only when something needs one; Plus (5.4) and rooms (7.2) are
-  // still to come, so with an account there is nothing to show yet
+  // an account is asked for only when something needs one; rooms (7.2) are still to come, so
+  // with an account there is nothing to show yet
   const needsAccount = (reason: SignInReason) => () => (account ? soon() : setSignIn(reason))
+  const [practising, setPractising] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const navigate = useNavigate()
   const [finished, setFinished] = useState(false)
@@ -134,7 +136,11 @@ export function Today() {
             {finished ? "See today's result" : 'Play today'}
           </Button>
           <div className="grid grid-cols-2 gap-2.5">
-            <Button look="lime" className="whitespace-nowrap px-2!" onClick={soon}>
+            <Button
+              look="lime"
+              className="whitespace-nowrap px-2!"
+              onClick={() => setPractising(true)}
+            >
               Practice
             </Button>
             <Button look="sun" className="whitespace-nowrap px-2!" onClick={needsAccount('room')}>
@@ -148,7 +154,7 @@ export function Today() {
             <button
               type="button"
               className="py-1 font-extrabold underline"
-              onClick={needsAccount('plus')}
+              onClick={() => void navigate({ to: '/plus' })}
             >
               Go Plus
             </button>
@@ -163,6 +169,7 @@ export function Today() {
         logoDev={logoDev}
         timerSeconds={seconds}
       />
+      <PracticeSheet open={practising} onClose={() => setPractising(false)} onBrands={soon} />
       {/* a tap made before the session is read waits for it: only a guest is asked */}
       <SignInSheet reason={account === null ? signIn : null} onClose={() => setSignIn(null)} />
       {account && (

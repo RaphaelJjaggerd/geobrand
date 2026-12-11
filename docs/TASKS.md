@@ -1991,10 +1991,19 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.4 Free-limit surfaces: Practice sheet with rounds left, locked archive rows to the Plus page, Plus page (prices read from the price settings, buying stubbed until M6); the price fields on the Settings screen
 - Read: PRD §3.12, §3.7, §3.9
 - Done when: Integration: a price changed in Settings is the price the next Plus page read returns, and the change is in the audit log. Runtime (end-to-end): the Practice sheet shows rounds left; the fourth round opens Plus; a locked archive row opens Plus; buying as a guest asks for an account
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 4.1a: Today's Go Plus asks a guest to sign in before there is a Plus page. In the prototype it opens the page and the ask is on Get Plus (`plus.js:14`): move the ask to the buy button.
+  2026-12-11 (5.4): built the `prices` setting (plan x currency, smallest unit; seeds $2.99, $24, $50 in USD; the two M-Pesa passes empty) in `core/settings.ts` and the price fields on the Settings screen (Plus plans in USD and the Paystack currencies, passes in KES); the Plus page (`/plus`, `features/billing`: `plusPage` read, `Plus.tsx`), which reads prices from settings, chooses the middle plan first, and on Get Plus asks a guest for an account (the ask moved off Today's Go Plus, which now just opens the page); the Practice sheet (`PracticeSheet.tsx`, new `practiceLeft` read: rounds left, brands and places together, none with Plus); the sheet's choices, a fourth places round started by address, a locked archive row and both Out of free hints Go Plus buttons all lead to `/plus`. Decisions left open: amounts are entered in the smallest unit (cents) on the Settings screen; the Plus page shows USD only (currency choice and the Paystack switch are 6.x); at no rounds left both Practice choices go to Plus; Plus page has no toast on the way from a limit. Placement: practice stayed in `features/play` with the one `startRound` (as 5.2 and 5.3), and `practiceLeft` reads `dailyUsage` there; M8 ad hints should too. Stubs: Get Plus for a signed-in player toasts "Payments open soon." (checkout is 6.2); the Practice sheet's Brands and athletes button toasts "Coming soon." because brands practice has no screen (new card 5.4a). Not done: the 5.3 review's suggestion to turn `placesPlus` into a general plus read (left as is). Wishes: a brands practice screen (5.4a); the money formatter `dollars` lives in `Plus.tsx` until a second currency needs one. New tests (each seen failing before its code existed, as the routes and functions were missing; I did not run them against deliberately broken code): `tests/plus-prices.int.test.ts` (default prices, a changed price on the next read and in the audit log, an unset plan left out, an entitlement, zero and half-cent prices refused); `practice.int.test.ts` rounds left and none with Plus; `e2e/plus.spec.ts` (sheet, fourth round to Plus, Go Plus page and guest ask). Changed tests: `e2e/archive.spec.ts` (locked row opens Plus, not a toast) and `e2e/today.spec.ts` (the Coming soon toast now comes from Brands in the sheet). `pnpm format` and `verify.sh` pass; `smoke.sh` on plus, today, archive, places, help and admin specs pass. I did not view screenshots.
+
+## 5.4a Brands practice screen: the Practice sheet's Brands and athletes starts a brands practice round and plays it through to Results
+- Read: PRD §3.4, §3.12
+- Done when: Runtime (end-to-end): from the Practice sheet, Brands and athletes plays five entries and shows a result, and the sheet then shows one round fewer
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from 5.4: `startRound` already starts `practice`, but no screen plays it (`PlayScreen` starts only daily and archive). `PracticeSheet`'s `onBrands` is a "Coming soon." toast until then; `e2e/today.spec.ts` asserts that toast and changes with this card.
 
 ## 5.G Phase 5 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

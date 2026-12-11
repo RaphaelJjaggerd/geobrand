@@ -1,5 +1,4 @@
 // The settings the owner can change (PRD §3.9) and what each is until they do.
-// Prices join in M5 (D25).
 import { z } from 'zod'
 
 /** The currencies with an exchange rate to US dollars (§3.3): the Paystack countries' own. */
@@ -9,6 +8,27 @@ const whole = (min: number, max: number) => {
   const error = `Enter a whole number from ${min} to ${max}`
   return z.int(error).min(min, error).max(max, error)
 }
+/** The plans with a price (PRD §3.7). The M-Pesa passes are Kenya's, in KES. */
+export const PLANS = ['monthly', 'yearly', 'lifetime', 'pass30', 'pass365'] as const
+export type Plan = (typeof PLANS)[number]
+/** The currencies a price can be set in: US dollars for Stripe, and the Paystack ones. */
+export const PRICE_CURRENCIES = ['USD', ...CURRENCIES] as const
+export type PriceCurrency = (typeof PRICE_CURRENCIES)[number]
+
+// an amount in the currency's smallest unit (cents); one left out is not set
+const amount = z
+  .int('Enter a whole number')
+  .positive('Enter a number above 0')
+  .max(100_000_000, 'That is too much')
+  .optional()
+const planPrices = z.object({
+  USD: amount,
+  KES: amount,
+  NGN: amount,
+  GHS: amount,
+  ZAR: amount,
+})
+
 const rate = z.number('Enter a number above 0').positive('Enter a number above 0').optional()
 
 export const settingsValues = z
@@ -30,6 +50,14 @@ export const settingsValues = z
     }),
     /** US dollars for one unit of the currency. One left out is not set yet. */
     exchangeRates: z.object({ KES: rate, NGN: rate, GHS: rate, ZAR: rate }),
+    /** What each plan costs in each currency, in its smallest unit (D25). */
+    prices: z.object({
+      monthly: planPrices,
+      yearly: planPrices,
+      lifetime: planPrices,
+      pass30: planPrices,
+      pass365: planPrices,
+    }),
   })
   .refine((s) => s.roomSizeFree <= s.roomSizePlus, {
     message: 'A free room cannot be bigger than a Plus room',
@@ -47,6 +75,14 @@ export const DEFAULT_SETTINGS: Settings = {
   roomSizePlus: 12,
   flags: { ads: false, rooms: false, paystack: false, logos: true, facebook: false },
   exchangeRates: {},
+  // the spec's prices (§3.7); the M-Pesa passes stay hidden until the owner sets them
+  prices: {
+    monthly: { USD: 299 },
+    yearly: { USD: 2400 },
+    lifetime: { USD: 5000 },
+    pass30: {},
+    pass365: {},
+  },
 }
 
 /** What the settings row holds: any of the values. */
@@ -67,5 +103,6 @@ export function withDefaults(stored: StoredSettings = {}): Settings {
     roomSizePlus: value('roomSizePlus'),
     flags: { ...DEFAULT_SETTINGS.flags, ...stored.flags },
     exchangeRates: value('exchangeRates'),
+    prices: value('prices'),
   }
 }

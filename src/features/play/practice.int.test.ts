@@ -7,7 +7,7 @@ import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 
 import { PRACTICE_LIMIT } from './inputs'
-import { nextEntry, playResult, startRound } from './plays.server'
+import { nextEntry, playResult, practiceLeft, startRound } from './plays.server'
 import { categories, dailyUsage, entries, plays, rounds, settings } from './schema'
 
 const db = createDb(databaseUrl())
@@ -85,6 +85,16 @@ describe('brands practice', () => {
     await expect(
       startRound(db, as('ann'), { mode: 'practice', today: '2026-03-11' }),
     ).resolves.toMatchObject({ idx: 0 })
+  })
+
+  it('says how many free rounds are left, brands and places together, and none with Plus', async () => {
+    expect(await practiceLeft(db, as('ann'), { date: today })).toEqual({ plus: false, left: 3 })
+    await startRound(db, as('ann'), practice)
+    await startRound(db, as('ann'), { mode: 'places', today })
+    expect(await practiceLeft(db, as('ann'), { date: today })).toEqual({ plus: false, left: 1 })
+
+    await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
+    expect(await practiceLeft(db, as('ann'), { date: today })).toEqual({ plus: true, left: null })
   })
 
   it('starts the fourth round with an entitlement', async () => {

@@ -80,9 +80,7 @@ test('a guest replays a round from 3 days ago and the archive shows the score', 
   await expect(page).toHaveURL(/\/archive$/)
 })
 
-test('a round from 8 days ago says it needs Plus, from the list and by its address', async ({
-  page,
-}) => {
+test('a round from 8 days ago opens Plus, from the list and by its address', async ({ page }) => {
   const number = await numberOf(old)
   await page.goto('/archive')
   const row = page
@@ -90,8 +88,7 @@ test('a round from 8 days ago says it needs Plus, from the list and by its addre
     .getByRole('button', { name: new RegExp(`^Round ${number}\\b`) })
   await expect(row).toContainText('Plus')
   await row.click()
-  await expect(page.getByRole('status').getByText('Older rounds come with Plus.')).toBeVisible()
-  await expect(page).toHaveURL(/\/archive$/)
+  await expect(page).toHaveURL(/\/plus$/)
 
   await page.goto(`/play?date=${old}`)
   await expect(page).toHaveURL(/\/archive$/)

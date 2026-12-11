@@ -65,6 +65,10 @@ export const todayStatus = createServerFn({ method: 'POST' })
   .validator(dayInput)
   .handler(async ({ data }) => plays.todayStatus(db(), await caller(), data))
 
+export const practiceLeft = createServerFn({ method: 'POST' })
+  .validator(dayInput)
+  .handler(async ({ data }) => plays.practiceLeft(db(), await caller(), data))
+
 export const placesSet = createServerFn({ method: 'GET' }).handler(() =>
   places.placesSet(db(), { map: map() }),
 )

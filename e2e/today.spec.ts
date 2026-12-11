@@ -65,12 +65,13 @@ test('the How to play sheet opens and closes', async ({ page }) => {
   await expect(sheet).toBeHidden()
 })
 
-test('a button for a later feature shows a toast that goes away', async ({ page }) => {
+test('brands practice, which has no screen yet, shows a toast that goes away', async ({ page }) => {
   await page.clock.install()
   await open(page)
   const toast = page.getByRole('status').getByText('Coming soon.')
 
   await page.getByRole('button', { name: 'Practice' }).click()
+  await page.getByRole('button', { name: 'Brands and athletes' }).click()
   await expect(toast).toBeVisible()
   await page.clock.runFor(3000)
 

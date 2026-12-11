@@ -2,7 +2,14 @@
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 
-import { CURRENCIES, settingsValues, type Settings as Values } from '~/core/settings'
+import {
+  CURRENCIES,
+  PLANS,
+  PRICE_CURRENCIES,
+  settingsValues,
+  type Plan,
+  type Settings as Values,
+} from '~/core/settings'
 import { Button } from '~/shared/ui/Button'
 
 import { adminSaveSettings } from './functions'
@@ -29,6 +36,20 @@ const flags = [
   ['facebook', 'Facebook sign-in'],
 ] as const
 
+const planNames: Record<Plan, string> = {
+  monthly: 'Plus monthly',
+  yearly: 'Plus yearly',
+  lifetime: 'Plus lifetime',
+  pass30: 'M-Pesa pass, 30 days',
+  pass365: 'M-Pesa pass, 365 days',
+}
+
+// the M-Pesa passes are Kenya's, in shillings only; the Plus plans take the other currencies
+const priceCurrencies = (plan: Plan) =>
+  plan === 'pass30' || plan === 'pass365'
+    ? (['KES'] as const)
+    : PRICE_CURRENCIES.filter((code) => code !== 'KES')
+
 const labels: Record<string, string> = Object.fromEntries(numbers)
 
 /** The form's fields as settings. An empty number is not a zero; an empty rate is not set. */
@@ -41,6 +62,12 @@ function read(form: FormData) {
     ...Object.fromEntries(numbers.map(([name]) => [name, value(name)])),
     flags: Object.fromEntries(flags.map(([name]) => [name, form.has(name)])),
     exchangeRates: Object.fromEntries(CURRENCIES.map((code) => [code, value(code)])),
+    prices: Object.fromEntries(
+      PLANS.map((plan) => [
+        plan,
+        Object.fromEntries(priceCurrencies(plan).map((c) => [c, value(`price.${plan}.${c}`)])),
+      ]),
+    ),
   }
 }
 
@@ -116,6 +143,28 @@ export function Settings() {
                 />
               </label>
             ))}
+          </div>
+        </fieldset>
+        <fieldset className={group}>
+          <legend className="px-1 font-extrabold">Prices</legend>
+          <p className="mb-2 text-sm">
+            In the currency's smallest unit (cents for dollars). A change applies to new purchases;
+            running subscriptions keep their price. Empty is not on sale.
+          </p>
+          <div className={grid}>
+            {PLANS.flatMap((plan) =>
+              priceCurrencies(plan).map((code) => (
+                <label key={`${plan}${code}`} className="grid gap-1 text-sm font-bold">
+                  {planNames[plan]}, {code}
+                  <input
+                    name={`price.${plan}.${code}`}
+                    type="number"
+                    defaultValue={settings.prices[plan][code] ?? ''}
+                    className={field}
+                  />
+                </label>
+              )),
+            )}
           </div>
         </fieldset>
         <div className="flex flex-wrap items-center gap-3">

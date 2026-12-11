@@ -60,9 +60,8 @@ export function Archive() {
       .finally(() => setLoadingOlder(false))
   }
 
-  // the Plus page arrives with 5.4; until then a locked row only says why
   const open = ({ date, locked, waiting }: Round) => {
-    if (locked) return showToast('Older rounds come with Plus.')
+    if (locked) return void navigate({ to: '/plus' })
     if (waiting) return showToast('This round opens once its day is over everywhere.')
     void navigate({ to: '/play', search: { date } })
   }

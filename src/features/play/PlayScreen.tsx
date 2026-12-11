@@ -352,8 +352,7 @@ export function PlayScreen({ date }: { date?: string }) {
     >
       <Sheet open={outOfHints} title="Out of free hints" onClose={() => setOutOfHints(false)}>
         <p>You get one free hint a round. Plus gives you as many as you like.</p>
-        {/* the Plus screen arrives with 5.4 */}
-        <Button look="primary" onClick={() => setOutOfHints(false)}>
+        <Button look="primary" onClick={() => void navigate({ to: '/plus' })}>
           Go Plus
         </Button>
         <Button onClick={() => setOutOfHints(false)}>Not now</Button>
