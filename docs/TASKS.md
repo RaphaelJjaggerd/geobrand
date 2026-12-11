@@ -2056,7 +2056,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
 - Status: todo
-- Retries: 2
+- Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -2120,6 +2120,8 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Retro (2) to (4) against (1): the log says line 25 failed because STANDARDS is read at review only, then answers (2) to (4) with another STANDARDS line, which has the same reach. The gate step asks for exactly that, so it is not a defect. But line 20 already existed when 5.3 and 5.4 broke it. If the gate means review to stay the only catch for this class, say so in one clause.
   - [minor] Seen-failing reason: "would cost a retry on any card whose tests are not worth breaking (a pure refactor)". The standard asks for a line per *new* test, so a refactor that adds no test owes no line, and a check would not fire on it. The decision stands as the intended cost. The reason given for it does not hold.
   Recurring: this is the second return in a row where the gate's log says more than the tree carries out (first return: the retro left out four findings; this one: the remedy covers two of the cards it names). This is retry 2, so `/advise` is next.
+  Hint: Both attempts wrote the log as prose first and edited the tree to match afterwards, so the log claimed more than the diff held; work the other way round: for each open item in the second return, make the edit in a file a later session actually reads (the 6.6 and 7.6 done criteria or a logged exemption for each, a step on the 6.G and 7.G cards carrying the "names the screen" rule, a log line on 6.0 for the two 5.0 minors, 6.0b naming the screenshot standard by its text instead of "line 24"), then log only what `git diff` shows. Before closing, read the retry log sentence by sentence against the diff, and any "from now on", "X fixes it" or "line N" with no edit behind it is either carried out or narrowed to what was done. The last two minors need one clause each (review stays the only catch for the retaken-decision class; the seen-failing decision stands but drop the pure-refactor reason), and nothing settled in the first two passes is reopened.
+  Advised: 2026-12-11: hint. Both returns were the same gap, a gate log that says more than the tree carries out; the card and PRD are sound, so the fix is edits first and a log reconciled against the diff, not a third round of prose.
 
 # Phase 6: M6 Plus
 
