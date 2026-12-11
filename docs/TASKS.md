@@ -2041,7 +2041,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.4b The sign-in end-to-end tests fail since 5.4 moved the ask to the Plus page's buy button
 - Read: PRD §3.12
 - Done when: Runtime (end-to-end): `e2e/sign-in.spec.ts` passes at phone and web; Go Plus opens the Plus page and Get Plus asks a guest to sign in; a signed-in player's Get Plus is not asked
-- Status: todo
+- Status: in-progress
 - Retries: 0
 - Log:
   2026-12-11: from 5.4a: six tests fail at HEAD (before 5.4a): "Go Plus asks a guest to sign in and says why", "a magic link signs a new player in…" and "a signed-in player who taps before the session is read is not asked to sign in", each at phone and web. They tap Today's Go Plus, which now just opens `/plus` (5.4).

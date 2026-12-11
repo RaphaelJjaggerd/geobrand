@@ -12,7 +12,6 @@ const anyReason =
 
 for (const { button, reason } of [
   { button: 'Sign in', reason: anyReason },
-  { button: 'Go Plus', reason: 'Create an account first, so your Plus is never lost.' },
   {
     button: 'Play friends',
     reason: 'Hosting a room needs a free account. Friends can join without one.',
@@ -45,7 +44,8 @@ test('a magic link signs a new player in under the first part of their email', a
   await expect(chip).toHaveText(`newcomer-${testInfo.project.name}`)
   // signed in, nothing asks again
   await page.getByRole('button', { name: 'Go Plus' }).click()
-  await expect(page.getByRole('status').getByText('Coming soon.')).toBeVisible()
+  await page.getByRole('button', { name: 'Get Plus' }).click()
+  await expect(page.getByRole('status').getByText('Payments open soon.')).toBeVisible()
   await expect(sheet(page)).toBeHidden()
 })
 
@@ -100,19 +100,27 @@ test('a signed-in player who taps before the session is read is not asked to sig
   const chip = page.getByTestId('account-chip')
   await expect(chip).toHaveText(`early-${testInfo.project.name}`)
 
-  // the session is held back until after the tap
+  // the page's first session check goes through, which enables Get Plus; the one that says
+  // who the player is is held back until after the tap
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
+  let checks = 0
   await page.route('**/api/auth/get-session*', async (route) => {
-    await held
+    if (++checks > 1) await held
     await route.continue()
   })
-  await open(page)
-  await page.getByRole('button', { name: 'Go Plus' }).click()
+  await page.goto('/plus')
+  await page.getByRole('button', { name: 'Get Plus' }).click()
   await expect(sheet(page)).toBeHidden()
 
   release()
-  await expect(chip).toHaveText(`early-${testInfo.project.name}`)
+  // the session says who the player is: there is no sheet, and a second tap buys
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Get Plus' }).click()
+    await expect(page.getByRole('status').getByText('Payments open soon.')).toBeVisible({
+      timeout: 1000,
+    })
+  }).toPass()
   await expect(sheet(page)).toBeHidden()
 })
 
