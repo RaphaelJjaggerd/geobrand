@@ -1167,6 +1167,17 @@ sign-off line from the owner is in that card's Log, e.g.
   Reuse: no reused source file changed in this session; the differences are in the 2026-12-09 entries.
   Not done: the errored-entries minor (the review queue does not list `error` rows). New card 3.9b for the admin nav clipping on phone.
   Wish: a smoke step that screenshots named routes at both sizes, so a card does not need a throwaway spec (for the 3.G gate); a way to run the app with the job workers off.
+  Review: approved 2026-12-11 (covers the 2026-12-09 retry commit and the close; `verify.sh` passes; `smoke.sh` with `admin.spec.ts` and `entries.spec.ts` passes; the logged counts checked against the local database: 580 brands, 396 with a domain, 1,078 ok and 248 mismatch rows, 1,326 entries)
+  Spec:
+  - All four `[must]` findings of the first return are fixed. The fixtures are real Wikidata answers (Glock: Ferlach, 261 km off; Safaricom: `safaricom.co.ke`; Indomie: Surulere, NG with a website; a real `missingparam` error). The job is sent with `expireInSeconds` 4 h and `retryLimit` 0, which are `SendOptions` in pg-boss 12.41. The domain is filled only on `status === 'ok'`, and the log records that decision.
+  - [minor] The error answer is replayed for `search=Adidas`, not for the URL it was recorded under. The log says so, and the answer is a real one, so this passes. `compare.test.ts` still uses hand-written rows, which is fine for unit tests of the parser.
+  - [minor] Still open from the first return: errored entries never show anywhere the owner looks. The run had 0 errors, so this is low risk today, but **the 3.G sweep must decide on it** (list `error` rows in the queue, or show their count on Overview in 3.9).
+  - [minor] Not checked: whether the smoke worker sent real Wikidata requests while the throwaway spec's job sat in the queue. The wish for a way to run the app with workers off is the fix. Make it a smoke default at 3.G.
+  Standards:
+  - Screens: the reviewer viewed `/admin/entries` at 390 and 1366 in the idle state. The button and New entry fit, and the 1366 layout is clean. The clipped nav at 390 is already card 3.9b. [minor] The failed state was viewed by no one.
+  - [minor] Project standard (each new test listed with how it was broken): the log lists the breaks by guard, not by test, and the job-queued and keeps-earlier-mismatch tests were not broken this time. Checked at review: with `status === 'ok'` removed from `check.server.ts:48`, only "does not fill a domain from an item that disagrees with the entry on place" failed (1 of 10). **Repeat** (3.6, 3.7, 3.8): for 3.G, make it a check.
+  Reference (made-in-data, reuse):
+  - The `parseFacts` changes the first return found are now logged. The retry's changes to reused code (the domain guard, no sleep after the last attempt) answer review findings and are logged. The close changed no reused file.
 
 ## 3.9 Settings screen (live, no deploy) and Overview counts, database size and job queue
 - Read: PRD §3.9, §3.2
