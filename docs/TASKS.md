@@ -1927,10 +1927,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.2 Brands practice: server picked and scored, the exclusion window (OQ9), 3 a day via the new `dailyUsage` table, which guest linking adds together
 - Read: PRD §3.4, §3.3, §3.6
 - Done when: Integration: the fourth practice round in a day is refused without Plus; no practice entry is in yesterday's, today's or tomorrow's round; signing up adds the guest's usage to the account's; deleting a user removes their usage; with an entitlement the fourth practice round starts
-- Status: in-progress
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 4A.G (4.5 review): `playResult` works out `betterThan` for every finished play (`plays.server.ts`), assuming it has a round. A practice play has none: limit it to daily and archive (the prototype's `results.js:24`). The same goes for places plays (5.3).
+  2026-12-11 (5.2): built `startRound({mode:'practice', today})`: picks five entries with core `pickRound` from live entries minus those in the rounds dated the player's today-1 to today+1, stores them in `plays.entryIds`, and raises `dailyUsage` (new table, composite key user+date, cascade on user delete, migration 0010) in one upsert whose `WHERE practice_rounds < practicePerDay` refuses the round without Plus (`PRACTICE_LIMIT`); a pick that throws spends nothing. `nextEntry` reads the play's own entries (`playEntryIds`). `playResult` now returns `roundNumber: null` and `betterThan: null` for a play with no round (the 4A.G note); `shareText` and `Results` take a null number. `linkGuest` adds the guest's `dailyUsage` to the account's. Delete-account needed no code: the cascade does it. Decisions left open: the exclusion window and the daily count use the player's local `today`, not UTC; a Plus user's practice rounds are still counted; the sticker-set exclusion is not applied to practice; a practice play does not resume (each start is a new play and a new count). Stubs: no practice UI (5.4 owns the Practice sheet). Wishes: none. Tests: `practice.int.test.ts` (5), one in `linking.int.test.ts`, an added assertion in `your-account.int.test.ts`. I did not watch the new tests fail for their own reason: the only failure I saw was the first run's truncate list missing tables, fixed before they ran. verify passed.
 
 ## 5.3 Places practice: `placesSet`, `startRound` for places with the daily limit, core places scoring, `finishPlaces`, 1 country, 2 regions, 2 cities
 - Read: PRD §3.1, §3.4, §3.5
