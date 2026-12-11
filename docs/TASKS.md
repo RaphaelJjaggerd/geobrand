@@ -1215,11 +1215,13 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 3.9b Admin nav fits a phone: at 390 px wide "Review queue" is cut off at the right edge and "Audit log" is off screen
 - Read: PRD §3.9
 - Done when: Playwright at the phone size: every admin nav link is inside the viewport; screenshots viewed at phone and web
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: seen in the 3.8 screenshots of `/admin/entries`.
   2026-12-11: 3.9 added a "Settings" link, so the nav has seven.
+  2026-12-11: the admin nav now wraps (`AdminLayout.tsx`): on a phone the seven links take two rows, on web one. Decision the PRD left open: wrap, not a sideways scroll or a menu button. New test in `e2e/admin.spec.ts`, "every admin nav link is inside the viewport", runs at both sizes; before the fix it failed at phone on "Review queue" (66% in view) and passed at web. It checks the Overview page only; the nav is the shared layout. Checked: `pnpm format`, `verify.sh` and the whole of `smoke.sh` pass (97 passed, 1 skipped); screenshots of Overview viewed at phone and web. The smoke server printed `AbortError` and `ECONNRESET` traces during passing tests; their cause was not looked into. No stubs.
+  Wish: a smoke step that screenshots named routes at both sizes (as in 3.8 and 3.9).
 
 ## 3.9c How to play states the timer from settings: the sheet says "30 seconds each" whatever the Settings screen says
 - Read: PRD §3.12, §3.2

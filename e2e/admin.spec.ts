@@ -1,6 +1,19 @@
 import { expect, test } from '@playwright/test'
 
+import { signInAsOwner } from './sign-in-as-owner'
+
 const owner = 'owner@example.com'
+
+test('every admin nav link is inside the viewport', async ({ page, request }, testInfo) => {
+  await signInAsOwner(page, request)
+  const links = page.getByRole('navigation', { name: 'Admin screens' }).getByRole('link')
+  await expect(links).toHaveCount(7)
+
+  for (const link of await links.all()) {
+    await expect(link).toBeInViewport({ ratio: 1 })
+  }
+  await page.screenshot({ path: testInfo.outputPath('admin-nav.png') })
+})
 
 test('the owner signs in with the magic link and sees the admin pages', async ({
   page,

@@ -19,7 +19,7 @@ export function AdminLayout({ email }: { email: string }) {
       <div className="mx-auto flex min-h-dvh max-w-[1120px] flex-col gap-4 p-4">
         <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b-3 border-ink pb-3">
           <strong className="text-xl font-extrabold">{APP_NAME} admin</strong>
-          <nav aria-label="Admin screens" className="flex gap-4 font-bold">
+          <nav aria-label="Admin screens" className="flex flex-wrap gap-x-4 gap-y-2 font-bold">
             {screens.map((screen) => (
               <Link
                 key={screen.to}
