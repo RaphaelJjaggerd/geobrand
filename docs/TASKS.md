@@ -1698,6 +1698,10 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] the account's play in the done criterion test is still an SQL insert; the review says the test passes the card.
   `pnpm format` and `verify.sh` pass; full `smoke.sh`: 157 passed, 1 skipped.
   Wish: one shared loader helper that sends a not-found or refused id to the list (noted on 4B.G). A null byte in a list screen's search was not tried.
+  Review: approved 2026-12-11
+  `verify.sh` passes. `smoke.sh e2e/admin-players.spec.ts e2e/admin.spec.ts`: 14 passed at phone and web. The returned `[must]` is fixed: `player.$id.tsx` checks the id against `playerId` before the server call, the same shape as `entry.$id.tsx`. I broke it once myself: with the null-byte `refine` taken out of `playerId`, both runs of "a player address with a null byte in it goes back to the list" failed (the address stayed on `/admin/player/%00`); put back. The minors taken (`literal` once in `guard.server.ts`, `Row` from `find`) are right, and the two left are logged with reasons.
+  - [minor] Repeat, for the 4B.G gate: the route still matches the `'No such player'` message across the server function boundary. It is safe now only because the route checks the id first. A shared loader helper (already wished on 4B.G) would end this for the next `$id` route.
+  - [minor] `src/features/admin/inputs.ts:39-45`: the null-byte `refine` also guards the server functions (`adminPlayer`, `setPlayerBan`, `deletePlayer`), but only the route's use of it is tested. Since the route checks first, the server path is never reached by the e2e test. A schema case in the integration tests would cover it.
 
 ## 4.8a Admin Analytics
 - Read: PRD §3.9
