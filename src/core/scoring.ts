@@ -89,6 +89,24 @@ export function scoreGuess(
   return best
 }
 
+/** Whether a stored guess was in the right region of the answer it was scored against. */
+export function inRightRegion(
+  entry: ScoredEntry,
+  guess: {
+    matchedAnswer: 'base' | 'origin' | null
+    kmOff: number | null
+    pinCountry: string | null
+    pinRegion: string | null
+  },
+) {
+  if (guess.matchedAnswer === null || guess.kmOff === null) return false
+  const answer = answers(entry)[guess.matchedAnswer === 'base' ? 0 : 1]
+  return (
+    guess.kmOff <= RULES.NEAR_KM ||
+    (guess.pinCountry === answer?.c && guess.pinRegion === answer?.r)
+  )
+}
+
 /** A guess this late after the entry was shown scores 0: score it with no pin. `timerMs` is the timer setting. */
 export const isTimedOut = (shownAt: Date, now: Date, timerMs: number) =>
   now.getTime() - shownAt.getTime() > timerMs + RULES.GRACE

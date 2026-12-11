@@ -5,17 +5,10 @@ import postgres from 'postgres'
 import { liveURL } from '../playwright.config'
 import { dropPin, lockButton } from './pin'
 import { signInAsOwner } from './sign-in-as-owner'
+import { open, sheet, signInByLink } from './sign-in-by-link'
 
 const anyReason =
   'An account keeps your streak, puts you on the leaderboard and lets you host rooms. Playing never needs one.'
-
-async function open(page: Page, url = '/') {
-  await page.goto(url)
-  // the canvas is drawn by an effect, so React has taken over the page
-  await expect(page.locator('.globe canvas')).toBeVisible()
-}
-
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Save your progress' })
 
 for (const { button, reason } of [
   { button: 'Sign in', reason: anyReason },
@@ -33,16 +26,6 @@ for (const { button, reason } of [
 
     await expect(sheet(page).getByTestId('sign-in-reason')).toHaveText(reason)
   })
-
-/** From the open sheet: asks for a link, reads it from the test mail route and opens it. */
-async function signInByLink(page: Page, request: APIRequestContext, email: string) {
-  await sheet(page).getByLabel('Email').fill(email)
-  await sheet(page).getByRole('button', { name: 'Send me a sign-in link' }).click()
-  await expect(sheet(page).getByRole('status')).toHaveText('Check your email for the link.')
-  const mail = await request.get(`/api/test/mail?to=${email}`)
-  const { text } = (await mail.json()) as { text: string }
-  await open(page, text.match(/https?:\/\/\S+/)![0])
-}
 
 test('a magic link signs a new player in under the first part of their email', async ({
   page,

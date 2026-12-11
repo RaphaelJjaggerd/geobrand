@@ -1502,10 +1502,16 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.4 Streaks and Stats: `myStats`, tiles, last-rounds bars
 - Read: PRD §3.4, §3.12
 - Done when: Integration: streak counts consecutive local days, breaks on a gap, guests have none. Runtime (end-to-end): Stats renders for an account
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 1B.1: the score bars must not hide their numbers from screen readers; no `role="img"` (made-in-ui F12).
+  2026-12-11: Built: `myStats` (`features/stats/stats.server.ts`) gives the streak, best score, rounds played, right-region share and the last 7 rounds; the Stats screen shows them as tiles and bars. The bars are a list with each score as text and no `role="img"`. New core function `inRightRegion` reads a stored guess. `localDate` is now exported from `features/play`; the e2e helpers `open`, `sheet` and `signInByLink` moved from `sign-in.spec.ts` to `e2e/sign-in-by-link.ts`.
+  Tests: the first 11 integration tests were run against a `myStats` that only threw, and failed. The travelled-west streak test was added later and seen failing with the "tomorrow" branch removed. Both end-to-end tests (account; guest) failed at phone and web against the placeholder screen.
+  `pnpm format` and `verify.sh` pass; full `smoke.sh`: 141 passed, 1 skipped. Screenshots of both states viewed at phone and web.
+  Open decisions taken: `myStats` takes the player's local date (§3.5 writes `myStats()`), checked like `todayStatus`, because the server cannot otherwise tell whether a streak still stands. A streak stands through today while yesterday's was played, and counts a "tomorrow" played before travelling west. Only finished daily plays make a streak. The other numbers count daily and archive rounds, one play per round (the daily one, else the first finished); the share is of the guesses in those plays, measured against the entry as it is now, so editing an entry's place can change it. A guest sees no streak tile, the other numbers, and "Sign in to keep a streak".
+  Stubs: none. Today's leaderboard on this screen is 4.5.
+  Wish: one exported `Db` type; each server file declares its own.
 
 ## 4.5 Today's leaderboard (accounts only, no banned) and "better than x%" on results
 - Read: PRD §2 D20, §3.5, §3.6
