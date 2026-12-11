@@ -24,6 +24,7 @@ import { Route as AdminPanelIndexRouteImport } from './routes/admin/_panel/index
 import { Route as AdminPanelAuditRouteImport } from './routes/admin/_panel/audit'
 import { Route as AdminPanelCategoriesRouteImport } from './routes/admin/_panel/categories'
 import { Route as AdminPanelEntriesRouteImport } from './routes/admin/_panel/entries'
+import { Route as AdminPanelPlayersRouteImport } from './routes/admin/_panel/players'
 import { Route as AdminPanelReviewRouteImport } from './routes/admin/_panel/review'
 import { Route as AdminPanelRoundsRouteImport } from './routes/admin/_panel/rounds'
 import { Route as AdminPanelSettingsRouteImport } from './routes/admin/_panel/settings'
@@ -32,6 +33,7 @@ import { Route as ApiLogoEntryIdRouteImport } from './routes/api/logo/$entryId'
 import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
 import { Route as ApiTestMailRouteImport } from './routes/api/test/mail'
 import { Route as AdminPanelEntryIdRouteImport } from './routes/admin/_panel/entry.$id'
+import { Route as AdminPanelPlayerIdRouteImport } from './routes/admin/_panel/player.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -108,6 +110,11 @@ const AdminPanelEntriesRoute = AdminPanelEntriesRouteImport.update({
   path: '/entries',
   getParentRoute: () => AdminPanelRoute,
 } as any)
+const AdminPanelPlayersRoute = AdminPanelPlayersRouteImport.update({
+  id: '/players',
+  path: '/players',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
 const AdminPanelReviewRoute = AdminPanelReviewRouteImport.update({
   id: '/review',
   path: '/review',
@@ -148,6 +155,11 @@ const AdminPanelEntryIdRoute = AdminPanelEntryIdRouteImport.update({
   path: '/entry/$id',
   getParentRoute: () => AdminPanelRoute,
 } as any)
+const AdminPanelPlayerIdRoute = AdminPanelPlayerIdRouteImport.update({
+  id: '/player/$id',
+  path: '/player/$id',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -164,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit': typeof AdminPanelAuditRoute
   '/admin/categories': typeof AdminPanelCategoriesRoute
   '/admin/entries': typeof AdminPanelEntriesRoute
+  '/admin/players': typeof AdminPanelPlayersRoute
   '/admin/review': typeof AdminPanelReviewRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
   '/admin/settings': typeof AdminPanelSettingsRoute
@@ -173,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/api/test/mail': typeof ApiTestMailRoute
   '/admin/': typeof AdminPanelIndexRoute
   '/admin/entry/$id': typeof AdminPanelEntryIdRoute
+  '/admin/player/$id': typeof AdminPanelPlayerIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -188,6 +202,7 @@ export interface FileRoutesByTo {
   '/admin/audit': typeof AdminPanelAuditRoute
   '/admin/categories': typeof AdminPanelCategoriesRoute
   '/admin/entries': typeof AdminPanelEntriesRoute
+  '/admin/players': typeof AdminPanelPlayersRoute
   '/admin/review': typeof AdminPanelReviewRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
   '/admin/settings': typeof AdminPanelSettingsRoute
@@ -197,6 +212,7 @@ export interface FileRoutesByTo {
   '/api/test/mail': typeof ApiTestMailRoute
   '/admin': typeof AdminPanelIndexRoute
   '/admin/entry/$id': typeof AdminPanelEntryIdRoute
+  '/admin/player/$id': typeof AdminPanelPlayerIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -214,6 +230,7 @@ export interface FileRoutesById {
   '/admin/_panel/audit': typeof AdminPanelAuditRoute
   '/admin/_panel/categories': typeof AdminPanelCategoriesRoute
   '/admin/_panel/entries': typeof AdminPanelEntriesRoute
+  '/admin/_panel/players': typeof AdminPanelPlayersRoute
   '/admin/_panel/review': typeof AdminPanelReviewRoute
   '/admin/_panel/rounds': typeof AdminPanelRoundsRoute
   '/admin/_panel/settings': typeof AdminPanelSettingsRoute
@@ -223,6 +240,7 @@ export interface FileRoutesById {
   '/api/test/mail': typeof ApiTestMailRoute
   '/admin/_panel/': typeof AdminPanelIndexRoute
   '/admin/_panel/entry/$id': typeof AdminPanelEntryIdRoute
+  '/admin/_panel/player/$id': typeof AdminPanelPlayerIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -241,6 +259,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/categories'
     | '/admin/entries'
+    | '/admin/players'
     | '/admin/review'
     | '/admin/rounds'
     | '/admin/settings'
@@ -250,6 +269,7 @@ export interface FileRouteTypes {
     | '/api/test/mail'
     | '/admin/'
     | '/admin/entry/$id'
+    | '/admin/player/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -265,6 +285,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/categories'
     | '/admin/entries'
+    | '/admin/players'
     | '/admin/review'
     | '/admin/rounds'
     | '/admin/settings'
@@ -274,6 +295,7 @@ export interface FileRouteTypes {
     | '/api/test/mail'
     | '/admin'
     | '/admin/entry/$id'
+    | '/admin/player/$id'
   id:
     | '__root__'
     | '/'
@@ -290,6 +312,7 @@ export interface FileRouteTypes {
     | '/admin/_panel/audit'
     | '/admin/_panel/categories'
     | '/admin/_panel/entries'
+    | '/admin/_panel/players'
     | '/admin/_panel/review'
     | '/admin/_panel/rounds'
     | '/admin/_panel/settings'
@@ -299,6 +322,7 @@ export interface FileRouteTypes {
     | '/api/test/mail'
     | '/admin/_panel/'
     | '/admin/_panel/entry/$id'
+    | '/admin/_panel/player/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -424,6 +448,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelEntriesRouteImport
       parentRoute: typeof AdminPanelRoute
     }
+    '/admin/_panel/players': {
+      id: '/admin/_panel/players'
+      path: '/players'
+      fullPath: '/admin/players'
+      preLoaderRoute: typeof AdminPanelPlayersRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
     '/admin/_panel/review': {
       id: '/admin/_panel/review'
       path: '/review'
@@ -480,6 +511,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelEntryIdRouteImport
       parentRoute: typeof AdminPanelRoute
     }
+    '/admin/_panel/player/$id': {
+      id: '/admin/_panel/player/$id'
+      path: '/player/$id'
+      fullPath: '/admin/player/$id'
+      preLoaderRoute: typeof AdminPanelPlayerIdRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
   }
 }
 
@@ -499,22 +537,26 @@ interface AdminPanelRouteChildren {
   AdminPanelAuditRoute: typeof AdminPanelAuditRoute
   AdminPanelCategoriesRoute: typeof AdminPanelCategoriesRoute
   AdminPanelEntriesRoute: typeof AdminPanelEntriesRoute
+  AdminPanelPlayersRoute: typeof AdminPanelPlayersRoute
   AdminPanelReviewRoute: typeof AdminPanelReviewRoute
   AdminPanelRoundsRoute: typeof AdminPanelRoundsRoute
   AdminPanelSettingsRoute: typeof AdminPanelSettingsRoute
   AdminPanelIndexRoute: typeof AdminPanelIndexRoute
   AdminPanelEntryIdRoute: typeof AdminPanelEntryIdRoute
+  AdminPanelPlayerIdRoute: typeof AdminPanelPlayerIdRoute
 }
 
 const AdminPanelRouteChildren: AdminPanelRouteChildren = {
   AdminPanelAuditRoute: AdminPanelAuditRoute,
   AdminPanelCategoriesRoute: AdminPanelCategoriesRoute,
   AdminPanelEntriesRoute: AdminPanelEntriesRoute,
+  AdminPanelPlayersRoute: AdminPanelPlayersRoute,
   AdminPanelReviewRoute: AdminPanelReviewRoute,
   AdminPanelRoundsRoute: AdminPanelRoundsRoute,
   AdminPanelSettingsRoute: AdminPanelSettingsRoute,
   AdminPanelIndexRoute: AdminPanelIndexRoute,
   AdminPanelEntryIdRoute: AdminPanelEntryIdRoute,
+  AdminPanelPlayerIdRoute: AdminPanelPlayerIdRoute,
 }
 
 const AdminPanelRouteWithChildren = AdminPanelRoute._addFileChildren(

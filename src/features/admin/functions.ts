@@ -19,6 +19,9 @@ import {
   logoHidden,
   logoRemove,
   logoUpload,
+  playerBan,
+  playerId,
+  playersFilter,
   roundDay,
   roundLock,
   roundSwap,
@@ -130,3 +133,19 @@ export const adminSettings = createServerFn({ method: 'GET' }).handler(async () 
 export const adminSaveSettings = createServerFn({ method: 'POST' })
   .validator(settingsValues)
   .handler(async ({ data }) => adminActions.saveSettings(db(), await caller(), data))
+
+export const adminPlayers = createServerFn({ method: 'GET' })
+  .validator(playersFilter)
+  .handler(async ({ data }) => adminActions.players(db(), await caller(), data))
+
+export const adminPlayer = createServerFn({ method: 'GET' })
+  .validator(playerId)
+  .handler(async ({ data }) => adminActions.player(db(), await caller(), data))
+
+export const adminSetPlayerBan = createServerFn({ method: 'POST' })
+  .validator(playerBan)
+  .handler(async ({ data }) => adminActions.setPlayerBan(db(), await caller(), data))
+
+export const adminDeletePlayer = createServerFn({ method: 'POST' })
+  .validator(playerId)
+  .handler(async ({ data }) => adminActions.deletePlayer(db(), await caller(), data))

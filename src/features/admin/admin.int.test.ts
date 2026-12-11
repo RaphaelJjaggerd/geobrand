@@ -100,6 +100,9 @@ const samples: Record<string, unknown> = {
   rejectReport: { reportId: 1 },
   requestFactcheck: {},
   saveSettings: DEFAULT_SETTINGS,
+  player: { id: 'ann' },
+  setPlayerBan: { id: 'ann', banned: true },
+  deletePlayer: { id: 'ann' },
 }
 const logRows = () => db.select().from(auditLog)
 

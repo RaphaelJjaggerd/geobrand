@@ -1,5 +1,5 @@
 export { AccountSheet } from './AccountSheet'
-export { auth } from './auth'
+export { auth, beforeAccountDelete } from './auth'
 export { caller } from './caller'
 export { authClient, createEnsureGuest, createGuestClient, ensureGuest } from './guest'
 export { ResetPassword } from './ResetPassword'

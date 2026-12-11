@@ -25,6 +25,20 @@ export const entriesFilter = z.object({
 })
 export type EntriesFilter = z.input<typeof entriesFilter>
 
+/** Players per page of the Players screen. */
+export const PLAYERS_PAGE_SIZE = 50
+
+/** The Players screen's search: part of an email or a nickname. */
+export const playersFilter = z.object({
+  search: filtering(text),
+  page: z.int().positive().default(1).catch(1),
+})
+export type PlayersFilter = z.input<typeof playersFilter>
+
+// the auth library makes the ids, so they are text
+export const playerId = z.object({ id: z.string().min(1).max(100) })
+export const playerBan = playerId.extend({ banned: z.boolean() })
+
 const place = {
   lat: z.number().min(-90).max(90),
   lon: z.number().min(-180).max(180),

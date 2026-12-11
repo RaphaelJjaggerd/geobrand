@@ -20,8 +20,19 @@ const MAGIC_LINK_MINUTES = 5
 // verification and password reset links
 const EMAIL_LINK_SECONDS = 60 * 60
 
+/** What must happen before an account is deleted, by its owner or by the admin. */
+export const beforeAccountDelete = createServerOnlyFn((userId: string) =>
+  cancelSubscription(userId),
+)
+
+// bans and roles; the app uses the plugin's hooks and columns, not its endpoints
+const adminPlugin = admin()
+
 const createAuth = () =>
   betterAuth({
+    // The admin plugin's endpoints change users with no audit row (PRD §3.9). The admin
+    // screens write through `audited` instead.
+    disabledPaths: Object.values(adminPlugin.endpoints).map((endpoint) => endpoint.path),
     database: drizzleAdapter(db(), { provider: 'pg', schema }),
     user: {
       // Your account changes it through /update-user. A new account's is set by the
@@ -31,7 +42,7 @@ const createAuth = () =>
       },
       // The foreign keys keep or drop what the user did (PRD §3.3). With no password sent,
       // Better Auth refuses a session over a day old.
-      deleteUser: { enabled: true, beforeDelete: (user) => cancelSubscription(user.id) },
+      deleteUser: { enabled: true, beforeDelete: (user) => beforeAccountDelete(user.id) },
     },
     // Password sign-in works only once the address is verified, so nobody can claim
     // someone else's (PRD §3.6).
@@ -123,7 +134,7 @@ const createAuth = () =>
         onLinkAccount: ({ anonymousUser, newUser }) =>
           linkGuest(anonymousUser.user.id, newUser.user.id),
       }),
-      admin(),
+      adminPlugin,
       magicLink({
         expiresIn: MAGIC_LINK_MINUTES * 60,
         sendMagicLink: ({ email, url }) =>

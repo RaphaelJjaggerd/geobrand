@@ -1668,10 +1668,16 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.7 Admin Players: search, plays, reports, ban, unban, delete
 - Read: PRD §3.9
 - Done when: Integration: a banned user drops off the leaderboard but can still play as a guest
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 3.1 review: the Better Auth admin plugin's own endpoints (`/api/auth/admin/*`: set role, ban, remove user, impersonate) are reachable by an admin and write no `auditLog` row (§3.9). Turn off the ones this card does not use, and route the ones it does use through `audited()`.
+  2026-12-11: Built: the Players screen (`/admin/players`, search by email or nickname, 50 a page) and a player's page (`/admin/player/<id>`: latest 50 plays and 50 reports, Ban, Unban, Delete with a second press); the actions `players`, `player`, `setPlayerBan`, `deletePlayer` (`features/admin/players.server.ts`), the last two through `audited()`. All of the Better Auth admin plugin's endpoints are turned off with `disabledPaths`, since the screens use none of them; the plugin's ban check at sign-in stays. `beforeAccountDelete` (`features/account/auth.ts`) is now what both kinds of deletion run first.
+  Tests: the done criterion is in `tests/admin-players.int.test.ts` (outside `src/features`, because it calls admin, play and stats code), with the sign-in refusal until unban and the endpoint check; the actions are in `features/admin/players.int.test.ts`. The first run of those two files, before any code, had all 17 tests failing. Afterwards, with `disabledPaths` removed the endpoint test failed (ban-user answered 200), and with `notBanned` removed from the leaderboard the done criterion test failed (the banned player was still listed). The browser test `e2e/admin-players.spec.ts` was written before the screens, but its first run stopped at a build error, so it was never seen failing for a missing screen.
+  `pnpm format` and `verify.sh` pass; full `smoke.sh`: 153 passed, 1 skipped. Screenshots of a player's page viewed at phone and web.
+  Open decisions taken: guests are not listed, so the screen cannot ban one; a ban has no end date and asks for no reason, and ends the player's sessions; an admin can be neither banned nor deleted; the audit log keeps only whether the user was banned, not the email or nickname, so a deleted account leaves neither there.
+  Stubs: entitlements are not shown (no table until 5.1) and Plus cannot be granted (6.7).
+  Wish: one list of tables for the integration tests to truncate (also wished on 4.6); one shared helper for escaping a search term, now copied in `catalog.server.ts` and `players.server.ts`.
 
 ## 4.8a Admin Analytics
 - Read: PRD §3.9
@@ -1847,6 +1853,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4.7: a player's page (`features/admin/Player.tsx`) does not show entitlements yet (§3.9 Players). Show them here, with grant and revoke.
 
 ## 6.G Phase 6 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

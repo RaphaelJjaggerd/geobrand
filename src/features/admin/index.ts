@@ -16,13 +16,17 @@ export {
   adminReviewQueue,
   adminRequestFactcheck,
   adminOverview,
+  adminPlayer,
+  adminPlayers,
   adminSettings,
 } from './functions'
 export { EntryEditor } from './EntryEditor'
 export { AuditLog } from './AuditLog'
 export { Categories } from './Categories'
 export { Entries } from './Entries'
-export { entriesFilter } from './inputs'
+export { entriesFilter, playersFilter } from './inputs'
+export { Player } from './Player'
+export { Players } from './Players'
 export { Rounds } from './Rounds'
 export { ReviewQueue } from './ReviewQueue'
 export { Overview } from './Overview'
