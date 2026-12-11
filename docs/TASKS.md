@@ -1973,10 +1973,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.3b One map shell for the play screens: pull the shared map code out of `PlayScreen.tsx` and `PlacesScreen.tsx` (`WEB_COLUMN`, `ABOVE_DOCK`, `LOW_SECONDS`, `pinLabel`, map options and insets, the dock ResizeObserver, the Globe/Flat switch, the zoom buttons) before the rooms screen (7.3) makes a third copy
 - Read: PRD §3.12
 - Done when: `PlayScreen` and `PlacesScreen` use one shared map shell, and `smoke.sh e2e/round.spec.ts e2e/places.spec.ts` pass unchanged
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from the 5.3 review (Standards, duplicated code).
+  2026-12-11 (5.3b): built `src/features/play/MapShell.tsx`: the map, the top cards slot, the Globe/Flat switch, the zoom buttons, the dock slot, the `--dock-h` ResizeObserver and the insets, plus `LOW_SECONDS`, `pinLabel`, `Pin` and `MapRef`. `PlayScreen` and `PlacesScreen` pass `map` (a ref they own), `onReady`, `onTap`, `top`, `dock`, and their sheets as children; each lost about 80 lines. Decisions left open: the Globe/Flat `mode` state moved into the shell (no screen read it); the shell calls the screen's latest `onTap` through a ref, so a screen's tap handler may be a plain function; the "fit the world once the card is there" and reveal effects stay in each screen, since they differ and were not on the card. No behaviour change intended; no markup change. Stubs: none. Not done: the two 5.3 review minors about folding the Out of free hints sheet into a shared piece (left for 5.4, which wires "Go Plus"). Wishes: none. New tests: none (a refactor; `e2e/round.spec.ts` and `e2e/places.spec.ts` unchanged). `pnpm format` and `verify.sh` pass; `smoke.sh e2e/round.spec.ts e2e/places.spec.ts`: 22 passed (phone and web). I did not view screenshots.
 
 ## 5.4 Free-limit surfaces: Practice sheet with rounds left, locked archive rows to the Plus page, Plus page (prices read from the price settings, buying stubbed until M6); the price fields on the Settings screen
 - Read: PRD §3.12, §3.7, §3.9
