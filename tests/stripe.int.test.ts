@@ -10,7 +10,8 @@ import { adminActions, type AdminCaller } from '~/features/admin/admin.server'
 import { cancelSubscriptionWith } from '~/features/account/cancel-subscription.server'
 import { billingPortal, startCheckout } from '~/features/billing/checkout.server'
 import { setupStripe } from '~/features/billing/stripe-setup.server'
-import { STRIPE_API_VERSION, stripeApi, stubStripe } from '~/shared/platform/stripe'
+import { stubPaystack } from '~/shared/platform/paystack'
+import { STRIPE_API_VERSION, stripeApi, stubStripe, type StripeApi } from '~/shared/platform/stripe'
 import { stripeWebhook } from '~/features/billing/webhook.server'
 import { rollUp } from '~/features/stats/rollup.server'
 import { createDb } from '~/shared/db/client'
@@ -21,6 +22,8 @@ import { databaseUrl } from '~/shared/db/url'
 
 const db = createDb(databaseUrl())
 afterAll(() => db.$client.end())
+
+const withPaystack = (stripe: StripeApi) => ({ stripe, paystack: stubPaystack().paystack })
 
 const SECRET = 'whsec_test_only'
 process.env.STRIPE_WEBHOOK_SECRET = SECRET
@@ -355,7 +358,7 @@ describe('deleting an account', () => {
   it('cancels its subscription first', async () => {
     const { stripe, cancelled } = stubStripe()
     await send(completed())
-    await cancelSubscriptionWith(db, stripe, 'ann', now)
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', now)
     expect(cancelled).toEqual(['sub_1'])
   })
 
@@ -371,7 +374,7 @@ describe('deleting an account', () => {
       },
       { userId: 'ann', kind: 'lifetime', provider: 'admin', activeUntil: null },
     ])
-    await cancelSubscriptionWith(db, stripe, 'ann', now)
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', now)
     expect(cancelled).toEqual([])
   })
 
@@ -383,7 +386,9 @@ describe('deleting an account', () => {
         throw new Error('Stripe is down')
       },
     }
-    await expect(cancelSubscriptionWith(db, failing, 'ann', now)).rejects.toThrow('Stripe is down')
+    await expect(cancelSubscriptionWith(db, withPaystack(failing), 'ann', now)).rejects.toThrow(
+      'Stripe is down',
+    )
     expect(await db.select().from(user).where(eq(user.id, 'ann'))).toHaveLength(1)
   })
 })
@@ -412,20 +417,20 @@ describe('a player whose first subscription ended and who subscribed again', () 
     const urls: string[] = []
     const { stripe } = stubStripe()
     const spy = { ...stripe, portalUrl: async (id: string) => (urls.push(id), 'https://x.test') }
-    await billingPortal(db, spy, { userId: 'ann', now, origin })
+    await billingPortal(db, withPaystack(spy), { userId: 'ann', now, origin })
     expect(urls).toEqual(['sub_new'])
   })
 
   it('cancels only the running subscription when the account is deleted', async () => {
     const { stripe, cancelled } = stubStripe()
-    await cancelSubscriptionWith(db, stripe, 'ann', now)
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', now)
     expect(cancelled).toEqual(['sub_new'])
   })
 
   it('has nothing to manage once the running one has ended', async () => {
     const { stripe } = stubStripe()
     await db.update(entitlements).set({ activeUntil: new Date('2026-03-10T11:00:00Z') })
-    expect(await billingPortal(db, stripe, { userId: 'ann', now, origin })).toBeNull()
+    expect(await billingPortal(db, withPaystack(stripe), { userId: 'ann', now, origin })).toBeNull()
   })
 })
 
@@ -452,9 +457,11 @@ describe('the billing portal', () => {
   it('gives a subscriber Stripe’s page, and a player with none nothing', async () => {
     const { stripe } = stubStripe()
     await send(completed())
-    expect(await billingPortal(db, stripe, { userId: 'ann', now, origin })).toBe(
+    expect(await billingPortal(db, withPaystack(stripe), { userId: 'ann', now, origin })).toBe(
       `${origin}/plus?portal=stub`,
     )
-    expect(await billingPortal(db, stripe, { userId: 'owner', now, origin })).toBeNull()
+    expect(
+      await billingPortal(db, withPaystack(stripe), { userId: 'owner', now, origin }),
+    ).toBeNull()
   })
 })

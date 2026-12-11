@@ -152,7 +152,7 @@ async function renewed(db: Tx, invoiceObject: unknown, at: Date) {
 }
 
 /** Ends an entitlement now, or leaves it if it ends sooner. */
-const endNow = (db: Tx, id: number, at: Date) =>
+export const endNow = (db: Tx, id: number, at: Date) =>
   db
     .update(entitlements)
     .set({ activeUntil: at })

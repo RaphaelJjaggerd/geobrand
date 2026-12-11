@@ -7,6 +7,7 @@ import { hasPlus, runningSubscriptions } from '~/shared/db/plus'
 import { user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 
+import type { PaystackApi } from '~/shared/platform/paystack'
 import type { StripeApi } from '~/shared/platform/stripe'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
@@ -44,17 +45,20 @@ export async function startCheckout(
   })
 }
 
-/** The running Stripe subscription of a user, if they have one: the newest period. */
+/** The running subscription of a user, if they have one: the newest period. */
 export async function subscriptionOf(db: Db, userId: string, now: Date) {
   return (await runningSubscriptions(db, userId, now))[0] ?? null
 }
 
-/** Stripe's page for managing a subscription (PRD §3.7), or null for a player with none. */
+/** The provider's page for managing a subscription (PRD §3.7), or null for a player with none. */
 export async function billingPortal(
   db: Db,
-  stripe: StripeApi,
+  providers: { stripe: StripeApi; paystack: PaystackApi },
   { userId, now, origin }: { userId: string; now: Date; origin: string },
 ) {
-  const ref = await subscriptionOf(db, userId, now)
-  return ref ? stripe.portalUrl(ref, `${origin}/plus`) : null
+  const running = await subscriptionOf(db, userId, now)
+  if (!running) return null
+  return running.provider === 'stripe'
+    ? providers.stripe.portalUrl(running.ref, `${origin}/plus`)
+    : providers.paystack.manageLink(running.ref)
 }

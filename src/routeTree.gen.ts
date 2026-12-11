@@ -34,6 +34,8 @@ import { Route as AdminPanelRoundsRouteImport } from './routes/admin/_panel/roun
 import { Route as AdminPanelSettingsRouteImport } from './routes/admin/_panel/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiLogoEntryIdRouteImport } from './routes/api/logo/$entryId'
+import { Route as ApiPaystackReturnRouteImport } from './routes/api/paystack/return'
+import { Route as ApiPaystackWebhookRouteImport } from './routes/api/paystack/webhook'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
 import { Route as ApiTestMailRouteImport } from './routes/api/test/mail'
@@ -165,6 +167,16 @@ const ApiLogoEntryIdRoute = ApiLogoEntryIdRouteImport.update({
   path: '/api/logo/$entryId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaystackReturnRoute = ApiPaystackReturnRouteImport.update({
+  id: '/api/paystack/return',
+  path: '/api/paystack/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaystackWebhookRoute = ApiPaystackWebhookRouteImport.update({
+  id: '/api/paystack/webhook',
+  path: '/api/paystack/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
   id: '/api/stripe/webhook',
   path: '/api/stripe/webhook',
@@ -216,6 +228,8 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
+  '/api/paystack/return': typeof ApiPaystackReturnRoute
+  '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
@@ -247,6 +261,8 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
+  '/api/paystack/return': typeof ApiPaystackReturnRoute
+  '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
@@ -280,6 +296,8 @@ export interface FileRoutesById {
   '/admin/_panel/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
+  '/api/paystack/return': typeof ApiPaystackReturnRoute
+  '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
@@ -314,6 +332,8 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/api/auth/$'
     | '/api/logo/$entryId'
+    | '/api/paystack/return'
+    | '/api/paystack/webhook'
     | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
@@ -345,6 +365,8 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/api/auth/$'
     | '/api/logo/$entryId'
+    | '/api/paystack/return'
+    | '/api/paystack/webhook'
     | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
@@ -377,6 +399,8 @@ export interface FileRouteTypes {
     | '/admin/_panel/settings'
     | '/api/auth/$'
     | '/api/logo/$entryId'
+    | '/api/paystack/return'
+    | '/api/paystack/webhook'
     | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
@@ -400,6 +424,8 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiLogoEntryIdRoute: typeof ApiLogoEntryIdRoute
+  ApiPaystackReturnRoute: typeof ApiPaystackReturnRoute
+  ApiPaystackWebhookRoute: typeof ApiPaystackWebhookRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiTestClockRoute: typeof ApiTestClockRoute
   ApiTestMailRoute: typeof ApiTestMailRoute
@@ -582,6 +608,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLogoEntryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/paystack/return': {
+      id: '/api/paystack/return'
+      path: '/api/paystack/return'
+      fullPath: '/api/paystack/return'
+      preLoaderRoute: typeof ApiPaystackReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/paystack/webhook': {
+      id: '/api/paystack/webhook'
+      path: '/api/paystack/webhook'
+      fullPath: '/api/paystack/webhook'
+      preLoaderRoute: typeof ApiPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/stripe/webhook': {
       id: '/api/stripe/webhook'
       path: '/api/stripe/webhook'
@@ -679,6 +719,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiLogoEntryIdRoute: ApiLogoEntryIdRoute,
+  ApiPaystackReturnRoute: ApiPaystackReturnRoute,
+  ApiPaystackWebhookRoute: ApiPaystackWebhookRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiTestClockRoute: ApiTestClockRoute,
   ApiTestMailRoute: ApiTestMailRoute,
