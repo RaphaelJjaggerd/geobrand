@@ -1359,14 +1359,15 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Spec `src/features/account/linking.int.test.ts:120-130`: plays and guesses are seeded with SQL, not made through the play functions. The criterion does not name how the play is made, so this is not a 3.6-style miss. If the play path ever writes rows the seed doesn't (e.g. a play with no `roundId`), this test won't catch it.
 
 ## 4.1a Player sign-in: the Save your progress sheet with the reason line, Google, then the magic link from 3.1; ask-on-need flow
-- Precondition (human): Google OAuth client ID and secret in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §2 D6, §3.6, §6
-- Done when: Runtime (end-to-end): a magic link, read from the test-only route, signs in; the reason line matches the trigger; a new account has the default nickname; the 4.2 linking test also passes for Google sign-up: a guest's plays and reports move to the new account
+- Done when: Runtime (end-to-end): a magic link, read from the test-only route, signs in; the reason line matches the trigger; a new account has the default nickname; the 4.2 linking test also passes for Google sign-up (Google's token exchange stubbed, no real Google keys needed); with no Google keys in the env the Google button is hidden and the magic link still works: a guest's plays and reports move to the new account
 - Status: todo
 - Retries: 0
 - Log:
   2026-12-08: from 1A.G: the anonymous plugin deletes the guest on sign-up, which cascades to the guest's plays until 4.2 moves them. Set `onLinkAccount` here or land after 4.2 (1A.3 review).
   2026-12-09: from 1B.3 and 1B.4: Today's header has no account chip yet. When adding it, give it no `aria-label="Account"`, so the name shown is the one read out (made-in-ui F14).
+  2026-12-11: blocked, waiting for: Google OAuth client ID and secret in the local env, with a dated sign-off line from the owner here.
+  2026-12-11: owner: no real Google keys for now; moved to the launch checklist (8.7) together with the choice between Clerk and Better Auth (OQ18). Build on Better Auth (D6) with Google's token exchange stubbed in tests. Precondition removed.
 
 ## 4.1b Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account
 - Read: PRD §2 D6 D7, §3.6, §6
@@ -1376,12 +1377,12 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
 
 ## 4.1c Facebook sign-in behind the `facebook` flag (off by default)
-- Precondition (human): Facebook app ID and secret in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §2 D6, §3.6, §3.9
-- Done when: Integration (Facebook's token exchange stubbed): with the flag off there is no Facebook button and the Facebook sign-in route refuses; with it on the callback creates a user, and signs in the existing user for a verified email that already has an account. Runtime (end-to-end): the button shows only with the flag on; the 4.2 linking test also passes for Facebook sign-up: a guest's plays and reports move to the new account
+- Done when: Integration (Facebook's token exchange stubbed): with the flag off there is no Facebook button and the Facebook sign-in route refuses; with it on the callback creates a user, and signs in the existing user for a verified email that already has an account. With no Facebook keys in the env the button stays hidden even with the flag on. Runtime (end-to-end): the button shows only with the flag on and keys set; the 4.2 linking test also passes for Facebook sign-up: a guest's plays and reports move to the new account
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: owner: no real Facebook keys for now; moved to the launch checklist (8.7) together with the choice between Clerk and Better Auth (OQ18). Build on Better Auth (D6) with Facebook's token exchange stubbed in tests. Precondition removed.
 
 ## 4.3 Your account sheet: nickname, sign out, delete account (subscription cancel stubbed until M6)
 - Read: PRD §3.6
@@ -1791,7 +1792,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
 
-## 8.7 Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, live payments with one real purchase each and refund, restore tested, legal pages, ads approved or flag off, a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, 20 people first
+## 8.7 Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, live payments with one real purchase each and refund, restore tested, legal pages, ads approved or flag off, social sign-in decided and live (OQ18: Clerk or Better Auth; with Better Auth, the Google OAuth keys and, if the facebook flag is on, the Facebook app keys set in production and a real sign-in with each checked; deferred from 4.1a and 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, 20 people first
 - Read: PRD §9
 - Done when: Owner sign-off (human, after the build; a dated line in Log): each item signed off by the owner (S9).
 - Status: todo
