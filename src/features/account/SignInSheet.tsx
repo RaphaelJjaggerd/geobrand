@@ -40,6 +40,10 @@ const linkText = (to: Form, from: Form) =>
 type Outcome = { sent: string } | { failed: string } | null
 
 const failed = { failed: 'Signing in did not work. Try again.' }
+// said when a mailed link or a provider sends the player back with ?error=
+const cameBackFailed = {
+  failed: 'That sign-in did not work. The link may have expired or been used already: try again.',
+}
 
 type Props = {
   // null: the sheet is closed
@@ -54,6 +58,19 @@ export function SignInSheet({ reason, onClose }: Props) {
   const [password, setPassword] = useState('')
   const [sending, setSending] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>(null)
+  // opened by a failed return, whatever asked for it
+  const [cameBack, setCameBack] = useState(false)
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('error')) return
+    // taken off the address, so that loading the page again does not say it again
+    url.searchParams.delete('error')
+    url.searchParams.delete('error_description')
+    window.history.replaceState(window.history.state, '', url)
+    setOutcome(cameBackFailed)
+    setCameBack(true)
+  }, [])
 
   useEffect(() => {
     signInMethods()
@@ -66,7 +83,12 @@ export function SignInSheet({ reason, onClose }: Props) {
   const callbackURL = () => window.location.pathname
 
   async function withProvider(provider: 'google' | 'facebook') {
-    const { error } = await authClient.signIn.social({ provider, callbackURL: callbackURL() })
+    const { error } = await authClient.signIn.social({
+      provider,
+      callbackURL: callbackURL(),
+      // without it, a player who cancels lands on Better Auth's own error page
+      errorCallbackURL: callbackURL(),
+    })
     if (error) setOutcome(failed)
   }
 
@@ -124,11 +146,12 @@ export function SignInSheet({ reason, onClose }: Props) {
 
   function close() {
     show('link')
+    setCameBack(false)
     onClose()
   }
 
   return (
-    <Sheet open={reason !== null} title="Save your progress" onClose={close}>
+    <Sheet open={reason !== null || cameBack} title="Save your progress" onClose={close}>
       <p data-testid="sign-in-reason" className="text-sm">
         {reasons[reason ?? 'account']}
       </p>

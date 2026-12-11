@@ -40,7 +40,7 @@ export function EntryPicker({ label, onPick }: { label: string; onPick: (id: num
       )}
       {found && found !== 'failed' && (
         <>
-          {found.total === 0 && <p className="text-faded">No live entry has that name</p>}
+          {found.total === 0 && <p className="mt-1.5 text-faded">No live entry has that name</p>}
           <ul className="max-h-60 overflow-y-auto">
             {found.rows.map((row) => (
               <li key={row.id}>

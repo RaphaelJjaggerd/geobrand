@@ -29,7 +29,9 @@ export function FactcheckButton({ id }: { id?: number }) {
         {id === undefined ? 'Run factcheck on all' : 'Run factcheck on this entry'}
       </Button>
       {state === 'queued' && (
-        <span className="text-sm font-bold">Queued: see the Review queue.</span>
+        <span role="status" className="text-sm font-bold">
+          Queued: see the Review queue.
+        </span>
       )}
       {state === 'failed' && (
         <span role="alert" className="text-sm font-bold">

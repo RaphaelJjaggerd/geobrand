@@ -1559,7 +1559,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4A.G Phase 4A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -1585,6 +1585,29 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-11: gate closed.
+  1. Wishes: a shared end-to-end helper that waits for hydration (4.0c); a shared integration helper that boots the dev server (4.2, 4.1a; built by 4.1b as `tests/setup/auth-app.ts`); `smoke.sh` starts from an empty database (4.1a, 4.0d); the integration dev server does not run the factcheck worker (4.1c); one exported `Db` type (4.4). 4.0a, 4.0b, 4.1b, 4.3 and 4.5 had none.
+  2. Parked list: nothing comes back. No wish matches a trigger in §8 (`git remote -v` is empty, so CI stays parked; there is one admin; nobody has asked for more leaderboards). No wish is a gap in what the phase shipped.
+  3. Retro. One return: 4.1a, a clause of its done criterion had no test; 4.1b's review found the same shape (minor). Judgement: one line added to `docs/STANDARDS.md`. Blocked: 4.1a waited for Google keys; the owner moved the real keys to 8.7. Nothing to change.
+     "Seen failing" per test was raised again (4.2, 4.1a, 4.4). Not made a check, as at 3.G (limit 2); 4.1b, 4.1c, 4.3 and 4.5 logged it per test.
+     No mechanical finding repeated, so no `verify.sh` change.
+     Open findings swept. Fixed here, each with a test seen failing before the fix:
+     - A used or expired sign-in link came back with `?error=` and no message (4.1a, 4.1b gaps): the sign-in sheet opens and says so, once. `sign-in.spec.ts` "a magic link that has been used already says so": failed at phone and web, no alert. An expired verification link takes the same path; not tried on its own.
+     - Cancelling at Google showed Better Auth's error page (4.1a gap): it comes back to the app with the same message. "cancelling at Google comes back to the app…": failed at phone and web, no alert. Facebook uses the same call; its cancel was not tried.
+     - A refused swap showed its reason only at the top of the 60 day calendar (4.0b): it shows under the place. `rounds.spec.ts` "a refused swap says why next to the place…": failed at phone and web.
+     - A long nickname cut off "(you)" on a phone (4.5): it stands beside the score. `stats.spec.ts` "Stats shows an account on today's leaderboard": failed at phone and web.
+     - "Queued: see the Review queue." was not announced to a screen reader (4.0c): `role="status"`. `factcheck.spec.ts`: failed at phone and web.
+     - The confirmation mail gave someone who had not signed up no reason to ignore it (4.1b): it says to. `password.int.test.ts` "tells whoever did not sign up to ignore…": failed on the old text.
+     - With no test: the swap inputs line up on web, and the "No live entry" line has a gap above it (4.0b).
+     Deviation (4.1b review), §3.6 "an email that already has an account links to it whatever the method": Google sign-in is refused for an address whose password sign-up was never verified. Reason: it is Better Auth's default, and turning it off would leave whoever typed that password with a way into the account once Google linked it. A magic link still signs in. From reading Better Auth's code, not tried.
+     Carried: `jobs.ts` early return to 4.6; `betterThan` on practice plays to 5.2; a failed cancel keeping the account to 6.3; real Facebook not reporting `email_verified` is already on 8.7.
+     Left: a Facebook callback with the flag turned off mid sign-in answers with a bare 403 (4.1c; needs the owner to switch it off while a player is on Facebook's page, and the flag is off until 8.7). The rest are about code or tests, with nothing a user would meet: a second `no-restricted-imports` block would replace the first (4.0a); the `Round` type in `rounds.spec.ts` (4.0d); SQL-seeded tests and the untested "daily else first" rule (4.2, 4.4); the report left behind by a failed run (4.1a); the client nickname fallback (4.1a); admin role rewritten on each owner update, and the mail-link regex copies (4.1b); the Facebook stub and test wrappers (4.1c); nickname limit 30 against the prototype's 20 (4.3); duplicated region rule and `toPlay` query (4.4, 4.5).
+     The five wishes and the shared smoke database (4.1a review) are friction with the project's tooling: no cards (limit 2).
+     `AGENTS.md`: nothing deleted; one navigation line for accounts and the test sign-in helpers.
+  4. Limits: no new cards proposed, so nothing to drop or park. Phase 4B has 5 cards and its gate. Lines: product 10,303 (tracked `src/` without `*.test.*`, `*.int.*`, fixtures and the route tree), tooling 750 (`scripts/`, `eslint/`, `eslint.config.js`).
+  5. Decisions: no new cards, no parked item, no `verify.sh` change, one standard. Left open by the PRD and taken here: a failed sign-in is said in the sign-in sheet, with one message for every cause.
+     `pnpm format` and `verify.sh` pass. The end-to-end suite three times in a row (§3.14, asked for by the 3.G review): `bash scripts/smoke.sh --repeat-each=3`, 447 passed, 3 skipped. Screenshots viewed at phone and web of the failed sign-in sheet and the refused swap, on web of the open swap list, and on phone of the leaderboard row, taken with a throwaway spec since deleted (the leaderboard one by `stats.spec.ts`).
+  Wish: the gate card template lists the three end-to-end runs as a step.
 
 # Phase 4B: M4 stats and admin players
 
@@ -1594,6 +1617,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4A.G (4.0c review): `src/jobs.ts` returns early when `FACTCHECK_WORKER=off`, so a job registered after that line never runs on the end-to-end servers. Put the switch around the factcheck's `boss.work` call only.
 
 ## 4.7 Admin Players: search, plays, reports, ban, unban, delete
 - Read: PRD §3.9
@@ -1672,6 +1696,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4A.G (4.5 review): `playResult` works out `betterThan` for every finished play (`plays.server.ts`), assuming it has a round. A practice play has none: limit it to daily and archive (the prototype's `results.js:24`). The same goes for places plays (5.3).
 
 ## 5.3 Places practice: `placesSet`, `startRound` for places with the daily limit, core places scoring, `finishPlaces`, 1 country, 2 regions, 2 cities
 - Read: PRD §3.1, §3.4, §3.5
@@ -1744,6 +1769,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-11: from 4.3: fill in `cancelSubscription` (`account/cancel-subscription.server.ts`), which Better Auth's `beforeDelete` calls; throwing there keeps the account.
+  2026-12-11: from 4A.G (4.3 review): no test shows that a failed cancel keeps the account. Add one: the cancel throws, and the user, their plays and their reports are still there.
 
 ## 6.4 Paystack checkout and webhook: card subscriptions and lifetime; the Paystack setup command; a plan per price (found by name or created); the manage-subscription link in `billingPortal`
 - Precondition (human): OQ3 answered (the owner's answer is logged on 6.1). `/task` blocks here until a dated sign-off line from the owner appears in Log.

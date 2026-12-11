@@ -51,6 +51,31 @@ test.afterEach(async ({ request }) => {
   }
 })
 
+test('a refused swap says why next to the place it was for', async ({ page, request }) => {
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  const [second] = await db`select name from entries where id = ${before!.entry_ids[1]!}`
+  await db.end()
+  await signInAsOwner(page, request)
+  await page.goto('/admin/rounds')
+  const label = `Swap place 1 of ${dayAfterTomorrow}`
+  const place = page
+    .locator(`[data-date="${dayAfterTomorrow}"]`)
+    .getByRole('listitem')
+    .filter({ has: page.getByLabel(label) })
+  const found = place.getByRole('button').filter({ hasText: second!.name })
+  // typing before the page has hydrated finds nothing: type again until it does
+  await expect(async () => {
+    await place.getByLabel(label).fill('')
+    await place.getByLabel(label).fill(second!.name)
+    await expect(found.first()).toBeVisible({ timeout: 2000 })
+  }).toPass()
+
+  // the entry in place 2 cannot also take place 1
+  await found.first().click()
+
+  await expect(place.getByRole('alert')).toHaveText('That entry is already in the round')
+})
+
 test('an entry swapped into the day after tomorrow shows in that round when the clock reaches it', async ({
   page,
   request,

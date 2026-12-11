@@ -81,6 +81,15 @@ describe('email and password', () => {
     expect(await canSignIn(password)).toBe(200)
   }, 60000)
 
+  it('tells whoever did not sign up to ignore the confirmation mail', async () => {
+    const request = app.browser()
+    expect((await signUp(request, email, password)).status).toBe(200)
+
+    expect((await lastMail(request, email)).text).toContain(
+      'If you did not create an account, ignore this email.',
+    )
+  }, 60000)
+
   it('refuses a wrong password', async () => {
     await verifiedAccount()
     const request = app.browser()

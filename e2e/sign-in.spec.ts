@@ -203,6 +203,41 @@ test('the Facebook button shows only with the flag on and keys set', async ({
   }
 })
 
+const didNotWork =
+  'That sign-in did not work. The link may have expired or been used already: try again.'
+
+test('a magic link that has been used already says so', async ({ page, request }, testInfo) => {
+  const email = `twice-${testInfo.project.name}-${Date.now()}@example.com`
+  await open(page)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await signInByLink(page, request, email)
+  const link = await mailedLink(request, email)
+  await page.context().clearCookies()
+
+  await open(page, link)
+
+  await expect(sheet(page).getByRole('alert')).toHaveText(didNotWork)
+  // said once: loading the page again is a fresh start
+  await open(page, page.url())
+  await expect(sheet(page)).toBeHidden()
+})
+
+test('cancelling at Google comes back to the app, which says so', async ({ page }) => {
+  await page.route('https://accounts.google.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: 'Google' }),
+  )
+  await open(page, liveURL)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await sheet(page).getByRole('button', { name: 'Continue with Google' }).click()
+  await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//)
+  const state = new URL(page.url()).searchParams.get('state')!
+
+  // where Google sends a player who says no
+  await page.goto(`${liveURL}/api/auth/callback/google?error=access_denied&state=${state}`)
+
+  await expect(sheet(page).getByRole('alert')).toHaveText(didNotWork)
+})
+
 const accountSheet = (page: Page) => page.getByRole('dialog', { name: 'Your account' })
 
 /** The link in the last mail to this address, from the test mail route. */

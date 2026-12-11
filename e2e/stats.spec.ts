@@ -82,8 +82,10 @@ test("Stats shows an account on today's leaderboard", async ({ page, request }, 
     const own = page
       .getByRole('list', { name: "Today's leaderboard" })
       .getByRole('listitem')
-      .filter({ hasText: `${nickname} (you)` })
+      .filter({ hasText: nickname })
     await expect(own).toContainText('4,999')
+    // "(you)" stands apart from the name, so a long name cannot cut it off
+    await expect(own.getByText('(you)', { exact: true })).toBeInViewport({ ratio: 1 })
     await expect(page.getByText("Play today's round to get on the board.")).toBeHidden()
     // the score is not pushed off the side by the long name
     const box = (await own.getByText('4,999').boundingBox())!

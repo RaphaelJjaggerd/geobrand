@@ -14,16 +14,17 @@ const PLACES = [null, null, null, null, null]
 export function Rounds() {
   const days = route.useLoaderData()
   const router = useRouter()
-  const [problem, setProblem] = useState('')
+  // a refused swap is shown at its place, anything else at the top of the page
+  const [problem, setProblem] = useState<{ text: string; place?: string } | null>(null)
 
   // runs a change, then reads the calendar again; a refusal is shown, not thrown
-  async function change(run: () => Promise<unknown>) {
-    setProblem('')
+  async function change(run: () => Promise<unknown>, place?: string) {
+    setProblem(null)
     try {
       await run()
       await router.invalidate()
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'The change failed')
+      setProblem({ text: error instanceof Error ? error.message : 'The change failed', place })
     }
   }
 
@@ -33,9 +34,9 @@ export function Rounds() {
       <p className="mt-1 text-sm text-faded">
         Today and tomorrow (UTC) are read-only. A swap or lock on an empty day makes its round.
       </p>
-      {problem && (
+      {problem && !problem.place && (
         <p role="alert" className="mt-2 font-bold text-coral">
-          {problem}
+          {problem.text}
         </p>
       )}
       <ol className="mt-4 flex flex-col gap-3">
@@ -81,8 +82,9 @@ export function Rounds() {
             {(day.entries.length > 0 || !day.readOnly) && (
               <ol className="mt-2 grid gap-1">
                 {(day.entries.length > 0 ? day.entries : PLACES).map((entry, idx) => (
-                  <li key={idx} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span>
+                  <li key={idx} className="flex flex-wrap items-start gap-2 text-sm">
+                    {/* a fixed width lines the inputs up; the padding centres the name on its input */}
+                    <span className={day.readOnly ? '' : 'sm:w-96 sm:pt-2.5'}>
                       {entry
                         ? `#${entry.id} ${entry.name} (tier ${entry.tier}, ${entry.kind}, ${entry.status})`
                         : day.entries.length === 0
@@ -93,9 +95,17 @@ export function Rounds() {
                       <EntryPicker
                         label={`Swap place ${idx + 1} of ${day.date}`}
                         onPick={(entryId) =>
-                          change(() => adminSwapEntry({ data: { date: day.date, idx, entryId } }))
+                          change(
+                            () => adminSwapEntry({ data: { date: day.date, idx, entryId } }),
+                            `${day.date} ${idx}`,
+                          )
                         }
                       />
+                    )}
+                    {problem?.place === `${day.date} ${idx}` && (
+                      <p role="alert" className="w-full font-bold text-coral">
+                        {problem.text}
+                      </p>
                     )}
                   </li>
                 ))}

@@ -46,9 +46,11 @@ export function Leaderboard({ guest, onSignIn }: Props) {
             <li key={row.rank}>
               <Row
                 lead={<b className="min-w-7 text-center tabular-nums">{row.rank}</b>}
-                title={row.you ? `${row.nickname} (you)` : row.nickname}
+                title={row.nickname}
                 you={row.you}
               >
+                {/* outside the title, which a long name cuts off */}
+                {row.you && <span className="text-sm font-bold">(you)</span>}
                 <b className="tabular-nums">{row.total.toLocaleString('en-US')}</b>
               </Row>
             </li>

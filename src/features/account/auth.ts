@@ -65,7 +65,7 @@ const createAuth = () =>
         mail().send({
           to: user.email,
           subject: 'Confirm your email',
-          text: `Open this link to confirm your email and sign in:\n${url}\n\nIt expires in an hour.`,
+          text: `Open this link to confirm your email and sign in:\n${url}\n\nIt expires in an hour. If you did not create an account, ignore this email.`,
         }),
     },
     // An email that already has an account signs in to it; Better Auth does this for

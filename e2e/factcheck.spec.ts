@@ -23,7 +23,9 @@ test('the editor queues a factcheck of that entry only', async ({ page, request 
   // a click before the page has hydrated does nothing, so click until it answers
   await expect(async () => {
     await page.getByRole('button', { name: 'Run factcheck on this entry' }).click()
-    await expect(page.getByText('Queued:')).toBeVisible({ timeout: 2000 })
+    await expect(page.getByRole('status').filter({ hasText: 'Queued:' })).toBeVisible({
+      timeout: 2000,
+    })
   }).toPass({ timeout: 15_000 })
 
   const jobs = await db`select data from pgboss.job where name = 'factcheck'`
