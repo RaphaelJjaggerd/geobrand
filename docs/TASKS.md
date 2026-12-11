@@ -1415,7 +1415,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.1b Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account
 - Read: PRD §2 D6 D7, §3.6, §6
 - Done when: Integration: password sign-in is refused until the email is verified; a wrong password is refused; a reset link works once and not after it expires; change password refuses a wrong current password; signing up with an email that already has an account does not create a second user. Runtime (end-to-end): sign up, verify through the link from the test-only route, sign out, reset the password through its link, sign in with the new one; the 4.2 linking test also passes for email-and-password sign-up sign-up: a guest's plays and reports move to the new account
-- Status: todo
+- Status: in-progress
 - Retries: 0
 - Log:
 
@@ -1512,12 +1512,12 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
 
 ## 4.9 Email through Resend for every auth email (magic link, verification, password reset) when a key is set
-- Precondition (human): Resend API key and a sending domain or test address. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §2 D7
-- Done when: Integration: with a key set the mailer calls Resend, without one it prints the link. Owner sign-off (human, after the build; a dated line in Log): the owner signs off that a magic link email arrived.
+- Done when: Integration (Resend's API stubbed, no real key needed): with a key set the mailer sends each auth email (magic link, verification, reset) to Resend with the right recipient and link, a Resend error is logged and surfaced, without a key it prints the link.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: owner: no real Resend keys for now; build against a stub and move the real keys and the real check to the launch checklist (8.7). Key precondition removed.
 
 ## 4B.G Phase 4B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
@@ -1623,12 +1623,12 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
 
 ## 6.2 Stripe checkout and webhook: monthly, yearly, lifetime; the `payments` table, writes to it and `entitlements`, idempotent; revenue (US cents) and Plus buys in the nightly rollup; the Stripe setup command; the checkout amount from the price settings (inline `price_data`)
-- Precondition (human): Stripe test keys and the Stripe CLI logged in. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.7, §3.3, §3.10
-- Done when: Integration: running the setup command twice (Stripe stubbed) creates the product once; after a price change in settings the next checkout session carries the new amount; a replayed webhook creates one entitlement; deleting a user keeps their payments with no user; a non-dollar payment rolls up in US cents. Owner sign-off (human, after the build; a dated line in Log): the owner signs off that a test-mode purchase unlocks the archive (S6).
+- Done when: Integration: running the setup command twice (Stripe stubbed) creates the product once; after a price change in settings the next checkout session carries the new amount; a replayed webhook creates one entitlement; deleting a user keeps their payments with no user; a non-dollar payment rolls up in US cents. Runtime (end-to-end, Stripe stubbed): a checkout completed through a signed test webhook (a test secret, not a real key) unlocks the archive.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: owner: no real Stripe keys for now; build against a stub and move the real keys and the real check to the launch checklist (8.7). Key precondition removed.
 
 ## 6.3 Stripe billing portal and subscription lifecycle (renew, cancel, expire), refunds and chargebacks (refunds issued in the Stripe dashboard, OQ10)
 - Read: PRD §3.7, §3.3
@@ -1638,12 +1638,13 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
 
 ## 6.4 Paystack checkout and webhook: card subscriptions and lifetime; the Paystack setup command; a plan per price (found by name or created); the manage-subscription link in `billingPortal`
-- Precondition (human): Paystack test keys, OQ3 answered. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Precondition (human): OQ3 answered (the owner's answer is logged on 6.1). `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.7, §3.3, §9
-- Done when: Integration: running the setup command twice (Paystack stubbed) creates each plan once; after a price change the next checkout uses a plan with the new amount and running subscriptions keep theirs; a cancel event keeps Plus to the period end; a renewal moves `activeUntil` on the same entitlement; a refund and a chargeback each revoke Plus; replayed webhook is idempotent; verify-on-return and the webhook together create one entitlement; deleting an account cancels its subscription first. Owner sign-off (human, after the build; a dated line in Log): the owner signs off that a test-mode purchase unlocks Plus (S6).
+- Done when: Integration: running the setup command twice (Paystack stubbed) creates each plan once; after a price change the next checkout uses a plan with the new amount and running subscriptions keep theirs; a cancel event keeps Plus to the period end; a renewal moves `activeUntil` on the same entitlement; a refund and a chargeback each revoke Plus; replayed webhook is idempotent; verify-on-return and the webhook together create one entitlement; deleting an account cancels its subscription first. Runtime (end-to-end, Paystack stubbed): a payment completed through a signed test webhook (a test secret, not a real key) unlocks Plus.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: owner: no real Paystack keys for now; build against a stub and move the real keys and the real check to the launch checklist (8.7). Key precondition removed.
 
 ## 6.5 M-Pesa passes (30 and 365 days, Kenya only, KES prices from settings), nightly expiry and the 3-day reminder email
 - Read: PRD §2 D26, §3.7, §3.10
@@ -1837,7 +1838,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
 
-## 8.7 Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, live payments with one real purchase each and refund, restore tested, legal pages, ads approved or flag off, social sign-in decided and live (OQ18: Clerk or Better Auth; with Better Auth, the Google OAuth keys and, if the facebook flag is on, the Facebook app keys set in production and a real sign-in with each checked; deferred from 4.1a and 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, 20 people first
+## 8.7 Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe, Paystack and Resend (deferred from 4.9, 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6), and a magic link email sent through Resend arrives; then live payments with one real purchase each and refund, restore tested, legal pages, ads approved or flag off, social sign-in decided and live (OQ18: Clerk or Better Auth; with Better Auth, the Google OAuth keys and, if the facebook flag is on, the Facebook app keys set in production and a real sign-in with each checked; deferred from 4.1a and 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, 20 people first
 - Read: PRD §9
 - Done when: Owner sign-off (human, after the build; a dated line in Log): each item signed off by the owner (S9).
 - Status: todo

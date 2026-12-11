@@ -36,6 +36,7 @@ friends, rewarded-ad hints and a super-admin.
 - PRD open questions (2026-12-07): all recommendations in PRD §9.3 accepted except three. Logos (OQ2): logos at launch, "whichever way possible": owner upload, else logo.dev by website domain, else initials. Prices (OQ17): admin settings, not code. M-Pesa (OQ11): Kenya only. OQ3 and OQ4 wait on cards 6.1 and 7.1.
 - Sign-in widened (2026-12-07, at task review): email and password (sign up, forgot, reset, change) and Facebook behind a flag that is off by default are added to Google and magic link. Replaces the "no passwords, no Facebook" part of Q4. Per-entry "hide logo" switch in the admin. Athletes keep initials, no photos (confirmed).
 - Social sign-in keys deferred (2026-12-11): Google and Facebook are built on Better Auth with the providers stubbed; real keys and the choice between Clerk and Better Auth are decided before launch (OQ18, card 8.7).
+- Payment and email keys deferred (2026-12-11): Stripe, Paystack and Resend are built against stubs; real test keys and the real purchase and email checks move to the launch checklist (8.7).
 
 ## Facts found while reading (not decisions)
 - The prototype play-through passes on all three layouts (phone frame 46/46, web 46/46, phone 44/44). One step is timing-flaky in the test script itself (the ad-hint wait), not in the app.
