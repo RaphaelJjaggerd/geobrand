@@ -29,7 +29,7 @@ Models: `scripts/models.env`.
   and say why.
 - Mechanical rules are checks in `verify.sh`; judgement calls are lines in
   `docs/STANDARDS.md`. Do not add rules here.
-- Every closed card logs: built, open decisions taken, stubs, wishes.
+- Every closed card logs: built, open decisions taken, stubs, wishes, and one line per new test saying how it was seen failing.
 
 ## Navigation
 
@@ -39,6 +39,7 @@ Models: `scripts/models.env`.
 - Geo engine: `src/shared/geo/engine/`; geo view: `src/shared/geo/view/`.
 - Admin: `src/features/admin/` (each server function in `functions.ts` calls one action; actions in `*.server.ts`; input schemas in `inputs.ts`); routes in `src/routes/admin/_panel/`.
 - Accounts: `src/features/account/`; signing in from a test: `tests/setup/auth-app.ts` (integration), `e2e/sign-in-by-link.ts` and `e2e/sign-in-as-owner.ts`.
+- Background jobs and their schedules: `src/jobs.ts`; nightly stats: `src/features/stats/`.
 - UI kit and app shell: `src/shared/ui/` (gallery at `/dev/ui`); runtime tests: `e2e/`.
 
 ## Commands

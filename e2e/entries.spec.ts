@@ -152,6 +152,16 @@ test('a filter value the list does not know is ignored, and the others still app
   await expect(page.getByRole('rowheader')).toHaveText(['Eliud Kipchoge'])
 })
 
+test('a search with a null byte in it is ignored on the entries list', async ({
+  page,
+  request,
+}) => {
+  await signInAsOwner(page, request)
+  await page.goto('/admin/entries?search=%00')
+  await expect(page.getByRole('heading', { name: 'Entries' })).toBeVisible()
+  await expect(page.getByLabel('Search by name')).toHaveValue('')
+})
+
 test('the entries list names the category as the filter does', async ({ page, request }) => {
   await signInAsOwner(page, request)
   await page.goto('/admin/entries?search=kipchoge')

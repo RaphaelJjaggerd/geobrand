@@ -56,6 +56,20 @@ test('the owner finds a player, bans, unbans and deletes them', async ({
   await owner.dispose()
 })
 
+test('a search with a null byte in it is ignored on the players list', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const owner = await playwright.request.newContext({ baseURL })
+  await signInAsOwner(page, owner)
+
+  await page.goto('/admin/players?search=%00')
+
+  await expect(page.getByLabel('Search by email or nickname')).toHaveValue('')
+  await owner.dispose()
+})
+
 // ids typed into the address bar that name no player (docs/STANDARDS.md: back to the list)
 for (const [what, id] of [
   ['longer than any id', 'x'.repeat(101)],

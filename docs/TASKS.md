@@ -1779,7 +1779,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4B.G Phase 4B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -1806,8 +1806,35 @@ sign-off line from the owner is in that card's Log, e.g.
   5. Log every decision, including "nothing".
 - Log:
   2026-12-11: from 4.7 review: a bad id in the address bar reaching the bare error page has now been returned or flagged on 3.2, 3.3 and 4.7. Make it mechanical: one shared "not found or invalid id goes to the list" loader helper, or a verify check that every `_panel/*.$id.tsx` route has an end-to-end case with an over-long id.
+  2026-12-11: gate closed.
+  1. Wishes: one list of tables for the integration tests to truncate (4.6, 4.7, 4.8a, 4.8b); one shared helper for escaping a search term (4.7; built on its retry); one shared loader helper that sends a not-found or refused id to the list (4.7). 4.9 had none.
+  2. Parked list: nothing comes back. No wish matches a trigger in §8 (`git remote -v` is empty, so CI stays parked). Gaps: `crowdStats({ roundId })` (§3.5) is not built (4.6 log); the reveal gets its numbers from `guess` and I know of no screen that needs the call, so no card.
+  3. Retro. Two returns, no blocked card (4.9's key precondition was removed by the owner).
+     - 4.6, a test that passed with its named case broken: judgement, already a line in `docs/STANDARDS.md`. No new line.
+     - 4.7, a bad id in the address bar reaching the bare error page (also 3.2, 3.3): mechanical, new card 5.0. A check rather than the shared loader helper, since a helper does not make the next route use it.
+     - "Seen failing" one line per test, which the 4A.G review asked this gate to watch: missed again on 4.7 and 4.9. `/task` does not read the standards, so the line is now in AGENTS.md's list of what every closed card logs.
+     Open findings swept. Fixed here:
+     - `?search=%00` on Entries and on Players showed the error page (4.7 log, "not tried"): the filter is now ignored, as other bad filters are. New tests, both run before the fix and failing at phone and web, passing after:
+       "a search with a null byte in it is ignored on the entries list": no Entries heading.
+       "a search with a null byte in it is ignored on the players list": no search box.
+     Carried: the `nightly-stats` queue name to 6.5 (4.6); `MAIL_FROM` to 8.4 (4.9); the `T1` and `XX` country labels to 8.5 (4.8a).
+     Left, as code, tests or speed with nothing a user would meet now: two queries per entry in the rollup (4.6); the SQL-inserted play and the untested server-side null byte refusal (4.7); the error message matched across the server function boundary (4.7, safe while the route checks the id first); Analytics screen cells not seen in a browser, scans on each load, names, and the unlogged D15 origin-country case (4.8a); copied formatters, a missing space, an end-to-end test that would fail across 00:00 UTC (4.8b); the reset link never opened in its test (4.9). A day with no stats and a day of zeros both draw no column (4.8b): the picked-day text tells them apart, as logged there.
+     The truncate-list wish is friction with the project's tooling: no card (limit 2).
+     `AGENTS.md`: nothing deleted; one navigation line for background jobs and nightly stats.
+  4. Limits: one card, 5.0. Its criterion needs only the owner; it guards against an error page the owner has met in review three times; it is a small check; Phase 5 now has 5 cards and its gate. Lines: product 11,446 (tracked `src/` without `*.test.*`, `*.int.*`, fixtures and the route tree), tooling 750 (`scripts/`, `eslint/`, `eslint.config.js`).
+  5. Decisions: one new card (5.0), no parked item, no new standard, no `verify.sh` change in this card.
+     `pnpm format` and `verify.sh` pass. `bash scripts/smoke.sh --repeat-each=3`: 495 passed, 3 skipped.
+  Wish: nothing new.
 
 # Phase 5: M5 archive and practice
+
+## 5.0 A check that every page route with a parameter has an over-long value case
+- Read: docs/STANDARDS.md, scripts/verify.sh
+- Done when: `verify.sh` fails, naming the route, when a `.tsx` route under `src/routes/` with a `$` parameter has no end-to-end case that opens it with an over-long value and expects a list. It passes with `entry.$id.tsx` and `player.$id.tsx` covered. Seen failing with one of their cases removed.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from 4B.G: a bad id reaching the bare error page came up on 3.2, 3.3 and 4.7 (4.7 was returned for it). The cases are in `e2e/entries.spec.ts` (entry) and `e2e/admin-players.spec.ts` (player); `src/routes/api/` is not a screen.
 
 ## 5.1 Entitlements table and core `isPlus`; Archive list and replay with the 7 day rule
 - Read: PRD §3.1, §3.3, §3.4, §3.5
@@ -1915,6 +1942,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-11: from 4.6: the nightly expiry and reminder step goes on the `nightly-stats` queue in `src/jobs.ts` (03:00 UTC only), not on `nightly`, which also runs at app start.
+  2026-12-11: from 4B.G (4.6 review): this is the first non-stats step on that queue, so rename it (for example `nightly-0300`) and fix the comment, unless an earlier card already has.
 
 ## 6.6 Provider by country with the switch on the plans page
 - Read: PRD §3.7
@@ -2079,6 +2107,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-09: from 1A.2 review: decide what the `DATABASE_URL` fallback message should say to an operator.
+  2026-12-11: from 4B.G (4.9 review): set `MAIL_FROM` to an address on the sending domain along with `RESEND_API_KEY`. Without it mail goes from `onboarding@resend.dev`, which Resend delivers only to the account owner, and a failed verification or reset mail shows only in the log.
 
 ## 8.4b Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface
 - Read: PRD §3.13, §3.9, §9
@@ -2094,6 +2123,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4B.G (4.8a review): Cloudflare sends `T1` for Tor and `XX` for unknown. On Analytics (`features/admin/Analytics.tsx`) `T1` reads "Not known", the same as no country, so two rows can share that label, and `XX` reads "Unknown Region".
 
 ## 8.6 Monitoring: Sentry in production, uptime checks on health and the rooms service
 - Precondition (human): Sentry project and uptime account. `/task` blocks here until a dated sign-off line from the owner appears in Log.

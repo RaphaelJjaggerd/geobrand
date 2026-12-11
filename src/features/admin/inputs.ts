@@ -4,8 +4,10 @@ import { z } from 'zod'
 export const ENTRIES_PAGE_SIZE = 50
 
 const blank = (value: unknown) => (value === '' ? undefined : value)
+// Postgres refuses a null byte in text
+const noNullByte = (value: string) => !value.includes('\0')
 // a search such as 2022 reaches here as a number, once the address bar's JSON is read
-const text = z.coerce.string().trim().max(100)
+const text = z.coerce.string().trim().max(100).refine(noNullByte)
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema.optional())
 // a filter comes from the address bar, where anything can be typed: a bad one is ignored
 const filtering = <T extends z.ZodType>(schema: T) => optional(schema).catch(undefined)
@@ -35,14 +37,8 @@ export const playersFilter = z.object({
 })
 export type PlayersFilter = z.input<typeof playersFilter>
 
-// the auth library makes the ids, so they are text. Postgres refuses a null byte in text
-export const playerId = z.object({
-  id: z
-    .string()
-    .min(1)
-    .max(100)
-    .refine((id) => !id.includes('\0')),
-})
+// the auth library makes the ids, so they are text
+export const playerId = z.object({ id: z.string().min(1).max(100).refine(noNullByte) })
 export const playerBan = playerId.extend({ banned: z.boolean() })
 
 const place = {
