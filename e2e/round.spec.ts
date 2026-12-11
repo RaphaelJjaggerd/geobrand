@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import postgres from 'postgres'
 
+import { localDate } from '../src/features/play/local-date'
 import { dropPin, lockButton } from './pin'
 
 // plays one entry and returns the points it scored
@@ -14,25 +16,42 @@ async function playEntry(page: Page, last: boolean) {
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
 
-test('a guest plays five entries, sees the results and copies the share text', async ({ page }) => {
-  await page.goto('/play')
-  for (let i = 0; i < 5; i++) {
-    await expect(page.getByRole('list', { name: 'Progress' })).toContainText(`${i + 1}: playing`)
-    await playEntry(page, i === 4)
-  }
+test('a guest plays five entries, sees the results and copies the share text', async ({
+  page,
+}, testInfo) => {
+  // somebody else who finished today's round with nothing, so there is a player to compare with
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  const today = localDate()
+  const [rival] = await db`
+    insert into plays (round_id, mode, started_at, finished_at, total, client_date)
+    select id, 'daily', now(), now(), 0, ${today} from rounds where date = ${today}
+    returning id`
+  let total: string
+  try {
+    await page.goto('/play')
+    for (let i = 0; i < 5; i++) {
+      await expect(page.getByRole('list', { name: 'Progress' })).toContainText(`${i + 1}: playing`)
+      await playEntry(page, i === 4)
+    }
 
-  await expect(page.getByTestId('results-title')).toHaveText(
-    /Brand master!|Sharp eye!|Getting there|Tough round/,
-  )
-  await expect(page.getByRole('list', { name: 'Your answers' }).getByRole('listitem')).toHaveCount(
-    5,
-  )
-  // a grade is said in words, with a legend
-  await expect(page.getByText('RegionCountryMissed', { exact: true })).toBeVisible()
-  await expect(
-    page.getByRole('list', { name: 'Your answers' }).getByText(/^(Region|Country|Missed)$/),
-  ).toHaveCount(5)
-  const total = (await page.getByTestId('results-total').innerText()).split('/')[0]!.trim()
+    await expect(page.getByTestId('results-title')).toHaveText(
+      /Brand master!|Sharp eye!|Getting there|Tough round/,
+    )
+    await expect(
+      page.getByRole('list', { name: 'Your answers' }).getByRole('listitem'),
+    ).toHaveCount(5)
+    // a grade is said in words, with a legend
+    await expect(page.getByText('RegionCountryMissed', { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('list', { name: 'Your answers' }).getByText(/^(Region|Country|Missed)$/),
+    ).toHaveCount(5)
+    total = (await page.getByTestId('results-total').innerText()).split('/')[0]!.trim()
+    await expect(page.getByTestId('results-better')).toHaveText(/^Better than \d+% of players\.$/)
+    await page.screenshot({ path: testInfo.outputPath('results.png') })
+  } finally {
+    await db`delete from plays where id = ${rival!.id}`
+    await db.end()
+  }
 
   await page.getByRole('button', { name: 'Share result' }).click()
   await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible()

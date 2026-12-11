@@ -1,11 +1,13 @@
 // A player's round on the server (PRD §3.5): the play, the entry shown, the guess.
 // Callers pass who is asking, the time and the map, so tests choose them.
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { isLocalDate } from '~/core/dates'
 import { isPlus } from '~/core/plus'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
+import { notBanned } from '~/shared/db/not-banned'
+import { user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
 
@@ -225,8 +227,34 @@ export async function hint(db: Db, { userId, now }: Caller, input: unknown) {
   return { idx, countries: answerCountries(entry!), msLeft }
 }
 
+/**
+ * The share, in whole percent rounded down, of the other players of the round's daily play
+ * who scored less than `total`; null when nobody else has finished it. Guests count.
+ */
+async function betterThan(db: Db, { userId, now }: Caller, roundId: number, total: number) {
+  const [found] = await db
+    .select({
+      others: sql`count(*)`.mapWith(Number),
+      below: sql`count(*) filter (where ${plays.total} < ${total})`.mapWith(Number),
+    })
+    .from(plays)
+    // left: a deleted account's plays have no user, and still count
+    .leftJoin(user, eq(user.id, plays.userId))
+    .where(
+      and(
+        eq(plays.roundId, roundId),
+        eq(plays.mode, 'daily'),
+        isNotNull(plays.finishedAt),
+        or(isNull(plays.userId), ne(plays.userId, userId)),
+        notBanned(now),
+      ),
+    )
+  return found!.others ? Math.floor((100 * found!.below) / found!.others) : null
+}
+
 /** Every filled row of the play, as its reveal, and the total. Unfilled rows say nothing. */
-export async function playResult(db: Db, { userId, map }: Caller & { map: Geo }, input: unknown) {
+export async function playResult(db: Db, caller: Caller & { map: Geo }, input: unknown) {
+  const { userId, map } = caller
   const { playId } = playInput.parse(input)
   const play = await ownPlay(db, playId, userId)
   const rows = (await guessRows(db, playId)).filter((row) => row.guessedAt)
@@ -246,6 +274,7 @@ export async function playResult(db: Db, { userId, map }: Caller & { map: Geo },
     roundNumber: round!.number,
     total: play.total,
     finished: play.finishedAt !== null,
+    betterThan: play.finishedAt ? await betterThan(db, caller, round!.id, play.total) : null,
     guesses: rows.map((row) => {
       const entry = found.find((e) => e.id === row.entryId)!
       const pin = row.lat !== null && row.lon !== null ? { lat: row.lat, lon: row.lon } : null

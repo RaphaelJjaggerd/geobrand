@@ -6,7 +6,7 @@ import { createDb } from '~/shared/db/client'
 import { categories, entries, guesses, plays, rounds, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
-import { myStats } from './stats.server'
+import { leaderboard, myStats } from './stats.server'
 
 const db = createDb(databaseUrl())
 
@@ -66,7 +66,13 @@ let number = 0
 async function played(
   userId: string,
   date: string,
-  { total = 3000, mode = 'daily' as 'daily' | 'archive', finished = true, on = date } = {},
+  {
+    total = 3000,
+    mode = 'daily' as 'daily' | 'archive',
+    finished = true,
+    on = date,
+    time = '10:00',
+  } = {},
 ) {
   const [existing] = await db
     .select()
@@ -80,7 +86,7 @@ async function played(
         .values({ date, number: ++number, entryIds: [entryId], source: 'auto' })
         .returning()
     )[0]!
-  const at = new Date(`${on}T10:00:00Z`)
+  const at = new Date(`${on}T${time}:00Z`)
   const [play] = await db
     .insert(plays)
     .values({
@@ -206,5 +212,94 @@ describe('the other numbers', () => {
 
   it('refuses a date that is not today anywhere', async () => {
     await expect(stats('ann', daysAgo(3))).rejects.toThrow('not today anywhere')
+  })
+})
+
+/** An account with a nickname, `ban` being its ban columns. */
+const account = (id: string, ban: { banned?: boolean; banExpires?: Date } = {}) =>
+  db
+    .insert(user)
+    .values({ id, name: id, nickname: id, email: `${id}@example.com`, isAnonymous: false, ...ban })
+
+const board = (userId = 'ann', date = today) => leaderboard(db, { userId, now }, { date })
+const names = async () => (await board()).top.map((row) => row.nickname)
+
+describe("today's leaderboard", () => {
+  beforeEach(async () => {
+    await db
+      .update(user)
+      .set({ nickname: 'Ann' })
+      .where(sql`${user.id} = 'ann'`)
+  })
+
+  it('ranks the scores of the day, highest first, and marks the caller', async () => {
+    await account('bea')
+    await played('ann', today, { total: 3000 })
+    await played('bea', today, { total: 4000 })
+
+    const ann = { rank: 2, nickname: 'Ann', total: 3000, you: true }
+    expect(await board()).toEqual({
+      top: [{ rank: 1, nickname: 'bea', total: 4000, you: false }, ann],
+      own: ann,
+      toPlay: false,
+    })
+  })
+
+  it('never lists a guest', async () => {
+    await played('gus', today, { total: 5000 })
+    await played('ann', today)
+
+    expect(await names()).toEqual(['Ann'])
+    expect(await board('gus')).toMatchObject({ own: null, toPlay: false })
+  })
+
+  it('never lists a banned user, until the ban has run out', async () => {
+    await account('forever', { banned: true })
+    await account('still', { banned: true, banExpires: new Date('2026-03-11T00:00:00Z') })
+    await account('over', { banned: true, banExpires: new Date('2026-03-09T00:00:00Z') })
+    for (const id of ['forever', 'still', 'over']) await played(id, today, { total: 5000 })
+    await played('ann', today)
+
+    expect(await names()).toEqual(['over', 'Ann'])
+    expect(await board('forever')).toMatchObject({ own: null, toPlay: false })
+  })
+
+  it('ranks equal totals by the earlier finish', async () => {
+    await account('late')
+    await account('early')
+    await played('late', today, { time: '11:00' })
+    await played('early', today, { time: '09:00' })
+    await played('ann', today, { time: '10:00' })
+
+    expect(await names()).toEqual(['early', 'Ann', 'late'])
+  })
+
+  it('holds only finished daily plays of that day', async () => {
+    await account('unfinished')
+    await account('replayer')
+    await account('yesterday')
+    await played('unfinished', today, { finished: false })
+    await played('replayer', today, { mode: 'archive' })
+    await played('yesterday', daysAgo(1))
+
+    expect(await board()).toEqual({ top: [], own: null, toPlay: true })
+  })
+
+  it('gives a caller outside the top 50 their own row', async () => {
+    for (let i = 1; i <= 51; i++) {
+      await account(`p${i}`)
+      await played(`p${i}`, today, { total: 4000 })
+    }
+    await played('ann', today, { total: 100 })
+
+    const { top, own } = await board()
+
+    expect(top).toHaveLength(50)
+    expect(top.some((row) => row.you)).toBe(false)
+    expect(own).toEqual({ rank: 52, nickname: 'Ann', total: 100, you: true })
+  })
+
+  it('refuses a date that is not today anywhere', async () => {
+    await expect(board('ann', daysAgo(3))).rejects.toThrow('not today anywhere')
   })
 })

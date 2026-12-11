@@ -53,6 +53,12 @@ export function Results({ result, onHome }: { result: RoundResult; onHome: () =>
             {result.total.toLocaleString('en-US')}
             <span className="text-xl"> / 5,000</span>
           </output>
+          {/* said only when there is somebody to compare with */}
+          {result.betterThan !== null && (
+            <p data-testid="results-better" className="text-sm font-bold">
+              Better than {result.betterThan}% of players.
+            </p>
+          )}
         </Panel>
 
         <p className="flex items-center justify-center gap-2 text-[13px]">

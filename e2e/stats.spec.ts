@@ -57,13 +57,54 @@ test('Stats shows an account its streak, numbers and last rounds', async ({
   }
 })
 
+test("Stats shows an account on today's leaderboard", async ({ page, request }, testInfo) => {
+  const email = `ranked-${testInfo.project.name}-${Date.now()}@example.com`
+  // as long as a nickname may be, to see that the row holds it
+  const nickname = 'Wilhelmina Achterberg-Mwangi J'
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    await open(page)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await signInByLink(page, request, email)
+    const [account] = await db`
+      update "user" set nickname = ${nickname} where email = ${email} returning id`
+
+    await page.getByRole('link', { name: 'Stats' }).click()
+    await expect(page.getByText("Play today's round to get on the board.")).toBeVisible()
+
+    const today = localDate()
+    await db`
+      insert into plays (user_id, round_id, mode, started_at, finished_at, total, client_date)
+      select ${account!.id}, id, 'daily', now(), now(), 4999, ${today}
+      from rounds where date = ${today}`
+    await page.reload()
+
+    const own = page
+      .getByRole('list', { name: "Today's leaderboard" })
+      .getByRole('listitem')
+      .filter({ hasText: `${nickname} (you)` })
+    await expect(own).toContainText('4,999')
+    await expect(page.getByText("Play today's round to get on the board.")).toBeHidden()
+    // the score is not pushed off the side by the long name
+    const box = (await own.getByText('4,999').boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    await own.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: testInfo.outputPath('leaderboard.png') })
+  } finally {
+    // off the board again, so later runs start without it
+    await db`delete from "user" where email = ${email}`
+    await db.end()
+  }
+})
+
 test('Stats gives a guest no streak and offers to sign in', async ({ page }, testInfo) => {
   await open(page)
   await page.getByRole('link', { name: 'Stats' }).click()
 
   await expect(page.getByText('Finish a round and its score shows here.')).toBeVisible()
   await expect(page.getByTestId('tiles')).not.toContainText('Day streak')
-  await page.screenshot({ path: testInfo.outputPath('stats-guest.png') })
+  await expect(page.getByText('Sign in to appear on the leaderboard.')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('stats-guest.png'), fullPage: true })
   await page.getByRole('button', { name: 'Sign in to keep a streak' }).click()
   await expect(sheet(page).getByTestId('sign-in-reason')).toContainText('keeps your streak')
 })

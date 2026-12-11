@@ -1,4 +1,4 @@
-// Your numbers and your last rounds (PRD §3.12).
+// Your numbers, your last rounds and today's leaderboard (PRD §3.12).
 import { useEffect, useState } from 'react'
 
 import { ensureGuest, SignInSheet, type SignInReason } from '~/features/account'
@@ -10,6 +10,7 @@ import { Tile } from '~/shared/ui/Tile'
 
 import { myStats } from './functions'
 import { LastRounds } from './LastRounds'
+import { Leaderboard } from './Leaderboard'
 
 type Numbers = Awaited<ReturnType<typeof myStats>>
 
@@ -69,6 +70,7 @@ export function Stats() {
                 <p>Finish a round and its score shows here.</p>
               </Panel>
             )}
+            <Leaderboard guest={stats.streak === null} onSignIn={() => setSignIn('account')} />
           </>
         )}
       </div>

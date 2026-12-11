@@ -281,6 +281,67 @@ describe('playResult', () => {
   })
 })
 
+describe('how a score compares', () => {
+  /** Plays the whole round, pinning the first `right` entries on the spot and no others. */
+  async function finish(userId: string, right: number) {
+    const { playId } = await startRound(db, as(userId), daily)
+    for (let idx = 0; idx < 5; idx++) {
+      await nextEntry(db, as(userId), { playId })
+      await guess(db, as(userId), { playId, idx, ...(idx < right ? pinOn(idx) : {}) })
+    }
+    return playId
+  }
+
+  const join = (...names: string[]) =>
+    db.insert(user).values(names.map((id) => ({ id, name: id, email: `${id}@guest.invalid` })))
+
+  const betterThan = async (playId: number) =>
+    (await playResult(db, as('ann', later(60)), { playId })).betterThan
+
+  it('is the share of the other players who scored less, rounded down', async () => {
+    await join('cat', 'dan')
+    const playId = await finish('ann', 2)
+    await finish('bob', 0)
+    await finish('cat', 2)
+    await finish('dan', 1)
+
+    // bob and dan scored less; cat scored the same
+    expect(await betterThan(playId)).toBe(66)
+  })
+
+  it('is nothing with no other player to have finished', async () => {
+    const playId = await finish('ann', 2)
+    await shown('bob')
+
+    expect(await betterThan(playId)).toBeNull()
+  })
+
+  it('leaves banned players out', async () => {
+    await join('cat')
+    const playId = await finish('ann', 2)
+    await finish('bob', 0)
+    await finish('cat', 5)
+    await db.update(user).set({ banned: true }).where(eq(user.id, 'cat'))
+
+    expect(await betterThan(playId)).toBe(100)
+  })
+
+  it('still counts a player who has since deleted their account', async () => {
+    const playId = await finish('ann', 2)
+    await finish('bob', 0)
+    await db.delete(user).where(eq(user.id, 'bob'))
+
+    expect(await betterThan(playId)).toBe(100)
+  })
+
+  it('is nothing while the round is unfinished', async () => {
+    await finish('bob', 0)
+    const playId = await shown()
+
+    expect(await betterThan(playId)).toBeNull()
+  })
+})
+
 describe('todayStatus', () => {
   it('is finished only after the fifth guess', async () => {
     expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: false, roundNumber: 10 })

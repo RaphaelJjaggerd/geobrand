@@ -1525,10 +1525,29 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.5 Today's leaderboard (accounts only, no banned) and "better than x%" on results
 - Read: PRD §2 D20, §3.5, §3.6
 - Done when: Integration: guests and banned users never appear; percentile is hidden with no other players; equal totals rank by the earlier finish; a caller outside the top 50 gets their own row; an impossible date is refused
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 1B.1: "better than x%" is a real number or nothing (made-in-ui F10).
+  2026-12-11: Built: `leaderboard({ date })` (`features/stats/stats.server.ts`) ranks the day's finished daily plays of accounts that are not banned, and returns the top 50, the caller's own row and `toPlay`. The Stats screen lists it under the last rounds (`Leaderboard.tsx`). `playResult` now returns `betterThan`, which Results shows under the score as "Better than x% of players.", or not at all. The ban rule both use is `shared/db/not-banned.ts`.
+  Integration tests, each seen failing with this one change made and then undone:
+  - "ranks the scores of the day, highest first, and marks the caller": order turned to ascending.
+  - "never lists a guest": the `isAnonymous` filter removed.
+  - "never lists a banned user, until the ban has run out": `notBanned` removed from the leaderboard.
+  - "ranks equal totals by the earlier finish": `finishedAt` ordered descending.
+  - "holds only finished daily plays of that day": the daily mode filter removed.
+  - "gives a caller outside the top 50 their own row": the caller's row dropped from the query.
+  - "refuses a date that is not today anywhere" (leaderboard): its date check removed.
+  - "is the share of the other players who scored less, rounded down": `<` changed to `<=`.
+  - "is nothing with no other player to have finished": the finished filter removed.
+  - "leaves banned players out": `notBanned` removed from `betterThan`.
+  - "still counts a player who has since deleted their account": left join made an inner join.
+  - "is nothing while the round is unfinished": the `finishedAt` condition forced true.
+  End-to-end, all run at phone and web with the leaderboard and the results line taken out, and failed: "Stats shows an account on today's leaderboard" (new, with a 30 character nickname), "Stats gives a guest no streak and offers to sign in" (now also looks for the leaderboard note) and "a guest plays five entries..." (now also looks for the percentage).
+  `pnpm format` and `verify.sh` pass; full `smoke.sh`: 143 passed, 1 skipped. Screenshots of Results, the account's board and the guest's Stats viewed at phone and web. At phone width a 30 character name is cut with an ellipsis, which also hides "(you)"; the row's lime fill still marks it and the score stays in view.
+  Open decisions taken: "better than x%" compares with everybody else who finished that round's daily play, guests and deleted accounts included, banned users not; it is the share who scored strictly less, rounded down, so "0%" shows when nobody scored less. A ban that has run out no longer hides anyone. A row with no nickname reads "Player". The prototype's "Sample players" note is dropped; its other two notes are kept, and an empty board says "Nobody is on today's board yet."
+  Stubs: none. Banning from admin is 4.7.
+  Wish: none new.
 
 ## 4A.G Phase 4A gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
