@@ -18,7 +18,7 @@ const WORD: Record<Grade, string> = { good: 'Region', close: 'Country', bad: 'Mi
 function answerLine(g: RoundResult['guesses'][number]) {
   if (g.timedOut) return 'Out of time'
   const answer = g.answers[g.matched === 'origin' ? 1 : 0] ?? g.answers[0]
-  return answer ? `${answer.city}, ${answer.c}` : ''
+  return answer ? [answer.city, answer.c].filter(Boolean).join(', ') : ''
 }
 
 export function Results({ result, onHome }: { result: RoundResult; onHome: () => void }) {

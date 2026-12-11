@@ -49,8 +49,15 @@ export async function startRound(
   const { mode, tz } = start
   const today = start.mode === 'daily' ? start.date : start.today
   if (!isLocalDate(today, now)) throw new Error('That date is not today anywhere')
-  if (start.mode === 'practice') {
-    const play = await practicePlay(db, { userId, now, random }, today, { tz, ipCountry })
+  if (start.mode === 'practice' || start.mode === 'places') {
+    // places have no entries: the browser picks them (§3.4)
+    const entryIds = start.mode === 'practice' ? await practicePick(db, today, random) : null
+    const play = await countedPlay(db, { userId, now }, today, {
+      mode: start.mode,
+      entryIds,
+      tz,
+      ipCountry,
+    })
     return { playId: play.id, idx: 0 }
   }
   const { date } = start
@@ -77,18 +84,8 @@ export async function startRound(
 
 type NewPlay = typeof plays.$inferInsert & { userId: string; roundId: number }
 
-/**
- * A new brands practice play (§3.4): five entries picked here, none from yesterday's, today's
- * or tomorrow's round, and the day's count raised in the same transaction. Without Plus the
- * count stops at the `practicePerDay` setting. A pick that fails uses no round of the allowance.
- */
-async function practicePlay(
-  db: Db,
-  { userId, now, random }: Caller & { random: () => number },
-  today: string,
-  { tz, ipCountry }: { tz: string | undefined; ipCountry: string | null },
-) {
-  const [limit, plus] = [(await readSettings(db)).practicePerDay, await hasPlus(db, userId, now)]
+/** Five entries for brands practice, none from yesterday's, today's or tomorrow's round. */
+async function practicePick(db: Db, today: string, random: () => number) {
   const held = await db
     .select({ entryIds: rounds.entryIds })
     .from(rounds)
@@ -98,12 +95,37 @@ async function practicePlay(
     .select({ id: entries.id, tier: entries.tier, kind: entries.kind })
     .from(entries)
     .where(eq(entries.status, 'live'))
-  const { entryIds } = pickRound(
+  return pickRound(
     today,
     live.filter((entry) => !off.has(entry.id)),
     [],
     random,
-  )
+  ).entryIds
+}
+
+/**
+ * A new practice play, brands or places (§3.4), with the day's count raised in the same
+ * transaction. Without Plus the count stops at the `practicePerDay` setting; brands and places
+ * share it. A pick that fails (made before this) uses no round of the allowance.
+ */
+async function countedPlay(
+  db: Db,
+  { userId, now }: Caller,
+  today: string,
+  {
+    mode,
+    entryIds,
+    tz,
+    ipCountry,
+  }: {
+    mode: 'practice' | 'places'
+    entryIds: number[] | null
+    tz: string | undefined
+    ipCountry: string | null
+  },
+) {
+  const limit = (await readSettings(db)).practicePerDay
+  const plus = await hasPlus(db, userId, now)
 
   return db.transaction(async (tx) => {
     // one statement, so two calls at once cannot both take the last round
@@ -121,7 +143,7 @@ async function practicePlay(
       .insert(plays)
       .values({
         userId,
-        mode: 'practice',
+        mode,
         startedAt: now,
         clientDate: today,
         tz,
@@ -222,6 +244,8 @@ export async function nextEntry(
 ) {
   const { playId } = playInput.parse(input)
   const play = await ownPlay(db, playId, userId)
+  // a places round is picked and scored in the browser
+  if (play.mode === 'places') throw new Error('A places round has no entries')
   const timer = await timerMs(db)
 
   let rows = await guessRows(db, playId)

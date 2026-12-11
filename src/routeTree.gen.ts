@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as DevRouteImport } from './routes/dev'
+import { Route as PlacesRouteImport } from './routes/places'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as StatsRouteImport } from './routes/stats'
@@ -49,6 +50,11 @@ const ArchiveRoute = ArchiveRouteImport.update({
 const DevRoute = DevRouteImport.update({
   id: '/dev',
   path: '/dev',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlacesRoute = PlacesRouteImport.update({
+  id: '/places',
+  path: '/places',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlayRoute = PlayRouteImport.update({
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/dev': typeof DevRouteWithChildren
+  '/places': typeof PlacesRoute
   '/play': typeof PlayRoute
   '/reset-password': typeof ResetPasswordRoute
   '/stats': typeof StatsRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/dev': typeof DevRouteWithChildren
+  '/places': typeof PlacesRoute
   '/play': typeof PlayRoute
   '/reset-password': typeof ResetPasswordRoute
   '/stats': typeof StatsRoute
@@ -227,6 +235,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/dev': typeof DevRouteWithChildren
+  '/places': typeof PlacesRoute
   '/play': typeof PlayRoute
   '/reset-password': typeof ResetPasswordRoute
   '/stats': typeof StatsRoute
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/dev'
+    | '/places'
     | '/play'
     | '/reset-password'
     | '/stats'
@@ -285,6 +295,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/dev'
+    | '/places'
     | '/play'
     | '/reset-password'
     | '/stats'
@@ -312,6 +323,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/dev'
+    | '/places'
     | '/play'
     | '/reset-password'
     | '/stats'
@@ -341,6 +353,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArchiveRoute: typeof ArchiveRoute
   DevRoute: typeof DevRouteWithChildren
+  PlacesRoute: typeof PlacesRoute
   PlayRoute: typeof PlayRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   StatsRoute: typeof StatsRoute
@@ -374,6 +387,13 @@ declare module '@tanstack/react-router' {
       path: '/dev'
       fullPath: '/dev'
       preLoaderRoute: typeof DevRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/places': {
+      id: '/places'
+      path: '/places'
+      fullPath: '/places'
+      preLoaderRoute: typeof PlacesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/play': {
@@ -588,6 +608,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchiveRoute: ArchiveRoute,
   DevRoute: DevRouteWithChildren,
+  PlacesRoute: PlacesRoute,
   PlayRoute: PlayRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   StatsRoute: StatsRoute,

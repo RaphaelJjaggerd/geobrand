@@ -11,7 +11,11 @@ export const startInput = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('daily'), date, tz }),
   z.object({ mode: z.literal('archive'), date, today: date, tz }),
   z.object({ mode: z.literal('practice'), today: date, tz }),
+  z.object({ mode: z.literal('places'), today: date, tz }),
 ])
+
+/** A places round's total is the browser's own count, so only its range is checked. */
+export const finishPlacesInput = z.object({ playId, total: z.int().min(0).max(5000) })
 
 export const dayInput = z.object({ date })
 

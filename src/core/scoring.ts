@@ -67,9 +67,13 @@ function points(country: boolean, region: boolean, d: number, hinted: boolean) {
   return hinted ? Math.min(pts, RULES.HINT_CAP) : pts
 }
 
-// score one pin against every right answer and keep the best. No pin when time ran out.
-export function scoreGuess(
-  entry: ScoredEntry,
+/**
+ * Score one pin against every right answer and keep the best. No pin when time ran out.
+ * `whole` is a places answer: 'country' or 'region' takes a pin anywhere inside it, with no
+ * 25 km rule (PRD §3.4).
+ */
+export function scoreAnswers(
+  list: (Answer & { whole?: 'country' | 'region' })[],
   pin: Pin | null,
   hinted: boolean,
   map: ScoringMap,
@@ -77,17 +81,20 @@ export function scoreGuess(
   let best: Score = { pts: 0, km: null, country: false, region: false, ai: 0 }
   if (!pin) return best
   const under = map.hit(pin.lat, pin.lon)
-  answers(entry).forEach((a, ai) => {
+  list.forEach((a, ai) => {
     const d = map.km(pin.lat, pin.lon, a.lat, a.lon),
-      near = d <= RULES.NEAR_KM
+      near = !a.whole && d <= RULES.NEAR_KM
     const country = near || under?.c === a.c,
-      region = near || (country && under?.r === a.r)
+      region = near || (country && (a.whole === 'country' || under?.r === a.r))
     const pts = points(country, region, d, hinted)
     if (best.km === null || pts > best.pts || (pts === best.pts && d < best.km))
       best = { pts, km: d, country, region, ai }
   })
   return best
 }
+
+export const scoreGuess = (entry: ScoredEntry, pin: Pin | null, hinted: boolean, map: ScoringMap) =>
+  scoreAnswers(answers(entry), pin, hinted, map)
 
 /** Whether a stored guess was in the right region of the answer it was scored against. */
 export function inRightRegion(

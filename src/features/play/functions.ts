@@ -10,8 +10,9 @@ import { loadGeo } from '~/shared/geo/engine/load-file'
 import { now } from '~/shared/platform/clock'
 import { ipCountry } from '~/shared/platform/ip-country'
 
-import { dayInput, guessInput, hintInput, playInput, startInput } from './inputs'
+import { dayInput, finishPlacesInput, guessInput, hintInput, playInput, startInput } from './inputs'
 import { logoDevToken, logosOn } from './logo.server'
+import * as places from './places.server'
 import * as plays from './plays.server'
 import * as stickers from './stickers.server'
 
@@ -63,3 +64,11 @@ export const homeStickers = createServerFn({ method: 'GET' }).handler(() =>
 export const todayStatus = createServerFn({ method: 'POST' })
   .validator(dayInput)
   .handler(async ({ data }) => plays.todayStatus(db(), await caller(), data))
+
+export const placesSet = createServerFn({ method: 'GET' }).handler(() =>
+  places.placesSet(db(), { map: map() }),
+)
+
+export const finishPlaces = createServerFn({ method: 'POST' })
+  .validator(finishPlacesInput)
+  .handler(async ({ data }) => places.finishPlaces(db(), await caller(), data))

@@ -1,5 +1,6 @@
 export { Today } from './Today'
 export { PlayScreen } from './PlayScreen'
+export { PlacesScreen } from './PlacesScreen'
 export { logoResponse } from './logo-route'
 export { localDate } from './local-date'
 export { playSearch } from './search'
