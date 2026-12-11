@@ -35,8 +35,14 @@ export const playersFilter = z.object({
 })
 export type PlayersFilter = z.input<typeof playersFilter>
 
-// the auth library makes the ids, so they are text
-export const playerId = z.object({ id: z.string().min(1).max(100) })
+// the auth library makes the ids, so they are text. Postgres refuses a null byte in text
+export const playerId = z.object({
+  id: z
+    .string()
+    .min(1)
+    .max(100)
+    .refine((id) => !id.includes('\0')),
+})
 export const playerBan = playerId.extend({ banned: z.boolean() })
 
 const place = {

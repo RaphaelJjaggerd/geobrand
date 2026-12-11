@@ -1668,7 +1668,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.7 Admin Players: search, plays, reports, ban, unban, delete
 - Read: PRD §3.9
 - Done when: Integration: a banned user drops off the leaderboard but can still play as a guest
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-09: from 3.1 review: the Better Auth admin plugin's own endpoints (`/api/auth/admin/*`: set role, ban, remove user, impersonate) are reachable by an admin and write no `auditLog` row (§3.9). Turn off the ones this card does not use, and route the ones it does use through `audited()`.
@@ -1688,6 +1688,16 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] (possible duplicated code) `src/features/admin/players.server.ts:14`: `literal` is a copy of the one in `catalog.server.ts`, and the log already wishes for one helper. It is a one-line move into `guard.server.ts` or `inputs.ts`. Do it while you are here.
   - [minor] (possible duplicated code) `src/features/admin/players.server.ts:26-34`: `Row` restates the shape of `columns` by hand. Get it from the query (for example `Awaited<ReturnType<typeof find>>`) so the two cannot drift apart.
   - [minor] `src/features/admin/players.server.ts:155-161`: `beforeAccountDelete` (cancel the subscription) runs before the audited delete and outside its transaction. If the delete then fails, the subscription is cancelled and the account stays. The player's own deletion through Better Auth works the same way, so this is not new. Note it for 6.x, when cancelling becomes real.
+  2026-12-11 (retry 1):
+  - [must] fixed. The player route checks the id against `playerId` before calling the server, and goes to the list when it is refused. `playerId` now also refuses a null byte: `/admin/player/%00` did not go to the list either. New end-to-end tests in `e2e/admin-players.spec.ts`, each seen failing at phone and web before the fix (the address stayed on `/admin/player/...`):
+    - "a player address longer than any id goes back to the list": 101 characters.
+    - "a player address with a null byte in it goes back to the list": `%00`.
+  - [minor] `literal` is now once, in `guard.server.ts`, used by the entry and player searches.
+  - [minor] `Row` is now the return type of `find`.
+  - [minor] cancel outside the delete transaction: not changed; noted on 6.3.
+  - [minor] the account's play in the done criterion test is still an SQL insert; the review says the test passes the card.
+  `pnpm format` and `verify.sh` pass; full `smoke.sh`: 157 passed, 1 skipped.
+  Wish: one shared loader helper that sends a not-found or refused id to the list (noted on 4B.G). A null byte in a list screen's search was not tried.
 
 ## 4.8a Admin Analytics
 - Read: PRD §3.9
@@ -1741,6 +1751,7 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-11: from 4.7 review: a bad id in the address bar reaching the bare error page has now been returned or flagged on 3.2, 3.3 and 4.7. Make it mechanical: one shared "not found or invalid id goes to the list" loader helper, or a verify check that every `_panel/*.$id.tsx` route has an end-to-end case with an over-long id.
 
 # Phase 5: M5 archive and practice
 
@@ -1832,6 +1843,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
   2026-12-11: from 4.3: fill in `cancelSubscription` (`account/cancel-subscription.server.ts`), which Better Auth's `beforeDelete` calls; throwing there keeps the account.
   2026-12-11: from 4A.G (4.3 review): no test shows that a failed cancel keeps the account. Add one: the cancel throws, and the user, their plays and their reports are still there.
+  2026-12-11: from 4.7 review: `deletePlayer` (`admin/players.server.ts`) and the player's own deletion both cancel the subscription before the delete and outside its transaction, so a delete that fails leaves an account with its subscription cancelled. Decide what happens then, once cancelling is real.
 
 ## 6.4 Paystack checkout and webhook: card subscriptions and lifetime; the Paystack setup command; a plan per price (found by name or created); the manage-subscription link in `billingPortal`
 - Precondition (human): OQ3 answered (the owner's answer is logged on 6.1). `/task` blocks here until a dated sign-off line from the owner appears in Log.

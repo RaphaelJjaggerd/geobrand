@@ -5,13 +5,11 @@ import { and, count, desc, eq, ilike, or } from 'drizzle-orm'
 import { beforeAccountDelete } from '~/features/account'
 import { entries, plays, reports, rounds, session, user } from '~/shared/db/schema'
 
-import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
+import { audited, literal, requireAdmin, type AdminCaller, type Db } from './guard.server'
 import { PLAYERS_PAGE_SIZE, playersFilter, type PlayersFilter } from './inputs'
 
 /** The most plays, and the most reports, a player's page lists. */
 const LISTED = 50
-
-const literal = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 const columns = {
   id: user.id,
@@ -23,15 +21,7 @@ const columns = {
   createdAt: user.createdAt,
 }
 
-type Row = {
-  id: string
-  email: string
-  nickname: string | null
-  role: string | null
-  banned: boolean | null
-  banExpires: Date | null
-  createdAt: Date
-}
+type Row = Awaited<ReturnType<typeof find>>
 
 const shown = ({ role, banned, banExpires, createdAt, ...row }: Row, now: Date) => ({
   ...row,

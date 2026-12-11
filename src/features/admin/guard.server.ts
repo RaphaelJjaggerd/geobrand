@@ -11,6 +11,9 @@ export function requireAdmin(caller: AdminCaller) {
   if (caller.role !== 'admin') throw new Error('Not allowed')
 }
 
+/** A search term for `ilike`: `%` and `_` in it are letters, not wildcards. */
+export const literal = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`)
+
 type Change<T> = {
   action: string
   /** What was changed, as `<thing> <id>`. Read after `write` runs, so a getter can name a new row. */

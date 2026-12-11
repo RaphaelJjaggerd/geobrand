@@ -55,3 +55,19 @@ test('the owner finds a player, bans, unbans and deletes them', async ({
   await player.dispose()
   await owner.dispose()
 })
+
+// ids typed into the address bar that name no player (docs/STANDARDS.md: back to the list)
+for (const [what, id] of [
+  ['longer than any id', 'x'.repeat(101)],
+  ['with a null byte in it', '%00'],
+] as const)
+  test(`a player address ${what} goes back to the list`, async ({ page, playwright, baseURL }) => {
+    const owner = await playwright.request.newContext({ baseURL })
+    await signInAsOwner(page, owner)
+
+    await page.goto(`/admin/player/${id}`)
+
+    await expect(page).toHaveURL(/\/admin\/players/)
+    await expect(page.getByLabel('Search by email or nickname')).toBeVisible()
+    await owner.dispose()
+  })

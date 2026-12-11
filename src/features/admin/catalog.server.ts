@@ -6,7 +6,7 @@ import { initialsOf } from '~/core/initials'
 import { categories, entries } from '~/shared/db/schema'
 
 import { serverGeo } from './geo.server'
-import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
+import { audited, literal, requireAdmin, type AdminCaller, type Db } from './guard.server'
 import {
   ENTRIES_PAGE_SIZE,
   categoryAdd,
@@ -30,9 +30,6 @@ const refusal = (what: string, country: string, found: string | null) =>
   found === null
     ? `${what} is not on land on the map`
     : `${what} is in ${found} on the map, not ${country}`
-
-// `%` and `_` in a search are letters, not wildcards
-const literal = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 const categoryList = (db: Db) =>
   db
