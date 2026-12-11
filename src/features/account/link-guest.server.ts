@@ -1,0 +1,39 @@
+import { and, eq, inArray } from 'drizzle-orm'
+
+import { db } from '~/shared/db/client'
+import { guesses, plays, reports } from '~/shared/db/schema'
+
+/**
+ * Moves what a guest did to the account they signed in to (PRD §3.6). Where both have a
+ * daily play of the same round, or a report on the same entry, the account's row stays.
+ * 5.2 adds `dailyUsage`, 7.4 `roomResults`.
+ */
+export async function linkGuest(guestId: string, accountId: string) {
+  await db().transaction(async (tx) => {
+    const playedRounds = tx
+      .select({ roundId: plays.roundId })
+      .from(plays)
+      .where(and(eq(plays.userId, accountId), eq(plays.mode, 'daily')))
+    // its guesses go with it
+    await tx
+      .delete(plays)
+      .where(
+        and(
+          eq(plays.userId, guestId),
+          eq(plays.mode, 'daily'),
+          inArray(plays.roundId, playedRounds),
+        ),
+      )
+    await tx.update(plays).set({ userId: accountId }).where(eq(plays.userId, guestId))
+    await tx.update(guesses).set({ userId: accountId }).where(eq(guesses.userId, guestId))
+
+    const reportedEntries = tx
+      .select({ entryId: reports.entryId })
+      .from(reports)
+      .where(eq(reports.userId, accountId))
+    await tx
+      .delete(reports)
+      .where(and(eq(reports.userId, guestId), inArray(reports.entryId, reportedEntries)))
+    await tx.update(reports).set({ userId: accountId }).where(eq(reports.userId, guestId))
+  })
+}

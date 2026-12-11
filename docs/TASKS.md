@@ -1349,9 +1349,10 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.2 Guest linking: plays, guesses, reports move on sign-up (later cards add usage and room results), with the conflict rules
 - Read: PRD §3.6
 - Done when: Integration, signing in through the real magic link endpoint, never by calling the move function (4.1a, 4.1b and 4.1c each add their sign-in method to this test): a guest's daily play and report belong to the new account; where both have the same round or report, the account's row stays
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-11: Built: the anonymous plugin's `onLinkAccount` (`auth.ts`) calls `linkGuest` (`account/link-guest.server.ts`), which in one transaction moves the guest's plays, guesses and reports to the account, first deleting the guest's daily play of any round the account has a daily play of (its guesses cascade) and its report on any entry the account has reported. `account/linking.int.test.ts` signs in through the magic link endpoint with the guest's cookie: one test for the move to a new account, one for both conflicts alongside rows that still move. Both seen failing before the code existed (plays left with no user), passing after. `pnpm format` and `verify.sh` pass; the end-to-end suite was not run. Open decisions taken: plays other than daily all move, since §3.6 names a conflict only for daily plays. Stubs: `dailyUsage` (5.2) and `roomResults` (7.4) are not moved yet, noted on `linkGuest`. Wish: a shared integration helper that boots the dev server and gives a cookie-keeping browser (this is another copy of it).
 
 ## 4.1a Player sign-in: the Save your progress sheet with the reason line, Google, then the magic link from 3.1; ask-on-need flow
 - Precondition (human): Google OAuth client ID and secret in the local env. `/task` blocks here until a dated sign-off line from the owner appears in Log.

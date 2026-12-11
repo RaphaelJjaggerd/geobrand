@@ -8,6 +8,7 @@ import * as schema from '~/shared/db/schema'
 import { mail } from '~/shared/platform/mail'
 
 import { roleFor } from './admin-emails'
+import { linkGuest } from './link-guest.server'
 
 const MAGIC_LINK_MINUTES = 5
 
@@ -38,7 +39,12 @@ const createAuth = () =>
     },
     // Guests need an address in the user table; .invalid can never receive mail.
     plugins: [
-      anonymous({ emailDomainName: 'guest.invalid' }),
+      anonymous({
+        emailDomainName: 'guest.invalid',
+        // Runs on any sign-in from a guest's session, then the plugin deletes the guest.
+        onLinkAccount: ({ anonymousUser, newUser }) =>
+          linkGuest(anonymousUser.user.id, newUser.user.id),
+      }),
       admin(),
       magicLink({
         expiresIn: MAGIC_LINK_MINUTES * 60,
