@@ -1733,7 +1733,7 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `src/features/admin/analytics.server.ts:37-50, 85-107`: `countriesKnown` and `returns` scan every guess and every play on each page load, while the entry lists read the nightly table. This is fine at launch size. If the screen gets slow, move them into the nightly rollup next to `dailyStats` (4.8b).
   - [minor] possible mysterious name: `src/features/admin/Analytics.tsx:22` says "A table whose first column names the row", but the first item in each row tuple is a hidden React key and the second item is the row name. `a` (line 56) for the loader data and `returns` (server line 85) are also vague names.
   - [minor] `src/features/admin/Analytics.tsx:9-10`: Cloudflare's `T1` (Tor) fails the regex and shows "Not known", the same label as null, so two rows can read "Not known". `XX` shows as "Unknown Region". This is for 8.5, when the real header is wired.
-  - [minor] Repeat, for the 4.G gate: the integration tests' truncate list has now been wished for on 4.6, 4.7 and 4.8a.
+  - [minor] Repeat, for the 4B.G gate: the integration tests' truncate list has now been wished for on 4.6, 4.7 and 4.8a.
 
 ## 4.8b Overview 30 day charts from `dailyStats`
 - Read: PRD §3.9
