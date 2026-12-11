@@ -1946,7 +1946,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.1, §3.4, §3.5
 - Ref: made-in-engine
 - Done when: Unit: a pin inside Kenya scores 1,000 for the Kenya card. Integration: places rounds count towards the 3 a day. Runtime (end-to-end): a places round finishes with no hint on the country card
-- Status: in-progress
+- Status: done
 - Retries: 1
 - Log:
   2026-12-08: from 1A.G: `pickPlaces` pushes `undefined` when a pool is empty (`game.js:78`); skip or refill that kind (1A.6 review). Question for the owner: 11 country centres lie outside their country (Israel's is in the West Bank, Vietnam's in Laos). Keep them, or use the centre of the largest shape?
@@ -1962,6 +1962,15 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Duplicated code: `PlacesScreen.tsx` copies about 150 lines of `PlayScreen.tsx`'s map shell. That covers `WEB_COLUMN`, `ABOVE_DOCK`, `LOW_SECONDS`, `pinLabel`, the map options and insets, the dock ResizeObserver, the Globe/Flat switch and the zoom buttons (PlayScreen 34-95, 165, 225, 368-401). Pull one map shell out of both before the rooms screen (M7) makes a third copy.
   - [minor] `PlacesScreen.tsx:99`: `kind: 'brand' as const` is false data to fit `RoundResult`. Make `kind` optional or widen it for places rows.
   - [minor] §4 standard, **repeat** from the 5.2 review: places practice went into `features/play`, and §4 lists `practice/`. Keeping one `startRound` is defensible, but the log still does not say so. Say it once, on this card, for 5.4 and M8.
+  2026-12-11 (5.3 retry): both `[must]` fixed. (1) The hint no longer restarts the card's 30 s (D17): `lock` reads the card's hint from `hintedRef`, so it depends on `[idx]` only and the hint does not tear down the timer effect. (2) PRD §3.4 "More hints: Plus": the screen reads `placesPlus` (new server function over `hasPlus`) at the start; a second hint in the round opens the Out of free hints sheet (same wording as the brands screen) unless the player has Plus, who takes any number. The earlier "one free per round" is no longer a deviation. Minors: renamed the Kenya next-country test; added a region test with no 25 km rule (a pin in another region under 25 km from the answer is under 1,000); `RoundResult` guesses take an optional `kind`, so places rows no longer carry `kind: 'brand'`. Placement (§4 `practice/`): places and brands practice sit in `features/play` on purpose, since both go through one `startRound` and one `countedPlay` against the same `dailyUsage` row; 5.4's Practice sheet and M8 ad hints read `dailyUsage` from there. Not done: the three prototype departures (Hint label without "(1 free)", the hint's country on its own dock line, Results' sub-line showing the answer rather than the kind) are left as they are; the brands screen has the same Hint label, and I did not view screenshots. The duplicated map shell is new card 5.3b. Tests seen failing: `places.test.ts` region test (removed `!a.whole` in `scoring.ts`: failed, restored); `places.spec.ts` timer step (put `hinted` back in `lock`'s deps: timer read 30, expected at most 27, failed on phone and web, restored). The second-hint sheet step and the `placesPlus` int test were not broken on purpose. verify passed; smoke on places.spec passed (4).
+
+## 5.3b One map shell for the play screens: pull the shared map code out of `PlayScreen.tsx` and `PlacesScreen.tsx` (`WEB_COLUMN`, `ABOVE_DOCK`, `LOW_SECONDS`, `pinLabel`, map options and insets, the dock ResizeObserver, the Globe/Flat switch, the zoom buttons) before the rooms screen (7.3) makes a third copy
+- Read: PRD §3.12
+- Done when: `PlayScreen` and `PlacesScreen` use one shared map shell, and `smoke.sh e2e/round.spec.ts e2e/places.spec.ts` pass unchanged
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from the 5.3 review (Standards, duplicated code).
 
 ## 5.4 Free-limit surfaces: Practice sheet with rounds left, locked archive rows to the Plus page, Plus page (prices read from the price settings, buying stubbed until M6); the price fields on the Settings screen
 - Read: PRD §3.12, §3.7, §3.9
