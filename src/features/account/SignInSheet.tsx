@@ -1,5 +1,5 @@
-// The Save your progress sheet (PRD §3.6): why it is asking, then Google, then email,
-// by a sign-in link or a password.
+// The Save your progress sheet (PRD §3.6): why it is asking, then Google, then Facebook,
+// then email, by a sign-in link or a password.
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { Button } from '~/shared/ui/Button'
@@ -48,7 +48,7 @@ type Props = {
 }
 
 export function SignInSheet({ reason, onClose }: Props) {
-  const [google, setGoogle] = useState(false)
+  const [methods, setMethods] = useState({ google: false, facebook: false })
   const [form, setForm] = useState<Form>('link')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -57,7 +57,7 @@ export function SignInSheet({ reason, onClose }: Props) {
 
   useEffect(() => {
     signInMethods()
-      .then((methods) => setGoogle(methods.google))
+      .then(setMethods)
       // the email form still works
       .catch(console.error)
   }, [])
@@ -65,11 +65,8 @@ export function SignInSheet({ reason, onClose }: Props) {
   // every way of signing in leaves the page, and comes back to where the player was
   const callbackURL = () => window.location.pathname
 
-  async function withGoogle() {
-    const { error } = await authClient.signIn.social({
-      provider: 'google',
-      callbackURL: callbackURL(),
-    })
+  async function withProvider(provider: 'google' | 'facebook') {
+    const { error } = await authClient.signIn.social({ provider, callbackURL: callbackURL() })
     if (error) setOutcome(failed)
   }
 
@@ -135,10 +132,13 @@ export function SignInSheet({ reason, onClose }: Props) {
       <p data-testid="sign-in-reason" className="text-sm">
         {reasons[reason ?? 'account']}
       </p>
-      {google && (
-        <Button look="blue" onClick={() => void withGoogle()}>
+      {methods.google && (
+        <Button look="blue" onClick={() => void withProvider('google')}>
           Continue with Google
         </Button>
+      )}
+      {methods.facebook && (
+        <Button onClick={() => void withProvider('facebook')}>Continue with Facebook</Button>
       )}
       <form onSubmit={submit} className="grid gap-3">
         <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} />

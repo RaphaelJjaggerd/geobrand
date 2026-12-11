@@ -1,24 +1,33 @@
 // Guest linking (PRD §3.6) against the real app: a guest signs in through each sign-in
-// method's endpoints, and their plays, guesses and reports move to the account. Google
-// itself is stubbed: only its token exchange is answered here.
-import { fileURLToPath } from 'node:url'
-
+// method's endpoints, and their plays, guesses and reports move to the account. Google and
+// Facebook themselves are stubbed (tests/setup/*-token-stub.ts).
 import { eq, sql } from 'drizzle-orm'
-import type { Plugin } from 'vite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { db } from '~/shared/db/client'
-import { categories, entries, guesses, plays, reports, rounds, user } from '~/shared/db/schema'
+import {
+  categories,
+  entries,
+  guesses,
+  plays,
+  reports,
+  rounds,
+  settings,
+  user,
+} from '~/shared/db/schema'
 
 import {
+  backFromProvider,
   openMailedLink,
   post,
   sessionUserId,
   signIn,
   signUp,
   startApp,
+  stubProviders,
   type Browser,
 } from '../../../tests/setup/auth-app'
+import { facebookPerson } from '../../../tests/setup/facebook-token-stub'
 import { googlePerson } from '../../../tests/setup/google-token-stub'
 
 let app: Awaited<ReturnType<typeof startApp>>
@@ -26,11 +35,20 @@ let app: Awaited<ReturnType<typeof startApp>>
 beforeAll(async () => {
   process.env.GOOGLE_CLIENT_ID = 'test-client-id'
   process.env.GOOGLE_CLIENT_SECRET = 'test-client-secret'
-  app = await startApp([stubGoogle])
+  process.env.FACEBOOK_CLIENT_ID = 'test-app-id'
+  process.env.FACEBOOK_CLIENT_SECRET = 'test-app-secret'
+  // before the server starts, so that it never reads the flag as off
+  const json = { round1Date: '2026-01-01', flags: { facebook: true } }
+  await db()
+    .insert(settings)
+    .values({ id: 1, json })
+    .onConflictDoUpdate({ target: settings.id, set: { json } })
+  app = await startApp([stubProviders])
 }, 60000)
 
 afterAll(async () => {
   await app.close()
+  await db().delete(settings)
   await db().$client.end()
 })
 
@@ -61,44 +79,19 @@ async function signInWithLink(request: Browser, email: string) {
   return signedInId(request)
 }
 
-/**
- * The dev server runs server code in a worker, out of reach of this file's globals, so
- * auth.ts is made to import the stub there.
- */
-const stubGoogle: Plugin = {
-  name: 'stub-google',
-  enforce: 'pre',
-  transform(code, id) {
-    if (!id.endsWith('/features/account/auth.ts')) return
-    const stub = fileURLToPath(
-      new URL('../../../tests/setup/google-token-stub.install.ts', import.meta.url),
-    )
-    return { code: `import ${JSON.stringify(stub.replaceAll('\\', '/'))};${code}`, map: null }
-  },
-}
-
-/** Starts at Google's button and comes back to the callback with the code. */
-async function backFromGoogle(request: Browser, code: string) {
-  const asked = await post(request, '/api/auth/sign-in/social', {
-    provider: 'google',
-    callbackURL: '/',
-  })
-  expect(asked.status).toBe(200)
-  const { url } = (await asked.json()) as { url: string }
-  const state = new URL(url).searchParams.get('state')!
-  const query = new URLSearchParams({ code, state })
-  const back = await request(`/api/auth/callback/google?${query}`)
-  expect(back.status).toBe(302)
-  return back
-}
-
-/** Signs in through Google and returns the account's id. */
-async function signInWithGoogle(request: Browser, email: string) {
-  const back = await backFromGoogle(request, email)
+/** Signs in through Google or Facebook and returns the account's id. */
+async function signInThrough(request: Browser, provider: 'google' | 'facebook', email: string) {
+  const back = await backFromProvider(request, provider, email)
   // a refused sign-in redirects too, to an error page
   expect(back.headers.get('location')).toBe('/')
   return signedInId(request)
 }
+
+const signInWithGoogle = (request: Browser, email: string) =>
+  signInThrough(request, 'google', email)
+
+const signInWithFacebook = (request: Browser, email: string) =>
+  signInThrough(request, 'facebook', email)
 
 /**
  * A new address signs up and opens the verification link in the same browser; an address
@@ -191,6 +184,7 @@ describe.each([
   { method: 'magic link', signInBy: signInWithLink, nickname: 'player' },
   { method: 'email and password', signInBy: signInWithPassword, nickname: 'player' },
   { method: 'Google', signInBy: signInWithGoogle, nickname: googlePerson.name },
+  { method: 'Facebook', signInBy: signInWithFacebook, nickname: facebookPerson.name },
 ])('guest linking by $method', ({ signInBy, nickname }) => {
   it("moves a guest's daily play, its guesses and a report to the new account", async () => {
     const { entryIds, roundIds } = await seed()
@@ -254,7 +248,7 @@ describe('one account per email', () => {
     await signInWithLink(browser(), 'player@example.com')
     const request = browser()
 
-    const back = await backFromGoogle(request, 'unverified:player@example.com')
+    const back = await backFromProvider(request, 'google', 'unverified:player@example.com')
 
     expect(back.headers.get('location')).toContain('error=account_not_linked')
     expect(await (await request('/api/auth/get-session')).json()).toBeNull()

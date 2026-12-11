@@ -1,8 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
 
-import { googleKeys } from './google-keys'
+import { offeredSignInMethods } from './sign-in-methods.server'
 
-/** Which sign-in methods this server offers besides the magic link, which is always on. */
-export const signInMethods = createServerFn({ method: 'GET' }).handler(() => ({
-  google: googleKeys() !== null,
-}))
+export const signInMethods = createServerFn({ method: 'GET' }).handler(() => offeredSignInMethods())

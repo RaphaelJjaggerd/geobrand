@@ -1450,10 +1450,24 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.1c Facebook sign-in behind the `facebook` flag (off by default)
 - Read: PRD §2 D6, §3.6, §3.9
 - Done when: Integration (Facebook's token exchange stubbed): with the flag off there is no Facebook button and the Facebook sign-in route refuses; with it on the callback creates a user, and signs in the existing user for a verified email that already has an account. With no Facebook keys in the env the button stays hidden even with the flag on. Runtime (end-to-end): the button shows only with the flag on and keys set; the 4.2 linking test also passes for Facebook sign-up: a guest's plays and reports move to the new account
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: owner: no real Facebook keys for now; moved to the launch checklist (8.7) together with the choice between Clerk and Better Auth (OQ18). Build on Better Auth (D6) with Facebook's token exchange stubbed in tests. Precondition removed.
+  2026-12-11: Built: Facebook in `auth.ts`, configured only when `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` are both set. A `hooks.before` check refuses (403) sign-in, linking and the callback for Facebook while the flag is off, so the Settings screen's switch applies without a restart. `signInMethods` offers it only with keys and flag (`sign-in-methods.server.ts`), and the sheet shows "Continue with Facebook" between Google and email. `google-keys.ts` became `provider-keys.ts`. The test stub answers the token exchange and also the two Graph calls Better Auth makes after it (`debug_token`, `me`); real Facebook was never contacted. The provider stub plugin and callback helpers moved to `tests/setup/auth-app.ts`.
+  New tests, each with how it was seen failing (breaks made one at a time and reverted):
+  - both "guest linking by Facebook" tests: run before the provider existed; sign-in answered 404.
+  - "refuses to start a Facebook sign-in or to link Facebook": the check skipped for `/link-social`.
+  - "refuses the callback of a sign-in started while it was on": the check skipped for the callback.
+  - "creates a user at the callback": `disableSignUp: true` on the provider.
+  - "signs in the existing user for a verified email": `disableImplicitLinking: true`.
+  - "does not sign in to it when Facebook does not report the email verified": Facebook added to `trustedProviders`.
+  - "is offered only with the flag on and both keys set": once with the flag ignored, once with the keys ignored.
+  - end-to-end "the Facebook button shows only with the flag on and keys set": the flag ignored; failed at phone and web.
+  `pnpm format` and `verify.sh` pass. Full `smoke.sh`: 135 passed, 1 skipped. Screenshots of the sheet viewed at phone and web.
+  Open decisions taken: the refusal is a 403; the button uses the plain look (the prototype has no Facebook button).
+  Gap, from reading Better Auth's code, not tried against Facebook: its provider does not ask Facebook for `email_verified` and takes a missing one as false. So with real Facebook, signing in with an address that already has an account would be refused (`account_not_linked`), and a new Facebook account starts unverified (a later magic link verifies it and removes the Facebook link). The "verified email signs in the existing user" criterion holds only against the stub, which reports it. This follows §3.6 ("only when the provider reports the email verified"); noted on 8.7. No stubs in the app.
+  Wish: the integration dev server should not run the factcheck worker (a run of `linking.int.test.ts` before this card's edits printed a factcheck job failing on a missing entry, with a Wikidata item id in it).
 
 ## 4.3 Your account sheet: nickname, sign out, delete account (subscription cancel stubbed until M6)
 - Read: PRD §3.6
@@ -1874,6 +1888,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-11: from 4.1c: before turning the `facebook` flag on, try a real Facebook sign-in with an address that already has an account. From Better Auth's code it will be refused, because Facebook's `email_verified` is never requested and counts as false. The owner decides whether that is acceptable (§3.6) or Facebook's addresses are to be trusted, which risks account takeover if one is not really verified.
   2026-12-11: from 3.G (3.5 review): once `LOGO_DEV_TOKEN` exists, add a test that `logo-route.ts` passes the timeout signal on to `fetch`; nothing covers that line.
   2026-12-09: from 1B.4 review: `src/routes/__root.tsx` has the page title as a literal; read it from `APP_NAME` when the final name is set.
   2026-12-09: from 2.8b review: rounds avoid the home sticker sets of yesterday and later, which keeps up to 120 easy (tier 1 and 2) entries out of the pick each night. The "540 that 180 days need" count should allow for those 120 as well.

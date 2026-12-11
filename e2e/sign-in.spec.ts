@@ -1,9 +1,10 @@
 // Player sign-in (PRD §3.6): the Save your progress sheet, asked for only when needed.
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import postgres from 'postgres'
 
 import { liveURL } from '../playwright.config'
 import { dropPin, lockButton } from './pin'
+import { signInAsOwner } from './sign-in-as-owner'
 
 const anyReason =
   'An account keeps your streak, puts you on the leaderboard and lets you host rooms. Playing never needs one.'
@@ -148,6 +149,75 @@ test('with Google keys the sheet leads with Google, which goes to Google', async
   await google.click()
 
   await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//)
+})
+
+/** On the owner's Settings screen, which only the first server's test mail lets them reach. */
+async function setFacebookFlag(page: Page, on: boolean) {
+  await page.goto('/admin/settings')
+  // a click before React takes over is lost, so tick and save until it holds
+  await expect(async () => {
+    await page.getByLabel('Facebook sign-in').setChecked(on)
+    await page.getByRole('button', { name: 'Save settings' }).click()
+    await expect(page.getByRole('status')).toHaveText('Saved.', { timeout: 1000 })
+  }).toPass()
+}
+
+test('the Facebook button shows only with the flag on and keys set', async ({
+  page,
+  request,
+  browser,
+}, testInfo) => {
+  // a second browser for the player: cookies are shared between the two servers' ports
+  const context = await browser.newContext({ viewport: testInfo.project.use.viewport })
+  const player = await context.newPage()
+  await player.route('https://www.facebook.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: 'Facebook' }),
+  )
+  const facebook = sheet(player).getByRole('button', { name: 'Continue with Facebook' })
+  const google = sheet(player).getByRole('button', { name: 'Continue with Google' })
+  /** Opens the sheet and waits until it has been told which methods the server offers. */
+  async function openSheet(url: string) {
+    const told = player.waitForResponse((r) => r.url().includes('/_serverFn/'))
+    await open(player, url)
+    await told
+    await player.waitForLoadState('networkidle')
+    await player.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(sheet(player).getByLabel('Email')).toBeVisible()
+  }
+
+  await signInAsOwner(page, request)
+  try {
+    // keys, flag off: the second server has made-up keys for both
+    await setFacebookFlag(page, false)
+    await expect(async () => {
+      await openSheet(liveURL)
+      await expect(google).toBeVisible({ timeout: 1000 })
+      await expect(facebook).toHaveCount(0, { timeout: 1000 })
+    }).toPass({ timeout: 15_000 })
+
+    await setFacebookFlag(page, true)
+    // flag on, no keys: the first server
+    await openSheet(testInfo.project.use.baseURL!)
+    await expect(facebook).toHaveCount(0)
+
+    // flag on and keys; the second server keeps the old settings for a few seconds
+    await expect(async () => {
+      await openSheet(liveURL)
+      await expect(facebook).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 15_000 })
+    // between Google and email (PRD §3.6)
+    const top = async (of: Locator) => (await of.boundingBox())!.y
+    expect(await top(google)).toBeLessThan(await top(facebook))
+    expect(await top(facebook)).toBeLessThan(await top(sheet(player).getByLabel('Email')))
+    await player.screenshot({ path: testInfo.outputPath('sign-in-facebook.png') })
+
+    await facebook.click()
+    await expect(player).toHaveURL(/^https:\/\/www\.facebook\.com\//)
+  } finally {
+    // the other specs share this database
+    await setFacebookFlag(page, false)
+    await context.close()
+  }
 })
 
 const accountSheet = (page: Page) => page.getByRole('dialog', { name: 'Your account' })

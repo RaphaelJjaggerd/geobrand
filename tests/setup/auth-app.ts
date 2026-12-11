@@ -1,6 +1,25 @@
 // The app on a dev server and a browser that keeps its cookies, for the sign-in tests.
+import { fileURLToPath } from 'node:url'
+
 import { createServer, type Plugin } from 'vite'
 import { expect } from 'vitest'
+
+/**
+ * The dev server runs server code in a worker, out of reach of a test file's globals, so
+ * auth.ts is made to import the Google and Facebook stubs there.
+ */
+export const stubProviders: Plugin = {
+  name: 'stub-sign-in-providers',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!id.endsWith('/features/account/auth.ts')) return
+    const imports = ['google', 'facebook'].map((provider) => {
+      const stub = fileURLToPath(new URL(`./${provider}-token-stub.install.ts`, import.meta.url))
+      return `import ${JSON.stringify(stub.replaceAll('\\', '/'))};`
+    })
+    return { code: imports.join('') + code, map: null }
+  },
+}
 
 export async function startApp(plugins: Plugin[] = []) {
   // for the test mail route
@@ -72,3 +91,24 @@ export const signUp = (request: Browser, email: string, password: string) =>
 
 export const signIn = (request: Browser, email: string, password: string) =>
   post(request, '/api/auth/sign-in/email', { email, password })
+
+type Provider = 'google' | 'facebook'
+
+export const askProvider = (request: Browser, provider: Provider) =>
+  post(request, '/api/auth/sign-in/social', { provider, callbackURL: '/' })
+
+/** Starts at the provider's button and returns the state it would send back. */
+export async function startProvider(request: Browser, provider: Provider) {
+  const asked = await askProvider(request, provider)
+  expect(asked.status).toBe(200)
+  const { url } = (await asked.json()) as { url: string }
+  return new URL(url).searchParams.get('state')!
+}
+
+/** Starts at the provider's button and comes back to the callback with the code. */
+export async function backFromProvider(request: Browser, provider: Provider, code: string) {
+  const query = new URLSearchParams({ code, state: await startProvider(request, provider) })
+  const back = await request(`/api/auth/callback/${provider}?${query}`)
+  expect(back.status).toBe(302)
+  return back
+}

@@ -1,6 +1,7 @@
 import { createServerOnlyFn } from '@tanstack/react-start'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { admin, anonymous, magicLink } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
 
@@ -9,9 +10,10 @@ import * as schema from '~/shared/db/schema'
 import { mail } from '~/shared/platform/mail'
 
 import { roleFor } from './admin-emails'
-import { googleKeys } from './google-keys'
 import { linkGuest } from './link-guest.server'
 import { defaultNickname } from './nickname'
+import { facebookKeys, googleKeys } from './provider-keys'
+import { facebookOn } from './sign-in-methods.server'
 
 const MAGIC_LINK_MINUTES = 5
 // verification and password reset links
@@ -58,8 +60,24 @@ const createAuth = () =>
         }),
     },
     // An email that already has an account signs in to it; Better Auth does this for
-    // Google only when Google reports the address verified.
-    socialProviders: { google: googleKeys() ?? undefined },
+    // Google and Facebook only when they report the address verified.
+    socialProviders: {
+      google: googleKeys() ?? undefined,
+      facebook: facebookKeys() ?? undefined,
+    },
+    // The providers are fixed when the server starts, but the Facebook flag applies without
+    // a deploy, so each request that names Facebook is checked here.
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // the path is the route's pattern; sign-in and linking name the provider in the body
+        const provider =
+          ctx.path === '/callback/:id'
+            ? ctx.params?.id
+            : (ctx.body as { provider?: unknown } | undefined)?.provider
+        if (provider === 'facebook' && !(await facebookOn()))
+          throw new APIError('FORBIDDEN', { message: 'Facebook sign-in is off' })
+      }),
+    },
     databaseHooks: {
       user: {
         create: {

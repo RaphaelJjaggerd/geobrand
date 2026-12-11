@@ -19,6 +19,8 @@ const env = (at: number) => ({
   // empty, so that keys in a local .env do not reach the tests
   GOOGLE_CLIENT_ID: '',
   GOOGLE_CLIENT_SECRET: '',
+  FACEBOOK_CLIENT_ID: '',
+  FACEBOOK_CLIENT_SECRET: '',
 })
 
 export default defineConfig({
@@ -46,9 +48,11 @@ export default defineConfig({
       env: {
         ...env(livePort),
         TEST_MODE: '',
-        // made up: enough for the Google button to show
+        // made up: enough for the Google button, and the Facebook one when its flag is on
         GOOGLE_CLIENT_ID: 'smoke-client-id',
         GOOGLE_CLIENT_SECRET: 'smoke-client-secret',
+        FACEBOOK_CLIENT_ID: 'smoke-app-id',
+        FACEBOOK_CLIENT_SECRET: 'smoke-app-secret',
       },
     },
   ],
