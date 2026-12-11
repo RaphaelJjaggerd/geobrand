@@ -21,7 +21,7 @@ import { Toast } from '~/shared/ui/Toast'
 import { useToast } from '~/shared/ui/useToast'
 
 import { guess, hint, nextEntry, playResult, startRound } from './functions'
-import { OUT_OF_HINTS } from './inputs'
+import { NEEDS_PLUS, NO_ROUND, NOT_OVER_YET, OUT_OF_HINTS } from './inputs'
 import { localDate, localZone } from './local-date'
 import { RevealCard } from './RevealCard'
 import { crowdLine, entryLine, revealText, scoredAnswer } from './reveal-text'
@@ -70,11 +70,17 @@ const WEB_COLUMN =
   'web:inset-x-auto web:left-1/2 web:w-[min(460px,calc(100%-40px))] web:-translate-x-1/2'
 const ABOVE_DOCK = 'bottom-[calc(var(--dock-h)+22px+env(safe-area-inset-bottom))]'
 
-// Starts the round, or resumes it at the first entry not yet guessed (D16).
-async function begin() {
+// what the server says of a past round that cannot be played
+const REFUSALS = [NEEDS_PLUS, NO_ROUND, NOT_OVER_YET]
+
+// Starts today's round, or the past one of `date`, or resumes it at the first entry not
+// yet guessed (D16).
+async function begin(date?: string) {
   await ensureGuest()
+  const today = localDate()
+  const tz = localZone()
   const { playId, idx } = await startRound({
-    data: { mode: 'daily', date: localDate(), tz: localZone() },
+    data: date ? { mode: 'archive', date, today, tz } : { mode: 'daily', date: today, tz },
   })
   // an entry left open past its time is closed as missed by `nextEntry`, so the grades are read after it
   const entry = idx < 5 ? await nextEntry({ data: { playId } }) : null
@@ -93,7 +99,8 @@ const pinLabel = (pin: Pin | null) => {
   return r && r !== c ? `${r}, ${c}` : c
 }
 
-export function PlayScreen() {
+/** `date` is the past round being replayed; without it, today's round. */
+export function PlayScreen({ date }: { date?: string }) {
   const root = useRef<HTMLElement>(null)
   const top = useRef<HTMLDivElement>(null)
   const dock = useRef<HTMLDivElement>(null)
@@ -124,6 +131,8 @@ export function PlayScreen() {
   const [reporting, setReporting] = useState(false)
   const [toast, showToast] = useToast()
   const navigate = useNavigate()
+  // where this round was started from
+  const back = () => void navigate({ to: date ? '/archive' : '/' })
 
   const fail = (error: unknown) => {
     console.error(error)
@@ -134,7 +143,7 @@ export function PlayScreen() {
     // once, even when React runs effects twice
     if (started.current) return
     started.current = true
-    begin()
+    begin(date)
       .then(({ earlier, entry: next }) => {
         setGrades(gradesByIndex(earlier.guesses))
         setTotal(earlier.total)
@@ -143,7 +152,12 @@ export function PlayScreen() {
         setMsLeft(next.msLeft)
         setEntry(next)
       })
-      .catch(fail)
+      .catch((error: unknown) => {
+        // an address typed by hand; the archive shows which rounds can be played
+        if (date && error instanceof Error && REFUSALS.includes(error.message))
+          return void navigate({ to: '/archive', replace: true })
+        fail(error)
+      })
   }, [])
 
   const [options] = useState<MapOptions>(() => ({
@@ -297,7 +311,7 @@ export function PlayScreen() {
     (_, i) => grades[i] ?? (i === entry?.idx ? 'now' : 'todo'),
   )
 
-  if (result) return <Results result={result} onHome={() => void navigate({ to: '/' })} />
+  if (result) return <Results result={result} onHome={back} />
 
   return (
     <main ref={root} className="relative h-dvh overflow-hidden [--dock-h:150px]">
@@ -437,7 +451,7 @@ export function PlayScreen() {
       </div>
       <Sheet open={outOfHints} title="Out of free hints" onClose={() => setOutOfHints(false)}>
         <p>You get one free hint a round. Plus gives you as many as you like.</p>
-        {/* the Plus screen arrives with 5.1 */}
+        {/* the Plus screen arrives with 5.4 */}
         <Button look="primary" onClick={() => setOutOfHints(false)}>
           Go Plus
         </Button>
@@ -461,13 +475,14 @@ export function PlayScreen() {
       <Toast message={toast} />
       <Sheet open={leaving} title="Leave this round?" onClose={() => setLeaving(false)}>
         <p>
-          Your round is saved. Come back today to carry on from here. The timer keeps running while
-          you are away, and an entry that runs out of time scores 0.
+          Your round is saved. {date ? 'Open it again from the Archive' : 'Come back today'} to
+          carry on from here. The timer keeps running while you are away, and an entry that runs out
+          of time scores 0.
         </p>
         <Button look="primary" onClick={() => setLeaving(false)}>
           Keep playing
         </Button>
-        <Button onClick={() => void navigate({ to: '/' })}>Leave</Button>
+        <Button onClick={back}>Leave</Button>
       </Sheet>
     </main>
   )

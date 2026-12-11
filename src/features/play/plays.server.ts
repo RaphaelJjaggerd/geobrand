@@ -3,15 +3,26 @@
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
-import { isLocalDate } from '~/core/dates'
-import { isPlus } from '~/core/plus'
+import { isLocalDate, isPastEverywhere } from '~/core/dates'
+import { needsPlus } from '~/core/plus'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import { notBanned } from '~/shared/db/not-banned'
+import { hasPlus } from '~/shared/db/plus'
 import { entryStats, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
 
-import { dayInput, guessInput, hintInput, OUT_OF_HINTS, playInput, startInput } from './inputs'
+import {
+  dayInput,
+  guessInput,
+  hintInput,
+  NEEDS_PLUS,
+  NO_ROUND,
+  NOT_OVER_YET,
+  OUT_OF_HINTS,
+  playInput,
+  startInput,
+} from './inputs'
 import { logoPath } from './logo.server'
 import { entries, guesses, plays, rounds } from './schema'
 
@@ -27,32 +38,64 @@ export async function startRound(
   { userId, now, ipCountry }: Caller & { ipCountry: string | null },
   input: unknown,
 ) {
-  const { date, tz } = startInput.parse(input)
-  if (!isLocalDate(date, now)) throw new Error('That date is not today anywhere')
+  const start = startInput.parse(input)
+  const { mode, date, tz } = start
+  const today = start.mode === 'daily' ? start.date : start.today
+  if (!isLocalDate(today, now)) throw new Error('That date is not today anywhere')
+  if (mode === 'archive') {
+    if (!isPastEverywhere(date, now)) throw new Error(NOT_OVER_YET)
+    if (needsPlus(date, today) && !(await hasPlus(db, userId, now))) throw new Error(NEEDS_PLUS)
+  }
   const [round] = await db.select().from(rounds).where(eq(rounds.date, date))
-  if (!round) throw new Error('There is no round for that day')
+  if (!round) throw new Error(NO_ROUND)
 
-  const mine = and(eq(plays.userId, userId), eq(plays.roundId, round.id))
+  const values = {
+    userId,
+    roundId: round.id,
+    mode,
+    startedAt: now,
+    clientDate: today,
+    tz,
+    ipCountry,
+  }
+  const play = mode === 'daily' ? await dailyPlay(db, values) : await archivePlay(db, values)
+  const filled = (await guessRows(db, play.id)).filter((row) => row.guessedAt)
+  return { playId: play.id, idx: filled.length }
+}
+
+type NewPlay = typeof plays.$inferInsert & { userId: string; roundId: number }
+
+/** The one daily play of the round, made if need be. Refused after any other play of it. */
+async function dailyPlay(db: Db, values: NewPlay) {
+  const mine = and(eq(plays.userId, values.userId), eq(plays.roundId, values.roundId))
   const earlier = await db.select().from(plays).where(mine)
   if (earlier.some((play) => play.mode !== 'daily'))
     throw new Error('You have already played this round')
 
   // two calls at once make one play
-  await db
-    .insert(plays)
-    .values({
-      userId,
-      roundId: round.id,
-      mode: 'daily',
-      startedAt: now,
-      clientDate: date,
-      tz,
-      ipCountry,
-    })
-    .onConflictDoNothing()
+  await db.insert(plays).values(values).onConflictDoNothing()
   const [play] = await db.select().from(plays).where(mine)
-  const filled = (await guessRows(db, play!.id)).filter((row) => row.guessedAt)
-  return { playId: play!.id, idx: filled.length }
+  return play!
+}
+
+/** The unfinished replay of the round, or a new one: a finished round can be played again. */
+async function archivePlay(db: Db, values: NewPlay) {
+  const [open] = await db
+    .select()
+    .from(plays)
+    .where(
+      and(
+        eq(plays.userId, values.userId),
+        eq(plays.roundId, values.roundId),
+        eq(plays.mode, 'archive'),
+        isNull(plays.finishedAt),
+      ),
+    )
+    .orderBy(plays.id)
+    .limit(1)
+  if (open) return open
+  const [made] = await db.insert(plays).values(values).returning()
+  return made!
 }
 
 const guessRows = (db: Db, playId: number) =>
@@ -202,8 +245,7 @@ export async function hint(db: Db, { userId, now }: Caller, input: unknown) {
   if (row.guessedAt || isTimedOut(row.shownAt, now, timer)) throw new Error('That entry is closed')
 
   if (!row.hinted) {
-    // entitlements arrive with 5.1
-    const plus = isPlus([], now)
+    const plus = await hasPlus(db, userId, now)
     await db.transaction(async (tx) => {
       // the row is marked first, so two calls for one entry spend one hint
       const marked = await tx

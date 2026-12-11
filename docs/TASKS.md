@@ -1855,10 +1855,51 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 5.1 Entitlements table and core `isPlus`; Archive list and replay with the 7 day rule
 - Read: PRD §3.1, §3.3, §3.4, §3.5
 - Done when: Integration: day 8 is locked without Plus and open with an `admin` entitlement; archive plays never count for streaks or the leaderboard. Runtime (end-to-end): replay a 3 day old round. Integration: the list keeps the first finished score after a replay; deleting a user removes their entitlements; with an entitlement a second hint in a round is granted
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-09: from 1B.1: page through `listArchive`, not 30 days only (made-in-ui F11).
+  2026-12-11: built. The `entitlements` table (`features/billing/schema.ts`, migration 0009, cascades with the user); `isPlus` over its rows and `needsPlus` in core; `hasPlus` in `shared/db/plus.ts`, which the hint now uses. `listArchive` (`features/archive`), 30 rounds a page with "Show older rounds". `startRound` takes `mode: 'archive'`. The Archive screen, and `/play?date=` for a replay.
+  Decisions the PRD left open:
+  - A round's age is counted from the player's local date, so `listArchive` takes `date` and an archive `startRound` takes `today`, both checked like `clientDate`. 7 days old is free, 8 needs Plus.
+  - The list holds rounds before today only; today's is on Today.
+  - An unfinished archive play resumes; a finished one starts a new play. So a reload on a replay's results starts it again.
+  - A refused `/play?date=` goes to the Archive; a `date` that is not a date is ignored and plays today's.
+  - "Better than x%" shows on a replay's results as on a daily one (not changed).
+  - Guest linking does not move entitlements (§3.6 does not list them; only an account can buy).
+  Stubs: a locked row only says "Older rounds come with Plus." (5.4 sends it to the Plus page). "Go Plus" on the hint sheet still only closes it (5.4).
+  Streaks and the leaderboard needed no code: they already read daily plays only, and the existing tests for that are in `stats.int.test.ts`. With each of those two filters removed, its test failed.
+  Seen failing (a "break" is a temporary change to the code, put back after):
+  - "is false with no entitlements": break, `isPlus` true for an empty list.
+  - "is true for a lifetime entitlement", "is true until the end of an entitlement", "is true when any one entitlement is still running": against the old stub, which returned false.
+  - "is false for a round 7 days old and true for one 8 days old": before `needsPlus` existed.
+  - "is true once the date has ended at UTC−12": before `isPastEverywhere` existed.
+  - "lists the rounds before today": break, oldest first.
+  - "locks day 8 and not day 7": break, `>=` for `>` in `needsPlus`.
+  - "opens day 8 with an admin entitlement" (list): break, lock ignores Plus.
+  - "stays locked on an entitlement that has ended": break, `>=` for `>` in `isPlus`.
+  - "marks yesterday as waiting": break, `waiting: false`.
+  - "keeps the first finished score after a replay": break, last play taken.
+  - "shows the daily score over an archive play": break, first play taken.
+  - "shows no score for an unfinished play": break, finished filter removed.
+  - "pages 30 rounds": break, `older: null`.
+  - "nothing older when exactly 30": break, `>=` for `>`.
+  - "lists nothing from today on": break, `before` taken as given.
+  - "refuses a date that is nowhere today": break, date check removed.
+  - "creates an archive play of a past round": break, play saved as daily.
+  - "resumes an unfinished archive play": break, open play not returned.
+  - "starts a new play to replay a finished one": break, finished plays counted as open.
+  - "replays a round already played as the daily one": break, archive start sent down the daily path. It passed that at first; now it checks which play comes back.
+  - "refuses today's round, and yesterday's": break, that check removed.
+  - "refuses day 8 without Plus, and not day 7": break, refusal removed.
+  - "opens day 8 with an admin entitlement" (start): break, Plus not asked.
+  - "refuses a today that is nowhere today": break, date check removed.
+  - "grants a second hint in a round": before the change, "You are out of free hints".
+  - "deletes the user, ... and drops reports and entitlements": foreign key dropped in the test database; the entitlement row stayed.
+  - "a guest replays a round from 3 days ago": break, the screen always starts a daily round; failed at phone and web.
+  - "a round from 8 days ago says it needs Plus": break, the list locks nothing; failed at phone and web.
+  `pnpm format` and `verify.sh` pass. The full smoke suite: 171 passed, 1 skipped (run before the one test tightened above, which is not in it). After the breaks, `smoke.sh e2e/archive.spec.ts e2e/round.spec.ts e2e/today.spec.ts`: 55 passed, 1 skipped.
+  Wish: nothing new.
 
 ## 5.2 Brands practice: server picked and scored, the exclusion window (OQ9), 3 a day via the new `dailyUsage` table, which guest linking adds together
 - Read: PRD §3.4, §3.3, §3.6

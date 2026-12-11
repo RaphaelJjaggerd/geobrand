@@ -1,0 +1,27 @@
+// The entitlements table (PRD §3.3). drizzle-kit and the seed script (plain `node`)
+// read this file, so no `~/` imports.
+import { index, pgTable, text } from 'drizzle-orm/pg-core'
+
+// The account feature's table, through the schema index. The index re-exports
+// this file too: the cycle is safe because `user` is read only inside `references`.
+import { at, createdAt, id } from '../../shared/db/columns.ts'
+import { user } from '../../shared/db/schema.ts'
+
+/** What gives a user Plus (PRD §3.7). A deleted user's entitlements go with them. */
+export const entitlements = pgTable(
+  'entitlements',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['monthly', 'yearly', 'lifetime', 'pass30', 'pass365'] }).notNull(),
+    provider: text('provider', { enum: ['stripe', 'paystack', 'admin'] }).notNull(),
+    // the provider's own id; a grant by hand has none
+    providerRef: text('provider_ref'),
+    // null = lifetime
+    activeUntil: at('active_until'),
+    createdAt: createdAt(),
+  },
+  (table) => [index('entitlements_user_id_idx').on(table.userId)],
+)

@@ -3,13 +3,21 @@ import { z } from 'zod'
 
 const playId = z.int().positive()
 
-export const startInput = z.object({
-  mode: z.literal('daily'),
-  date: z.iso.date(),
-  tz: z.string().max(64).optional(),
-})
+const date = z.iso.date()
+const tz = z.string().max(64).optional()
 
-export const dayInput = startInput.pick({ date: true })
+/** `date` is the round's; an archive start also says what day it is for the player. */
+export const startInput = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('daily'), date, tz }),
+  z.object({ mode: z.literal('archive'), date, today: date, tz }),
+])
+
+export const dayInput = z.object({ date })
+
+/** The refusals of an archive round; the server throws them and the screen matches them. */
+export const NOT_OVER_YET = 'That round is not over everywhere yet'
+export const NEEDS_PLUS = 'Older rounds come with Plus'
+export const NO_ROUND = 'There is no round for that day'
 
 export const playInput = z.object({ playId })
 

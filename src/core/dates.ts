@@ -21,3 +21,7 @@ export function isLocalDate(date: string, now: Date) {
   const latest = utcDay(now.getTime() + 14 * HOUR_MS)
   return isIsoDate(date) && date >= earliest && date <= latest
 }
+
+/** Whether `date` has ended everywhere on Earth, UTC−12 being the last place. */
+export const isPastEverywhere = (date: string, now: Date) =>
+  date < utcDay(now.getTime() - 12 * HOUR_MS)

@@ -2,11 +2,11 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
-import { entryStats, user } from '~/shared/db/schema'
+import { entitlements, entryStats, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
 
-import { OUT_OF_HINTS } from './inputs'
+import { NEEDS_PLUS, NOT_OVER_YET, OUT_OF_HINTS } from './inputs'
 import { guess, hint, nextEntry, playResult, startRound, todayStatus } from './plays.server'
 import { categories, entries, guesses, plays, rounds, settings } from './schema'
 
@@ -160,6 +160,103 @@ describe('startRound', () => {
     })
 
     await expect(startRound(db, as('ann'), daily)).rejects.toThrow('already')
+  })
+})
+
+describe('startRound from the archive', () => {
+  const past = (date: string) => ({ mode: 'archive', date, today })
+  const roundOn = (date: string, number: number) =>
+    db.insert(rounds).values({ date, number, entryIds: ids, source: 'auto' })
+  const finish = async (playId: number) => {
+    for (let idx = 0; idx < 5; idx++) {
+      await nextEntry(db, as('ann'), { playId })
+      await guess(db, as('ann'), { playId, idx })
+    }
+  }
+
+  it('creates an archive play of a past round, which plays that round’s entries', async () => {
+    await roundOn('2026-03-07', 7)
+
+    const { playId, idx } = await startRound(db, as('ann'), past('2026-03-07'))
+
+    expect(idx).toBe(0)
+    expect(await db.select().from(plays)).toMatchObject([
+      { id: playId, mode: 'archive', clientDate: today },
+    ])
+    expect(await nextEntry(db, as('ann'), { playId })).toMatchObject({ entryId: ids[0] })
+  })
+
+  it('resumes an unfinished archive play', async () => {
+    await roundOn('2026-03-07', 7)
+    const { playId } = await startRound(db, as('ann'), past('2026-03-07'))
+    await nextEntry(db, as('ann'), { playId })
+    await guess(db, as('ann'), { playId, idx: 0 })
+
+    expect(await startRound(db, as('ann'), past('2026-03-07'))).toEqual({ playId, idx: 1 })
+  })
+
+  it('starts a new play to replay a finished one', async () => {
+    await roundOn('2026-03-07', 7)
+    const first = await startRound(db, as('ann'), past('2026-03-07'))
+    await finish(first.playId)
+
+    const again = await startRound(db, as('ann'), past('2026-03-07'))
+
+    expect(again.idx).toBe(0)
+    expect(again.playId).not.toBe(first.playId)
+  })
+
+  it('replays a round already played as the daily one', async () => {
+    await roundOn('2026-03-07', 7)
+    const [round] = await db.select().from(rounds).where(eq(rounds.date, '2026-03-07'))
+    await db.insert(plays).values({
+      userId: 'ann',
+      roundId: round!.id,
+      mode: 'daily',
+      startedAt: start,
+      finishedAt: start,
+      clientDate: '2026-03-07',
+    })
+
+    const { playId } = await startRound(db, as('ann'), past('2026-03-07'))
+
+    expect(await db.select().from(plays).orderBy(plays.id)).toMatchObject([
+      { mode: 'daily' },
+      { id: playId, mode: 'archive' },
+    ])
+  })
+
+  it('refuses today’s round, and yesterday’s until it has ended everywhere', async () => {
+    await roundOn('2026-03-09', 9)
+    const early = new Date('2026-03-10T11:00:00Z')
+
+    await expect(startRound(db, as('ann'), past(today))).rejects.toThrow(NOT_OVER_YET)
+    await expect(startRound(db, as('ann', early), past('2026-03-09'))).rejects.toThrow(NOT_OVER_YET)
+    expect(await db.select().from(plays)).toHaveLength(0)
+  })
+
+  it('refuses day 8 without Plus, and not day 7', async () => {
+    await roundOn('2026-03-03', 3)
+    await roundOn('2026-03-02', 2)
+
+    await expect(startRound(db, as('ann'), past('2026-03-02'))).rejects.toThrow(NEEDS_PLUS)
+    expect(await db.select().from(plays)).toHaveLength(0)
+    await expect(startRound(db, as('ann'), past('2026-03-03'))).resolves.toMatchObject({ idx: 0 })
+  })
+
+  it('opens day 8 with an admin entitlement', async () => {
+    await roundOn('2026-03-02', 2)
+    await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
+
+    await expect(startRound(db, as('ann'), past('2026-03-02'))).resolves.toMatchObject({ idx: 0 })
+  })
+
+  it('refuses a today that is nowhere today, which would unlock an old round', async () => {
+    await roundOn('2026-03-02', 2)
+
+    await expect(
+      startRound(db, as('ann'), { mode: 'archive', date: '2026-03-02', today: '2026-03-03' }),
+    ).rejects.toThrow('date')
   })
 })
 
@@ -525,6 +622,19 @@ describe('hint', () => {
 
     expect(await rows()).toMatchObject([{ hinted: true }, { hinted: false }])
     expect(await db.select().from(plays)).toMatchObject([{ hintsUsed: 1 }])
+  })
+
+  it('grants a second hint in a round to a player with an entitlement', async () => {
+    await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
+    const playId = await shown()
+    await hint(db, as('ann'), { playId, idx: 0 })
+    await guess(db, as('ann'), { playId, idx: 0 })
+    await nextEntry(db, as('ann'), { playId })
+
+    expect(await hint(db, as('ann'), { playId, idx: 1 })).toMatchObject({
+      countries: ['United States'],
+    })
+    expect(await db.select().from(plays)).toMatchObject([{ hintsUsed: 2 }])
   })
 
   it('spends one hint when two calls arrive together', async () => {

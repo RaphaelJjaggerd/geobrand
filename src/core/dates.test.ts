@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, daysBetween, isIsoDate, isLocalDate } from './dates.ts'
+import { addDays, daysBetween, isIsoDate, isLocalDate, isPastEverywhere } from './dates.ts'
 
 describe('ISO dates', () => {
   it('adds days across month, year and leap day', () => {
@@ -46,5 +46,12 @@ describe('the local-date check', () => {
     // each sorts between the two ends, so only the format check can refuse it
     for (const bad of ['2026-12-09T00:00:00Z', '2026-12-09 ', '2026-12-09x'])
       expect(isLocalDate(bad, now)).toBe(false)
+  })
+})
+
+describe('isPastEverywhere', () => {
+  it('is true once the date has ended at UTC−12, and not a second before', () => {
+    expect(isPastEverywhere('2026-03-09', new Date('2026-03-10T12:00:00Z'))).toBe(true)
+    expect(isPastEverywhere('2026-03-09', new Date('2026-03-10T11:59:59Z'))).toBe(false)
   })
 })
