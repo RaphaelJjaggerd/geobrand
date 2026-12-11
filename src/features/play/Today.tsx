@@ -2,12 +2,13 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
-import { ensureGuest } from '~/features/account'
+import { ensureGuest, SignInSheet, useAccount, type SignInReason } from '~/features/account'
 import { Credits, HelpSheet } from '~/features/help'
 import type { MapView } from '~/shared/geo/view/map-view'
 import { homeGlobe } from '~/shared/geo/view/skin'
 import { APP_NAME } from '~/shared/ui/app-name'
 import { Button, IconButton } from '~/shared/ui/Button'
+import { Chip } from '~/shared/ui/Chip'
 import { Globe } from '~/shared/ui/Globe'
 import { HelpIcon } from '~/shared/ui/icons'
 import { Shell } from '~/shared/ui/Shell'
@@ -22,6 +23,11 @@ export function Today() {
   const [help, setHelp] = useState(false)
   const [toast, showToast] = useToast()
   const soon = () => showToast('Coming soon.')
+  const account = useAccount()
+  const [signIn, setSignIn] = useState<SignInReason | null>(null)
+  // an account is asked for only when something needs one; Plus (5.4) and rooms (7.2) are
+  // still to come, so with an account there is nothing to show yet
+  const needsAccount = (reason: SignInReason) => () => (account ? soon() : setSignIn(reason))
   const navigate = useNavigate()
   const [finished, setFinished] = useState(false)
   const [roundNumber, setRoundNumber] = useState<number | null>(null)
@@ -67,9 +73,17 @@ export function Today() {
           <span className="-rotate-3 rounded-xl border-3 border-ink bg-paper px-3 py-0.5 text-[26px] font-extrabold tracking-tight shadow-drop">
             {APP_NAME}
           </span>
-          <IconButton label="How to play" round onClick={() => setHelp(true)}>
-            <HelpIcon />
-          </IconButton>
+          <div className="flex items-center gap-2">
+            <IconButton label="How to play" round onClick={() => setHelp(true)}>
+              <HelpIcon />
+            </IconButton>
+            {/* Your account (4.3) will open from here once signed in */}
+            <span data-testid="account-chip">
+              <Chip onClick={needsAccount('account')}>
+                <span className="max-w-[10ch] truncate">{account?.nickname ?? 'Sign in'}</span>
+              </Chip>
+            </span>
+          </div>
         </header>
 
         <div
@@ -117,7 +131,7 @@ export function Today() {
             <Button look="lime" className="whitespace-nowrap px-2!" onClick={soon}>
               Practice
             </Button>
-            <Button look="sun" className="whitespace-nowrap px-2!" onClick={soon}>
+            <Button look="sun" className="whitespace-nowrap px-2!" onClick={needsAccount('room')}>
               Play friends
             </Button>
           </div>
@@ -125,7 +139,11 @@ export function Today() {
             <span>
               Next round in <span data-testid="countdown">{countdown}</span>
             </span>
-            <button type="button" className="py-1 font-extrabold underline" onClick={soon}>
+            <button
+              type="button"
+              className="py-1 font-extrabold underline"
+              onClick={needsAccount('plus')}
+            >
               Go Plus
             </button>
           </div>
@@ -139,6 +157,7 @@ export function Today() {
         logoDev={logoDev}
         timerSeconds={seconds}
       />
+      <SignInSheet reason={signIn} onClose={() => setSignIn(null)} />
     </Shell>
   )
 }

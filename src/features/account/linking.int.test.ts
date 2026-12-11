@@ -1,18 +1,29 @@
-// Guest linking (PRD §3.6) against the real app: a guest signs in through the magic
-// link endpoint, and their plays, guesses and reports move to the account.
+// Guest linking (PRD §3.6) against the real app: a guest signs in through each sign-in
+// method's endpoints, and their plays, guesses and reports move to the account. Google
+// itself is stubbed: only its token exchange is answered here.
+import { fileURLToPath } from 'node:url'
+
 import { sql } from 'drizzle-orm'
-import { createServer, type ViteDevServer } from 'vite'
+import { createServer, type Plugin, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { db } from '~/shared/db/client'
 import { categories, entries, guesses, plays, reports, rounds, user } from '~/shared/db/schema'
+
+import { googlePerson } from '../../../tests/setup/google-token-stub'
 
 let server: ViteDevServer
 let origin: string
 
 beforeAll(async () => {
   process.env.TEST_MODE = '1'
-  server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+  process.env.GOOGLE_CLIENT_ID = 'test-client-id'
+  process.env.GOOGLE_CLIENT_SECRET = 'test-client-secret'
+  server = await createServer({
+    server: { host: '127.0.0.1', port: 0 },
+    logLevel: 'error',
+    plugins: [stubGoogle],
+  })
   await server.listen()
   const address = server.httpServer!.address()
   if (!address || typeof address === 'string') throw new Error('dev server has no port')
@@ -81,6 +92,39 @@ async function signInWithLink(request: Browser, email: string) {
   // Better Auth builds the link with its default address.
   const url = new URL(text.match(/https?:\/\/\S+/)![0])
   expect((await request(`${url.pathname}${url.search}`)).status).toBe(302)
+  return signedInId(request)
+}
+
+/**
+ * The dev server runs server code in a worker, out of reach of this file's globals, so
+ * auth.ts is made to import the stub there.
+ */
+const stubGoogle: Plugin = {
+  name: 'stub-google',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!id.endsWith('/features/account/auth.ts')) return
+    const stub = fileURLToPath(
+      new URL('../../../tests/setup/google-token-stub.install.ts', import.meta.url),
+    )
+    return { code: `import ${JSON.stringify(stub.replaceAll('\\', '/'))};${code}`, map: null }
+  },
+}
+
+/** Starts at Google's button, comes back through the callback, and returns the account's id. */
+async function signInWithGoogle(request: Browser, email: string) {
+  const asked = await post(request, '/api/auth/sign-in/social', {
+    provider: 'google',
+    callbackURL: '/',
+  })
+  expect(asked.status).toBe(200)
+  const { url } = (await asked.json()) as { url: string }
+  const state = new URL(url).searchParams.get('state')!
+  const query = new URLSearchParams({ code: email, state })
+  const back = await request(`/api/auth/callback/google?${query}`)
+  expect(back.status).toBe(302)
+  // a refused sign-in redirects too, to an error page
+  expect(back.headers.get('location')).toBe('/')
   return signedInId(request)
 }
 
@@ -153,7 +197,12 @@ const reportRows = () =>
     .from(reports)
     .orderBy(reports.entryId)
 
-describe('guest linking', () => {
+const accounts = () => db().select({ id: user.id, nickname: user.nickname }).from(user)
+
+describe.each([
+  { method: 'magic link', signIn: signInWithLink, nickname: 'player' },
+  { method: 'Google', signIn: signInWithGoogle, nickname: googlePerson.name },
+])('guest linking by $method', ({ signIn, nickname }) => {
   it("moves a guest's daily play, its guesses and a report to the new account", async () => {
     const { entryIds, roundIds } = await seed()
     const request = browser()
@@ -161,7 +210,7 @@ describe('guest linking', () => {
     await playDaily(guest, roundIds[0], entryIds[0], 100)
     await report(guest, entryIds[0], 'from the guest')
 
-    const account = await signInWithLink(request, 'player@example.com')
+    const account = await signIn(request, 'player@example.com')
 
     expect(account).not.toBe(guest)
     expect(await playRows()).toEqual([{ userId: account, roundId: roundIds[0], total: 100 }])
@@ -169,13 +218,13 @@ describe('guest linking', () => {
     expect(await reportRows()).toEqual([
       { userId: account, entryId: entryIds[0], note: 'from the guest' },
     ])
-    expect(await db().select({ id: user.id }).from(user)).toEqual([{ id: account }])
+    expect(await accounts()).toEqual([{ id: account, nickname }])
   }, 60000)
 
   it("keeps the account's row where both have the same round or report, and moves the rest", async () => {
     const { entryIds, roundIds } = await seed()
     const earlier = browser()
-    const account = await signInWithLink(earlier, 'player@example.com')
+    const account = await signIn(earlier, 'player@example.com')
     await playDaily(account, roundIds[0], entryIds[0], 200)
     await report(account, entryIds[0], 'from the account')
 
@@ -186,7 +235,7 @@ describe('guest linking', () => {
     await report(guest, entryIds[0], 'from the guest')
     await report(guest, entryIds[1], 'only the guest')
 
-    expect(await signInWithLink(request, 'player@example.com')).toBe(account)
+    expect(await signIn(request, 'player@example.com')).toBe(account)
 
     expect(await playRows()).toEqual([
       { userId: account, roundId: roundIds[0], total: 200 },
@@ -200,5 +249,15 @@ describe('guest linking', () => {
       { userId: account, entryId: entryIds[0], note: 'from the account' },
       { userId: account, entryId: entryIds[1], note: 'only the guest' },
     ])
+  }, 60000)
+})
+
+describe('one account per email', () => {
+  it('signs Google in to the account a magic link made', async () => {
+    const account = await signInWithLink(browser(), 'player@example.com')
+
+    expect(await signInWithGoogle(browser(), 'player@example.com')).toBe(account)
+
+    expect(await accounts()).toEqual([{ id: account, nickname: 'player' }])
   }, 60000)
 })

@@ -8,7 +8,9 @@ import * as schema from '~/shared/db/schema'
 import { mail } from '~/shared/platform/mail'
 
 import { roleFor } from './admin-emails'
+import { googleKeys } from './google-keys'
 import { linkGuest } from './link-guest.server'
+import { defaultNickname } from './nickname'
 
 const MAGIC_LINK_MINUTES = 5
 
@@ -17,23 +19,24 @@ const createAuth = () =>
     database: drizzleAdapter(db(), { provider: 'pg', schema }),
     // input: false: no auth request may set it; Your account (4.3) will.
     user: { additionalFields: { nickname: { type: 'string', required: false, input: false } } },
+    // An email that already has an account signs in to it; Better Auth does this for
+    // Google only when Google reports the address verified.
+    socialProviders: { google: googleKeys() ?? undefined },
     databaseHooks: {
       user: {
         create: {
-          // Only a verified address can be the owner's: a magic link verifies it, and a
-          // password sign-up (4.1b) must not become admin before its email is confirmed.
-          before: async (created) =>
-            created.emailVerified
-              ? {
-                  data: {
-                    ...created,
-                    role: roleFor(
-                      created.email,
-                      typeof created.role === 'string' ? created.role : null,
-                    ),
-                  },
-                }
-              : { data: created },
+          before: async (created) => {
+            // guests have no nickname
+            const nickname = created.isAnonymous
+              ? undefined
+              : defaultNickname(created.name, created.email)
+            // Only a verified address can be the owner's: a magic link verifies it, and a
+            // password sign-up (4.1b) must not become admin before its email is confirmed.
+            const role = created.emailVerified
+              ? roleFor(created.email, typeof created.role === 'string' ? created.role : null)
+              : created.role
+            return { data: { ...created, nickname, role } }
+          },
         },
       },
     },

@@ -1,3 +1,5 @@
 export { auth } from './auth'
 export { caller } from './caller'
 export { authClient, createEnsureGuest, createGuestClient, ensureGuest } from './guest'
+export { SignInSheet, type SignInReason } from './SignInSheet'
+export { useAccount } from './useAccount'

@@ -1,5 +1,5 @@
-// The bare owner sign-in (PRD §3.9) until the player sign-in sheet exists (4.1a):
-// a magic link, which only an address in ADMIN_EMAILS turns into an admin.
+// The bare owner sign-in (PRD §3.9): a magic link, which only an address in
+// ADMIN_EMAILS turns into an admin.
 import { useState, type FormEvent } from 'react'
 
 import { authClient } from '~/features/account'

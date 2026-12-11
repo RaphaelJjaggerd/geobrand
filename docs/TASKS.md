@@ -1361,13 +1361,26 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.1a Player sign-in: the Save your progress sheet with the reason line, Google, then the magic link from 3.1; ask-on-need flow
 - Read: PRD §2 D6, §3.6, §6
 - Done when: Runtime (end-to-end): a magic link, read from the test-only route, signs in; the reason line matches the trigger; a new account has the default nickname; the 4.2 linking test also passes for Google sign-up (Google's token exchange stubbed, no real Google keys needed); with no Google keys in the env the Google button is hidden and the magic link still works: a guest's plays and reports move to the new account
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-08: from 1A.G: the anonymous plugin deletes the guest on sign-up, which cascades to the guest's plays until 4.2 moves them. Set `onLinkAccount` here or land after 4.2 (1A.3 review).
   2026-12-09: from 1B.3 and 1B.4: Today's header has no account chip yet. When adding it, give it no `aria-label="Account"`, so the name shown is the one read out (made-in-ui F14).
   2026-12-11: blocked, waiting for: Google OAuth client ID and secret in the local env, with a dated sign-off line from the owner here.
   2026-12-11: owner: no real Google keys for now; moved to the launch checklist (8.7) together with the choice between Clerk and Better Auth (OQ18). Build on Better Auth (D6) with Google's token exchange stubbed in tests. Precondition removed.
+  2026-12-11: Built: the Save your progress sheet (`account/SignInSheet.tsx`: reason line, Google, then the magic link), the account chip on Today (no `aria-label`), and Google in `auth.ts`, on only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are both set (`signInMethods` tells the page). A new account gets its nickname in the user-create hook. `linking.int.test.ts` now runs both linking tests for the magic link and for Google, checks the nickname, and adds one test that Google signs in to the account a magic link made; before the code existed 4 of the 5 failed (Google 404, no nickname). Google's token exchange is stubbed inside the dev server's worker by a Vite plugin in the test (`tests/setup/google-token-stub*.ts`); real Google was never signed in to. `e2e/sign-in.spec.ts` covers the three reason lines, the magic link with no Google keys, and the Google button going to Google (the second smoke server now has made-up keys); it was not run before the UI existed. `pnpm format` and `verify.sh` pass. Full `smoke.sh`: 117 passed, 1 skipped, 4 failed, all "after local midnight" in `today.spec.ts`; the same 4 fail with this card's changes stashed (`rounds.spec.ts` and `today.spec.ts`, 11:06 UTC): card 4.0d. Screenshots viewed at 360 px and web, taken with a throwaway spec since deleted.
+  Open decisions taken: the sheet is asked for by the chip, Go Plus and Play friends, the only places on screen that need an account; guests have no nickname, and an account made before this card shows the first part of its email; after signing in the player comes back to the page they were on, with no welcome toast and without resuming what they tapped.
+  Stubs: with an account, the chip (Your account, 4.3), Go Plus (5.4) and Play friends (7.2) say "Coming soon.", so there is no sign out yet. 5.4 and 7.2 should move the ask to the buy and create-room buttons.
+  Gaps not handled, not tried: an expired or used magic link comes back to the page with `?error=` and no message; cancelling at Google shows Better Auth's own error page.
+  Wish: a shared integration helper that boots the dev server (noted by 4.2).
+
+## 4.0d The "after local midnight" end-to-end tests fail after 11:00 UTC: `rounds.spec.ts` deletes a round they need
+- Read: PRD §6
+- Done when: Runtime (end-to-end): `bash scripts/smoke.sh e2e/rounds.spec.ts e2e/today.spec.ts` passes when run after 11:00 UTC (or with the clock arranged so that Auckland is a day ahead of UTC)
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-11: from 4.1a: all 4 runs of the two tests fail, with and without 4.1a's changes. Likely cause, from reading the specs and not tried: the tests run in Pacific/Auckland, so their "tomorrow" is then the UTC day after tomorrow, whose round the clean-up in `rounds.spec.ts` deletes; rounds are refilled only at server start and nightly.
 
 ## 4.1b Email and password: sign up with email verification, sign in, forgot password and reset, change password in Your account
 - Read: PRD §2 D6 D7, §3.6, §6

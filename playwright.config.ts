@@ -16,6 +16,9 @@ const env = (at: number) => ({
   UPLOAD_DIR: '.data/e2e-uploads',
   // a queued factcheck is never run here, so nothing reaches the real Wikidata
   FACTCHECK_WORKER: 'off',
+  // empty, so that keys in a local .env do not reach the tests
+  GOOGLE_CLIENT_ID: '',
+  GOOGLE_CLIENT_SECRET: '',
 })
 
 export default defineConfig({
@@ -40,7 +43,13 @@ export default defineConfig({
       command: 'pnpm start',
       url: `${liveURL}/api/health`,
       reuseExistingServer: false,
-      env: { ...env(livePort), TEST_MODE: '' },
+      env: {
+        ...env(livePort),
+        TEST_MODE: '',
+        // made up: enough for the Google button to show
+        GOOGLE_CLIENT_ID: 'smoke-client-id',
+        GOOGLE_CLIENT_SECRET: 'smoke-client-secret',
+      },
     },
   ],
 })
