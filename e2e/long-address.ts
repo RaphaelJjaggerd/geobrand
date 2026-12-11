@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { signInAsOwner } from './sign-in-as-owner.ts'
+import { signInAsOwner } from './sign-in-as-owner'
 
 /**
  * A value in the address bar longer than anything it could name goes back to a list

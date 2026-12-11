@@ -2161,7 +2161,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 6.0 Widen the address check to routes with `validateSearch`: each needs an end-to-end case that opens it with a value that is not valid and expects a list or the screen's normal state, never the bare error page
 - Read: docs/STANDARDS.md, scripts/verify.sh, PRD §3.12
 - Done when: `verify.sh` fails, naming the route, when a `.tsx` route under `src/routes/` with `validateSearch` has no call to a helper that opens it with an invalid search value and expects no error text (the `routes` check from 5.0, extended). It passes with `admin/_panel/entries`, `admin/_panel/players`, `play` and `reset-password` covered; any of them found going to the error page is fixed on this card. Seen failing with one of the cases removed.
-- Status: todo
+- Status: in-progress
 - Retries: 0
 - Log:
   2026-12-11: from 5.G (5.1 review, repeat of 3.2, 3.3, 4.7).
