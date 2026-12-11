@@ -1,5 +1,6 @@
 // The free-limit surfaces (PRD §3.4, §3.7, §3.12): rounds left, the Plus page, and what leads to it.
 import { expect, test } from '@playwright/test'
+import postgres from 'postgres'
 
 import { signInAsOwner } from './sign-in-as-owner'
 import { open } from './sign-in-by-link'
@@ -73,12 +74,16 @@ test('a Plus price typed on the Settings screen is the price the Plus page shows
       await expect(page.getByRole('status')).toHaveText('Saved.', { timeout: 1000 })
     }).toPass()
   }
-  await signInAsOwner(page, request)
-  // Plus in shillings can be priced too, on the Plus plans
-  await page.goto('/admin/settings')
-  await expect(page.getByLabel('Plus lifetime, KES')).toBeVisible()
-  await save('399')
+  // the whole `prices` setting as it stands, put back in `finally`
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  const [row] = await db`select json -> 'prices' as prices from settings where id = 1`
+  const prices = (row?.prices ?? null) as Parameters<typeof db.json>[0] | null
   try {
+    await signInAsOwner(page, request)
+    // Plus in shillings can be priced too, on the Plus plans
+    await page.goto('/admin/settings')
+    await expect(page.getByLabel('Plus lifetime, KES')).toBeVisible()
+    await save('399')
     await page.goto('/plus')
     await expect(page.getByTestId('price-monthly')).toHaveText('$3.99')
     // the other prices went through the same save untouched
@@ -86,6 +91,9 @@ test('a Plus price typed on the Settings screen is the price the Plus page shows
     await expect(page.getByTestId('price-lifetime')).toHaveText('$50')
   } finally {
     // the other specs share this database
-    await save('299')
+    if (prices === null) await db`update settings set json = json - 'prices' where id = 1`
+    else
+      await db`update settings set json = jsonb_set(json, '{prices}', ${db.json(prices)}) where id = 1`
+    await db.end()
   }
 })

@@ -134,6 +134,17 @@ describe('brands practice', () => {
     })
   })
 
+  it('gives a finished practice play no better-than figure', async () => {
+    const { playId } = await startRound(db, as('ann'), practice)
+    await db.update(plays).set({ finishedAt: new Date(), total: 2500 }).where(eq(plays.id, playId))
+
+    await expect(playResult(db, as('ann'), { playId })).resolves.toMatchObject({
+      roundNumber: null,
+      betterThan: null,
+      finished: true,
+    })
+  })
+
   it('refuses a day that is nowhere today, which would reset the count', async () => {
     await expect(
       startRound(db, as('ann'), { mode: 'practice', today: '2026-03-20' }),

@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 
+import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
+import { open } from './sign-in-by-link'
 
 test('the hint does not restart the card timer, and the second hint opens the Plus sheet', async ({
   page,
@@ -37,6 +39,31 @@ test('the hint does not restart the card timer, and the second hint opens the Pl
   await expect(sheet).toBeVisible()
   await expect(sheet.getByRole('button', { name: 'Go Plus' })).toBeVisible()
   await expect(page.getByTestId('hint')).toHaveCount(0)
+})
+
+test('a Plus player takes a second hint on the places screen with no sheet', async ({ page }) => {
+  await open(page)
+  await makePlus(page)
+  await page.goto('/places')
+  const hint = page.getByRole('button', { name: 'Hint', exact: true })
+
+  await expect(page.getByText(/^(Country|Region|City)$/)).toHaveText('Country')
+  await dropPin(page)
+  await lockButton(page).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+
+  await expect(page.getByText(/^(Country|Region|City)$/)).toHaveText('Region')
+  await hint.click()
+  await expect(page.getByTestId('hint')).toBeVisible()
+  await dropPin(page)
+  await lockButton(page).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+
+  // the second hint of the round: the free one is spent, and Plus needs no sheet
+  await expect(page.getByText(/^(Country|Region|City)$/)).toHaveText('Region')
+  await hint.click()
+  await expect(page.getByTestId('hint')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Out of free hints' })).toHaveCount(0)
 })
 
 test('a places round finishes, with no hint on the country card', async ({ page }) => {
