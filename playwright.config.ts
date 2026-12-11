@@ -17,6 +17,7 @@ const env = (at: number) => ({
   // a queued factcheck is never run here, so nothing reaches the real Wikidata
   FACTCHECK_WORKER: 'off',
   // empty, so that keys in a local .env do not reach the tests
+  RESEND_API_KEY: '',
   GOOGLE_CLIENT_ID: '',
   GOOGLE_CLIENT_SECRET: '',
   FACEBOOK_CLIENT_ID: '',

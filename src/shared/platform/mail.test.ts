@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { forgetMessages, lastMessage, mail } from './mail'
 
@@ -25,5 +25,23 @@ describe('local mail', () => {
     await mail().send({ to: 'ann@example.com', subject: 'Sign in', text: 'http://link' })
 
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining('http://link'))
+  })
+})
+
+describe('Resend mail', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('logs and throws when Resend cannot be reached', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_key')
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await expect(
+      mail().send({ to: 'ann@example.com', subject: 'Sign in', text: 'http://link' }),
+    ).rejects.toThrow('fetch failed')
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('fetch failed'))
   })
 })

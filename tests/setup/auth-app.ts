@@ -24,6 +24,8 @@ export const stubProviders: Plugin = {
 export async function startApp(plugins: Plugin[] = []) {
   // for the test mail route
   process.env.TEST_MODE = '1'
+  // mail stays local, whatever key a .env holds
+  process.env.RESEND_API_KEY = ''
   const server = await createServer({
     server: { host: '127.0.0.1', port: 0 },
     logLevel: 'error',

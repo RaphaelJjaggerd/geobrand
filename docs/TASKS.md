@@ -1760,11 +1760,16 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 4.9 Email through Resend for every auth email (magic link, verification, password reset) when a key is set
 - Read: PRD §2 D7
 - Done when: Integration (Resend's API stubbed, no real key needed): with a key set the mailer sends each auth email (magic link, verification, reset) to Resend with the right recipient and link, a Resend error is logged and surfaced, without a key it prints the link.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-11: from 4.1b: there is a fourth auth email, "You already have an account" (`onExistingUserSignUp`), which has no link.
   2026-12-11: owner: no real Resend keys for now; build against a stub and move the real keys and the real check to the launch checklist (8.7). Key precondition removed.
+  2026-12-11: Built: with `RESEND_API_KEY` set, `mail()` (`shared/platform/mail.ts`) posts each message to `https://api.resend.com/emails`; without it, mail prints to the console as before. All four auth emails already go through `mail()`, so `auth.ts` is unchanged. No new package: one `fetch`. The endpoint and fields were checked against Resend's send-email docs; nothing was sent to the real API.
+  Tests: `features/account/resend.int.test.ts` drives the real auth handler with `fetch` stubbed. Before the code, its 6 with-key tests failed and the no-key one passed (existing behaviour). The unit test for an unreachable Resend (`mail.test.ts`) also failed first. `pnpm format`, `verify.sh` and full `smoke.sh` (161 passed, 1 skipped) pass.
+  Open decisions taken: the sender is `MAIL_FROM`, defaulting to `onboarding@resend.dev`; a send gives up after 10 s; the error log has the subject, status and Resend's reply, not the message text, which holds a sign-in link. "Surfaced" means the mailer throws: a magic link request then answers 500 and the form says it failed. For verification, password reset and "You already have an account", Better Auth catches the error and answers as usual, so the player is told to check their email though nothing was sent; the error is only logged. Left so, since failing only for addresses that exist would tell a stranger who has an account.
+  The test servers (`playwright.config.ts`, `tests/setup/auth-app.ts`) blank `RESEND_API_KEY`, so a key in a local `.env` sends nothing from tests.
+  Wish: nothing new.
 
 ## 4B.G Phase 4B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
@@ -2101,6 +2106,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
   2026-12-11: from 4.1c: before turning the `facebook` flag on, try a real Facebook sign-in with an address that already has an account. From Better Auth's code it will be refused, because Facebook's `email_verified` is never requested and counts as false. The owner decides whether that is acceptable (§3.6) or Facebook's addresses are to be trusted, which risks account takeover if one is not really verified.
   2026-12-11: from 3.G (3.5 review): once `LOGO_DEV_TOKEN` exists, add a test that `logo-route.ts` passes the timeout signal on to `fetch`; nothing covers that line.
+  2026-12-11: from 4.9: production needs `MAIL_FROM` (a sender on a domain verified in Resend) as well as `RESEND_API_KEY`. Without the key, sign-in links are printed to the server log instead of emailed.
   2026-12-09: from 1B.4 review: `src/routes/__root.tsx` has the page title as a literal; read it from `APP_NAME` when the final name is set.
   2026-12-09: from 2.8b review: rounds avoid the home sticker sets of yesterday and later, which keeps up to 120 easy (tier 1 and 2) entries out of the pick each night. The "540 that 180 days need" count should allow for those 120 as well.
 ## 8.G Phase 8 gate
