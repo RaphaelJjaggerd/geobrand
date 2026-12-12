@@ -38,6 +38,8 @@ friends, rewarded-ad hints and a super-admin.
 - Social sign-in keys deferred (2026-12-11): Google and Facebook are built on Better Auth with the providers stubbed; real keys and the choice between Clerk and Better Auth are decided before launch (OQ18, card 8.7).
 - Payment and email keys deferred (2026-12-11): Stripe, Paystack and Resend are built against stubs; real test keys and the real purchase and email checks move to the launch checklist (8.7).
 
+- OQ3 Paystack (2026-12-12): account registered in Kenya, charges KES and USD only; Paystack plans shown only in a currency with a price set.
+
 ## Facts found while reading (not decisions)
 - The prototype play-through passes on all three layouts (phone frame 46/46, web 46/46, phone 44/44). One step is timing-flaky in the test script itself (the ad-hint wait), not in the app.
 - `entries.json`: 1,326 entries, 100 countries, 96 with a founding place. Tiers: 320 world famous, 474 well known, 532 local heroes. Athletes 746, brands 580.

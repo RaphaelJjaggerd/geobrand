@@ -726,6 +726,7 @@ Still open (answered by the card that researches them):
 - **Not confirmed.** Whether a subscription plan can be created in a currency other than the account's; whether one account can serve all four countries (Paystack accounts are per business country); the exact current fee and minimums. These need a check in the owner's Paystack dashboard or with Paystack support.
 - **Recommendation.** Keep §3.7 as written: card subscriptions and lifetime through Paystack, M-Pesa as one-off passes, and the manage link in `billingPortal` through the GET call. Set the Paystack price settings only for the currencies the owner's account can charge (start with the owner's account currency, e.g. KES and USD if Kenya-registered) and hide Paystack plans for a currency with no price set, as is already done for the M-Pesa passes. Owner to confirm: which country the Paystack account is registered in, and which of NGN, GHS, ZAR, KES, USD it can charge.
 ➡️ Owner's answer is the precondition for 6.4; log it in 6.4's card with a date.
+✅ **Owner's answer (2026-12-12):** Kenya account, charging KES and USD only. Recommendation accepted: Paystack plans are offered only in a currency with a price set.
 
 ❓ **OQ18 - Clerk or Better Auth** (needed by 8.7): the owner may move sign-in to Clerk. Until then everything is built on Better Auth (D6); real Google and Facebook keys wait for this answer.
 ➡️ Decided by the owner before launch. Choosing Clerk means new cards for the move (sign-in methods, guest linking from 4.2, the admin role guard from 3.1, sessions), placed before 8.7.
