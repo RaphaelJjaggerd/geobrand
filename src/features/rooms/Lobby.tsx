@@ -35,13 +35,16 @@ export function seatCounts(state: LobbyMessage | null) {
 
 /** How many times in a row a dropped connection is tried again before the view gives up. */
 const RECONNECT_TRIES = 10
+/** What the room screen says when the service closed the room, and when the connection could not be mended. */
+const ROOM_CLOSED = 'This room is no longer open here.'
+const CONNECTION_LOST = 'The connection was lost. Reload the page to rejoin.'
 
 export type Joined = { code: string; token: string; wsUrl: string }
 
 /** The room's live state from the service, and a way to say "I leave" before the view closes. */
 export function useRoom(joined: Joined | null) {
   const [state, setState] = useState<LobbyMessage | null>(null)
-  const [gone, setGone] = useState(false)
+  const [gone, setGone] = useState('')
   const [entry, setEntry] = useState<OpenEntry | null>(null)
   const [reveal, setReveal] = useState<RevealMessage | null>(null)
   const [standings, setStandings] = useState<StandingsMessage | null>(null)
@@ -57,7 +60,7 @@ export function useRoom(joined: Joined | null) {
 
   useEffect(() => {
     setState(null)
-    setGone(false)
+    setGone('')
     setEntry(null)
     setReveal(null)
     setStandings(null)
@@ -83,10 +86,10 @@ export function useRoom(joined: Joined | null) {
       ws.onclose = (event) => {
         if (over || socket.current !== ws) return
         // closed by the service for a reason: the room is not there, or this seat was taken over
-        if (event.code >= 4000) setGone(true)
+        if (event.code >= 4000) setGone(ROOM_CLOSED)
         else if (!left.current) {
           // out of tries: say so, not a frozen screen
-          if (tries >= RECONNECT_TRIES) return setGone(true)
+          if (tries >= RECONNECT_TRIES) return setGone(CONNECTION_LOST)
           tries += 1
           timer = setTimeout(connect, Math.min(1000 * tries, 5000))
         }
@@ -167,7 +170,7 @@ export function Lobby({
 }: {
   joined: Joined
   state: LobbyMessage | null
-  gone: boolean
+  gone: string
   notice: string
   onStart: () => void
 }) {
@@ -200,7 +203,7 @@ export function Lobby({
         Players{state ? ` ${state.players.length} of ${state.size}` : ''}
       </h2>
       {gone ? (
-        <p className="text-sm">This room is no longer open here.</p>
+        <p className="text-sm">{gone}</p>
       ) : !state ? (
         <p className="text-sm">Connecting…</p>
       ) : (
