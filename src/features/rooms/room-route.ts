@@ -1,0 +1,12 @@
+// The route's handler: the database, the real time and the secret, then rooms.server.ts.
+import { createServerOnlyFn } from '@tanstack/react-start'
+
+import { db } from '~/shared/db/client'
+import { now } from '~/shared/platform/clock'
+
+import { roomsSecret } from './config.server'
+import { roomResponse } from './rooms.server'
+
+export const roomsRoomResponse = createServerOnlyFn((request: Request) =>
+  roomResponse(db(), request, now(), roomsSecret()),
+)

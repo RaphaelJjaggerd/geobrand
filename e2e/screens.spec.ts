@@ -9,8 +9,9 @@ import { makeAccount } from './make-account'
 import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
 import { setPaystackFlag } from './set-paystack-flag'
+import { setRoomsFlag } from './set-rooms-flag'
 import { signInAsOwner } from './sign-in-as-owner'
-import { open, sheet } from './sign-in-by-link'
+import { open, sheet, signInByLink } from './sign-in-by-link'
 
 async function shoot(page: Page, testInfo: TestInfo, name: string) {
   // a sheet slides in and the globe turns: let the page settle before the picture
@@ -37,6 +38,23 @@ test('Today, the Practice sheet, Help and the sign-in sheet', async ({ page }, t
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(sheet(page)).toBeVisible()
   await shoot(page, testInfo, 'sign-in-sheet')
+})
+
+test('The Play friends sheet, and the room a host is in', async ({
+  page,
+  browser,
+  request,
+}, testInfo) => {
+  await setRoomsFlag(browser, testInfo)
+  await open(page)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await signInByLink(page, request, `screens-${testInfo.project.name}@example.com`)
+  await page.getByRole('button', { name: 'Play friends' }).click()
+  await expect(page.getByRole('dialog', { name: 'Play friends' })).toBeVisible()
+  await shoot(page, testInfo, 'rooms-sheet')
+  await page.getByRole('button', { name: 'Start a room' }).click()
+  await expect(page.getByTestId('room-code')).toBeVisible()
+  await shoot(page, testInfo, 'rooms-created')
 })
 
 test('Play: an entry, its reveal and the results', async ({ page }, testInfo) => {

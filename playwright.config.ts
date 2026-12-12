@@ -31,6 +31,7 @@ const env = (at: number) => ({
   // likewise for Paystack: no key, so checkout is the stub
   PAYSTACK_SECRET_KEY: '',
   PAYSTACK_WEBHOOK_SECRET: 'paystack_smoke_only',
+  ROOMS_SECRET: 'rooms_smoke_only',
 })
 
 export default defineConfig({

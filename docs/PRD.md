@@ -174,6 +174,7 @@ auditLog: id, adminId, action, target, before (json), after (json), createdAt
 | `reports.clientDate` added | The report limit counts the player's local day |
 | `guesses` unique `(playId, idx)`; the row is created when the entry is shown | It holds the clock start and the spent hint before the guess, and one index is guessed once |
 | `rooms.code` is unique among open rooms only | Codes are reused after a room closes |
+| `rooms.players` (text[], the user ids of the seats handed out, host first) added; `rooms.mode` is `brands` or `places` | 7.2a: the app holds a Free room to its size before the rooms service counts live connections (7.2b); a seat is keyed by user, so a rejoin takes the same one |
 | `entries.category` holds the category's slug | A rename does not rewrite entries |
 | `dailyStats.revenue` is in US cents | Payments come in several currencies; others convert at the rate in settings when the nightly rollup runs, just after the day ends |
 | `payments.entitlementId` added | A refund or chargeback names a payment, and the Plus it bought is the entitlement to end (§3.7) |

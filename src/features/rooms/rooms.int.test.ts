@@ -1,0 +1,206 @@
+import { eq, sql } from 'drizzle-orm'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { createDb } from '~/shared/db/client'
+import { clearSettingsCache } from '~/shared/db/settings'
+import { entitlements, rooms, settings, user } from '~/shared/db/schema'
+import { databaseUrl } from '~/shared/db/url'
+
+import {
+  NEEDS_ACCOUNT,
+  NO_ROOM,
+  ROOMS_OFF,
+  ROOM_FULL,
+  SIZE_NEEDS_PLUS,
+  SPEC_NEEDS_PLUS,
+} from './inputs'
+import { createRoom, joinRoom, roomResponse } from './rooms.server'
+import { readToken, signCall } from './signing'
+
+const db = createDb(databaseUrl())
+afterAll(() => db.$client.end())
+
+const SECRET = 'rooms_test_only'
+const link = { secret: SECRET, wsUrl: 'ws://rooms.test' }
+const now = new Date()
+const normal = { mode: 'brands', size: 4, roundSpec: { kind: 'normal' } } as const
+const as = (userId: string) => ({ userId, now })
+
+beforeEach(async () => {
+  await db.execute(sql`truncate rooms, settings, entitlements restart identity cascade`)
+  await db.execute(sql`delete from "user"`)
+  await db.insert(user).values([
+    { id: 'ann', name: 'Ann', email: 'ann@example.com', nickname: 'Ann' },
+    { id: 'plus', name: 'Pat', email: 'pat@example.com' },
+    { id: 'guest', name: 'Guest', email: 'guest@guest.invalid', isAnonymous: true },
+    ...['b', 'c', 'd', 'e'].map((id) => ({
+      id,
+      name: id,
+      email: `${id}@guest.invalid`,
+      isAnonymous: true,
+    })),
+  ])
+  await db.insert(entitlements).values({ userId: 'plus', kind: 'lifetime', provider: 'admin' })
+  await db
+    .insert(settings)
+    .values({ id: 1, json: { round1Date: '2026-03-01', flags: { rooms: true } } })
+  clearSettingsCache()
+})
+
+const joinAs = (userId: string, code: string) =>
+  joinRoom(db, as(userId), { code, nickname: userId }, link)
+
+describe('create', () => {
+  it('refuses a guest', async () => {
+    await expect(createRoom(db, as('guest'), normal, link)).rejects.toThrow(NEEDS_ACCOUNT)
+    expect(await db.select().from(rooms)).toHaveLength(0)
+  })
+
+  it('makes a WORD-NN code and a host token that carries only room, user, nickname and role', async () => {
+    const made = await createRoom(db, as('ann'), normal, link)
+    expect(made.code).toMatch(/^[A-Z]+-\d\d$/)
+    expect(made.wsUrl).toBe('ws://rooms.test')
+    const [room] = await db.select().from(rooms)
+    expect(readToken(made.token, SECRET)).toEqual({
+      room: room!.id,
+      user: 'ann',
+      nickname: 'Ann',
+      role: 'host',
+    })
+  })
+
+  it('holds a Free host to the Free size and the normal round, and lets Plus past both', async () => {
+    await expect(createRoom(db, as('ann'), { ...normal, size: 5 }, link)).rejects.toThrow(
+      SIZE_NEEDS_PLUS,
+    )
+    await expect(
+      createRoom(
+        db,
+        as('ann'),
+        { ...normal, roundSpec: { kind: 'label', label: 'Football' } },
+        link,
+      ),
+    ).rejects.toThrow(SPEC_NEEDS_PLUS)
+    await expect(
+      createRoom(
+        db,
+        as('plus'),
+        { mode: 'brands', size: 12, roundSpec: { kind: 'label', label: 'Football' } },
+        link,
+      ),
+    ).resolves.toMatchObject({ code: expect.any(String) })
+  })
+
+  it('is refused while the rooms flag is off', async () => {
+    await db.update(settings).set({ json: { round1Date: '2026-03-01' } })
+    clearSettingsCache()
+    await expect(createRoom(db, as('ann'), normal, link)).rejects.toThrow(ROOMS_OFF)
+  })
+
+  it('retries a code that clashes with an open room', async () => {
+    const first = await createRoom(db, as('ann'), normal, link, () => 'LIME-42')
+    const draws = ['LIME-42', 'LIME-42', 'PINE-07']
+    const second = await createRoom(db, as('plus'), normal, link, () => draws.shift()!)
+    expect([first.code, second.code]).toEqual(['LIME-42', 'PINE-07'])
+    expect(draws).toEqual([])
+  })
+
+  it('lets a closed room’s code be used again', async () => {
+    await createRoom(db, as('ann'), normal, link, () => 'LIME-42')
+    await db.update(rooms).set({ closedAt: now })
+    const again = await createRoom(db, as('plus'), normal, link, () => 'LIME-42')
+    expect(again.code).toBe('LIME-42')
+    expect(await db.select().from(rooms)).toHaveLength(2)
+  })
+})
+
+describe('join', () => {
+  it('seats a guest by the code, however it was typed, with a token for their nickname', async () => {
+    const { code } = await createRoom(db, as('ann'), normal, link, () => 'LIME-42')
+    const joined = await joinRoom(db, as('b'), { code: ' lime-42 ', nickname: 'Bea' }, link)
+    expect(readToken(joined.token, SECRET)).toMatchObject({
+      user: 'b',
+      nickname: 'Bea',
+      role: 'player',
+    })
+    expect(code).toBe(joined.code)
+  })
+
+  it('refuses a fifth player to a Free room, and a joiner already seated gets the same seat', async () => {
+    const { code } = await createRoom(db, as('ann'), normal, link)
+    for (const id of ['b', 'c', 'd']) await joinAs(id, code)
+    await expect(joinAs('e', code)).rejects.toThrow(ROOM_FULL)
+    // a dropped player rejoins, even with the room full
+    await expect(joinAs('c', code)).resolves.toMatchObject({ code })
+    // so does the host, as the host
+    const host = await joinAs('ann', code)
+    expect(readToken(host.token, SECRET)!.role).toBe('host')
+    const [room] = await db.select().from(rooms)
+    expect(room!.players).toEqual(['ann', 'b', 'c', 'd'])
+  })
+
+  it('takes the last seat once when two join at the same time', async () => {
+    const { code } = await createRoom(db, as('ann'), { ...normal, size: 3 }, link)
+    await joinAs('b', code)
+    const results = await Promise.allSettled([joinAs('c', code), joinAs('d', code)])
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+  })
+
+  it('refuses a code no open room has', async () => {
+    await expect(joinAs('b', 'NONE-00')).rejects.toThrow(NO_ROOM)
+    const { code } = await createRoom(db, as('ann'), normal, link)
+    await db.update(rooms).set({ closedAt: now })
+    await expect(joinAs('b', code)).rejects.toThrow(NO_ROOM)
+  })
+})
+
+describe('deleting the host', () => {
+  it('keeps the room, with no host', async () => {
+    await createRoom(db, as('ann'), normal, link)
+    await db.delete(user).where(eq(user.id, 'ann'))
+    const [room] = await db.select().from(rooms)
+    expect(room).toMatchObject({ hostId: null })
+  })
+})
+
+describe('the signed room fetch', () => {
+  const fetchRoom = (headers: Record<string, string> = {}, id = 1) =>
+    roomResponse(
+      db,
+      new Request(`http://app.test/api/rooms/room?id=${id}`, { headers }),
+      new Date(),
+      SECRET,
+    )
+  const signed = (time = Math.floor(Date.now() / 1000), id = 1) => ({
+    'x-rooms-time': String(time),
+    'x-rooms-signature': signCall(SECRET, time, 'GET', `/api/rooms/room?id=${id}`),
+  })
+
+  it('refuses an unsigned call, a wrongly signed one and a stale one, and answers a signed one', async () => {
+    await createRoom(db, as('ann'), normal, link)
+    expect((await fetchRoom()).status).toBe(401)
+    const forged = {
+      ...signed(),
+      'x-rooms-signature': signCall(
+        'another secret',
+        Math.floor(Date.now() / 1000),
+        'GET',
+        '/api/rooms/room?id=1',
+      ),
+    }
+    expect((await fetchRoom(forged)).status).toBe(401)
+    // signed for another room
+    expect((await fetchRoom(signed(undefined, 2))).status).toBe(401)
+    expect((await fetchRoom(signed(Math.floor(Date.now() / 1000) - 3600))).status).toBe(401)
+
+    const ok = await fetchRoom(signed())
+    expect(ok.status).toBe(200)
+    expect(await ok.json()).toEqual({ id: 1, mode: 'brands', size: 4, timerSeconds: 30 })
+  })
+
+  it('answers 404 for a closed room', async () => {
+    await createRoom(db, as('ann'), normal, link)
+    await db.update(rooms).set({ closedAt: now })
+    expect((await fetchRoom(signed())).status).toBe(404)
+  })
+})

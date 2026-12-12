@@ -10,13 +10,7 @@ import { open, sheet, signInByLink } from './sign-in-by-link'
 const anyReason =
   'An account keeps your streak, puts you on the leaderboard and lets you host rooms. Playing never needs one.'
 
-for (const { button, reason } of [
-  { button: 'Sign in', reason: anyReason },
-  {
-    button: 'Play friends',
-    reason: 'Hosting a room needs a free account. Friends can join without one.',
-  },
-])
+for (const { button, reason } of [{ button: 'Sign in', reason: anyReason }])
   test(`${button} asks a guest to sign in and says why`, async ({ page }) => {
     await open(page)
     await expect(sheet(page)).toBeHidden()
