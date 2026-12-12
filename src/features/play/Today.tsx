@@ -9,7 +9,8 @@ import {
   useAccount,
   type SignInReason,
 } from '~/features/account'
-import { Credits, HelpSheet } from '~/features/help'
+import { HelpSheet } from '~/features/help'
+import { Footer } from '~/features/legal'
 import type { MapView } from '~/shared/geo/view/map-view'
 import { homeGlobe } from '~/shared/geo/view/skin'
 import { APP_NAME } from '~/shared/ui/app-name'
@@ -162,7 +163,7 @@ export function Today() {
               Go Plus
             </button>
           </div>
-          <Credits className="text-[11px] opacity-70" logoDev={logoDev} />
+          <Footer logoDev={logoDev} />
         </div>
       </div>
 

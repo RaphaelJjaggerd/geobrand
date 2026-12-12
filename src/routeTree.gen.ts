@@ -16,9 +16,12 @@ import { Route as PlacesRouteImport } from './routes/places'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as PlusRouteImport } from './routes/plus'
 import { Route as PracticeRouteImport } from './routes/practice'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RoomsRouteImport } from './routes/rooms'
 import { Route as StatsRouteImport } from './routes/stats'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminPanelRouteImport } from './routes/admin/_panel'
 import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -86,6 +89,16 @@ const PracticeRoute = PracticeRouteImport.update({
   path: '/practice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefundsRoute = RefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -99,6 +112,11 @@ const RoomsRoute = RoomsRouteImport.update({
 const StatsRoute = StatsRouteImport.update({
   id: '/stats',
   path: '/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminPanelRoute = AdminPanelRouteImport.update({
@@ -265,9 +283,12 @@ export interface FileRoutesByFullPath {
   '/play': typeof PlayRoute
   '/plus': typeof PlusRoute
   '/practice': typeof PracticeRoute
+  '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/rooms': typeof RoomsRoute
   '/stats': typeof StatsRoute
+  '/terms': typeof TermsRoute
   '/admin': typeof AdminPanelRouteWithChildren
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
@@ -308,9 +329,12 @@ export interface FileRoutesByTo {
   '/play': typeof PlayRoute
   '/plus': typeof PlusRoute
   '/practice': typeof PracticeRoute
+  '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/rooms': typeof RoomsRoute
   '/stats': typeof StatsRoute
+  '/terms': typeof TermsRoute
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
   '/dev/globe': typeof DevGlobeRoute
@@ -351,9 +375,12 @@ export interface FileRoutesById {
   '/play': typeof PlayRoute
   '/plus': typeof PlusRoute
   '/practice': typeof PracticeRoute
+  '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/rooms': typeof RoomsRoute
   '/stats': typeof StatsRoute
+  '/terms': typeof TermsRoute
   '/admin/_panel': typeof AdminPanelRouteWithChildren
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
@@ -396,9 +423,12 @@ export interface FileRouteTypes {
     | '/play'
     | '/plus'
     | '/practice'
+    | '/privacy'
+    | '/refunds'
     | '/reset-password'
     | '/rooms'
     | '/stats'
+    | '/terms'
     | '/admin'
     | '/admin/sign-in'
     | '/api/health'
@@ -439,9 +469,12 @@ export interface FileRouteTypes {
     | '/play'
     | '/plus'
     | '/practice'
+    | '/privacy'
+    | '/refunds'
     | '/reset-password'
     | '/rooms'
     | '/stats'
+    | '/terms'
     | '/admin/sign-in'
     | '/api/health'
     | '/dev/globe'
@@ -481,9 +514,12 @@ export interface FileRouteTypes {
     | '/play'
     | '/plus'
     | '/practice'
+    | '/privacy'
+    | '/refunds'
     | '/reset-password'
     | '/rooms'
     | '/stats'
+    | '/terms'
     | '/admin/_panel'
     | '/admin/sign-in'
     | '/api/health'
@@ -525,9 +561,12 @@ export interface RootRouteChildren {
   PlayRoute: typeof PlayRoute
   PlusRoute: typeof PlusRoute
   PracticeRoute: typeof PracticeRoute
+  PrivacyRoute: typeof PrivacyRoute
+  RefundsRoute: typeof RefundsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RoomsRoute: typeof RoomsRoute
   StatsRoute: typeof StatsRoute
+  TermsRoute: typeof TermsRoute
   AdminPanelRoute: typeof AdminPanelRouteWithChildren
   AdminSignInRoute: typeof AdminSignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -597,6 +636,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refunds': {
+      id: '/refunds'
+      path: '/refunds'
+      fullPath: '/refunds'
+      preLoaderRoute: typeof RefundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -616,6 +669,13 @@ declare module '@tanstack/react-router' {
       path: '/stats'
       fullPath: '/stats'
       preLoaderRoute: typeof StatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/_panel': {
@@ -894,9 +954,12 @@ const rootRouteChildren: RootRouteChildren = {
   PlayRoute: PlayRoute,
   PlusRoute: PlusRoute,
   PracticeRoute: PracticeRoute,
+  PrivacyRoute: PrivacyRoute,
+  RefundsRoute: RefundsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RoomsRoute: RoomsRoute,
   StatsRoute: StatsRoute,
+  TermsRoute: TermsRoute,
   AdminPanelRoute: AdminPanelRouteWithChildren,
   AdminSignInRoute: AdminSignInRoute,
   ApiHealthRoute: ApiHealthRoute,

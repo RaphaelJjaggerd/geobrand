@@ -395,3 +395,24 @@ test('Admin: the Rooms screen with a live room', async ({ page, browser, request
     await setFlagAsOwner(browser, testInfo, 'Rooms', false)
   }
 })
+
+async function legalShot(page: Page, testInfo: TestInfo, name: string) {
+  await page.goto(`/${name}`)
+  await expect(page.getByTestId('legal-text')).toBeVisible()
+  await shoot(page, testInfo, name)
+}
+
+test('The privacy page', async ({ page }, testInfo) => {
+  // screen: /privacy
+  await legalShot(page, testInfo, 'privacy')
+})
+
+test('The terms page', async ({ page }, testInfo) => {
+  // screen: /terms
+  await legalShot(page, testInfo, 'terms')
+})
+
+test('The refunds page', async ({ page }, testInfo) => {
+  // screen: /refunds
+  await legalShot(page, testInfo, 'refunds')
+})
