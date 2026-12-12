@@ -4,9 +4,11 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import postgres from 'postgres'
 
+import { kenyaURL } from '../playwright.config'
 import { makeAccount } from './make-account'
 import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
+import { setPaystackFlag } from './set-paystack-flag'
 import { signInAsOwner } from './sign-in-as-owner'
 import { open, sheet } from './sign-in-by-link'
 
@@ -105,6 +107,33 @@ test('Plus for a subscriber whose Plus lapsed but whose subscription has not end
   await expect(page.getByRole('button', { name: 'Get Plus' })).toBeDisabled()
   await expect(page.getByText('Your subscription has not ended.')).toBeVisible()
   await shoot(page, testInfo, 'plus-lapsed-subscriber')
+})
+
+test.describe('from Kenya', () => {
+  test.use({ baseURL: kenyaURL })
+
+  test('Plus for a player in Kenya with the Paystack flag on', async ({
+    page,
+    request,
+    browser,
+  }, testInfo) => {
+    await signInAsOwner(page, request)
+    try {
+      await setPaystackFlag(page, true)
+      const player = await browser.newContext({ ...testInfo.project.use, baseURL: kenyaURL })
+      try {
+        const view = await player.newPage()
+        await view.goto('/plus')
+        await expect(view.getByText('You pay on Paystack’s secure page.')).toBeVisible()
+        await expect(view.getByRole('button', { name: 'Pay with Stripe instead' })).toBeVisible()
+        await shoot(view, testInfo, 'plus-paystack')
+      } finally {
+        await player.close()
+      }
+    } finally {
+      await setPaystackFlag(page, false)
+    }
+  })
 })
 
 test('Admin: the Payments log with a row, and a player page with a Plus row', async ({

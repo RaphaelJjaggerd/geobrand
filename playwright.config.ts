@@ -5,6 +5,9 @@ const port = 3100
 const baseURL = `http://localhost:${port}`
 const livePort = 3101
 export const liveURL = `http://localhost:${livePort}`
+const kenyaPort = 3102
+// a server whose requests all come from Kenya (the IP-country override), in test mode
+export const kenyaURL = `http://localhost:${kenyaPort}`
 
 const env = (at: number) => ({
   PORT: String(at),
@@ -61,6 +64,12 @@ export default defineConfig({
         FACEBOOK_CLIENT_ID: 'smoke-app-id',
         FACEBOOK_CLIENT_SECRET: 'smoke-app-secret',
       },
+    },
+    {
+      command: 'pnpm start',
+      url: `${kenyaURL}/api/health`,
+      reuseExistingServer: false,
+      env: { ...env(kenyaPort), TEST_MODE: '1', DEV_IP_COUNTRY: 'KE' },
     },
   ],
 })

@@ -2521,10 +2521,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 7.0a Plus page for a player in Kenya, end to end: Paystack first, wired from the request's country
 - Read: PRD §3.7, §3.9 (Settings)
 - Done when: Runtime (end-to-end): a second web server (or Playwright project) with `DEV_IP_COUNTRY=KE`; the owner turns the `paystack` flag on through the Settings screen, a player opens `/plus` and sees "You pay on Paystack's secure page." first, with a "Pay with Stripe instead" button; with the flag off the same player sees Stripe and no switch. Shown by breaking `functions.ts` to pass a null country: the test fails. `e2e/screens.spec.ts` gains a `plus-paystack` shot (flag on), the `Logs/screens/` files named in the log. The Settings change is put back in `finally`.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-12: from 6.G (6.6 review): nothing tested the wiring from the request to the country, and no screenshot showed the switch once the flag defaulted off.
+  2026-12-12: Built. A third Playwright web server (`playwright.config.ts`, port 3102, `kenyaURL`) runs in test mode with `DEV_IP_COUNTRY=KE`. New `e2e/plus-kenya.spec.ts`: the owner signs in on that server, turns the Paystack flag on through Settings (`e2e/set-paystack-flag.ts`, the helper pulled from the existing flag spec's steps; that spec keeps its own copy, untouched), a fresh browser opens `/plus` and sees "You pay on Paystack’s secure page." with "Pay with Stripe instead", which switches to Stripe; with the flag off the same player sees Stripe and no switch. The flag is put back off in `finally`. `e2e/screens.spec.ts` gains `plus-paystack` (flag on, from Kenya). Seen failing: I changed `functions.ts` to pass `null && ipCountry(...)`; `plus-kenya.spec.ts` failed at phone and web (Paystack text not found); put back, `git diff src` empty. Viewed `Logs/screens/phone-plus-paystack.png` and `web-plus-paystack.png`: Paystack line under Get Plus, "Pay with Stripe instead" beneath, no overflow at 390 px, centred column on web. §3.12: the prototype has no Paystack switch, so no departure to log. `screens.spec.ts` 14 passed; `pnpm format`; `bash scripts/verify.sh` passes. Decisions: a third server rather than a Playwright project, since the country is per process. Stubs: none. Wishes: a shared place for the owner sign-in plus flag set, for specs that need it on a non-default server (here `baseURL` is set per file).
 
 ## 7.0b One place reads a secret from the environment, and a check keeps it so
 - Read: PRD §3.7
