@@ -33,4 +33,5 @@ run typecheck pnpm run typecheck
 run test      pnpm run test
 run lint      pnpm run lint
 run routes    node scripts/check-route-cases.ts
+run secrets   node scripts/check-secrets.ts
 echo "verify: all passed"

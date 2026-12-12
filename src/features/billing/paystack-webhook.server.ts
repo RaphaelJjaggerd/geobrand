@@ -14,6 +14,7 @@ import {
   type PaystackApi,
   type PaystackCharge,
 } from '~/shared/platform/paystack'
+import { secret } from '~/shared/platform/secrets'
 
 import { endNow } from './webhook.server'
 
@@ -213,8 +214,8 @@ export async function paystackWebhook(
   paystack: PaystackApi = paystackApi(),
 ) {
   // an empty variable is how a host holds "unset": read each once, so '' is absent everywhere below
-  const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET || undefined
-  const secretKey = process.env.PAYSTACK_SECRET_KEY || undefined
+  const webhookSecret = secret('PAYSTACK_WEBHOOK_SECRET')
+  const secretKey = secret('PAYSTACK_SECRET_KEY')
   if (!webhookSecret && !secretKey) return new Response('Paystack is not set up', { status: 503 })
   const body = await request.text()
   const timed = request.headers.get('paystack-signature')

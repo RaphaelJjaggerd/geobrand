@@ -3,6 +3,8 @@
 // API; without it, a stub that keeps what it was asked and sends the player to a local page,
 // so nothing here needs a real key until the launch checklist (8.7).
 
+import { secret } from './secrets'
+
 /** Stripe's id for the one product every Plus plan hangs off. */
 export const PRODUCT_ID = 'geobrand-plus'
 
@@ -161,8 +163,8 @@ export function stubStripe() {
 
 /** The Stripe for this process: the real one when a key is set, else the stub. */
 export function stripeApi(): StripeApi {
-  const key = process.env.STRIPE_SECRET_KEY
+  const key = secret('STRIPE_SECRET_KEY')
   return key ? realStripe(key) : stubStripe().stripe
 }
 
-export const hasStripeKey = () => Boolean(process.env.STRIPE_SECRET_KEY)
+export const hasStripeKey = () => Boolean(secret('STRIPE_SECRET_KEY'))

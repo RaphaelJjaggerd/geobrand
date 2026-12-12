@@ -5,6 +5,8 @@
 // those pages leave silent is named where it is read, and is checked at launch.
 import { z } from 'zod'
 
+import { secret } from './secrets'
+
 export type PaystackInterval = 'monthly' | 'annually'
 
 export type InitializeRequest = {
@@ -258,8 +260,8 @@ export function stubPaystack() {
 
 /** The Paystack for this process: the real one when a key is set, else the stub. */
 export function paystackApi(): PaystackApi {
-  const key = process.env.PAYSTACK_SECRET_KEY
+  const key = secret('PAYSTACK_SECRET_KEY')
   return key ? realPaystack(key) : stubPaystack().paystack
 }
 
-export const hasPaystackKey = () => Boolean(process.env.PAYSTACK_SECRET_KEY)
+export const hasPaystackKey = () => Boolean(secret('PAYSTACK_SECRET_KEY'))

@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { withGrace } from '~/core/plus'
 import { entitlements, payments, user } from '~/shared/db/schema'
 import { stripeApi, type StripeApi } from '~/shared/platform/stripe'
+import { secret } from '~/shared/platform/secrets'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 type Tx = Pick<Db, 'select' | 'insert' | 'update'>
@@ -234,10 +235,10 @@ export async function stripeWebhook(
   now: Date,
   stripe: StripeApi = stripeApi(),
 ) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET
-  if (!secret) return new Response('Stripe is not set up', { status: 503 })
+  const webhookSecret = secret('STRIPE_WEBHOOK_SECRET')
+  if (!webhookSecret) return new Response('Stripe is not set up', { status: 503 })
   const body = await request.text()
-  if (!validSignature(body, request.headers.get('stripe-signature'), secret, now))
+  if (!validSignature(body, request.headers.get('stripe-signature'), webhookSecret, now))
     return new Response('Bad signature', { status: 400 })
   try {
     await handleStripeEvent(db, stripe, JSON.parse(body))

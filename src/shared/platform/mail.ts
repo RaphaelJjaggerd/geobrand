@@ -2,6 +2,8 @@
 // Resend. Without it, it is printed to the console and the last one per address is kept
 // in memory, for the end-to-end run to read.
 export type Message = { to: string; subject: string; text: string }
+
+import { secret } from './secrets'
 export type Mail = { send: (message: Message) => Promise<void> }
 
 const last = new Map<string, Message>()
@@ -11,7 +13,7 @@ export const lastMessage = (to: string) => last.get(to.toLowerCase())
 
 export const forgetMessages = () => last.clear()
 
-const localMail: Mail = {
+export const localMail: Mail = {
   send: async (message) => {
     last.set(message.to.toLowerCase(), message)
     console.log(`[mail] to ${message.to}: ${message.subject}\n${message.text}`)
@@ -41,6 +43,6 @@ const resendMail = (apiKey: string, from: string): Mail => ({
 })
 
 export const mail = (): Mail => {
-  const apiKey = process.env.RESEND_API_KEY
+  const apiKey = secret('RESEND_API_KEY')
   return apiKey ? resendMail(apiKey, process.env.MAIL_FROM || DEFAULT_FROM) : localMail
 }

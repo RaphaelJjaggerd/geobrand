@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { readSettings } from '~/shared/db/settings'
+import { secret } from '~/shared/platform/secrets'
 import type { Storage } from '~/shared/platform/storage'
 
 import { entries } from './schema'
@@ -27,7 +28,7 @@ const DOMAIN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+
 export const logosOn = async (db: Db) => (await readSettings(db)).flags.logos
 
 /** The logo.dev token, when this server has one. Without it only uploads show. */
-export const logoDevToken = () => process.env.LOGO_DEV_TOKEN || undefined
+export const logoDevToken = () => secret('LOGO_DEV_TOKEN')
 
 /**
  * The logo address for an entry, or null: no logo for athletes, a hidden logo, the flag
