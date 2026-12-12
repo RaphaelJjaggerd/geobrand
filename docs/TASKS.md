@@ -2568,13 +2568,15 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 7.1 Rooms host check: is TanStack Start (Nitro) WebSocket support stable? Write the findings into OQ4 and offer `/decide`
 - Read: PRD §3.8
 - Done when: OQ4 holds the findings and a recommendation; the owner's answer is logged before 7.2a
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-12: Findings written under OQ4 in `docs/PRD.md` §9.2 with a recommendation: keep the separate rooms service in Compose. Evidence is from the installed packages only (Nitro `3.0.261103-rc` has `features.websocket`, off in `vite.config.ts`; crossws 0.4.17; Start has no socket support of its own) plus the in-memory room state and undecided hosting. No socket was opened and no docs were fetched; the production-build and Cloudflare behaviour is listed as unconfirmed. The owner's answer is not in yet, so the card's second half is open: 7.2a now carries it as a precondition. `/decide` can record the answer as an ADR. Stubs: none. Wishes: none.
 
 ## 7.2a Create and join, app side: the `rooms` table, `createRoom`, `joinRoom`, room codes, tokens, the signed room fetch (`/api/rooms/room`)
 - Read: PRD §3.8, §3.3, §3.5
 - Done when: Integration: a guest cannot host; a fifth player cannot join a Free room; a code clash is retried and a closed room's code can be reused; deleting the host keeps the room with no host; an unsigned room fetch is refused. Runtime (end-to-end): a guest taps Start a room and is asked to sign in; a signed-in player creates a room and a second browser joins it by code, through the screens
+- Precondition (human): the owner's answer to OQ4 (PRD §9.2), logged here with a date.
 - Status: todo
 - Retries: 0
 - Log:

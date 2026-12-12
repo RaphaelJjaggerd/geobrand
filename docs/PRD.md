@@ -735,6 +735,13 @@ Still open (answered by the card that researches them):
 
 ❓ **OQ4 - Rooms inside the app or a separate service** (needed by 7.2a): filled in by 7.1.
 ➡️ Separate service in Compose (the spec's default) unless 7.1 finds Start's WebSocket support stable.
+**Findings (7.1, 2026-12-12).** Read from the installed packages only; I ran no WebSocket connection and fetched no Nitro docs.
+- The app is on Nitro `3.0.261103-rc` (a release candidate), preset `node-server`, with `crossws` 0.4.17 and `h3` 2.0.8 under it. Nitro has a `features.websocket` switch (the older `experimental.websocket` is marked deprecated in its types). The node-server runtime attaches an upgrade handler when it is on, and the dev server does too. `vite.config.ts` does not turn it on today.
+- `@tanstack/react-start` has no WebSocket support of its own; a socket would be a Nitro route handler beside Start's request handler, on the same Node process.
+- Rooms keep timers, entries and players in memory (§3.8). Inside the app, every deploy or restart of the app drops every live game, and running two app instances would split a room between them. The app also runs the pg-boss jobs (`src/jobs.ts`). Hosting is undecided (D11), so neither restarts nor instance count can be promised.
+- Not confirmed: whether the pinned RC's upgrade handler holds up under Start's server entry in a production build (`.output/server/index.mjs`) and behind Cloudflare; both need a spike.
+**Recommendation.** Keep the separate rooms service in Compose (§3.8, 7.2b as written). The RC status and the in-memory state both count against folding it into the app, and the spec's signed server-to-server calls already assume two services. Revisit only if a spike on the production build shows sockets stable and the host runs one long-lived instance.
+➡️ Owner's answer is the precondition for 7.2a; log it in 7.2a's card with a date. Offer: `/decide` can record it as an ADR.
 
 ### 9.3 Answered (2026-12-07)
 
