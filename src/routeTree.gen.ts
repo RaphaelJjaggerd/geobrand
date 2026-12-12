@@ -40,6 +40,7 @@ import { Route as ApiPaystackReturnRouteImport } from './routes/api/paystack/ret
 import { Route as ApiPaystackWebhookRouteImport } from './routes/api/paystack/webhook'
 import { Route as ApiRoomsLeaveRouteImport } from './routes/api/rooms/leave'
 import { Route as ApiRoomsRoomRouteImport } from './routes/api/rooms/room'
+import { Route as ApiRoomsRoundRouteImport } from './routes/api/rooms/round'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
 import { Route as ApiTestMailRouteImport } from './routes/api/test/mail'
@@ -201,6 +202,11 @@ const ApiRoomsRoomRoute = ApiRoomsRoomRouteImport.update({
   path: '/api/rooms/room',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRoomsRoundRoute = ApiRoomsRoundRouteImport.update({
+  id: '/api/rooms/round',
+  path: '/api/rooms/round',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
   id: '/api/stripe/webhook',
   path: '/api/stripe/webhook',
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/rooms/leave': typeof ApiRoomsLeaveRoute
   '/api/rooms/room': typeof ApiRoomsRoomRoute
+  '/api/rooms/round': typeof ApiRoomsRoundRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
@@ -295,6 +302,7 @@ export interface FileRoutesByTo {
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/rooms/leave': typeof ApiRoomsLeaveRoute
   '/api/rooms/room': typeof ApiRoomsRoomRoute
+  '/api/rooms/round': typeof ApiRoomsRoundRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
@@ -334,6 +342,7 @@ export interface FileRoutesById {
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/rooms/leave': typeof ApiRoomsLeaveRoute
   '/api/rooms/room': typeof ApiRoomsRoomRoute
+  '/api/rooms/round': typeof ApiRoomsRoundRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
@@ -374,6 +383,7 @@ export interface FileRouteTypes {
     | '/api/paystack/webhook'
     | '/api/rooms/leave'
     | '/api/rooms/room'
+    | '/api/rooms/round'
     | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
@@ -411,6 +421,7 @@ export interface FileRouteTypes {
     | '/api/paystack/webhook'
     | '/api/rooms/leave'
     | '/api/rooms/room'
+    | '/api/rooms/round'
     | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
@@ -449,6 +460,7 @@ export interface FileRouteTypes {
     | '/api/paystack/webhook'
     | '/api/rooms/leave'
     | '/api/rooms/room'
+    | '/api/rooms/round'
     | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
@@ -477,6 +489,7 @@ export interface RootRouteChildren {
   ApiPaystackWebhookRoute: typeof ApiPaystackWebhookRoute
   ApiRoomsLeaveRoute: typeof ApiRoomsLeaveRoute
   ApiRoomsRoomRoute: typeof ApiRoomsRoomRoute
+  ApiRoomsRoundRoute: typeof ApiRoomsRoundRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiTestClockRoute: typeof ApiTestClockRoute
   ApiTestMailRoute: typeof ApiTestMailRoute
@@ -701,6 +714,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRoomsRoomRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/rooms/round': {
+      id: '/api/rooms/round'
+      path: '/api/rooms/round'
+      fullPath: '/api/rooms/round'
+      preLoaderRoute: typeof ApiRoomsRoundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/stripe/webhook': {
       id: '/api/stripe/webhook'
       path: '/api/stripe/webhook'
@@ -805,6 +825,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPaystackWebhookRoute: ApiPaystackWebhookRoute,
   ApiRoomsLeaveRoute: ApiRoomsLeaveRoute,
   ApiRoomsRoomRoute: ApiRoomsRoomRoute,
+  ApiRoomsRoundRoute: ApiRoomsRoundRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiTestClockRoute: ApiTestClockRoute,
   ApiTestMailRoute: ApiTestMailRoute,

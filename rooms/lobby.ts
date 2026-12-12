@@ -1,10 +1,12 @@
 // A room's players in memory (PRD §3.8). A dropped connection keeps its seat, shown as away;
-// only a leave takes the seat away. The timer, entries and scoring come in 7.3.
+// only a leave takes the seat away. The game itself is in game.ts.
 
 import type { LobbyState, Seat } from '../src/core/rooms-wire.ts'
 
 export class Lobby {
   private seats = new Map<string, Seat>()
+  /** A game is running. */
+  playing = false
 
   constructor(
     readonly id: number,
@@ -28,6 +30,20 @@ export class Lobby {
     this.seats.delete(id)
   }
 
+  /** Whether a player with no seat yet would fit: the room is not full. */
+  get hasRoom() {
+    return this.seats.size < this.size
+  }
+
+  seat(id: string) {
+    return this.seats.get(id)
+  }
+
+  /** The seats now, host first as seated. */
+  get seated() {
+    return [...this.seats.values()]
+  }
+
   has(id: string) {
     return this.seats.has(id)
   }
@@ -42,6 +58,7 @@ export class Lobby {
       code: this.code,
       size: this.size,
       players: [...this.seats.values()].map((seat) => ({ ...seat })),
+      playing: this.playing,
     }
   }
 }

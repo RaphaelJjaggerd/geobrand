@@ -28,7 +28,7 @@ type Entry = NonNullable<Awaited<ReturnType<typeof nextEntry>>> & { playId: numb
 type Reveal = Awaited<ReturnType<typeof guess>> & { pin: Pin | null }
 
 /** The logo (D24), or the initials when there is none or it fails to load. */
-function EntryBadge({ logo, initials }: { logo: string | null; initials: string }) {
+export function EntryBadge({ logo, initials }: { logo: string | null; initials: string }) {
   const [failed, setFailed] = useState(false)
   const box =
     'flex size-13 flex-none items-center justify-center rounded-[14px] border-3 border-ink'

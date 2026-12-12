@@ -1,11 +1,13 @@
 // Create and join (PRD §3.8). The rooms service itself comes in 7.2b; until then a room is a
 // row, a code and the tokens that will open it.
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { z } from 'zod'
 
+import { addDays } from '~/core/dates'
+import { pickRound } from '~/core/picking'
 import { hasPlus } from '~/shared/db/plus'
-import { rooms, user } from '~/shared/db/schema'
+import { entries, rooms, rounds, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 
 import { newCode, normalizeCode } from './code'
@@ -193,4 +195,63 @@ export async function leaveResponse(db: Db, request: Request, now: Date, secret:
     .set({ players: sql`array_remove(${rooms.players}, ${player})` })
     .where(and(eq(rooms.id, id), isNull(rooms.closedAt)))
   return new Response(null, { status: 204 })
+}
+
+/**
+ * Five entries for a new game, with their answers (PRD §3.4, §3.8): the normal mix, none from
+ * yesterday's, today's or tomorrow's round (OQ9). Only the normal round is built here; a category,
+ * label, places or past daily round is 7.5. The logo path is the entry's own; the card falls back
+ * to the initials when it is not found.
+ */
+export async function roundForService(db: Db, id: number, now: Date, random: () => number) {
+  const [room] = await open(db, id)
+  if (!room) return null
+  const today = now.toISOString().slice(0, 10)
+  const held = await db
+    .select({ entryIds: rounds.entryIds })
+    .from(rounds)
+    .where(and(gte(rounds.date, addDays(today, -1)), lte(rounds.date, addDays(today, 1))))
+  const off = new Set(held.flatMap((round) => round.entryIds))
+  const live = await db.select().from(entries).where(eq(entries.status, 'live'))
+  const pool = live.filter((entry) => !off.has(entry.id))
+  const picked = pickRound(today, pool, [], random).entryIds
+  const byId = new Map(pool.map((entry) => [entry.id, entry]))
+  return picked.map((entryId) => {
+    const e = byId.get(entryId)!
+    return {
+      id: e.id,
+      name: e.name,
+      initials: e.initials,
+      kind: e.kind,
+      label: e.label,
+      year: e.year,
+      tier: e.tier,
+      logo: e.kind === 'brand' && !e.logoHidden ? `/api/logo/${e.id}` : null,
+      city: e.city,
+      lat: e.lat,
+      lon: e.lon,
+      country: e.country,
+      region: e.region,
+      originCity: e.originCity,
+      originLat: e.originLat,
+      originLon: e.originLon,
+      originCountry: e.originCountry,
+      originRegion: e.originRegion,
+    }
+  })
+}
+
+/** `/api/rooms/round`: the service's signed call for a new game's entries, answers included. */
+export async function roundResponse(
+  db: Db,
+  request: Request,
+  now: Date,
+  secret: string,
+  random: () => number = Math.random,
+) {
+  const url = new URL(request.url)
+  if (!signed(request, url, now, secret)) return new Response('Not signed', { status: 401 })
+  const id = Number(url.searchParams.get('id'))
+  const round = Number.isInteger(id) ? await roundForService(db, id, now, random) : null
+  return round ? Response.json({ entries: round }) : new Response('No such room', { status: 404 })
 }

@@ -2,12 +2,22 @@
 // link and the players, live from the rooms service.
 import { useEffect, useRef, useState } from 'react'
 
-import { lobbyMessage, type LobbyMessage } from '~/core/rooms-wire'
+import {
+  serverMessage,
+  type clientMessage,
+  type EntryMessage,
+  type LobbyMessage,
+  type RevealMessage,
+} from '~/core/rooms-wire'
+import type { z } from 'zod'
 import { Button } from '~/shared/ui/Button'
 import { Panel } from '~/shared/ui/Panel'
 import { Row } from '~/shared/ui/Row'
 import { Toast } from '~/shared/ui/Toast'
 import { useToast } from '~/shared/ui/useToast'
+
+/** The entry on screen, and when it arrived, so the countdown is the service's time left. */
+export type OpenEntry = EntryMessage & { at: number }
 
 export type Joined = { code: string; token: string; wsUrl: string }
 
@@ -15,19 +25,32 @@ export type Joined = { code: string; token: string; wsUrl: string }
 export function useRoom(joined: Joined | null) {
   const [state, setState] = useState<LobbyMessage | null>(null)
   const [gone, setGone] = useState(false)
+  const [entry, setEntry] = useState<OpenEntry | null>(null)
+  const [reveal, setReveal] = useState<RevealMessage | null>(null)
+  const [notice, setNotice] = useState('')
   const socket = useRef<WebSocket | null>(null)
 
   useEffect(() => {
     setState(null)
     setGone(false)
+    setEntry(null)
+    setReveal(null)
+    setNotice('')
     if (!joined) return
     const url = new URL(joined.wsUrl)
     url.searchParams.set('token', joined.token)
     const ws = new WebSocket(url)
     socket.current = ws
     ws.onmessage = (event) => {
-      const message = lobbyMessage.safeParse(JSON.parse(String(event.data)))
-      if (message.success) setState(message.data)
+      const message = serverMessage.safeParse(JSON.parse(String(event.data)))
+      if (!message.success) return
+      const got = message.data
+      if (got.type === 'lobby') setState(got)
+      else if (got.type === 'entry') {
+        setReveal(null)
+        setEntry({ ...got, at: performance.now() })
+      } else if (got.type === 'reveal') setReveal(got)
+      else setNotice(got.text)
     }
     ws.onclose = (event) => {
       // closed by the service for a reason: the room is not there, or this seat was taken over
@@ -45,17 +68,29 @@ export function useRoom(joined: Joined | null) {
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'leave' }))
     else ws?.close()
   }
-  return { state, gone, leave }
+  const send = (message: z.input<typeof clientMessage>) => {
+    if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(message))
+  }
+  /** After the last reveal: back to the lobby. */
+  const finish = () => {
+    setEntry(null)
+    setReveal(null)
+  }
+  return { state, gone, entry, reveal, notice, leave, send, finish }
 }
 
 export function Lobby({
   joined,
   state,
   gone,
+  notice,
+  onStart,
 }: {
   joined: Joined
   state: LobbyMessage | null
   gone: boolean
+  notice: string
+  onStart: () => void
 }) {
   const [toast, showToast] = useToast()
   const link = `${window.location.origin}/rooms?join=${encodeURIComponent(joined.code)}`
@@ -110,6 +145,24 @@ export function Lobby({
             </li>
           ))}
         </ul>
+      )}
+      {state?.playing && (
+        <p data-testid="waiting" className="text-sm font-bold">
+          A game is running. You play from the next one.
+        </p>
+      )}
+      {state && !state.playing && state.players.find((p) => p.id === state.you)?.host && (
+        <Button look="primary" disabled={state.players.length < 2} onClick={onStart}>
+          Start the game
+        </Button>
+      )}
+      {state && state.players.length < 2 && (
+        <p className="text-sm">A game needs at least 2 players.</p>
+      )}
+      {notice && (
+        <p role="alert" className="text-sm font-bold text-coral">
+          {notice}
+        </p>
       )}
       <Toast message={toast} />
     </>

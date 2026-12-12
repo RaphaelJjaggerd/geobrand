@@ -5,18 +5,35 @@ import { createServer, type Server } from 'node:http'
 
 import { WebSocket, WebSocketServer } from 'ws'
 
+import { clientMessage, type EntryMessage, type RevealMessage } from '../src/core/rooms-wire.ts'
 import { readToken } from '../src/core/rooms-signing.ts'
 import { loadGeo } from '../src/shared/geo/engine/load-file.ts'
 import type { App } from './app.ts'
+import { Game } from './game.ts'
 import { Lobby } from './lobby.ts'
 
 /** The close codes a browser is sent. */
-export const CLOSE = { badToken: 4001, noRoom: 4004, replaced: 4009 } as const
+export const CLOSE = { badToken: 4001, noRoom: 4004, replaced: 4009, full: 4005 } as const
 
-type Live = { lobby: Lobby; sockets: Map<string, WebSocket> }
+type Live = {
+  lobby: Lobby
+  sockets: Map<string, WebSocket>
+  timerMs: number
+  game: Game | null
+}
 
-export function createService(options: { secret: string; app: App; mapDir?: string }): Server {
+export function createService(options: {
+  secret: string
+  app: App
+  mapDir?: string
+  /** How long a reveal stays before the next entry; tests shorten it. */
+  revealMs?: number
+  /** The clock the game reads; tests move it. */
+  now?: () => number
+}): Server {
   const { secret, app } = options
+  const revealMs = options.revealMs ?? 8000
+  const now = options.now ?? Date.now
   // loaded at start, so an image without the map fails at once, not at the first score
   const geo = loadGeo(options.mapDir)
   const mapCheck = geo.hit(51.5, -0.12)?.c ?? null
@@ -33,7 +50,12 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
         .fetchRoom(id)
         .then((info) => {
           if (!info) return null
-          const live = { lobby: new Lobby(info.id, info.code, info.size), sockets: new Map() }
+          const live: Live = {
+            lobby: new Lobby(info.id, info.code, info.size),
+            sockets: new Map(),
+            timerMs: info.timerSeconds * 1000,
+            game: null,
+          }
           rooms.set(id, live)
           return live
         })
@@ -47,6 +69,47 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
     const state = live.lobby.state()
     // each browser is also told which seat is its own
     for (const [user, socket] of live.sockets) socket.send(JSON.stringify({ ...state, you: user }))
+  }
+
+  const sendTo = (live: Live, to: string[], message: EntryMessage | RevealMessage) => {
+    for (const user of to) live.sockets.get(user)?.send(JSON.stringify(message))
+  }
+
+  /** The host starts a game: two players at least, none running, the round fetched from the app. */
+  const start = async (live: Live, user: string) => {
+    const { lobby } = live
+    const refuse = (text: string) =>
+      live.sockets.get(user)?.send(JSON.stringify({ type: 'notice', text }))
+    if (!lobby.seat(user)?.host) return refuse('Only the host can start the game')
+    if (lobby.playing) return refuse('A game is already running')
+    const players = lobby.seated.filter((seat) => seat.connected)
+    if (players.length < 2) return refuse('A game needs at least 2 players')
+    // held first, so two starts at once make one game
+    lobby.playing = true
+    let entries
+    try {
+      entries = await app.fetchRound(lobby.id)
+    } catch (failure) {
+      lobby.playing = false
+      throw failure
+    }
+    live.game = new Game({
+      entries,
+      players: players.map(({ id, nickname }) => ({ id, nickname })),
+      map: geo,
+      timerMs: live.timerMs,
+      revealMs,
+      now,
+      send: (to, message) => sendTo(live, to, message),
+      connected: (id) => lobby.seat(id)?.connected === true,
+      onEnd: () => {
+        live.game = null
+        lobby.playing = false
+        tell(live)
+      },
+    })
+    tell(live)
+    live.game.start()
   }
 
   const http = createServer((request, response) => {
@@ -81,11 +144,18 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
         // dropped while the room was being fetched: no seat for a dead connection
         if (socket.readyState !== WebSocket.OPEN) return
         const { lobby, sockets } = live
+        // a token is not a seat: a new player needs room, whatever the token says
+        if (!lobby.has(token.user) && !lobby.hasRoom)
+          return socket.close(CLOSE.full, 'Room is full')
         // one connection a seat: a second one takes it over
         sockets.get(token.user)?.close(CLOSE.replaced, 'Joined from elsewhere')
         sockets.set(token.user, socket)
         lobby.join(token.user, token.nickname, token.role === 'host')
         tell(live)
+        // someone who comes back to a running game is shown where it is
+        const back = live.game?.snapshot(token.user)
+        if (back) socket.send(JSON.stringify(back))
+        live.game?.check()
 
         let left = false
         let leaving = false
@@ -96,8 +166,16 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
           } catch {
             return
           }
-          if (typeof message !== 'object' || message === null || !('type' in message)) return
-          if (message.type !== 'leave' || leaving) return
+          const parsed = clientMessage.safeParse(message)
+          if (!parsed.success) return
+          const asked = parsed.data
+          if (asked.type === 'start') return start(live, token.user)
+          if (asked.type === 'lock') {
+            const { lat, lon } = asked
+            const pin = lat !== undefined && lon !== undefined ? { lat, lon } : null
+            return live.game?.lock(token.user, asked.idx, pin)
+          }
+          if (leaving) return
           leaving = true
           try {
             await app.postLeave(token.room, token.user)
@@ -110,6 +188,7 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
           lobby.leave(token.user)
           if (sockets.get(token.user) === socket) sockets.delete(token.user)
           tell(live)
+          live.game?.check()
           socket.close(1000, 'Left')
         }
         handler = handle
@@ -121,6 +200,7 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
           sockets.delete(token.user)
           lobby.drop(token.user)
           tell(live)
+          live.game?.check()
         })
       })
       .catch((failure) => {
@@ -129,6 +209,9 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
       })
   })
 
-  http.on('close', () => wss.close())
+  http.on('close', () => {
+    for (const live of rooms.values()) live.game?.stop()
+    wss.close()
+  })
   return http
 }

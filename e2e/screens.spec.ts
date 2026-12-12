@@ -8,6 +8,7 @@ import { kenyaURL } from '../playwright.config'
 import { makeAccount } from './make-account'
 import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
+import { roomOfTwo } from './room-of-two'
 import { setFlag, setFlagAsOwner } from './set-flag'
 import { signInAsOwner } from './sign-in-as-owner'
 import { open, sheet, signInByLink } from './sign-in-by-link'
@@ -61,6 +62,29 @@ test('Play friends, and the lobby of a room', async ({ page, browser, request },
     await shoot(page, testInfo, 'rooms-lobby')
   } finally {
     await friend.close()
+    await setFlagAsOwner(browser, testInfo, 'Rooms', false)
+  }
+})
+
+test('A game in a room: the entry and the reveal', async ({ page, browser, request }, testInfo) => {
+  await setFlagAsOwner(browser, testInfo, 'Rooms', true)
+  const { friend, close } = await roomOfTwo(
+    { page, request, browser },
+    testInfo,
+    `screens-game-${testInfo.project.name}@example.com`,
+  )
+  try {
+    await page.getByRole('button', { name: 'Start the game' }).click()
+    await dropPin(page)
+    await dropPin(friend)
+    // the room play screen, on /rooms
+    await shoot(page, testInfo, 'rooms-play')
+    await lockButton(page).click()
+    await lockButton(friend).click()
+    await expect(page.getByTestId('scoreboard')).toBeVisible()
+    await shoot(page, testInfo, 'rooms-reveal')
+  } finally {
+    await close()
     await setFlagAsOwner(browser, testInfo, 'Rooms', false)
   }
 })

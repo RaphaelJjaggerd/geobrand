@@ -3,7 +3,15 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
 import { clearSettingsCache } from '~/shared/db/settings'
-import { entitlements, rooms, settings, user } from '~/shared/db/schema'
+import {
+  categories,
+  entitlements,
+  entries,
+  rooms,
+  rounds,
+  settings,
+  user,
+} from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import {
@@ -14,7 +22,7 @@ import {
   SIZE_NEEDS_PLUS,
   SPEC_NEEDS_PLUS,
 } from './inputs'
-import { createRoom, joinRoom, leaveResponse, roomResponse } from './rooms.server'
+import { createRoom, joinRoom, leaveResponse, roomResponse, roundResponse } from './rooms.server'
 import { readToken, signCall } from '~/core/rooms-signing'
 
 const db = createDb(databaseUrl())
@@ -208,6 +216,68 @@ describe('the signed room fetch', () => {
     await createRoom(db, as('ann'), normal, link)
     await db.update(rooms).set({ closedAt: now })
     expect((await fetchRoom(signed())).status).toBe(404)
+  })
+})
+
+describe('the signed round fetch', () => {
+  const fetchRound = (headers: Record<string, string> = {}, id = 1) =>
+    roundResponse(
+      db,
+      new Request(`http://app.test/api/rooms/round?id=${id}`, { headers }),
+      now,
+      SECRET,
+      () => 0,
+    )
+  const signed = (id = 1) => {
+    const time = Math.floor(Date.now() / 1000)
+    return {
+      'x-rooms-time': String(time),
+      'x-rooms-signature': signCall(SECRET, time, 'GET', `/api/rooms/round?id=${id}`),
+    }
+  }
+  const brand = {
+    kind: 'brand',
+    label: 'Drinks',
+    category: 'food',
+    year: 1886,
+    city: 'Atlanta',
+    lat: 33.75,
+    lon: -84.39,
+    country: 'United States',
+    region: 'Georgia',
+    initials: 'CC',
+  } as const
+
+  beforeEach(async () => {
+    await db.execute(sql`truncate rounds, entries, categories restart identity cascade`)
+    await db.insert(categories).values({ name: 'Food', slug: 'food', sortOrder: 1 })
+    let n = 0
+    // one entry in tomorrow's round, which the pick leaves out
+    for (const tier of [1, 1, 1, 2, 2, 2, 3, 3] as const)
+      await db.insert(entries).values({ ...brand, name: `Entry ${++n}`, tier })
+    const tomorrow = new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10)
+    await db.insert(rounds).values({ date: tomorrow, number: 1, entryIds: [1], source: 'auto' })
+  })
+
+  it('refuses an unsigned call, and answers a signed one with five entries and their answers', async () => {
+    await createRoom(db, as('ann'), normal, link)
+    expect((await fetchRound()).status).toBe(401)
+    expect((await fetchRound(signed(2), 1)).status).toBe(401)
+
+    const ok = await fetchRound(signed())
+    expect(ok.status).toBe(200)
+    const { entries: five } = (await ok.json()) as { entries: { id: number; country: string }[] }
+    expect(five).toHaveLength(5)
+    expect(five.map((e) => e.id)).not.toContain(1)
+    expect(five[0]).toMatchObject({
+      country: 'United States',
+      lat: 33.75,
+      logo: expect.any(String),
+    })
+  })
+
+  it('answers 404 for a room that is not open', async () => {
+    expect((await fetchRound(signed(9), 9)).status).toBe(404)
   })
 })
 

@@ -9,6 +9,7 @@ import { CloseIcon } from '~/shared/ui/icons'
 import { Panel } from '~/shared/ui/Panel'
 
 import { Lobby, useRoom, type Joined } from './Lobby'
+import { RoomPlay } from './RoomPlay'
 import { createRoom, joinRoom, roomsInfo } from './functions'
 
 const route = getRouteApi('/rooms')
@@ -69,24 +70,31 @@ export function Rooms() {
     void run(() => joinRoom({ data: { code, nickname } }))
   }
 
+  const leave = () => {
+    room.leave()
+    void navigate({ to: '/' })
+  }
+
+  // a game is on: the play screen takes the whole window
+  if (joined && room.entry) return <RoomPlay room={room} onLeave={leave} />
+
   return (
     <div className="h-dvh overflow-y-auto bg-lime">
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3.5 p-4 pt-[calc(16px+env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-3xl font-extrabold tracking-tight">Play friends</h1>
-          <IconButton
-            label="Leave"
-            round
-            onClick={() => {
-              room.leave()
-              void navigate({ to: '/' })
-            }}
-          >
+          <IconButton label="Leave" round onClick={leave}>
             <CloseIcon />
           </IconButton>
         </div>
         {joined ? (
-          <Lobby joined={joined} state={room.state} gone={room.gone} />
+          <Lobby
+            joined={joined}
+            state={room.state}
+            gone={room.gone}
+            notice={room.notice}
+            onStart={() => room.send({ type: 'start' })}
+          />
         ) : info === null ? (
           <Panel className="p-4">Rooms are not open yet.</Panel>
         ) : (

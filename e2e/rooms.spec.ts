@@ -4,6 +4,8 @@
 import { expect, test } from '@playwright/test'
 
 import { invalidSearchShowsNormalState } from './invalid-search'
+import { dropPin, lockButton } from './pin'
+import { roomOfTwo } from './room-of-two'
 import { setFlagAsOwner } from './set-flag'
 import { open, sheet, signInByLink } from './sign-in-by-link'
 
@@ -81,6 +83,54 @@ test.describe('with rooms on', () => {
       await expect(other.getByRole('alert')).toHaveText('There is no room with that code')
     } finally {
       await friend.close()
+    }
+  })
+})
+
+test.describe('a game in a room', () => {
+  test.beforeEach(async ({ browser }, testInfo) => {
+    await setFlagAsOwner(browser, testInfo, 'Rooms', true)
+  })
+  test.afterEach(async ({ browser }, testInfo) => {
+    await setFlagAsOwner(browser, testInfo, 'Rooms', false)
+  })
+
+  test('two browsers play one entry through the room screen and see both on the scoreboard', async ({
+    page,
+    request,
+    browser,
+  }, testInfo) => {
+    const { friend, close } = await roomOfTwo(
+      { page, request, browser },
+      testInfo,
+      `game-${testInfo.project.name}@example.com`,
+    )
+    try {
+      // only the host has the button, and it is on once a second player is in
+      await expect(friend.getByRole('button', { name: 'Start the game' })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Start the game' }).click()
+
+      // the same entry, at the same time
+      await expect(page.getByTestId('entry-name')).not.toBeEmpty()
+      const name = await page.getByTestId('entry-name').innerText()
+      await expect(friend.getByTestId('entry-name')).toHaveText(name)
+
+      await dropPin(page)
+      await dropPin(friend)
+      await lockButton(page).click()
+      // the other has not locked: the first waits
+      await expect(page.getByText('Locked in. Waiting for the others.')).toBeVisible()
+      await lockButton(friend).click()
+
+      for (const view of [page, friend]) {
+        const board = view.getByTestId('scoreboard').getByRole('listitem')
+        await expect(board).toHaveCount(2)
+        await expect(board.filter({ hasText: 'Bea' })).toHaveCount(1)
+        await expect(board.filter({ hasText: '(you)' })).toHaveCount(1)
+        await expect(view.getByTestId('points')).toBeVisible()
+      }
+    } finally {
+      await close()
     }
   })
 })

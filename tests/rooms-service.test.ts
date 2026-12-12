@@ -10,7 +10,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
 
 import { signToken } from '../src/core/rooms-signing.ts'
-import type { App, RoomInfo } from '../rooms/app.ts'
+import type { ServerMessage } from '../src/core/rooms-wire.ts'
+import type { App, RoomInfo, RoundEntry } from '../rooms/app.ts'
 import { createService } from '../rooms/service.ts'
 
 const secret = 'test-secret'
@@ -21,12 +22,38 @@ afterEach(() => {
   for (const thing of opened.splice(0)) thing.close()
 })
 
-function start(app: Partial<App> = {}) {
+/** Five entries with answers: London, then four more; a pin on the answer scores 1000. */
+const round: RoundEntry[] = [0, 1, 2, 3, 4].map((n) => ({
+  id: 100 + n,
+  name: `Brand ${n}`,
+  initials: `B${n}`,
+  kind: 'brand',
+  label: 'Test',
+  year: 1990,
+  tier: 1,
+  logo: null,
+  city: 'London',
+  lat: 51.5,
+  lon: -0.12,
+  country: 'United Kingdom',
+  region: 'England',
+  originCity: null,
+  originLat: null,
+  originLon: null,
+  originCountry: null,
+  originRegion: null,
+}))
+
+function start(app: Partial<App> = {}, options: { now?: () => number; size?: number } = {}) {
   const left: string[] = []
   const service = createService({
     secret,
+    revealMs: 50,
+    now: options.now,
     app: {
-      fetchRoom: async (id) => (id === room.id ? room : null),
+      fetchRoom: async (id) =>
+        id === room.id ? { ...room, size: options.size ?? room.size } : null,
+      fetchRound: async () => round,
       postLeave: async (_id, user) => void left.push(user),
       ...app,
     },
@@ -47,10 +74,12 @@ type Names = { nickname: string; connected: boolean }[]
 /** A client that keeps what the service last said and the code it was closed with. */
 function connect(url: string, token: string) {
   const ws = new WebSocket(`${url}?token=${encodeURIComponent(token)}`)
+  ws.setMaxListeners(50)
   opened.push({ close: () => ws.terminate() })
   const client = {
     ws,
     players: [] as Names,
+    messages: [] as ServerMessage[],
     you: '',
     code: 0,
     lobby: new Promise<void>(() => {}),
@@ -74,6 +103,8 @@ function connect(url: string, token: string) {
   }
   ws.on('message', (data) => {
     const message = JSON.parse(data.toString())
+    client.messages.push(message)
+    if (message.type !== 'lobby') return
     client.players = message.players
     client.you = message.you
   })
@@ -145,6 +176,149 @@ describe('the lobby', () => {
     expect(
       await second.until((players) => players.length === 1 && players[0]?.connected === true),
     ).toHaveLength(1)
+  })
+})
+
+/** Waits for a message of this type that passes the check. */
+type Client = ReturnType<typeof connect>
+const hears = <T extends ServerMessage['type']>(
+  client: Client,
+  type: T,
+  check: (m: Extract<ServerMessage, { type: T }>) => boolean = () => true,
+) =>
+  new Promise<Extract<ServerMessage, { type: T }>>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`never heard ${type}; heard ${JSON.stringify(client.messages)}`)),
+      3000,
+    )
+    const look = () => {
+      const found = client.messages.find(
+        (m): m is Extract<ServerMessage, { type: T }> => m.type === type && check(m as never),
+      )
+      if (!found) return false
+      clearTimeout(timer)
+      resolve(found)
+      return true
+    }
+    if (!look()) client.ws.on('message', () => look())
+  })
+
+const lockAt = (client: Client, idx: number, lat?: number, lon?: number) =>
+  client.ws.send(JSON.stringify({ type: 'lock', idx, lat, lon }))
+const start_ = (client: Client) => client.ws.send(JSON.stringify({ type: 'start' }))
+
+async function twoInARoom(options: Parameters<typeof start>[1] = {}) {
+  const { url } = await start({}, options)
+  const host = connect(url, token('u1', 'Ann', 'host'))
+  const friend = connect(url, token('u2', 'Bea', 'player'))
+  await friend.until((players) => players.length === 2)
+  await host.until((players) => players.length === 2)
+  return { url, host, friend }
+}
+
+describe('a game', () => {
+  it('shows both players the same entries, with no answer, and scores a pin on the answer', async () => {
+    const { host, friend } = await twoInARoom()
+    start_(host)
+    const first = await hears(host, 'entry')
+    const same = await hears(friend, 'entry')
+    expect(same).toEqual({ ...first, msLeft: same.msLeft })
+    expect(first).toMatchObject({ idx: 0, entryId: 100, name: 'Brand 0', msTotal: 30000 })
+    expect(Object.keys(first)).not.toContain('lat')
+    lockAt(host, 0, 51.5, -0.12)
+    lockAt(friend, 0, 48.85, 2.35)
+    const reveal = await hears(friend, 'reveal')
+    expect(reveal.board.map((r) => [r.nickname, r.points, r.total])).toEqual([
+      ['Ann', 1000, 1000],
+      ['Bea', 0, 0],
+    ])
+    expect(reveal.board[0]?.pin).toEqual({ lat: 51.5, lon: -0.12 })
+    // after the reveal the next entry comes by itself
+    expect((await hears(host, 'entry', (m) => m.idx === 1)).name).toBe('Brand 1')
+  })
+
+  it('plays five entries and ends with the lobby open again', async () => {
+    const { host, friend } = await twoInARoom()
+    start_(host)
+    for (let idx = 0; idx < 5; idx++) {
+      await hears(host, 'entry', (m) => m.idx === idx)
+      lockAt(host, idx, 51.5, -0.12)
+      lockAt(friend, idx, 51.5, -0.12)
+      await hears(host, 'reveal', (m) => m.idx === idx)
+    }
+    const last = await hears(friend, 'reveal', (m) => m.last)
+    expect(last.board.map((r) => r.total)).toEqual([5000, 5000])
+    await hears(
+      host,
+      'lobby',
+      (m) => m.playing === false && host.messages.some((x) => x.type === 'reveal' && x.last),
+    )
+  })
+
+  it('scores a pin that lands after the time and the grace as 0', async () => {
+    let clock = 1_000_000
+    const { host, friend } = await twoInARoom({ now: () => clock })
+    start_(host)
+    await hears(friend, 'entry')
+    lockAt(host, 0, 51.5, -0.12)
+    // the service has Ann's pin by now; then the clock runs 30 s and 3 s grace, and a second more
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    clock += 34_000
+    lockAt(friend, 0, 51.5, -0.12)
+    const reveal = await hears(host, 'reveal')
+    expect(reveal.board.map((r) => [r.nickname, r.points, r.timedOut])).toEqual([
+      ['Ann', 1000, false],
+      ['Bea', 0, true],
+    ])
+  })
+
+  it('gives a dropped player the same seat and the open entry back', async () => {
+    const { url, host, friend } = await twoInARoom()
+    start_(host)
+    await hears(friend, 'entry')
+    friend.ws.close()
+    await host.until((players) => players.some((p) => !p.connected))
+    const back = connect(url, token('u2', 'Bea', 'player'))
+    const entry = await hears(back, 'entry')
+    expect(entry).toMatchObject({ idx: 0, name: 'Brand 0' })
+    expect(
+      await back.until((players) => players.length === 2 && players.every((p) => p.connected)),
+    ).toHaveLength(2)
+  })
+
+  it('makes someone who joins mid-game wait in the lobby for the next one', async () => {
+    const { url, host } = await twoInARoom()
+    start_(host)
+    await hears(host, 'entry')
+    const late = connect(url, token('u3', 'Cy', 'player'))
+    const lobby = await hears(late, 'lobby', (m) => m.playing === true && m.players.length === 3)
+    expect(lobby.playing).toBe(true)
+    // the late player is not sent the entry, and their lock counts for nothing
+    lockAt(late, 0, 51.5, -0.12)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(late.messages.map((m) => m.type)).not.toContain('entry')
+  })
+
+  it('does not start with one player, nor for a player who is not the host', async () => {
+    const { url } = await start()
+    const host = connect(url, token('u1', 'Ann', 'host'))
+    await host.until((players) => players.length === 1)
+    start_(host)
+    expect((await hears(host, 'notice')).text).toMatch(/at least 2/)
+    const friend = connect(url, token('u2', 'Bea', 'player'))
+    await friend.until((players) => players.length === 2)
+    start_(friend)
+    expect((await hears(friend, 'notice')).text).toMatch(/host/)
+    expect(host.messages.map((m) => m.type)).not.toContain('entry')
+  })
+
+  it('does not seat a player a full room has no seat for, whatever the token says', async () => {
+    const { url } = await start({}, { size: 2 })
+    const host = connect(url, token('u1', 'Ann', 'host'))
+    const friend = connect(url, token('u2', 'Bea', 'player'))
+    await friend.until((players) => players.length === 2)
+    expect(await connect(url, token('u3', 'Cy', 'player')).closed).toBe(4005)
+    expect(host.players).toHaveLength(2)
   })
 })
 
