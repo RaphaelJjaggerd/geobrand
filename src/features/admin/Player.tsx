@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { Button } from '~/shared/ui/Button'
 
-import { adminDeletePlayer, adminSetPlayerBan } from './functions'
+import { adminDeletePlayer, adminGrantPlus, adminRevokePlus, adminSetPlayerBan } from './functions'
 
 const route = getRouteApi('/admin/_panel/player/$id')
 
@@ -28,6 +28,18 @@ export function Player() {
   const setBan = (banned: boolean) =>
     change(async () => {
       await adminSetPlayerBan({ data: { id: player.id, banned } })
+      await router.invalidate()
+    })
+
+  const grant = (kind: 'monthly' | 'yearly' | 'lifetime') =>
+    change(async () => {
+      await adminGrantPlus({ data: { userId: player.id, kind } })
+      await router.invalidate()
+    })
+
+  const revoke = (id: number) =>
+    change(async () => {
+      await adminRevokePlus({ data: { id } })
       await router.invalidate()
     })
 
@@ -76,6 +88,40 @@ export function Player() {
           )}
         </div>
       )}
+
+      <h2 className="mt-6 text-xl font-extrabold">Plus</h2>
+      {player.plus.length === 0 ? (
+        <p className="mt-1">No Plus.</p>
+      ) : (
+        <ul className="mt-2 grid gap-1 text-sm">
+          {player.plus.map((plus) => (
+            <li key={plus.id} className="flex flex-wrap items-center gap-2">
+              <span>
+                {plus.kind} by {plus.provider},{' '}
+                {plus.activeUntil ? `until ${plus.activeUntil.slice(0, 10)}` : 'for life'}
+                {plus.active ? '' : ' (ended)'}
+              </span>
+              {plus.provider === 'admin' && plus.active && (
+                <Button className="h-8" onClick={() => revoke(plus.id)}>
+                  Revoke
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <span className="text-sm font-bold">Give Plus</span>
+        <Button className="h-10" onClick={() => grant('monthly')}>
+          A month
+        </Button>
+        <Button className="h-10" onClick={() => grant('yearly')}>
+          A year
+        </Button>
+        <Button className="h-10" onClick={() => grant('lifetime')}>
+          For life
+        </Button>
+      </div>
 
       <h2 className="mt-6 text-xl font-extrabold">Plays</h2>
       {player.plays.length === 0 ? (

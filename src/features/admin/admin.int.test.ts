@@ -7,7 +7,16 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_SETTINGS } from '~/core/settings'
 import { createDb } from '~/shared/db/client'
-import { auditLog, categories, entries, reports, rounds, settings, user } from '~/shared/db/schema'
+import {
+  auditLog,
+  categories,
+  entitlements,
+  entries,
+  reports,
+  rounds,
+  settings,
+  user,
+} from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, audited, type AdminCaller } from './admin.server'
@@ -23,7 +32,7 @@ const as = (userId: string, role: string): AdminCaller => ({ userId, role, now }
 
 beforeEach(async () => {
   await db.execute(
-    sql`truncate audit_log, settings, entries, categories, rounds, reports restart identity cascade`,
+    sql`truncate audit_log, entitlements, settings, entries, categories, rounds, reports restart identity cascade`,
   )
   await db.execute(sql`delete from "user"`)
   await db.insert(user).values([
@@ -47,6 +56,8 @@ beforeEach(async () => {
     country: 'Kenya',
     region: 'Nairobi',
   })
+  // a Plus given by hand, for revokePlus
+  await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
   await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', timerSeconds: 30 } })
   // an open report on entry 1, for rejectReport
   await db.insert(reports).values({
@@ -103,6 +114,10 @@ const samples: Record<string, unknown> = {
   player: { id: 'ann' },
   setPlayerBan: { id: 'ann', banned: true },
   deletePlayer: { id: 'ann' },
+  payments: {},
+  playerPlus: { id: 'ann' },
+  grantPlus: { userId: 'ann', kind: 'lifetime' },
+  revokePlus: { id: 1 },
 }
 const logRows = () => db.select().from(auditLog)
 

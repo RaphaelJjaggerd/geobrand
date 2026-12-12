@@ -28,6 +28,7 @@ import { Route as AdminPanelAnalyticsRouteImport } from './routes/admin/_panel/a
 import { Route as AdminPanelAuditRouteImport } from './routes/admin/_panel/audit'
 import { Route as AdminPanelCategoriesRouteImport } from './routes/admin/_panel/categories'
 import { Route as AdminPanelEntriesRouteImport } from './routes/admin/_panel/entries'
+import { Route as AdminPanelPaymentsRouteImport } from './routes/admin/_panel/payments'
 import { Route as AdminPanelPlayersRouteImport } from './routes/admin/_panel/players'
 import { Route as AdminPanelReviewRouteImport } from './routes/admin/_panel/review'
 import { Route as AdminPanelRoundsRouteImport } from './routes/admin/_panel/rounds'
@@ -137,6 +138,11 @@ const AdminPanelEntriesRoute = AdminPanelEntriesRouteImport.update({
   path: '/entries',
   getParentRoute: () => AdminPanelRoute,
 } as any)
+const AdminPanelPaymentsRoute = AdminPanelPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
 const AdminPanelPlayersRoute = AdminPanelPlayersRouteImport.update({
   id: '/players',
   path: '/players',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit': typeof AdminPanelAuditRoute
   '/admin/categories': typeof AdminPanelCategoriesRoute
   '/admin/entries': typeof AdminPanelEntriesRoute
+  '/admin/payments': typeof AdminPanelPaymentsRoute
   '/admin/players': typeof AdminPanelPlayersRoute
   '/admin/review': typeof AdminPanelReviewRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
@@ -255,6 +262,7 @@ export interface FileRoutesByTo {
   '/admin/audit': typeof AdminPanelAuditRoute
   '/admin/categories': typeof AdminPanelCategoriesRoute
   '/admin/entries': typeof AdminPanelEntriesRoute
+  '/admin/payments': typeof AdminPanelPaymentsRoute
   '/admin/players': typeof AdminPanelPlayersRoute
   '/admin/review': typeof AdminPanelReviewRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
@@ -290,6 +298,7 @@ export interface FileRoutesById {
   '/admin/_panel/audit': typeof AdminPanelAuditRoute
   '/admin/_panel/categories': typeof AdminPanelCategoriesRoute
   '/admin/_panel/entries': typeof AdminPanelEntriesRoute
+  '/admin/_panel/payments': typeof AdminPanelPaymentsRoute
   '/admin/_panel/players': typeof AdminPanelPlayersRoute
   '/admin/_panel/review': typeof AdminPanelReviewRoute
   '/admin/_panel/rounds': typeof AdminPanelRoundsRoute
@@ -326,6 +335,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/categories'
     | '/admin/entries'
+    | '/admin/payments'
     | '/admin/players'
     | '/admin/review'
     | '/admin/rounds'
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/categories'
     | '/admin/entries'
+    | '/admin/payments'
     | '/admin/players'
     | '/admin/review'
     | '/admin/rounds'
@@ -393,6 +404,7 @@ export interface FileRouteTypes {
     | '/admin/_panel/audit'
     | '/admin/_panel/categories'
     | '/admin/_panel/entries'
+    | '/admin/_panel/payments'
     | '/admin/_panel/players'
     | '/admin/_panel/review'
     | '/admin/_panel/rounds'
@@ -566,6 +578,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelEntriesRouteImport
       parentRoute: typeof AdminPanelRoute
     }
+    '/admin/_panel/payments': {
+      id: '/admin/_panel/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPanelPaymentsRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
     '/admin/_panel/players': {
       id: '/admin/_panel/players'
       path: '/players'
@@ -677,6 +696,7 @@ interface AdminPanelRouteChildren {
   AdminPanelAuditRoute: typeof AdminPanelAuditRoute
   AdminPanelCategoriesRoute: typeof AdminPanelCategoriesRoute
   AdminPanelEntriesRoute: typeof AdminPanelEntriesRoute
+  AdminPanelPaymentsRoute: typeof AdminPanelPaymentsRoute
   AdminPanelPlayersRoute: typeof AdminPanelPlayersRoute
   AdminPanelReviewRoute: typeof AdminPanelReviewRoute
   AdminPanelRoundsRoute: typeof AdminPanelRoundsRoute
@@ -691,6 +711,7 @@ const AdminPanelRouteChildren: AdminPanelRouteChildren = {
   AdminPanelAuditRoute: AdminPanelAuditRoute,
   AdminPanelCategoriesRoute: AdminPanelCategoriesRoute,
   AdminPanelEntriesRoute: AdminPanelEntriesRoute,
+  AdminPanelPaymentsRoute: AdminPanelPaymentsRoute,
   AdminPanelPlayersRoute: AdminPanelPlayersRoute,
   AdminPanelReviewRoute: AdminPanelReviewRoute,
   AdminPanelRoundsRoute: AdminPanelRoundsRoute,

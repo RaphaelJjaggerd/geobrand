@@ -10,6 +10,11 @@ invalidSearchShowsNormalState('/admin/_panel/players', {
   shows: (page) => page.getByLabel('Search by email or nickname'),
 })
 
+invalidSearchShowsNormalState('/admin/_panel/payments', {
+  search: 'provider=zzz&status[]=x&page=-2',
+  shows: (page) => page.getByRole('heading', { name: 'Payments' }),
+})
+
 invalidSearchShowsNormalState('/play', {
   search: 'date=2026-13-45',
   shows: (page) => page.getByRole('list', { name: 'Progress' }),

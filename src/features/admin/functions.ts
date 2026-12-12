@@ -19,9 +19,12 @@ import {
   logoHidden,
   logoRemove,
   logoUpload,
+  paymentsFilter,
   playerBan,
   playerId,
   playersFilter,
+  plusGrant,
+  plusRevoke,
   roundDay,
   roundLock,
   roundSwap,
@@ -153,3 +156,19 @@ export const adminSetPlayerBan = createServerFn({ method: 'POST' })
 export const adminDeletePlayer = createServerFn({ method: 'POST' })
   .validator(playerId)
   .handler(async ({ data }) => adminActions.deletePlayer(db(), await caller(), data))
+
+export const adminPayments = createServerFn({ method: 'GET' })
+  .validator(paymentsFilter)
+  .handler(async ({ data }) => adminActions.payments(db(), await caller(), data))
+
+export const adminPlayerPlus = createServerFn({ method: 'GET' })
+  .validator(playerId)
+  .handler(async ({ data }) => adminActions.playerPlus(db(), await caller(), data))
+
+export const adminGrantPlus = createServerFn({ method: 'POST' })
+  .validator(plusGrant)
+  .handler(async ({ data }) => adminActions.grantPlus(db(), await caller(), data))
+
+export const adminRevokePlus = createServerFn({ method: 'POST' })
+  .validator(plusRevoke)
+  .handler(async ({ data }) => adminActions.revokePlus(db(), await caller(), data))

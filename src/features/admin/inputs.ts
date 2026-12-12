@@ -37,6 +37,17 @@ export const playersFilter = z.object({
 })
 export type PlayersFilter = z.input<typeof playersFilter>
 
+/** Payments per page of the Payments screen. */
+export const PAYMENTS_PAGE_SIZE = 50
+
+/** The Payments screen's filters (PRD §3.9); a bad one in the address bar is ignored. */
+export const paymentsFilter = z.object({
+  provider: filtering(z.enum(['stripe', 'paystack'])),
+  status: filtering(z.enum(['paid', 'refunded', 'disputed'])),
+  page: z.int().positive().default(1).catch(1),
+})
+export type PaymentsFilter = z.input<typeof paymentsFilter>
+
 // the auth library makes the ids, so they are text
 export const playerId = z.object({ id: z.string().min(1).max(100).refine(noNullByte) })
 export const playerBan = playerId.extend({ banned: z.boolean() })
@@ -128,3 +139,12 @@ export const reviewReject = z.object({
   reportId: z.int().positive(),
   note: optional(z.string().trim().max(500)),
 })
+
+/** Plus by hand: a month, a year or for life (PRD §3.9, OQ7). */
+export const plusGrant = z.object({
+  userId: playerId.shape.id,
+  kind: z.enum(['monthly', 'yearly', 'lifetime']),
+})
+export type PlusGrant = z.infer<typeof plusGrant>
+export const plusRevoke = z.object({ id: z.int().positive() })
+export type PlusRevoke = z.infer<typeof plusRevoke>

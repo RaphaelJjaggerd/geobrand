@@ -9,6 +9,7 @@ import { catalogActions } from './catalog.server'
 import { csvActions } from './csv.server'
 import { logoActions } from './logos.server'
 import { overviewActions } from './overview.server'
+import { paymentActions } from './payments.server'
 import { playerActions } from './players.server'
 import { reviewActions } from './review.server'
 import { roundsActions } from './rounds.server'
@@ -23,6 +24,7 @@ export const adminActions = {
   ...csvActions,
   ...logoActions,
   ...overviewActions,
+  ...paymentActions,
   ...playerActions,
   ...reviewActions,
   ...roundsActions,

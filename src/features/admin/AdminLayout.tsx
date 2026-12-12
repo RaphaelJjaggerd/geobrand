@@ -10,6 +10,7 @@ const screens = [
   { to: '/admin/rounds', label: 'Rounds' },
   { to: '/admin/review', label: 'Review queue' },
   { to: '/admin/players', label: 'Players' },
+  { to: '/admin/payments', label: 'Payments' },
   { to: '/admin/analytics', label: 'Analytics' },
   { to: '/admin/settings', label: 'Settings' },
   { to: '/admin/audit', label: 'Audit log' },

@@ -17,7 +17,11 @@ export {
   adminReviewQueue,
   adminRequestFactcheck,
   adminOverview,
+  adminGrantPlus,
+  adminPayments,
   adminPlayer,
+  adminPlayerPlus,
+  adminRevokePlus,
   adminPlayers,
   adminSettings,
 } from './functions'
@@ -26,7 +30,8 @@ export { Analytics } from './Analytics'
 export { AuditLog } from './AuditLog'
 export { Categories } from './Categories'
 export { Entries } from './Entries'
-export { entriesFilter, playerId, playersFilter } from './inputs'
+export { entriesFilter, paymentsFilter, playerId, playersFilter } from './inputs'
+export { Payments } from './Payments'
 export { Player } from './Player'
 export { Players } from './Players'
 export { Rounds } from './Rounds'
