@@ -2456,7 +2456,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 6.G Phase 6 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all six steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: in-progress
 - Retries: 1
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
