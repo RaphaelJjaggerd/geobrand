@@ -1,5 +1,6 @@
-// How the app reaches the rooms service (PRD §3.8). Server only.
-import { secret } from '~/shared/platform/secrets'
+// How the app reaches the rooms service (PRD §3.8). Server only. `jobs.ts` reads this file
+// through `service-calls.server.ts`, so no `~/` imports.
+import { secret } from '../../shared/platform/secrets.ts'
 
 /** `ROOMS_SECRET`; a rooms call in production refuses without one, a development run has its own. */
 export function roomsSecret() {
@@ -15,4 +16,12 @@ export function roomsWsUrl() {
   if (value) return value
   if (process.env.NODE_ENV === 'production') throw new Error('ROOMS_WS_URL is not set')
   return 'ws://localhost:3200'
+}
+
+/** `ROOMS_URL`, where the app calls the rooms service (list live rooms, close a room). */
+export function roomsUrl() {
+  const value = process.env.ROOMS_URL
+  if (value) return value
+  if (process.env.NODE_ENV === 'production') throw new Error('ROOMS_URL is not set')
+  return 'http://localhost:3200'
 }

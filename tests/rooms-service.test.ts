@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
 
-import { signToken } from '../src/core/rooms-signing.ts'
+import { signCall, signToken } from '../src/core/rooms-signing.ts'
 import type { ServerMessage, StandingRow } from '../src/core/rooms-wire.ts'
 import type { Place } from '../src/core/places.ts'
 import type { App, RoomInfo, RoundEntry } from '../rooms/app.ts'
@@ -525,5 +525,55 @@ describe('room rules', () => {
     again.ws.close()
     await again.closed
     await vi.waitFor(() => expect(closed).toEqual([room.id]), { timeout: 2000 })
+  })
+
+  describe('the admin calls', () => {
+    const signed = (url: string, method: 'GET' | 'POST', address: string, good = true) => {
+      const time = Math.floor(Date.now() / 1000)
+      return fetch(new URL(address, url.replace('ws:', 'http:')), {
+        method,
+        headers: {
+          'x-rooms-time': String(time),
+          'x-rooms-signature': signCall(good ? secret : 'wrong', time, method, address),
+        },
+      })
+    }
+
+    it('lists the live rooms, and refuses an unsigned or wrongly signed call', async () => {
+      const { url } = await start()
+      const ann = connect(url, token('u1', 'Ann', 'host'))
+      await ann.until((p) => p.length === 1)
+      const listed = await signed(url, 'GET', '/admin/rooms')
+      expect(await listed.json()).toEqual({
+        rooms: [
+          {
+            id: room.id,
+            code: room.code,
+            players: [{ nickname: 'Ann', connected: true }],
+            playing: false,
+          },
+        ],
+      })
+      expect((await signed(url, 'GET', '/admin/rooms', false)).status).toBe(401)
+      expect((await fetch(new URL('/admin/rooms', url.replace('ws:', 'http:')))).status).toBe(401)
+    })
+
+    it('closes a room: its players are disconnected and the room is gone', async () => {
+      const { url, closed } = await start({}, { emptyMs: 100 })
+      const ann = connect(url, token('u1', 'Ann', 'host'))
+      const bea = connect(url, token('u2', 'Bea', 'player'))
+      await bea.until((p) => p.length === 2)
+      expect((await signed(url, 'POST', '/admin/close?id=' + room.id, false)).status).toBe(401)
+      expect(ann.ws.readyState).toBe(WebSocket.OPEN)
+
+      expect((await signed(url, 'POST', '/admin/close?id=' + room.id)).status).toBe(204)
+      await Promise.all([ann.closed, bea.closed])
+      expect([ann.code, bea.code]).toEqual([4010, 4010])
+      expect(await (await signed(url, 'GET', '/admin/rooms')).json()).toEqual({ rooms: [] })
+      // the empty clock did not start on a room that is gone
+      await new Promise((r) => setTimeout(r, 250))
+      expect(closed).toEqual([])
+      expect((await signed(url, 'POST', '/admin/close?id=' + room.id)).status).toBe(404)
+    })
   })
 })

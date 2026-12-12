@@ -6,3 +6,4 @@ export {
   roomsRoomResponse,
   roomsRoundResponse,
 } from './room-route'
+export { serviceCalls, type LiveRoom, type ServiceCalls } from './service-api'

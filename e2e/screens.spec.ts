@@ -342,3 +342,30 @@ test("A places room: a country's play and reveal, and a city's", async ({
     await setFlagAsOwner(browser, testInfo, 'Rooms', false)
   }
 })
+
+test('Admin: the Rooms screen with a live room', async ({ page, browser, request }, testInfo) => {
+  await setFlagAsOwner(browser, testInfo, 'Rooms', true)
+  const { close } = await roomOfTwo(
+    { page, request, browser },
+    testInfo,
+    `screens-admin-rooms-${testInfo.project.name}@example.com`,
+  )
+  const code = await page.getByTestId('room-code').innerText()
+  const context = await browser.newContext({ ...testInfo.project.use })
+  try {
+    const admin = await context.newPage()
+    await signInAsOwner(admin, context.request)
+    await admin
+      .getByRole('navigation', { name: 'Admin screens' })
+      .getByRole('link', { name: 'Rooms', exact: true })
+      .click()
+    await expect(admin.getByRole('heading', { level: 1, name: 'Rooms' })).toBeVisible()
+    await expect(admin.getByRole('heading', { name: code })).toBeVisible()
+    // screen: /admin/_panel/rooms
+    await shoot(admin, testInfo, 'admin-rooms')
+  } finally {
+    await context.close()
+    await close()
+    await setFlagAsOwner(browser, testInfo, 'Rooms', false)
+  }
+})

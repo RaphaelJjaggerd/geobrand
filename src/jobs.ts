@@ -5,6 +5,8 @@ import { PgBoss } from 'pg-boss'
 import { deleteStaleGuests } from './features/account/stale-guests.server.ts'
 import { runFactcheck } from './features/factcheck/check.server.ts'
 import { FACTCHECK_QUEUE, type FactcheckJob } from './features/factcheck/queue.server.ts'
+import { serviceCalls } from './features/rooms/service-calls.server.ts'
+import { closeStaleRooms } from './features/rooms/stale-rooms.server.ts'
 import { fillRounds } from './features/play/rounds.ts'
 import { rollUp } from './features/stats/rollup.server.ts'
 import { createDb } from './shared/db/client.ts'
@@ -39,6 +41,12 @@ export async function startJobs(url = databaseUrl()) {
       // first, so the day is counted while its guests are all still there
       await rollUp(db, now)
       await deleteStaleGuests(db, now)
+      // its own try: a missing ROOMS_URL must not fail the stats above
+      try {
+        await closeStaleRooms(db, now, serviceCalls())
+      } catch (error) {
+        console.error('jobs: closing stale rooms failed', error)
+      }
     } catch (error) {
       console.error('jobs: nightly stats failed', error)
       throw error

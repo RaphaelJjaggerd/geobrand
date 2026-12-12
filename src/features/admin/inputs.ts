@@ -148,3 +148,5 @@ export const plusGrant = z.object({
 export type PlusGrant = z.infer<typeof plusGrant>
 export const plusRevoke = z.object({ id: z.int().positive() })
 export type PlusRevoke = z.infer<typeof plusRevoke>
+
+export const roomId = z.object({ id: z.int().positive() })

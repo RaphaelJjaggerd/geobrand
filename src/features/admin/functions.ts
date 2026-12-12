@@ -25,6 +25,7 @@ import {
   playersFilter,
   plusGrant,
   plusRevoke,
+  roomId,
   roundDay,
   roundLock,
   roundSwap,
@@ -172,3 +173,11 @@ export const adminGrantPlus = createServerFn({ method: 'POST' })
 export const adminRevokePlus = createServerFn({ method: 'POST' })
   .validator(plusRevoke)
   .handler(async ({ data }) => adminActions.revokePlus(db(), await caller(), data))
+
+export const adminRooms = createServerFn({ method: 'GET' }).handler(async () =>
+  adminActions.rooms(db(), await caller()),
+)
+
+export const adminCloseRoom = createServerFn({ method: 'POST' })
+  .validator(roomId)
+  .handler(async ({ data }) => adminActions.closeRoom(db(), await caller(), data))

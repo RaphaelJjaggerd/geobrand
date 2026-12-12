@@ -13,6 +13,8 @@ export {
   adminSetLogoHidden,
   adminUploadLogo,
   adminRemoveLogo,
+  adminRooms,
+  adminCloseRoom,
   adminRounds,
   adminReviewQueue,
   adminRequestFactcheck,
@@ -26,6 +28,7 @@ export {
   adminSettings,
 } from './functions'
 export { EntryEditor } from './EntryEditor'
+export { Rooms as AdminRooms } from './Rooms'
 export { Analytics } from './Analytics'
 export { AuditLog } from './AuditLog'
 export { Categories } from './Categories'

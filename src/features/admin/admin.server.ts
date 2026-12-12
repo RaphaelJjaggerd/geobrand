@@ -12,6 +12,7 @@ import { overviewActions } from './overview.server'
 import { paymentActions } from './payments.server'
 import { playerActions } from './players.server'
 import { reviewActions } from './review.server'
+import { roomActions } from './rooms.server'
 import { roundsActions } from './rounds.server'
 import { settingsActions } from './settings.server'
 import { requireAdmin, type AdminCaller, type Db } from './guard.server'
@@ -27,6 +28,7 @@ export const adminActions = {
   ...paymentActions,
   ...playerActions,
   ...reviewActions,
+  ...roomActions,
   ...roundsActions,
   ...settingsActions,
 

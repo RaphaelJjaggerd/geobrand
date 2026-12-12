@@ -32,6 +32,7 @@ import { Route as AdminPanelEntriesRouteImport } from './routes/admin/_panel/ent
 import { Route as AdminPanelPaymentsRouteImport } from './routes/admin/_panel/payments'
 import { Route as AdminPanelPlayersRouteImport } from './routes/admin/_panel/players'
 import { Route as AdminPanelReviewRouteImport } from './routes/admin/_panel/review'
+import { Route as AdminPanelRoomsRouteImport } from './routes/admin/_panel/rooms'
 import { Route as AdminPanelRoundsRouteImport } from './routes/admin/_panel/rounds'
 import { Route as AdminPanelSettingsRouteImport } from './routes/admin/_panel/settings'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -164,6 +165,11 @@ const AdminPanelReviewRoute = AdminPanelReviewRouteImport.update({
   path: '/review',
   getParentRoute: () => AdminPanelRoute,
 } as any)
+const AdminPanelRoomsRoute = AdminPanelRoomsRouteImport.update({
+  id: '/rooms',
+  path: '/rooms',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
 const AdminPanelRoundsRoute = AdminPanelRoundsRouteImport.update({
   id: '/rounds',
   path: '/rounds',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/admin/payments': typeof AdminPanelPaymentsRoute
   '/admin/players': typeof AdminPanelPlayersRoute
   '/admin/review': typeof AdminPanelReviewRoute
+  '/admin/rooms': typeof AdminPanelRoomsRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
   '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -308,6 +315,7 @@ export interface FileRoutesByTo {
   '/admin/payments': typeof AdminPanelPaymentsRoute
   '/admin/players': typeof AdminPanelPlayersRoute
   '/admin/review': typeof AdminPanelReviewRoute
+  '/admin/rooms': typeof AdminPanelRoomsRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
   '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -350,6 +358,7 @@ export interface FileRoutesById {
   '/admin/_panel/payments': typeof AdminPanelPaymentsRoute
   '/admin/_panel/players': typeof AdminPanelPlayersRoute
   '/admin/_panel/review': typeof AdminPanelReviewRoute
+  '/admin/_panel/rooms': typeof AdminPanelRoomsRoute
   '/admin/_panel/rounds': typeof AdminPanelRoundsRoute
   '/admin/_panel/settings': typeof AdminPanelSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
     | '/admin/payments'
     | '/admin/players'
     | '/admin/review'
+    | '/admin/rooms'
     | '/admin/rounds'
     | '/admin/settings'
     | '/api/auth/$'
@@ -433,6 +443,7 @@ export interface FileRouteTypes {
     | '/admin/payments'
     | '/admin/players'
     | '/admin/review'
+    | '/admin/rooms'
     | '/admin/rounds'
     | '/admin/settings'
     | '/api/auth/$'
@@ -474,6 +485,7 @@ export interface FileRouteTypes {
     | '/admin/_panel/payments'
     | '/admin/_panel/players'
     | '/admin/_panel/review'
+    | '/admin/_panel/rooms'
     | '/admin/_panel/rounds'
     | '/admin/_panel/settings'
     | '/api/auth/$'
@@ -684,6 +696,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelReviewRouteImport
       parentRoute: typeof AdminPanelRoute
     }
+    '/admin/_panel/rooms': {
+      id: '/admin/_panel/rooms'
+      path: '/rooms'
+      fullPath: '/admin/rooms'
+      preLoaderRoute: typeof AdminPanelRoomsRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
     '/admin/_panel/rounds': {
       id: '/admin/_panel/rounds'
       path: '/rounds'
@@ -819,6 +838,7 @@ interface AdminPanelRouteChildren {
   AdminPanelPaymentsRoute: typeof AdminPanelPaymentsRoute
   AdminPanelPlayersRoute: typeof AdminPanelPlayersRoute
   AdminPanelReviewRoute: typeof AdminPanelReviewRoute
+  AdminPanelRoomsRoute: typeof AdminPanelRoomsRoute
   AdminPanelRoundsRoute: typeof AdminPanelRoundsRoute
   AdminPanelSettingsRoute: typeof AdminPanelSettingsRoute
   AdminPanelIndexRoute: typeof AdminPanelIndexRoute
@@ -834,6 +854,7 @@ const AdminPanelRouteChildren: AdminPanelRouteChildren = {
   AdminPanelPaymentsRoute: AdminPanelPaymentsRoute,
   AdminPanelPlayersRoute: AdminPanelPlayersRoute,
   AdminPanelReviewRoute: AdminPanelReviewRoute,
+  AdminPanelRoomsRoute: AdminPanelRoomsRoute,
   AdminPanelRoundsRoute: AdminPanelRoundsRoute,
   AdminPanelSettingsRoute: AdminPanelSettingsRoute,
   AdminPanelIndexRoute: AdminPanelIndexRoute,

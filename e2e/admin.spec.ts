@@ -7,7 +7,7 @@ const owner = 'owner@example.com'
 test('every admin nav link is inside the viewport', async ({ page, request }, testInfo) => {
   await signInAsOwner(page, request)
   const links = page.getByRole('navigation', { name: 'Admin screens' }).getByRole('link')
-  await expect(links).toHaveCount(9)
+  await expect(links).toHaveCount(11)
 
   for (const link of await links.all()) {
     await expect(link).toBeInViewport({ ratio: 1 })

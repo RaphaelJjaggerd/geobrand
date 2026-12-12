@@ -8,6 +8,7 @@ import { makePlus } from './make-plus'
 import { invalidSearchShowsNormalState } from './invalid-search'
 import { dropPin, lockButton } from './pin'
 import { playRoomGame, roomOfTwo } from './room-of-two'
+import { signInAsOwner } from './sign-in-as-owner'
 import { setFlagAsOwner } from './set-flag'
 import { open, sheet, signInByLink } from './sign-in-by-link'
 
@@ -209,6 +210,39 @@ test.describe('room rules', () => {
   })
   test.afterEach(async ({ browser }, testInfo) => {
     await setFlagAsOwner(browser, testInfo, 'Rooms', false)
+  })
+
+  test('the owner closes a live room from the Admin Rooms screen and its players are disconnected', async ({
+    page,
+    request,
+    browser,
+  }, testInfo) => {
+    const { friend, close } = await roomOfTwo(
+      { page, request, browser },
+      testInfo,
+      `closed-by-admin-${testInfo.project.name}@example.com`,
+    )
+    const code = await page.getByTestId('room-code').innerText()
+    const context = await browser.newContext({ ...testInfo.project.use })
+    try {
+      const admin = await context.newPage()
+      await signInAsOwner(admin, context.request)
+      await admin.getByRole('link', { name: 'Rooms', exact: true }).click()
+      const row = admin
+        .getByRole('listitem')
+        .filter({ has: admin.getByRole('heading', { name: code }) })
+      await expect(row).toContainText('2 connected of 2')
+      await row.getByRole('button', { name: 'Close room' }).click()
+      await expect(admin.getByRole('status')).toContainText(
+        `Room ${code} closed and its players disconnected`,
+      )
+      await expect(row).toHaveCount(0)
+      for (const view of [page, friend])
+        await expect(view.getByText('This room is no longer open here.')).toBeVisible()
+    } finally {
+      await context.close()
+      await close()
+    }
   })
 
   test('a free host sees the size and the round choice locked to Plus', async ({

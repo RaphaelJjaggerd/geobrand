@@ -11,14 +11,20 @@ import {
   type RevealMessage,
   type StandingsMessage,
 } from '../src/core/rooms-wire.ts'
-import { readToken } from '../src/core/rooms-signing.ts'
+import { readToken, validCall } from '../src/core/rooms-signing.ts'
 import { loadGeo } from '../src/shared/geo/engine/load-file.ts'
 import type { App } from './app.ts'
 import { Game } from './game.ts'
 import { Lobby } from './lobby.ts'
 
 /** The close codes a browser is sent. */
-export const CLOSE = { badToken: 4001, noRoom: 4004, replaced: 4009, full: 4005 } as const
+export const CLOSE = {
+  badToken: 4001,
+  noRoom: 4004,
+  replaced: 4009,
+  full: 4005,
+  closed: 4010,
+} as const
 
 type Live = {
   lobby: Lobby
@@ -97,6 +103,21 @@ export function createService(options: {
     }, emptyMs)
   }
 
+  /** Drops a room: its players are disconnected, its game and clock stopped. False when it is not held. */
+  const closeRoom = (id: number) => {
+    const live = rooms.get(id)
+    if (!live) return false
+    rooms.delete(id)
+    if (live.empty) clearTimeout(live.empty)
+    live.empty = null
+    live.game?.stop()
+    const sockets = [...live.sockets.values()]
+    // emptied first, so a closing socket is not taken for a dropped player
+    live.sockets.clear()
+    for (const socket of sockets) socket.close(CLOSE.closed, 'Closed')
+    return true
+  }
+
   const tell = (live: Live) => {
     const state = live.lobby.state()
     // each browser is also told which seat is its own
@@ -152,6 +173,48 @@ export function createService(options: {
   }
 
   const http = createServer((request, response) => {
+    const address = request.url ?? '/'
+    if (address === '/admin/rooms' || address.startsWith('/admin/close?')) {
+      const method = address === '/admin/rooms' ? 'GET' : 'POST'
+      const signed =
+        request.method === method &&
+        validCall(
+          secret,
+          {
+            method,
+            address,
+            time: request.headers['x-rooms-time']?.toString() ?? null,
+            signature: request.headers['x-rooms-signature']?.toString() ?? null,
+          },
+          new Date(),
+        )
+      if (!signed) {
+        response.statusCode = 401
+        response.end()
+        return
+      }
+      if (method === 'GET') {
+        response.setHeader('content-type', 'application/json')
+        response.end(
+          JSON.stringify({
+            rooms: [...rooms.values()].map((live) => ({
+              id: live.lobby.id,
+              code: live.lobby.code,
+              players: live.lobby.seated.map(({ nickname, connected }) => ({
+                nickname,
+                connected,
+              })),
+              playing: live.lobby.playing,
+            })),
+          }),
+        )
+        return
+      }
+      const id = Number(new URL(address, 'http://rooms').searchParams.get('id'))
+      response.statusCode = Number.isInteger(id) && closeRoom(id) ? 204 : 404
+      response.end()
+      return
+    }
     if (request.url === '/health') {
       response.setHeader('content-type', 'application/json')
       response.end(JSON.stringify({ ok: true, map: mapCheck, rooms: rooms.size }))
