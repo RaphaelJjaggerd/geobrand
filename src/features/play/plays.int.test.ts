@@ -609,7 +609,7 @@ describe('hint', () => {
 
     const response = await hint(db, as('ann'), { playId, idx: 0 })
 
-    expect(response.countries).toEqual(['Italy', 'Kenya'])
+    expect(response).toMatchObject({ countries: ['Italy', 'Kenya'] })
   })
 
   it('refuses a second hint without Plus, and does not mark the entry', async () => {

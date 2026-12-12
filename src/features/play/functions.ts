@@ -80,3 +80,8 @@ export const placesPlus = createServerFn({ method: 'GET' }).handler(async () =>
 export const finishPlaces = createServerFn({ method: 'POST' })
   .validator(finishPlacesInput)
   .handler(async ({ data }) => places.finishPlaces(db(), await caller(), data))
+
+/** Whether the ads flag is on, which decides if the out-of-hints sheet offers an ad (PRD §3.4). */
+export const adsOn = createServerFn({ method: 'GET' }).handler(
+  async () => (await readSettings(db())).flags.ads,
+)

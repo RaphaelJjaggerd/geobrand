@@ -165,10 +165,17 @@ export const guesses = pgTable(
     points: integer('points'),
     hinted: boolean('hinted').notNull().default(false),
     timedOut: boolean('timed_out').notNull().default(false),
+    // the rewarded ad hint (OQ12, OQ15): one token per entry, issued, then granted once
+    adToken: text('ad_token'),
+    adIssuedAt: at('ad_issued_at'),
+    adGrantedAt: at('ad_granted_at'),
+    // the player's local day the ad is counted on, held from the token's issue
+    adDate: date('ad_date'),
     createdAt: createdAt(),
   },
   (table) => [
     unique('guesses_play_idx').on(table.playId, table.idx),
+    uniqueIndex('guesses_ad_token_idx').on(table.adToken),
     index('guesses_entry_idx').on(table.entryId),
     index('guesses_user_idx').on(table.userId, table.createdAt),
     index('guesses_play_id_idx').on(table.playId),

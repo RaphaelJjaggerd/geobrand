@@ -132,6 +132,32 @@ test('Play: an entry, its reveal and the results', async ({ page }, testInfo) =>
   await shoot(page, testInfo, 'results')
 })
 
+test('Play: the out-of-hints sheet with the ad offer, and the test ad', async ({
+  page,
+  browser,
+}, testInfo) => {
+  await setFlagAsOwner(browser, testInfo, 'Ads', true)
+  try {
+    await page.goto('/play')
+    await expect(page.getByTestId('entry-name')).not.toBeEmpty()
+    await page.getByRole('button', { name: 'Hint', exact: true }).click()
+    await expect(page.getByTestId('hint')).toBeVisible()
+    await dropPin(page)
+    await lockButton(page).click()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('list', { name: 'Progress' })).toContainText('2: playing')
+    await page.getByRole('button', { name: 'Hint', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Watch an ad for a hint' })).toBeVisible()
+    await shoot(page, testInfo, 'play-ad-offer')
+
+    await page.getByRole('button', { name: 'Watch an ad for a hint' }).click()
+    await expect(page.getByRole('dialog', { name: 'Test ad' })).toBeVisible()
+    await shoot(page, testInfo, 'play-ad')
+  } finally {
+    await setFlagAsOwner(browser, testInfo, 'Ads', false)
+  }
+})
+
 test('Archive, Plus and Places', async ({ page }, testInfo) => {
   await page.goto('/archive')
   await expect(page.getByRole('heading', { level: 1, name: 'Archive' })).toBeVisible()

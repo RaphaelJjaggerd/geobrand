@@ -30,7 +30,22 @@ export const playInput = z.object({ playId })
 /** The refusal for a second hint; the server throws it and the screen matches it. */
 export const OUT_OF_HINTS = 'You are out of free hints'
 
-export const hintInput = z.object({ playId, idx: z.int().min(0).max(4) })
+/** `ad: true` asks for an ad token instead of a hint; `date` is then the player's local day. */
+export const hintInput = z.object({
+  playId,
+  idx: z.int().min(0).max(4),
+  ad: z.boolean().optional(),
+  date: date.optional(),
+})
+
+/** What the browser posts to /api/ads/reward when the ad's reward event fires. */
+export const rewardInput = z.object({ token: z.string().min(1).max(100) })
+
+/** The refusals of an ad hint; the server throws them and the screen may match them. */
+export const ADS_OFF = 'Ads are not on'
+export const AD_CAP = 'No ad hints left today'
+export const ONE_AD = 'That entry has had its ad'
+export const BAD_REWARD = 'That ad reward is not valid'
 
 export const guessInput = z
   .object({

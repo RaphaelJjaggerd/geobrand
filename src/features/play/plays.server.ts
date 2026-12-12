@@ -1,5 +1,7 @@
 // A player's round on the server (PRD §3.5): the play, the entry shown, the guess.
 // Callers pass who is asking, the time and the map, so tests choose them.
+import { randomBytes } from 'node:crypto'
+
 import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
@@ -14,15 +16,20 @@ import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
 
 import {
+  AD_CAP,
+  ADS_OFF,
+  BAD_REWARD,
   dayInput,
   guessInput,
   hintInput,
   NEEDS_PLUS,
   NO_ROUND,
   NOT_OVER_YET,
+  ONE_AD,
   OUT_OF_HINTS,
   playInput,
   PRACTICE_LIMIT,
+  rewardInput,
   startInput,
 } from './inputs'
 import { logoPath } from './logo.server'
@@ -263,7 +270,7 @@ export async function nextEntry(
 
   let rows = await guessRows(db, playId)
   let open = rows.find((row) => !row.guessedAt)
-  if (open && isTimedOut(open.shownAt, now, timer)) {
+  if (open && isTimedOut(open.shownAt, now, timer) && !adHolds(open, now)) {
     // a guess for it may land first; then the row is already filled
     await fill(db, playId, open.idx, { points: 0, timedOut: true, guessedAt: now }).catch(
       (error: unknown) => {
@@ -348,12 +355,13 @@ export async function guess(db: Db, { userId, now, map }: Caller & { map: Geo },
  * One free hint a round; asking again for the hinted entry costs nothing.
  */
 export async function hint(db: Db, { userId, now }: Caller, input: unknown) {
-  const { playId, idx } = hintInput.parse(input)
+  const { playId, idx, ad, date } = hintInput.parse(input)
   await ownPlay(db, playId, userId)
   const timer = await timerMs(db)
   const row = (await guessRows(db, playId)).find((r) => r.idx === idx)
   if (!row) throw new Error('That entry has not been shown')
   if (row.guessedAt || isTimedOut(row.shownAt, now, timer)) throw new Error('That entry is closed')
+  if (ad) return issueAdToken(db, { userId, now }, row, date)
 
   if (!row.hinted) {
     const plus = await hasPlus(db, userId, now)
@@ -384,6 +392,93 @@ export async function hint(db: Db, { userId, now }: Caller, input: unknown) {
   const [entry] = await db.select().from(entries).where(eq(entries.id, row.entryId))
   const msLeft = Math.max(0, row.shownAt.getTime() + timer - now.getTime())
   return { idx, countries: answerCountries(entry!), msLeft }
+}
+
+/** How long an entry is held open while its ad plays (OQ15). */
+const AD_HOLD_MS = 60_000
+
+/** An ad token was issued for the row, not yet granted, and its 60 s are not up. */
+const adHolds = (row: typeof guesses.$inferSelect, now: Date) =>
+  row.adIssuedAt !== null &&
+  row.adGrantedAt === null &&
+  now.getTime() - row.adIssuedAt.getTime() <= AD_HOLD_MS
+
+/**
+ * The first half of an ad hint (OQ12): a one-time token for this entry, bound to the play, the
+ * index and the user, valid 60 s. The hint itself comes from `grantAdReward`. One ad an entry.
+ */
+async function issueAdToken(
+  db: Db,
+  { userId, now }: Caller,
+  row: typeof guesses.$inferSelect,
+  date: string | undefined,
+) {
+  const settings = await readSettings(db)
+  if (!settings.flags.ads) throw new Error(ADS_OFF)
+  // a Plus player is never offered an ad
+  if (await hasPlus(db, userId, now)) throw new Error(ADS_OFF)
+  if (!date || !isLocalDate(date, now)) throw new Error('That date is not today anywhere')
+  if (row.hinted) throw new Error('That entry already has its hint')
+  if (row.adIssuedAt) throw new Error(ONE_AD)
+  const [usage] = await db
+    .select({ used: dailyUsage.adHints })
+    .from(dailyUsage)
+    .where(and(eq(dailyUsage.userId, userId), eq(dailyUsage.date, date)))
+  if ((usage?.used ?? 0) >= settings.adHintsPerDay) throw new Error(AD_CAP)
+
+  const token = randomBytes(24).toString('base64url')
+  const issued = await db
+    .update(guesses)
+    .set({ adToken: token, adIssuedAt: now, adDate: date })
+    .where(and(eq(guesses.id, row.id), isNull(guesses.adIssuedAt), isNull(guesses.guessedAt)))
+    .returning({ id: guesses.id })
+  // two calls at once issue one token
+  if (!issued.length) throw new Error(ONE_AD)
+  return { idx: row.idx, token }
+}
+
+/**
+ * The second half (OQ12): the browser's reward event, with the token. Checked once: the token is
+ * the caller's own, unused and within its 60 s, the entry still open and the caller not Plus; the
+ * day's cap holds. Then the entry is hinted and its 30 s restart at this moment (D17).
+ */
+export async function grantAdReward(db: Db, { userId, now }: Caller, input: unknown) {
+  const { token } = rewardInput.parse(input)
+  const [row] = await db.select().from(guesses).where(eq(guesses.adToken, token))
+  // another player's token looks like an unknown one
+  if (!row || row.userId !== userId || !row.adIssuedAt || !row.adDate) throw new Error(BAD_REWARD)
+  if (row.adGrantedAt || row.guessedAt || !adHolds(row, now)) throw new Error(BAD_REWARD)
+  if (await hasPlus(db, userId, now)) throw new Error(BAD_REWARD)
+  const { adHintsPerDay } = await readSettings(db)
+  const adDate = row.adDate
+
+  await db.transaction(async (tx) => {
+    // the token is spent first, so two posts of it grant once
+    const granted = await tx
+      .update(guesses)
+      .set({ adGrantedAt: now, hinted: true, shownAt: now })
+      .where(and(eq(guesses.id, row.id), isNull(guesses.adGrantedAt), isNull(guesses.guessedAt)))
+      .returning({ id: guesses.id })
+    if (!granted.length) throw new Error(BAD_REWARD)
+    // one statement, so two entries at once cannot both take the last ad hint of the day
+    const used = await tx
+      .insert(dailyUsage)
+      .values({ userId, date: adDate, adHints: 1 })
+      .onConflictDoUpdate({
+        target: [dailyUsage.userId, dailyUsage.date],
+        set: { adHints: sql`${dailyUsage.adHints} + 1` },
+        setWhere: sql`${dailyUsage.adHints} < ${adHintsPerDay}`,
+      })
+      .returning()
+    if (!used.length || adHintsPerDay < 1) throw new Error(AD_CAP)
+    await tx
+      .update(plays)
+      .set({ hintsUsed: sql`${plays.hintsUsed} + 1` })
+      .where(eq(plays.id, row.playId))
+  })
+
+  const [entry] = await db.select().from(entries).where(eq(entries.id, row.entryId))
+  return { idx: row.idx, countries: answerCountries(entry!), msLeft: await timerMs(db) }
 }
 
 /**

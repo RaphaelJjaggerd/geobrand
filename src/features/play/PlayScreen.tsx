@@ -16,7 +16,8 @@ import { TimerBar, LOW_SECONDS } from '~/shared/ui/TimerBar'
 import { Toast } from '~/shared/ui/Toast'
 import { useToast } from '~/shared/ui/useToast'
 
-import { guess, hint, nextEntry, playResult, startRound } from './functions'
+import { AdView } from './ad-provider'
+import { adsOn, guess, hint, nextEntry, playResult, startRound } from './functions'
 import { NEEDS_PLUS, NO_ROUND, NOT_OVER_YET, OUT_OF_HINTS, PRACTICE_LIMIT } from './inputs'
 import { localDate, localZone } from './local-date'
 import { MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
@@ -119,6 +120,9 @@ export function PlayScreen({
   // the countries the hint named for the open entry, and the sheet that says the free hint is spent
   const [hinted, setHinted] = useState<string[] | null>(null)
   const [outOfHints, setOutOfHints] = useState(false)
+  // the ads flag, and the ad playing for the open entry (its token, issued by `hint`)
+  const [adsAllowed, setAdsAllowed] = useState(false)
+  const [ad, setAd] = useState<string | null>(null)
   // the entries reported this visit (a reload shows the next entry, never the same reveal)
   const [reported, setReported] = useState<number[]>([])
   const [reporting, setReporting] = useState(false)
@@ -171,6 +175,7 @@ export function PlayScreen({
     setLeaving(false)
     setOutOfHints(false)
     setReporting(false)
+    setAd(null)
     const sent = placed.current
     const { playId, idx } = current
     guess({ data: { playId, idx, ...(sent && { lat: sent.lat, lon: sent.lon }) } })
@@ -183,19 +188,24 @@ export function PlayScreen({
       .catch(fail)
   }, [])
 
-  // counts down from the server's time left, and locks at zero
+  // when the entry's time runs out on this page's clock; an ad hint's reward moves it
+  const endAt = useRef(0)
   useEffect(() => {
-    if (!entry || reveal) return
-    const end = performance.now() + entry.msLeft
+    if (entry) endAt.current = performance.now() + entry.msLeft
+  }, [entry])
+
+  // counts down from the server's time left, and locks at zero; frozen while an ad plays
+  useEffect(() => {
+    if (!entry || reveal || ad) return
     const timer = setInterval(() => {
-      const left = Math.max(0, end - performance.now())
+      const left = Math.max(0, endAt.current - performance.now())
       setMsLeft(left)
       if (left > 0) return
       clearInterval(timer)
       lock()
     }, 100)
     return () => clearInterval(timer)
-  }, [entry, reveal, lock])
+  }, [entry, reveal, lock, ad])
 
   // the right place lights up, a line runs from the pin to it, and the map frames both
   useEffect(() => {
@@ -235,6 +245,7 @@ export function PlayScreen({
             map.current?.view.setMarks({})
             setPin(null)
             setHinted(null)
+            setAd(null)
             setReveal(null)
             setMsLeft(following.msLeft)
             setEntry({ playId, ...following })
@@ -246,13 +257,54 @@ export function PlayScreen({
   const takeHint = () => {
     if (!entry) return
     hint({ data: { playId: entry.playId, idx: entry.idx } })
-      .then(({ countries }) => {
-        setHinted(countries)
-        map.current?.view.jump(countries[0]!)
+      .then((answer) => {
+        if (!('countries' in answer)) return
+        setHinted(answer.countries)
+        map.current?.view.jump(answer.countries[0]!)
       })
       .catch((error: unknown) => {
-        if (error instanceof Error && error.message === OUT_OF_HINTS) setOutOfHints(true)
-        else fail(error)
+        if (error instanceof Error && error.message === OUT_OF_HINTS) {
+          setOutOfHints(true)
+          adsOn().then(setAdsAllowed, () => setAdsAllowed(false))
+        } else fail(error)
+      })
+  }
+
+  // a rewarded ad for a hint: the server issues a token, the ad plays, its reward event posts it
+  const watchAd = () => {
+    if (!entry) return
+    setOutOfHints(false)
+    hint({ data: { playId: entry.playId, idx: entry.idx, ad: true, date: localDate() } })
+      .then((issued) => {
+        if ('token' in issued) setAd(issued.token)
+      })
+      .catch(fail)
+  }
+
+  const adRewarded = (token: string) => {
+    fetch('/api/ads/reward', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+    })
+      .then(async (response) => {
+        const body = (await response.json()) as {
+          error?: string
+          countries?: string[]
+          msLeft?: number
+        }
+        if (!response.ok || !body.countries || body.msLeft === undefined)
+          throw new Error(body.error ?? 'The ad reward was refused')
+        // the server restarted this entry's clock when it granted the hint (D17)
+        endAt.current = performance.now() + body.msLeft
+        setMsLeft(body.msLeft)
+        setHinted(body.countries)
+        map.current?.view.jump(body.countries[0]!)
+        setAd(null)
+      })
+      .catch((error: unknown) => {
+        setAd(null)
+        fail(error)
       })
   }
 
@@ -278,7 +330,13 @@ export function PlayScreen({
         <>
           {entry && (
             <div className="pointer-events-auto flex items-center justify-between gap-2">
-              <Button className="h-9 px-3 text-sm font-bold" onClick={() => setLeaving(true)}>
+              <Button
+                className="h-9 px-3 text-sm font-bold"
+                onClick={() => {
+                  setAd(null)
+                  setLeaving(true)
+                }}
+              >
                 Leave
               </Button>
               <Pips pips={pips} />
@@ -363,11 +421,24 @@ export function PlayScreen({
     >
       <Sheet open={outOfHints} title="Out of free hints" onClose={() => setOutOfHints(false)}>
         <p>You get one free hint a round. Plus gives you as many as you like.</p>
+        {adsAllowed && (
+          <Button data-testid="watch-ad" onClick={watchAd}>
+            Watch an ad for a hint
+          </Button>
+        )}
         <Button look="primary" onClick={() => void navigate({ to: '/plus' })}>
           Go Plus
         </Button>
         <Button onClick={() => setOutOfHints(false)}>Not now</Button>
       </Sheet>
+      {entry && ad && !reveal && (
+        // keyed by the entry: moving on or leaving ends the ad without a reward (F7)
+        <AdView
+          key={`${entry.playId}-${entry.idx}`}
+          onReward={() => adRewarded(ad)}
+          onClose={() => setAd(null)}
+        />
+      )}
       {entry && reveal && (
         <ReportSheet
           key={entry.entryId}

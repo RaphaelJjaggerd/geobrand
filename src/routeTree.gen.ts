@@ -35,6 +35,7 @@ import { Route as AdminPanelReviewRouteImport } from './routes/admin/_panel/revi
 import { Route as AdminPanelRoomsRouteImport } from './routes/admin/_panel/rooms'
 import { Route as AdminPanelRoundsRouteImport } from './routes/admin/_panel/rounds'
 import { Route as AdminPanelSettingsRouteImport } from './routes/admin/_panel/settings'
+import { Route as ApiAdsRewardRouteImport } from './routes/api/ads/reward'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiLogoEntryIdRouteImport } from './routes/api/logo/$entryId'
 import { Route as ApiPaystackReturnRouteImport } from './routes/api/paystack/return'
@@ -180,6 +181,11 @@ const AdminPanelSettingsRoute = AdminPanelSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminPanelRoute,
 } as any)
+const ApiAdsRewardRoute = ApiAdsRewardRouteImport.update({
+  id: '/api/ads/reward',
+  path: '/api/ads/reward',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -277,6 +283,7 @@ export interface FileRoutesByFullPath {
   '/admin/rooms': typeof AdminPanelRoomsRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
   '/admin/settings': typeof AdminPanelSettingsRoute
+  '/api/ads/reward': typeof ApiAdsRewardRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/paystack/return': typeof ApiPaystackReturnRoute
@@ -318,6 +325,7 @@ export interface FileRoutesByTo {
   '/admin/rooms': typeof AdminPanelRoomsRoute
   '/admin/rounds': typeof AdminPanelRoundsRoute
   '/admin/settings': typeof AdminPanelSettingsRoute
+  '/api/ads/reward': typeof ApiAdsRewardRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/paystack/return': typeof ApiPaystackReturnRoute
@@ -361,6 +369,7 @@ export interface FileRoutesById {
   '/admin/_panel/rooms': typeof AdminPanelRoomsRoute
   '/admin/_panel/rounds': typeof AdminPanelRoundsRoute
   '/admin/_panel/settings': typeof AdminPanelSettingsRoute
+  '/api/ads/reward': typeof ApiAdsRewardRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/paystack/return': typeof ApiPaystackReturnRoute
@@ -405,6 +414,7 @@ export interface FileRouteTypes {
     | '/admin/rooms'
     | '/admin/rounds'
     | '/admin/settings'
+    | '/api/ads/reward'
     | '/api/auth/$'
     | '/api/logo/$entryId'
     | '/api/paystack/return'
@@ -446,6 +456,7 @@ export interface FileRouteTypes {
     | '/admin/rooms'
     | '/admin/rounds'
     | '/admin/settings'
+    | '/api/ads/reward'
     | '/api/auth/$'
     | '/api/logo/$entryId'
     | '/api/paystack/return'
@@ -488,6 +499,7 @@ export interface FileRouteTypes {
     | '/admin/_panel/rooms'
     | '/admin/_panel/rounds'
     | '/admin/_panel/settings'
+    | '/api/ads/reward'
     | '/api/auth/$'
     | '/api/logo/$entryId'
     | '/api/paystack/return'
@@ -519,6 +531,7 @@ export interface RootRouteChildren {
   AdminPanelRoute: typeof AdminPanelRouteWithChildren
   AdminSignInRoute: typeof AdminSignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiAdsRewardRoute: typeof ApiAdsRewardRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiLogoEntryIdRoute: typeof ApiLogoEntryIdRoute
   ApiPaystackReturnRoute: typeof ApiPaystackReturnRoute
@@ -717,6 +730,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelSettingsRouteImport
       parentRoute: typeof AdminPanelRoute
     }
+    '/api/ads/reward': {
+      id: '/api/ads/reward'
+      path: '/api/ads/reward'
+      fullPath: '/api/ads/reward'
+      preLoaderRoute: typeof ApiAdsRewardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -880,6 +900,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminPanelRoute: AdminPanelRouteWithChildren,
   AdminSignInRoute: AdminSignInRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiAdsRewardRoute: ApiAdsRewardRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiLogoEntryIdRoute: ApiLogoEntryIdRoute,
   ApiPaystackReturnRoute: ApiPaystackReturnRoute,
