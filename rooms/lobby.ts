@@ -25,6 +25,11 @@ export class Lobby {
     const hosted = had ? had.host : host && !this.hasHost
     this.seats.set(id, { id, nickname, host: hosted, connected: true })
     this.awaySince.delete(id)
+    // A lobby with no host (everyone left, then someone joined) gives the role by the one rule.
+    if (!this.hasHost) {
+      const next = this.nextHost()
+      if (next) next.host = true
+    }
   }
 
   /** A dropped connection: the seat stays, with the time it went away. */

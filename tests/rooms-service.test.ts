@@ -634,15 +634,33 @@ describe('room rules', () => {
       await dropSeat(cy!, ann!, 'Cy')
       ann!.ws.send(JSON.stringify({ type: 'leave' }))
       await ann!.closed
-      await awayLong()
-      // Bea, the first seat, holds the role while away; the next player to join takes it
+      // Bea, the first seat, holds the role while away, before the away time has passed
       const dee = seat(url, 4)
       await dee.until((p) => p.length === 3 && p.some((x) => x.nickname === 'Dee'))
-      expect(hosts(dee)).toEqual(['Dee'])
+      expect(hosts(dee)).toEqual(['Bea'])
+      await awayLong()
+      await vi.waitFor(() => expect(hosts(dee)).toEqual(['Dee']), { timeout: 2000 })
       const cyBack = seat(url, 3)
       await cyBack.until((p) => p.filter((x) => x.connected).length === 2)
       await startsAnEntry(dee)
       expect(cyBack.messages.some((m) => m.type === 'entry')).toBe(true)
+    })
+
+    it('(6) everyone has left: the next player to join hosts and can start', async () => {
+      const { url } = await begin()
+      const [ann, bea] = await seated(url, 2)
+      ann!.ws.send(JSON.stringify({ type: 'leave' }))
+      await bea!.until((p) => p.length === 1)
+      bea!.ws.send(JSON.stringify({ type: 'leave' }))
+      await bea!.closed
+      const cy = seat(url, 3)
+      await cy.until((p) => p.length === 1)
+      expect(hosts(cy)).toEqual(['Cy'])
+      const dee = seat(url, 4)
+      await dee.until((p) => p.length === 2)
+      expect(hosts(dee)).toEqual(['Cy'])
+      await startsAnEntry(cy)
+      expect(dee.messages.some((m) => m.type === 'entry')).toBe(true)
     })
   })
 
