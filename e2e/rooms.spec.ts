@@ -297,6 +297,18 @@ test.describe('room rules', () => {
       await lockButton(friend).click()
       for (const view of [page, friend])
         await expect(view.getByTestId('scoreboard').getByRole('listitem')).toHaveCount(2)
+      // the other four places are played to the standings
+      for (let idx = 1; idx < 5; idx++) {
+        await expect(page.getByTestId('scoreboard')).toBeHidden()
+        await dropPin(page)
+        await dropPin(friend)
+        await lockButton(page).click()
+        await lockButton(friend).click()
+        await expect(page.getByTestId('scoreboard')).toBeVisible()
+        await expect(friend.getByTestId('scoreboard')).toBeVisible()
+      }
+      await page.getByRole('button', { name: 'See the standings' }).click()
+      await expect(page.getByTestId('standings-rows').getByRole('listitem')).toHaveCount(2)
     } finally {
       await close()
     }

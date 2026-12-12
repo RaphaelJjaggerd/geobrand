@@ -309,3 +309,36 @@ test('Admin: the Payments log with a row, and a player page with a Plus row', as
   await player.dispose()
   await owner.dispose()
 })
+
+test("A places room: a country's play and reveal, and a city's", async ({
+  page,
+  browser,
+  request,
+}, testInfo) => {
+  await setFlagAsOwner(browser, testInfo, 'Rooms', true)
+  const { friend, close } = await roomOfTwo(
+    { page, request, browser },
+    testInfo,
+    `screens-places-room-${testInfo.project.name}@example.com`,
+    async (host) => {
+      await makePlus(host)
+      await host.reload()
+      await host.getByLabel(/^Round/).selectOption('places')
+    },
+  )
+  try {
+    await page.getByRole('button', { name: 'Start the game' }).click()
+    await expect(page.getByText('Pin this country')).toBeVisible()
+    await dropPin(page)
+    await dropPin(friend)
+    // the places room's play screen, on /rooms
+    await shoot(page, testInfo, 'rooms-places-play')
+    await lockButton(page).click()
+    await lockButton(friend).click()
+    await expect(page.getByTestId('scoreboard')).toBeVisible()
+    await shoot(page, testInfo, 'rooms-places-reveal')
+  } finally {
+    await close()
+    await setFlagAsOwner(browser, testInfo, 'Rooms', false)
+  }
+})

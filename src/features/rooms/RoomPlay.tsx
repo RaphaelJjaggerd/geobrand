@@ -101,7 +101,7 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
       guessF: at && mine.grade !== 'good' ? at.under : null,
       answers: shaded ? [] : reveal.answers,
       answerFs: [...geo.FR, ...geo.FC].filter((f) =>
-        reveal.answers.some((a) => f.c === a.c && (!f.r || f.r === a.r)),
+        reveal.answers.some((a) => f.c === a.c && (place === 'country' || f.r === a.r || !f.r)),
       ),
       line: at && !(shaded && mine.grade === 'good') ? [at, answer] : null,
     })
