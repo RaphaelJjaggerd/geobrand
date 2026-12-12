@@ -105,6 +105,16 @@ describe('starting a checkout', () => {
     expect(checkouts[0]?.interval).toBeUndefined()
   })
 
+  it('refuses a second subscription while the first is in its grace after the period end', async () => {
+    const { stripe } = stubStripe()
+    await stripeWebhook(db, signed(completed()), now)
+    // the first month ended 04-10 12:00; on 04-11 its renewal is not charged yet
+    const during = new Date('2026-04-11T12:00:00Z')
+    await expect(
+      startCheckout(db, stripe, { userId: 'ann', now: during, plan: 'yearly', origin }),
+    ).rejects.toThrow('already on')
+  })
+
   it('refuses a guest, a player who has Plus, and a plan with no price', async () => {
     const { stripe, checkouts } = stubStripe()
     await expect(
@@ -142,7 +152,7 @@ describe('the webhook', () => {
         kind: 'monthly',
         provider: 'stripe',
         providerRef: 'sub_1',
-        activeUntil: new Date('2026-04-10T12:00:00Z'),
+        activeUntil: new Date('2026-04-13T12:00:00Z'),
       },
     ])
     expect(await hasPlus(db, 'ann', now)).toBe(true)
@@ -281,7 +291,7 @@ describe('the subscription lifecycle', () => {
     for (let i = 0; i < 2; i++) await send(event('invoice.paid', renewal(), later), later)
 
     expect(await db.select().from(entitlements)).toMatchObject([
-      { providerRef: 'sub_1', activeUntil: new Date('2026-05-10T12:00:00Z') },
+      { providerRef: 'sub_1', activeUntil: new Date('2026-05-13T12:00:00Z') },
     ])
     const rows = await db.select().from(payments).orderBy(payments.id)
     expect(rows.map((p) => p.providerRef)).toEqual(['in_1', 'in_2'])
@@ -294,16 +304,27 @@ describe('the subscription lifecycle', () => {
     expect(await db.select().from(payments)).toHaveLength(1)
   })
 
-  it('keeps Plus to the period end after a cancel, and ends it there', async () => {
+  it('keeps Plus through a cancel, and ends it when the subscription is deleted at the period end', async () => {
     const cancel = event('customer.subscription.updated', {
       id: 'sub_1',
       cancel_at_period_end: true,
     })
     expect((await send(cancel)).status).toBe(200)
     expect(await hasPlus(db, 'ann', new Date('2026-04-09T12:00:00Z'))).toBe(true)
-    expect((await db.select().from(entitlements))[0]?.activeUntil).toEqual(later)
+    expect(await hasPlus(db, 'ann', new Date('2026-04-10T13:00:00Z'))).toBe(true)
 
+    await send(event('customer.subscription.deleted', { id: 'sub_1' }, later), later)
     expect(await hasPlus(db, 'ann', new Date('2026-04-10T12:00:01Z'))).toBe(false)
+  })
+
+  it('keeps Plus while the renewal is not yet charged, and a late renewal moves it on', async () => {
+    // an hour, a day and two days past the period end: the invoice is not paid yet
+    for (const at of ['2026-04-10T13:00:00Z', '2026-04-11T12:00:00Z', '2026-04-12T12:00:00Z'])
+      expect(await hasPlus(db, 'ann', new Date(at))).toBe(true)
+    const paidLate = new Date('2026-04-12T12:00:00Z')
+    await send(event('invoice.paid', renewal(), paidLate), paidLate)
+    expect(await hasPlus(db, 'ann', new Date('2026-04-13T13:00:00Z'))).toBe(true)
+    expect(await hasPlus(db, 'ann', new Date('2026-05-12T12:00:00Z'))).toBe(true)
   })
 
   it('ends Plus when the subscription is deleted before its period is over', async () => {
@@ -313,8 +334,8 @@ describe('the subscription lifecycle', () => {
     expect(await hasPlus(db, 'ann', new Date('2026-03-21T00:00:00Z'))).toBe(false)
   })
 
-  it('ends Plus when the period runs out with no renewal', async () => {
-    expect(await hasPlus(db, 'ann', new Date('2026-04-11T00:00:00Z'))).toBe(false)
+  it('ends Plus when the grace after the period runs out with no renewal', async () => {
+    expect(await hasPlus(db, 'ann', new Date('2026-04-13T12:00:01Z'))).toBe(false)
   })
 
   it('revokes Plus for a refund, and leaves a partial one alone', async () => {

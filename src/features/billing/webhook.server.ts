@@ -7,6 +7,7 @@ import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 
+import { withGrace } from '~/core/plus'
 import { entitlements, payments, user } from '~/shared/db/schema'
 import { stripeApi, type StripeApi } from '~/shared/platform/stripe'
 
@@ -50,12 +51,12 @@ const session = z.object({
   }),
 })
 
-/** When a first period ends. A renewal moves it to the period its invoice covers. */
+/** When a first period ends, with the grace. A renewal moves it to the period its invoice covers. */
 function firstPeriodEnd(plan: 'monthly' | 'yearly' | 'lifetime', from: Date) {
   if (plan === 'lifetime') return null
   const end = new Date(from)
   end.setUTCMonth(end.getUTCMonth() + (plan === 'monthly' ? 1 : 12))
-  return end
+  return withGrace(end)
 }
 
 const invoice = z.object({
@@ -147,7 +148,11 @@ async function renewed(db: Tx, invoiceObject: unknown, at: Date) {
   if (added)
     await db
       .update(entitlements)
-      .set({ activeUntil: new Date(Math.max(...paid.lines.data.map((l) => l.period.end)) * 1000) })
+      .set({
+        activeUntil: withGrace(
+          new Date(Math.max(...paid.lines.data.map((l) => l.period.end)) * 1000),
+        ),
+      })
       .where(eq(entitlements.id, entitlement.id))
 }
 

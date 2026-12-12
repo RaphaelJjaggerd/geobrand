@@ -4,6 +4,18 @@ import { daysBetween } from './dates.ts'
 /** The archive is free for rounds up to this many days old. */
 export const FREE_ARCHIVE_DAYS = 7
 
+/**
+ * A subscription's `activeUntil` is its paid period end plus this many days. The provider
+ * charges the renewal after the period end (Stripe an hour or more, a retried card days), and
+ * the player keeps Plus meanwhile. The subscription's end event, a refund or a chargeback
+ * ends it sooner.
+ */
+export const RENEWAL_GRACE_DAYS = 3
+
+/** A paid period end, with the grace. */
+export const withGrace = (periodEnd: Date) =>
+  new Date(periodEnd.getTime() + RENEWAL_GRACE_DAYS * 86_400_000)
+
 /** An entitlement runs until `activeUntil`; null is for life. The one check anywhere. */
 export const isPlus = (entitlements: readonly { activeUntil: Date | null }[], now: Date) =>
   entitlements.some(({ activeUntil }) => activeUntil === null || activeUntil > now)
