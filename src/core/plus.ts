@@ -24,3 +24,13 @@ export const isPlus = (entitlements: readonly { activeUntil: Date | null }[], no
 /** Whether the round of `date` is too old to replay without Plus, for a player on `today`. */
 export const needsPlus = (date: string, today: string) =>
   daysBetween(date, today) > FREE_ARCHIVE_DAYS
+
+/** Who takes the payment (PRD §3.7). */
+export type Provider = 'stripe' | 'paystack'
+
+/** Paystack shows to players in these countries; everyone else sees Stripe. */
+export const PAYSTACK_COUNTRIES = ['KE', 'NG', 'GH', 'ZA'] as const
+
+/** The provider a player sees first, from their IP country (two letters, or null if unknown). */
+export const providerFor = (country: string | null): Provider =>
+  (PAYSTACK_COUNTRIES as readonly string[]).includes(country ?? '') ? 'paystack' : 'stripe'

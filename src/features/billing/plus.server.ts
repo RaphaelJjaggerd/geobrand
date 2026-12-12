@@ -1,8 +1,8 @@
-// The Plus page's read (PRD §3.7): what each plan costs now, from the price settings, and
-// whether the player already has Plus. Buying arrives in M6.
+// The Plus page's read (PRD §3.7): what each plan costs now, from the price settings, for
+// each provider, which provider the player sees first, and whether they already have Plus.
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
-import { FREE_ARCHIVE_DAYS } from '~/core/plus'
+import { FREE_ARCHIVE_DAYS, providerFor } from '~/core/plus'
 import { hasPlus } from '~/shared/db/plus'
 import { readSettings } from '~/shared/db/settings'
 
@@ -10,22 +10,39 @@ import { subscriptionOf } from './checkout.server'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 
-/** The Plus plans, in the order the page shows them. */
+/** The Plus plans, in the order the page shows them. The M-Pesa passes are not among them. */
 const PLUS_PLANS = ['monthly', 'yearly', 'lifetime'] as const
 
-export async function plusPage(db: Db, { userId, now }: { userId: string; now: Date }) {
+export async function plusPage(
+  db: Db,
+  { userId, now }: { userId: string; now: Date },
+  country: string | null = null,
+) {
   const { prices, practicePerDay } = await readSettings(db)
+  // a plan with no price in the currency is not on sale
+  const offer = (currency: 'USD' | 'KES') =>
+    PLUS_PLANS.flatMap((id) => {
+      const amount = prices[id][currency]
+      return amount === undefined ? [] : [{ id, amount }]
+    })
+  // Kenya is charged in shillings when all three plans have a price in them, else in dollars
+  const kes = offer('KES')
+  const paystackKes = country === 'KE' && kes.length === PLUS_PLANS.length
   return {
     plus: await hasPlus(db, userId, now),
-    // a Stripe subscription to manage on Stripe's page
+    // a subscription to manage on its provider's page
     manage: (await subscriptionOf(db, userId)) !== null,
     // the free amounts the perks set Plus against
     practicePerDay,
     archiveDays: FREE_ARCHIVE_DAYS,
-    // US dollars, in cents (Stripe's); a plan with no price set is not on sale
-    plans: PLUS_PLANS.flatMap((id) => {
-      const cents = prices[id].USD
-      return cents === undefined ? [] : [{ id, cents }]
-    }),
+    // the provider shown first; the player can switch to the other
+    provider: providerFor(country),
+    // amounts in the smallest unit of the currency
+    offers: {
+      stripe: { currency: 'USD' as const, plans: offer('USD') },
+      paystack: paystackKes
+        ? { currency: 'KES' as const, plans: kes }
+        : { currency: 'USD' as const, plans: offer('USD') },
+    },
   }
 }

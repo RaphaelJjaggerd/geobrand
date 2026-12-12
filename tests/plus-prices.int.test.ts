@@ -8,12 +8,19 @@ import { createDb } from '~/shared/db/client'
 import { auditLog, entitlements, settings, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
+import { STRIPE_PLANS } from '~/features/billing/checkout.server'
+import { PAYSTACK_CHECKOUT_PLANS } from '~/features/billing/paystack-checkout.server'
 import { plusPage } from '~/features/billing/plus.server'
 
 const db = createDb(databaseUrl())
 afterAll(() => db.$client.end())
 
 const now = new Date('2026-03-10T12:00:00Z')
+const dollarPlans = [
+  { id: 'monthly', amount: 299 },
+  { id: 'yearly', amount: 2400 },
+  { id: 'lifetime', amount: 5000 },
+]
 const owner: AdminCaller = { userId: 'owner', role: 'admin', now }
 const ann = { userId: 'ann', now }
 
@@ -34,11 +41,11 @@ describe('the Plus page read', () => {
       manage: false,
       practicePerDay: 3,
       archiveDays: 7,
-      plans: [
-        { id: 'monthly', cents: 299 },
-        { id: 'yearly', cents: 2400 },
-        { id: 'lifetime', cents: 5000 },
-      ],
+      provider: 'stripe',
+      offers: {
+        stripe: { currency: 'USD', plans: dollarPlans },
+        paystack: { currency: 'USD', plans: dollarPlans },
+      },
     })
   })
 
@@ -48,7 +55,7 @@ describe('the Plus page read', () => {
       prices: { ...DEFAULT_SETTINGS.prices, monthly: { USD: 399 } },
     })
 
-    expect((await plusPage(db, ann)).plans[0]).toEqual({ id: 'monthly', cents: 399 })
+    expect((await plusPage(db, ann)).offers.stripe.plans[0]).toEqual({ id: 'monthly', amount: 399 })
     const [row] = await db.select().from(auditLog)
     expect(row).toMatchObject({
       action: 'settings.save',
@@ -62,7 +69,10 @@ describe('the Plus page read', () => {
       prices: { ...DEFAULT_SETTINGS.prices, lifetime: {} },
     })
 
-    expect((await plusPage(db, ann)).plans.map((p) => p.id)).toEqual(['monthly', 'yearly'])
+    expect((await plusPage(db, ann)).offers.stripe.plans.map((p) => p.id)).toEqual([
+      'monthly',
+      'yearly',
+    ])
   })
 
   it('says Plus is on for a player with an entitlement', async () => {
@@ -74,6 +84,55 @@ describe('the Plus page read', () => {
     })
 
     expect((await plusPage(db, ann)).plus).toBe(true)
+  })
+
+  it.each([
+    ['KE', 'paystack'],
+    ['NG', 'paystack'],
+    ['GH', 'paystack'],
+    ['ZA', 'paystack'],
+    ['US', 'stripe'],
+    [null, 'stripe'],
+  ] as const)('shows a player in %s the %s plans first', async (country, provider) => {
+    expect((await plusPage(db, ann, country)).provider).toBe(provider)
+  })
+
+  it('charges Kenya in shillings once every plan has a price in them, and in dollars until then', async () => {
+    const kes = { monthly: { USD: 299, KES: 39_900 }, yearly: { USD: 2400, KES: 320_000 } }
+    await adminActions.saveSettings(db, owner, {
+      ...DEFAULT_SETTINGS,
+      prices: { ...DEFAULT_SETTINGS.prices, ...kes },
+    })
+    expect((await plusPage(db, ann, 'KE')).offers.paystack.currency).toBe('USD')
+
+    await adminActions.saveSettings(db, owner, {
+      ...DEFAULT_SETTINGS,
+      prices: { ...DEFAULT_SETTINGS.prices, ...kes, lifetime: { USD: 5000, KES: 650_000 } },
+    })
+    const kenya = await plusPage(db, ann, 'KE')
+    expect(kenya.offers.paystack).toEqual({
+      currency: 'KES',
+      plans: [
+        { id: 'monthly', amount: 39_900 },
+        { id: 'yearly', amount: 320_000 },
+        { id: 'lifetime', amount: 650_000 },
+      ],
+    })
+    // Stripe stays in dollars, and so does a player outside Kenya who switches to Paystack
+    expect(kenya.offers.stripe.currency).toBe('USD')
+    expect((await plusPage(db, ann, 'NG')).offers.paystack.currency).toBe('USD')
+  })
+
+  it('offers no M-Pesa pass anywhere on the page, even with pass prices set, and checkout has none', async () => {
+    await adminActions.saveSettings(db, owner, {
+      ...DEFAULT_SETTINGS,
+      prices: { ...DEFAULT_SETTINGS.prices, pass30: { KES: 50_000 }, pass365: { KES: 400_000 } },
+    })
+    const page = await plusPage(db, ann, 'KE')
+    for (const offer of Object.values(page.offers))
+      expect(offer.plans.map((p) => p.id)).toEqual(['monthly', 'yearly', 'lifetime'])
+    expect(STRIPE_PLANS).not.toContain('pass30')
+    expect(PAYSTACK_CHECKOUT_PLANS).not.toContain('pass365')
   })
 
   it.each([

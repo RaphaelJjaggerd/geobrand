@@ -1,9 +1,11 @@
 // The Plus page's server functions (PRD §3.7): who is asking, then the .server.ts files.
 import { createServerFn } from '@tanstack/react-start'
+import { getRequestHeaders } from '@tanstack/react-start/server'
 import { z } from 'zod'
 
 import { caller } from '~/features/account'
 import { db } from '~/shared/db/client'
+import { ipCountry } from '~/shared/platform/ip-country'
 import { paystackApi } from '~/shared/platform/paystack'
 import { stripeApi } from '~/shared/platform/stripe'
 
@@ -18,7 +20,7 @@ import * as plus from './plus.server'
 const origin = () => process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
 
 export const plusPage = createServerFn({ method: 'GET' }).handler(async () =>
-  plus.plusPage(db(), await caller()),
+  plus.plusPage(db(), await caller(), ipCountry(getRequestHeaders())),
 )
 
 export const billingPortal = createServerFn({ method: 'POST' }).handler(async () =>
@@ -35,7 +37,6 @@ export const startCheckout = createServerFn({ method: 'POST' })
     start(db(), stripeApi(), { ...(await caller()), plan: data.plan, origin: origin() }),
   )
 
-// the plans page offers it from 6.6
 export const startPaystackCheckout = createServerFn({ method: 'POST' })
   .validator(
     z.object({ plan: z.enum(PAYSTACK_CHECKOUT_PLANS), currency: z.enum(PAYSTACK_CURRENCIES) }),

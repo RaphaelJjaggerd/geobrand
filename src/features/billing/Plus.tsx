@@ -10,9 +10,12 @@ import { Panel } from '~/shared/ui/Panel'
 import { Toast } from '~/shared/ui/Toast'
 import { useToast } from '~/shared/ui/useToast'
 
-import { billingPortal, plusPage, startCheckout } from './functions'
+import { billingPortal, plusPage, startCheckout, startPaystackCheckout } from './functions'
 
 type Page = Awaited<ReturnType<typeof plusPage>>
+type Plans = Page['offers']['stripe']['plans']
+
+const providerNames = { stripe: 'Stripe', paystack: 'Paystack' }
 
 const names = {
   monthly: { name: 'Monthly', per: 'a month' },
@@ -21,9 +24,9 @@ const names = {
 }
 
 /** What the yearly plan saves against twelve months of the monthly one, as a whole percent. */
-const saving = (plans: Page['plans']) => {
-  const monthly = plans.find((p) => p.id === 'monthly')?.cents
-  const yearly = plans.find((p) => p.id === 'yearly')?.cents
+const saving = (plans: Plans) => {
+  const monthly = plans.find((p) => p.id === 'monthly')?.amount
+  const yearly = plans.find((p) => p.id === 'yearly')?.amount
   return monthly && yearly ? Math.round((1 - yearly / (monthly * 12)) * 100) : 0
 }
 
@@ -36,13 +39,18 @@ const perks = (page: Page | null | undefined) => [
   'Rooms for 12, and you pick the round',
 ]
 
-/** Dollars from cents: $2.99, and $24 when there are no cents to show. */
-const dollars = (cents: number) => `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`
+/** An amount in the smallest unit: $2.99, $24 when there are no cents to show, KES 650. */
+const money = (amount: number, currency: 'USD' | 'KES') => {
+  const whole = amount % 100 === 0 ? amount / 100 : (amount / 100).toFixed(2)
+  return currency === 'USD' ? `$${whole}` : `${currency} ${whole}`
+}
 
 export function Plus() {
   const [page, setPage] = useState<Page | null>()
   // the middle plan is the one the prototype has chosen
   const [chosen, setChosen] = useState<string>()
+  // the provider the player switched to; until then the one their country gets
+  const [switched, setSwitched] = useState<'stripe' | 'paystack'>()
   const [account] = useAccount()
   const [asking, setAsking] = useState(false)
   const [toast, showToast] = useToast()
@@ -58,15 +66,21 @@ export function Plus() {
       })
   }, [])
 
-  const saved = page ? saving(page.plans) : 0
-  const plan = page?.plans.find((p) => p.id === chosen) ?? page?.plans[1] ?? page?.plans[0]
+  const provider = switched ?? page?.provider ?? 'stripe'
+  const offer = page?.offers[provider]
+  const plans = offer?.plans ?? []
+  const saved = saving(plans)
+  const plan = plans.find((p) => p.id === chosen) ?? plans[1] ?? plans[0]
 
   // buying needs an account first, so a purchase is never tied to a guest session that could
   // be lost
   const buy = () => {
     if (!account) return setAsking(true)
-    if (!plan) return
-    startCheckout({ data: { plan: plan.id } })
+    if (!plan || !offer) return
+    ;(provider === 'stripe'
+      ? startCheckout({ data: { plan: plan.id } })
+      : startPaystackCheckout({ data: { plan: plan.id, currency: offer.currency } })
+    )
       .then(({ url }) => window.location.assign(url))
       .catch((error) => {
         console.error(error)
@@ -105,7 +119,7 @@ export function Plus() {
         {page === null && <p role="alert">The plans could not be loaded. Try again in a moment.</p>}
         {page && !page.plus && !page.manage && (
           <div role="group" aria-label="Plan" className="mt-2 grid grid-cols-3 gap-2">
-            {page.plans.map((p) => (
+            {plans.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -118,7 +132,7 @@ export function Plus() {
                   data-testid={`price-${p.id}`}
                   className="text-[26px] font-extrabold tracking-tight"
                 >
-                  {dollars(p.cents)}
+                  {offer ? money(p.amount, offer.currency) : ''}
                 </b>
                 <span className="text-sm">{names[p.id].per}</span>
                 {p.id === 'yearly' && saved > 0 && (
@@ -145,8 +159,16 @@ export function Plus() {
                 ? 'Thanks! Everything is unlocked.'
                 : page.manage
                   ? 'Your subscription has not ended. Open it to update your card.'
-                  : 'You pay on Stripe’s secure page.'}
+                  : `You pay on ${providerNames[provider]}’s secure page.`}
             </p>
+            {!page.plus && !page.manage && (
+              <Button
+                look="plain"
+                onClick={() => setSwitched(provider === 'stripe' ? 'paystack' : 'stripe')}
+              >
+                Pay with {providerNames[provider === 'stripe' ? 'paystack' : 'stripe']} instead
+              </Button>
+            )}
           </>
         )}
       </div>

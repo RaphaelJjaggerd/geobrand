@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isPlus, needsPlus } from './plus'
+import { isPlus, needsPlus, providerFor } from './plus'
 
 const now = new Date('2026-03-10T12:00:00Z')
 const until = (iso: string | null) => ({ activeUntil: iso === null ? null : new Date(iso) })
@@ -28,5 +28,17 @@ describe('needsPlus', () => {
   it('is false for a round 7 days old and true for one 8 days old', () => {
     expect(needsPlus('2026-03-03', '2026-03-10')).toBe(false)
     expect(needsPlus('2026-03-02', '2026-03-10')).toBe(true)
+  })
+})
+
+describe('providerFor', () => {
+  it.each(['KE', 'NG', 'GH', 'ZA'])('gives %s Paystack', (country) => {
+    expect(providerFor(country)).toBe('paystack')
+  })
+
+  it('gives everyone else, and a player whose country is not known, Stripe', () => {
+    expect(providerFor('US')).toBe('stripe')
+    expect(providerFor('ke')).toBe('stripe')
+    expect(providerFor(null)).toBe('stripe')
   })
 })

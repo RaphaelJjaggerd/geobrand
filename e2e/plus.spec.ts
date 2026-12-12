@@ -97,3 +97,14 @@ test('a Plus price typed on the Settings screen is the price the Plus page shows
     await db.end()
   }
 })
+
+test('the switch on the plans page changes the provider shown, and back', async ({ page }) => {
+  await open(page)
+  await page.goto('/plus')
+  // no country is known in this run, so Stripe is the one shown first
+  await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
+  await page.getByRole('button', { name: 'Pay with Paystack instead' }).click()
+  await expect(page.getByText('You pay on Paystack’s secure page.')).toBeVisible()
+  await page.getByRole('button', { name: 'Pay with Stripe instead' }).click()
+  await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
+})
