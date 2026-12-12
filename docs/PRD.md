@@ -94,7 +94,7 @@ Each is checked by a test or by the owner.
 | D23 | Package manager and tests | pnpm; Vitest for unit and integration tests; Playwright for end-to-end; ESLint for lint and module boundaries | Setup |
 | D24 | Logos at launch | Brands show a logo from launch: the owner's upload first, else logo.dev looked up by the brand's website domain, else the initials. Athletes show initials, never photos (owner confirmed). The browser only ever gets a logo address on our own server, never the domain | OQ2 (owner: "logos at launch, whichever way possible") |
 | D25 | Prices | Every price the plans page shows and checkout charges is an admin setting, one value per plan and currency, read by both | OQ17 (owner) |
-| D26 | M-Pesa | M-Pesa passes are offered only to players in Kenya, priced in KES in settings | OQ11 (owner) |
+| D26 | M-Pesa | M-Pesa passes are offered only to players in Kenya, priced in KES in settings. Parked until after launch (owner, 2026-12-12; §8) | OQ11 (owner) |
 
 ---
 
@@ -692,6 +692,7 @@ the log. Human-only steps are preconditions.
 | CI | A remote repository exists |
 | Cloudflare Access in front of /admin | A second person gets admin access, or the admin is attacked |
 | Languages other than English | A market asks for it |
+| M-Pesa passes (card 6.5, D26, OQ11), parked by the owner 2026-12-12 | The owner asks for them, after launch |
 
 ---
 

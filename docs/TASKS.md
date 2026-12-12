@@ -2336,18 +2336,22 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 6.5 M-Pesa passes (30 and 365 days, Kenya only, KES prices from settings), nightly expiry and the 3-day reminder email
 - Read: PRD §2 D26, §3.7, §3.10
 - Done when: Integration: a pass ends on its day; the reminder is sent once, 3 days before; a pass checkout from outside Kenya is refused; with no KES price set, no pass is offered
-- Status: todo
+- Status: parked
 - Retries: 0
 - Log:
   2026-12-11: from 4.6: the nightly expiry and reminder step goes on the `nightly-stats` queue in `src/jobs.ts` (03:00 UTC only), not on `nightly`, which also runs at app start.
   2026-12-11: from 4B.G (4.6 review): this is the first non-stats step on that queue, so rename it (for example `nightly-0300`) and fix the comment, unless an earlier card already has.
+  2026-12-12: owner: M-Pesa passes are parked until after launch (PRD §8). Do not build this card now; it comes back when the owner asks. The KES pass price fields from 5.4 stay as they are.
+
 
 ## 6.6 Provider by country with the switch on the plans page
 - Read: PRD §3.7
-- Done when: Integration: KE, NG, GH, ZA see Paystack, others Stripe; the switch overrides; M-Pesa passes show for KE only, whatever the switch says. Runtime (end-to-end): a player flips the switch on the plans page and the provider shown changes; the test goes in through that page, not by a direct call to the provider choice
+- Done when: Integration: KE, NG, GH, ZA see Paystack, others Stripe; the switch overrides; no M-Pesa pass is offered on the plans page or by checkout, even when a pass price is set (M-Pesa parked, owner 2026-12-12). Runtime (end-to-end): a player flips the switch on the plans page and the provider shown changes; the test goes in through that page, not by a direct call to the provider choice
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-12: owner: M-Pesa passes are parked until after launch (6.5 parked, PRD §8). Build the provider choice without them: Kenya gets Paystack card plans in KES and USD (OQ3). Do not show the passes anywhere a player can buy.
+
 
 ## 6.7 Admin Payments log; grant and revoke Plus by hand (`admin` provider, OQ7)
 - Read: PRD §3.9

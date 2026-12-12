@@ -40,6 +40,8 @@ friends, rewarded-ad hints and a super-admin.
 
 - OQ3 Paystack (2026-12-12): account registered in Kenya, charges KES and USD only; Paystack plans shown only in a currency with a price set.
 
+- M-Pesa passes (2026-12-12): parked until after launch; card 6.5 parked, 6.6 builds the provider choice without them.
+
 ## Facts found while reading (not decisions)
 - The prototype play-through passes on all three layouts (phone frame 46/46, web 46/46, phone 44/44). One step is timing-flaky in the test script itself (the ad-hint wait), not in the app.
 - `entries.json`: 1,326 entries, 100 countries, 96 with a founding place. Tiers: 320 world famous, 474 well known, 532 local heroes. Athletes 746, brands 580.
