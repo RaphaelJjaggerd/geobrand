@@ -21,6 +21,7 @@ async function shoot(page: Page, testInfo: TestInfo, name: string) {
 test('Today, the Practice sheet, Help and the sign-in sheet', async ({ page }, testInfo) => {
   await open(page)
   await expect(page.getByTestId('today-card')).toBeVisible()
+  // screen: /
   await shoot(page, testInfo, 'today')
 
   await page.getByRole('button', { name: 'Practice' }).click()
@@ -42,6 +43,7 @@ test('Play: an entry, its reveal and the results', async ({ page }, testInfo) =>
   await page.goto('/play')
   await expect(page.getByRole('list', { name: 'Progress' })).toContainText('1: playing')
   await dropPin(page)
+  // screen: /play
   await shoot(page, testInfo, 'play-entry')
 
   await lockButton(page).click()
@@ -63,16 +65,71 @@ test('Play: an entry, its reveal and the results', async ({ page }, testInfo) =>
 test('Archive, Plus and Places', async ({ page }, testInfo) => {
   await page.goto('/archive')
   await expect(page.getByRole('heading', { level: 1, name: 'Archive' })).toBeVisible()
+  // screen: /archive
   await shoot(page, testInfo, 'archive')
 
   await page.goto('/plus')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // screen: /plus
   await shoot(page, testInfo, 'plus')
 
   await page.goto('/places')
   await expect(page.getByRole('timer')).toBeVisible()
   await expect(page.getByTestId('entry-name')).not.toBeEmpty()
+  // screen: /places
   await shoot(page, testInfo, 'places')
+})
+
+test('Practice, Stats and the reset-password page', async ({ page }, testInfo) => {
+  await page.goto('/practice')
+  await expect(page.getByRole('list', { name: 'Progress' })).toContainText('1: playing')
+  // screen: /practice
+  await shoot(page, testInfo, 'practice')
+
+  await page.goto('/stats')
+  await expect(page.getByRole('heading', { level: 1, name: 'Stats' })).toBeVisible()
+  // screen: /stats
+  await shoot(page, testInfo, 'stats')
+
+  await page.goto('/reset-password?token=not-a-real-token')
+  await expect(page.getByRole('heading', { level: 1, name: 'Choose a new password' })).toBeVisible()
+  // screen: /reset-password
+  await shoot(page, testInfo, 'reset-password')
+})
+
+test('Admin: the sign-in page and every panel screen', async ({ page, request }, testInfo) => {
+  await page.goto('/admin/sign-in')
+  await expect(page.getByRole('heading', { level: 1, name: 'Admin sign-in' })).toBeVisible()
+  // screen: /admin/sign-in
+  await shoot(page, testInfo, 'admin-sign-in')
+
+  await signInAsOwner(page, request)
+  const nav = page.getByRole('navigation', { name: 'Admin screens' })
+  // the loop shoots these, one per nav link:
+  // screen: /admin/_panel/
+  // screen: /admin/_panel/entries
+  // screen: /admin/_panel/categories
+  // screen: /admin/_panel/rounds
+  // screen: /admin/_panel/review
+  // screen: /admin/_panel/players
+  // screen: /admin/_panel/analytics
+  // screen: /admin/_panel/settings
+  // screen: /admin/_panel/audit
+  for (const [label, shot] of [
+    ['Overview', 'admin-overview'],
+    ['Entries', 'admin-entries'],
+    ['Categories', 'admin-categories'],
+    ['Rounds', 'admin-rounds'],
+    ['Review queue', 'admin-review'],
+    ['Players', 'admin-players'],
+    ['Analytics', 'admin-analytics'],
+    ['Settings', 'admin-settings'],
+    ['Audit log', 'admin-audit'],
+  ] as const) {
+    await nav.getByRole('link', { name: label, exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible()
+    await shoot(page, testInfo, shot)
+  }
 })
 
 test('Plus for a subscriber, with its Manage subscription button', async ({ page }, testInfo) => {
@@ -160,6 +217,7 @@ test('Admin: the Payments log with a row, and a player page with a Plus row', as
   await page.getByLabel('Status').selectOption('refunded')
   await page.getByLabel('Provider').selectOption('paystack')
   await expect(page.getByRole('cell', { name: email })).toBeVisible()
+  // screen: /admin/_panel/payments
   await shoot(page, testInfo, 'admin-payments')
 
   await page.getByRole('link', { name: 'Players' }).click()
@@ -168,6 +226,7 @@ test('Admin: the Payments log with a row, and a player page with a Plus row', as
   await page.getByRole('link', { name: email }).click()
   await page.getByRole('button', { name: 'For life' }).click()
   await expect(page.getByText('lifetime by admin, for life')).toBeVisible()
+  // screen: /admin/_panel/player/$id
   await shoot(page, testInfo, 'admin-player-plus')
 
   await player.dispose()
