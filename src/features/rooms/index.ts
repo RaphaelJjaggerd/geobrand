@@ -1,2 +1,2 @@
 export { Rooms } from './Rooms'
-export { roomsRoomResponse } from './room-route'
+export { roomsLeaveResponse, roomsRoomResponse } from './room-route'

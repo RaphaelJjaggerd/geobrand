@@ -39,19 +39,30 @@ test('Today, the Practice sheet, Help and the sign-in sheet', async ({ page }, t
   await shoot(page, testInfo, 'sign-in-sheet')
 })
 
-test('Play friends, and the room a host is in', async ({ page, browser, request }, testInfo) => {
+test('Play friends, and the lobby of a room', async ({ page, browser, request }, testInfo) => {
   await setFlagAsOwner(browser, testInfo, 'Rooms', true)
-  await open(page)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await signInByLink(page, request, `screens-${testInfo.project.name}@example.com`)
-  await page.getByRole('button', { name: 'Play friends' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Play friends' })).toBeVisible()
-  // screen: /rooms
-  await shoot(page, testInfo, 'rooms')
-  await page.getByRole('button', { name: 'Start a room' }).click()
-  await expect(page.getByTestId('room-code')).toBeVisible()
-  await shoot(page, testInfo, 'rooms-created')
-  await setFlagAsOwner(browser, testInfo, 'Rooms', false)
+  const friend = await browser.newContext({ ...testInfo.project.use })
+  try {
+    await open(page)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await signInByLink(page, request, `screens-${testInfo.project.name}@example.com`)
+    await page.getByRole('button', { name: 'Play friends' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Play friends' })).toBeVisible()
+    // screen: /rooms
+    await shoot(page, testInfo, 'rooms')
+    await page.getByRole('button', { name: 'Start a room' }).click()
+    const code = await page.getByTestId('room-code').innerText()
+
+    const other = await friend.newPage()
+    await other.goto(`/rooms?join=${code}`)
+    await other.getByLabel('Your nickname').fill('Bea')
+    await other.getByRole('button', { name: 'Join' }).click()
+    await expect(page.getByTestId('players').getByRole('listitem')).toHaveCount(2)
+    await shoot(page, testInfo, 'rooms-lobby')
+  } finally {
+    await friend.close()
+    await setFlagAsOwner(browser, testInfo, 'Rooms', false)
+  }
 })
 
 test('Play: an entry, its reveal and the results', async ({ page }, testInfo) => {

@@ -1,0 +1,46 @@
+// The service's signed calls to the app (PRD §3.8). Each carries the time and a signature over
+// time, method and path with query, which the app checks with the same secret.
+import { signCall } from '../src/core/rooms-signing.ts'
+
+export type RoomInfo = {
+  id: number
+  code: string
+  mode: string
+  size: number
+  timerSeconds: number
+}
+
+export type App = {
+  /** The room as the app has it, or null when none is open. */
+  fetchRoom(id: number): Promise<RoomInfo | null>
+  /** Tells the app a player left for good, so it frees their seat. */
+  postLeave(id: number, user: string): Promise<void>
+}
+
+export function appAt(base: string, secret: string): App {
+  const call = async (method: 'GET' | 'POST', address: string) => {
+    const time = Math.floor(Date.now() / 1000)
+    return fetch(new URL(address, base), {
+      method,
+      headers: {
+        'x-rooms-time': String(time),
+        'x-rooms-signature': signCall(secret, time, method, address),
+      },
+    })
+  }
+  return {
+    async fetchRoom(id) {
+      const response = await call('GET', `/api/rooms/room?id=${id}`)
+      if (response.status === 404) return null
+      if (!response.ok) throw new Error(`The app refused the room fetch: ${response.status}`)
+      return (await response.json()) as RoomInfo
+    },
+    async postLeave(id, user) {
+      const response = await call(
+        'POST',
+        `/api/rooms/leave?id=${id}&user=${encodeURIComponent(user)}`,
+      )
+      if (!response.ok) throw new Error(`The app refused the leave: ${response.status}`)
+    },
+  }
+}

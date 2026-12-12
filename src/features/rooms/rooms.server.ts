@@ -20,7 +20,7 @@ import {
   type createInput,
   type joinInput,
 } from './inputs'
-import { signToken, validCall, type TokenPayload } from './signing'
+import { signToken, validCall, type TokenPayload } from '~/core/rooms-signing'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 type Caller = { userId: string; now: Date }
@@ -144,16 +144,18 @@ export async function roomForService(db: Db, id: number) {
   const [room] = await open(db, id)
   if (!room) return null
   const settings = await readSettings(db)
-  return { id: room.id, mode: room.mode, size: room.size, timerSeconds: settings.timerSeconds }
+  return {
+    id: room.id,
+    code: room.code,
+    mode: room.mode,
+    size: room.size,
+    timerSeconds: settings.timerSeconds,
+  }
 }
 
-/**
- * `/api/rooms/room` (PRD §3.5, §3.8): the service's signed call to fetch a room. An unsigned,
- * wrongly signed or stale call is refused.
- */
-export async function roomResponse(db: Db, request: Request, now: Date, secret: string) {
-  const url = new URL(request.url)
-  const signed = validCall(
+/** Whether the request is signed with `secret`, within five minutes of `now`. */
+const signed = (request: Request, url: URL, now: Date, secret: string) =>
+  validCall(
     secret,
     {
       method: request.method,
@@ -163,8 +165,32 @@ export async function roomResponse(db: Db, request: Request, now: Date, secret: 
     },
     now,
   )
-  if (!signed) return new Response('Not signed', { status: 401 })
+
+/**
+ * `/api/rooms/room` (PRD §3.5, §3.8): the service's signed call to fetch a room. An unsigned,
+ * wrongly signed or stale call is refused.
+ */
+export async function roomResponse(db: Db, request: Request, now: Date, secret: string) {
+  const url = new URL(request.url)
+  if (!signed(request, url, now, secret)) return new Response('Not signed', { status: 401 })
   const id = Number(url.searchParams.get('id'))
   const room = Number.isInteger(id) ? await roomForService(db, id) : null
   return room ? Response.json(room) : new Response('No such room', { status: 404 })
+}
+
+/**
+ * `/api/rooms/leave`: the service's signed call that a player left a room for good, which frees
+ * their seat. (A change to §3.8's list of calls: the service is the one that sees a leave.)
+ */
+export async function leaveResponse(db: Db, request: Request, now: Date, secret: string) {
+  const url = new URL(request.url)
+  if (!signed(request, url, now, secret)) return new Response('Not signed', { status: 401 })
+  const id = Number(url.searchParams.get('id'))
+  const player = url.searchParams.get('user')
+  if (!Number.isInteger(id) || !player) return new Response('Bad call', { status: 400 })
+  await db
+    .update(rooms)
+    .set({ players: sql`array_remove(${rooms.players}, ${player})` })
+    .where(and(eq(rooms.id, id), isNull(rooms.closedAt)))
+  return new Response(null, { status: 204 })
 }

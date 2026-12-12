@@ -17,5 +17,18 @@ services:
       interval: 2s
       retries: 15
 
+  # The rooms service (PRD §3.8). The app reaches it on ROOMS_URL and browsers on ROOMS_WS_URL;
+  # it calls the app back on APP_URL. Not started by a plain `docker compose up -d --wait`.
+  rooms:
+    profiles: ['rooms']
+    build:
+      context: .
+      dockerfile: rooms/Dockerfile
+    environment:
+      ROOMS_SECRET: ${ROOMS_SECRET:?set ROOMS_SECRET}
+      APP_URL: ${APP_URL:-http://host.docker.internal:3000}
+    ports:
+      - '127.0.0.1:3200:3200'
+
 volumes:
   pgdata:

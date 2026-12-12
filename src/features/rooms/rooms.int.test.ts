@@ -14,8 +14,8 @@ import {
   SIZE_NEEDS_PLUS,
   SPEC_NEEDS_PLUS,
 } from './inputs'
-import { createRoom, joinRoom, roomResponse } from './rooms.server'
-import { readToken, signCall } from './signing'
+import { createRoom, joinRoom, leaveResponse, roomResponse } from './rooms.server'
+import { readToken, signCall } from '~/core/rooms-signing'
 
 const db = createDb(databaseUrl())
 afterAll(() => db.$client.end())
@@ -195,12 +195,48 @@ describe('the signed room fetch', () => {
 
     const ok = await fetchRoom(signed())
     expect(ok.status).toBe(200)
-    expect(await ok.json()).toEqual({ id: 1, mode: 'brands', size: 4, timerSeconds: 30 })
+    expect(await ok.json()).toEqual({
+      id: 1,
+      code: expect.stringMatching(/^[A-Z]+-\d\d$/),
+      mode: 'brands',
+      size: 4,
+      timerSeconds: 30,
+    })
   })
 
   it('answers 404 for a closed room', async () => {
     await createRoom(db, as('ann'), normal, link)
     await db.update(rooms).set({ closedAt: now })
     expect((await fetchRoom(signed())).status).toBe(404)
+  })
+})
+
+describe('the signed leave', () => {
+  const leave = (headers: Record<string, string> = {}, id = 1, who = 'b') => {
+    const address = `/api/rooms/leave?id=${id}&user=${who}`
+    return leaveResponse(
+      db,
+      new Request(`http://app.test${address}`, { method: 'POST', headers }),
+      new Date(),
+      SECRET,
+    )
+  }
+  const time = Math.floor(Date.now() / 1000)
+  const signature = (address: string) => ({
+    'x-rooms-time': String(time),
+    'x-rooms-signature': signCall(SECRET, time, 'POST', address),
+  })
+
+  it('frees the seat of a player who left, and refuses an unsigned call', async () => {
+    const { code } = await createRoom(db, as('ann'), normal, link)
+    await joinAs('b', code)
+    expect((await leave()).status).toBe(401)
+    expect((await db.select().from(rooms))[0]?.players).toEqual(['ann', 'b'])
+
+    expect((await leave(signature('/api/rooms/leave?id=1&user=b'))).status).toBe(204)
+    expect((await db.select().from(rooms))[0]?.players).toEqual(['ann'])
+    // the seat can be taken again
+    await joinAs('b', code)
+    expect((await db.select().from(rooms))[0]?.players).toEqual(['ann', 'b'])
   })
 })

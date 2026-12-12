@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { readToken, signCall, signToken, validCall } from './signing'
+import { readToken, signCall, signToken, validCall } from './rooms-signing'
 
 const payload = { room: 7, user: 'u1', nickname: 'Bea', role: 'player' } as const
 const now = new Date('2026-03-10T12:00:00Z')

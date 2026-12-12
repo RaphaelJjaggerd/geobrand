@@ -10,6 +10,8 @@
     "dev": "node --env-file-if-exists=.env src/shared/db/migrate-cli.ts && vite dev --port 3000",
     "build": "vite build && esbuild src/shared/db/migrate-cli.ts --bundle --platform=node --format=esm --outfile=.output/migrate.mjs",
     "start": "node --env-file-if-exists=.env .output/migrate.mjs && node --env-file-if-exists=.env .output/server/index.mjs",
+    "rooms:build": "esbuild rooms/main.ts --bundle --platform=node --format=esm --external:bufferutil --external:utf-8-validate --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=rooms/dist/rooms.mjs",
+    "rooms:start": "node --env-file-if-exists=.env rooms/dist/rooms.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
@@ -32,6 +34,7 @@
     "postgres": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "ws": "^8.23.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -43,6 +46,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.1",
     "drizzle-kit": "^0.31.11",
     "esbuild": "^0.28.2",

@@ -53,6 +53,13 @@ export default defineConfig({
       env: { ...env(port), TEST_MODE: '1' },
     },
     {
+      // the rooms service the app's rooms screens connect to (ROOMS_WS_URL above)
+      command: 'pnpm rooms:build && pnpm rooms:start',
+      url: 'http://localhost:3200/health',
+      reuseExistingServer: false,
+      env: { ROOMS_SECRET: 'rooms_smoke_only', APP_URL: baseURL, PORT: '3200' },
+    },
+    {
       // as production runs it, without test mode
       command: 'pnpm start',
       url: `${liveURL}/api/health`,

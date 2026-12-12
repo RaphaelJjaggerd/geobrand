@@ -1,7 +1,6 @@
 // The Play friends view (PRD §3.8, §3.12): start a room, which needs an account, or join one by
-// its code, which needs only a nickname. The lobby the player lands in is 7.2b's; until then
-// the view says which room they are in.
-import { useNavigate } from '@tanstack/react-router'
+// its code, which needs only a nickname. Once in a room the view is its lobby.
+import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { ensureGuest, SignInSheet, useAccount } from '~/features/account'
@@ -9,20 +8,25 @@ import { Button, IconButton } from '~/shared/ui/Button'
 import { CloseIcon } from '~/shared/ui/icons'
 import { Panel } from '~/shared/ui/Panel'
 
+import { Lobby, useRoom, type Joined } from './Lobby'
 import { createRoom, joinRoom, roomsInfo } from './functions'
+
+const route = getRouteApi('/rooms')
 
 // undefined until read, null when rooms are off
 type Info = Awaited<ReturnType<typeof roomsInfo>> | undefined
 
 export function Rooms() {
   const [account] = useAccount()
-  const navigate = useNavigate()
+  const navigate = route.useNavigate()
+  const { join: invited } = route.useSearch()
   const [info, setInfo] = useState<Info>()
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(invited ?? '')
   const [nickname, setNickname] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [inRoom, setInRoom] = useState<string | null>(null)
+  const [joined, setJoined] = useState<Joined | null>(null)
+  const room = useRoom(joined)
   // a guest who taps Start a room is asked to sign in
   const [asking, setAsking] = useState(false)
 
@@ -41,11 +45,11 @@ export function Rooms() {
     if (account) setNickname((typed) => typed || account.nickname)
   }, [account])
 
-  const run = async (make: () => Promise<{ code: string }>) => {
+  const run = async (make: () => Promise<Joined>) => {
     setBusy(true)
     setError('')
     try {
-      setInRoom((await make()).code)
+      setJoined(await make())
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'That did not work. Try again.')
     } finally {
@@ -70,17 +74,19 @@ export function Rooms() {
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3.5 p-4 pt-[calc(16px+env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-3xl font-extrabold tracking-tight">Play friends</h1>
-          <IconButton label="Leave" round onClick={() => void navigate({ to: '/' })}>
+          <IconButton
+            label="Leave"
+            round
+            onClick={() => {
+              room.leave()
+              void navigate({ to: '/' })
+            }}
+          >
             <CloseIcon />
           </IconButton>
         </div>
-        {inRoom ? (
-          <Panel className="grid gap-1 p-4 text-center" data-testid="in-room">
-            <span className="text-sm">You are in room</span>
-            <b className="text-[34px] font-extrabold tracking-tight" data-testid="room-code">
-              {inRoom}
-            </b>
-          </Panel>
+        {joined ? (
+          <Lobby joined={joined} state={room.state} gone={room.gone} />
         ) : info === null ? (
           <Panel className="p-4">Rooms are not open yet.</Panel>
         ) : (
