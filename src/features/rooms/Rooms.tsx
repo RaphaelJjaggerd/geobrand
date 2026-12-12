@@ -12,6 +12,7 @@ import { Panel } from '~/shared/ui/Panel'
 import { Lobby, seatCounts, useRoom, type Joined } from './Lobby'
 import { RoomPlay } from './RoomPlay'
 import { placeTitle, Standings } from './Standings'
+import type { RoundSpec } from './inputs'
 import { createRoom, joinRoom, roomsInfo } from './functions'
 
 const route = getRouteApi('/rooms')
@@ -27,7 +28,7 @@ export function Rooms() {
   const [code, setCode] = useState(invited ?? '')
   const [nickname, setNickname] = useState('')
   const [size, setSize] = useState<number | null>(null)
-  const [kind, setKind] = useState<'normal' | 'category' | 'label' | 'daily'>('normal')
+  const [kind, setKind] = useState<RoundSpec['kind']>('normal')
   const [pick, setPick] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -73,8 +74,11 @@ export function Rooms() {
           ? { kind, label: pick }
           : kind === 'daily'
             ? { kind, date: pick }
-            : { kind: 'normal' as const }
-    void run(() => createRoom({ data: { mode: 'brands', size: size ?? info.size, roundSpec } }))
+            : kind === 'places'
+              ? { kind }
+              : { kind: 'normal' as const }
+    const mode = kind === 'places' ? 'places' : 'brands'
+    void run(() => createRoom({ data: { mode, size: size ?? info.size, roundSpec } }))
   }
   const join = (event: FormEvent) => {
     event.preventDefault()
@@ -171,6 +175,7 @@ export function Rooms() {
                       <option value="normal">Today's mix</option>
                       <option value="category">A category</option>
                       <option value="label">One label</option>
+                      <option value="places">Places</option>
                       <option value="daily">A past daily round</option>
                     </select>
                   </label>
@@ -217,7 +222,9 @@ export function Rooms() {
               )}
               <Button
                 look="primary"
-                disabled={busy || info === undefined || (kind !== 'normal' && !pick)}
+                disabled={
+                  busy || info === undefined || (kind !== 'normal' && kind !== 'places' && !pick)
+                }
                 onClick={start}
               >
                 Start a room

@@ -3,34 +3,15 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
-import { buildPlaces } from '~/core/places'
 import { hasPlus } from '~/shared/db/plus'
-import type { Geo } from '~/shared/geo/engine/geo'
+import { placesSet } from '~/shared/db/places-set'
 
 import { finishPlacesInput } from './inputs'
-import { entries, plays } from './schema'
+import { plays } from './schema'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 
-/** Countries, regions and cities to pick from. It holds places, never an entry's name. */
-export async function placesSet(db: Db, { map }: { map: Geo }) {
-  const live = await db
-    .select({
-      city: entries.city,
-      lat: entries.lat,
-      lon: entries.lon,
-      country: entries.country,
-      region: entries.region,
-      originCity: entries.originCity,
-      originLat: entries.originLat,
-      originLon: entries.originLon,
-      originCountry: entries.originCountry,
-      originRegion: entries.originRegion,
-    })
-    .from(entries)
-    .where(eq(entries.status, 'live'))
-  return buildPlaces(live, map)
-}
+export { placesSet }
 
 /** Whether the player has Plus, which lifts the places round's one free hint (PRD §3.4). */
 export const placesPlus = (db: Db, { userId, now }: { userId: string; now: Date }) =>

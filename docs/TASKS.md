@@ -2740,9 +2740,12 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 7.5b Places rooms: a Plus host's places round (the create screen offers it, the service plays it)
 - Read: PRD §3.8, §3.4
 - Done when: Integration: a places room's round fetch returns the places set. Runtime (end-to-end): a Plus host starts a places room and two browsers play it. Found in 7.5: `createRoom` refuses a places spec (`PLACES_LATER`) until this card
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-12: built. `createRoom` accepts a places spec (Plus only, as before; `PLACES_LATER` removed). `roundForService` returns `pickPlaces(placesSet(...))` (1 country, 2 regions, 2 cities, core's own picker) for a places room; the round route now takes the geo map. `placesSet` moved to `src/shared/db/places-set.ts` (the boundaries lint forbids one feature importing another's server file); play re-exports it. Service: `RoundItem = RoundEntry | Place`; `Game` scores a place with core's `scorePlace` and reveals its answers. Wire: `entryMessage.kind` gains country/region/city and `tier` is nullable (a place sends `entryId` = index, empty label, year 0). Client: create screen offers "Places" (mode 'places'); `RoomPlay` shows the place card, tag, reveal text and shades countries and regions; shared text moved to `play/place-text.ts`, which PlacesScreen now uses too.
+  Decisions: (1) places rooms get no "fewer than five" check (the set always has a country and cities); (2) no hints, as in every room. Also deleted the stray no-op line in `rooms.int.test.ts` that 7.5's review flagged. Stubs: none. Wishes: a Select/field component for the create screen (7.5 review nit, not done).
+  Tests, each seen failing: service "plays a places round" (scoring branch swapped to `scoreGuess`: failed). Not mutated: int "places room from the places set" and "free host refused" (the spec-needs-Plus check already had a test at :104), e2e "Plus host starts a places room" (only reads the first place and the two-row scoreboard). Screenshots not viewed (the create screen gained one option; `screens.spec.ts` not re-run). `pnpm format`; `bash scripts/verify.sh` passed; `bash scripts/smoke.sh e2e/rooms.spec.ts e2e/places.spec.ts` 24 passed.
 
 ## 7.6 Admin Rooms (live rooms and close, through the signed calls to the service) and the nightly close step
 - Read: PRD §3.8, §3.9, §3.10

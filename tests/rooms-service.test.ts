@@ -11,6 +11,7 @@ import { WebSocket } from 'ws'
 
 import { signToken } from '../src/core/rooms-signing.ts'
 import type { ServerMessage, StandingRow } from '../src/core/rooms-wire.ts'
+import type { Place } from '../src/core/places.ts'
 import type { App, RoomInfo, RoundEntry } from '../rooms/app.ts'
 import { createService } from '../rooms/service.ts'
 
@@ -231,8 +232,8 @@ const lockAt = (client: Client, idx: number, lat?: number, lon?: number) =>
   client.ws.send(JSON.stringify({ type: 'lock', idx, lat, lon }))
 const start_ = (client: Client) => client.ws.send(JSON.stringify({ type: 'start' }))
 
-async function twoInARoom(options: Parameters<typeof start>[1] = {}) {
-  const { url, results, fetched } = await start({}, options)
+async function twoInARoom(options: Parameters<typeof start>[1] = {}, app: Partial<App> = {}) {
+  const { url, results, fetched } = await start(app, options)
   const host = connect(url, token('u1', 'Ann', 'host'))
   const friend = connect(url, token('u2', 'Bea', 'player'))
   await friend.until((players) => players.length === 2)
@@ -259,6 +260,34 @@ describe('a game', () => {
     expect(reveal.board[0]?.pin).toEqual({ lat: 51.5, lon: -0.12 })
     // after the reveal the next entry comes by itself
     expect((await hears(host, 'entry', (m) => m.idx === 1)).name).toBe('Brand 1')
+  })
+
+  it('plays a places round: the item has a place kind and no answer, and a pin on the city scores', async () => {
+    const places: Place[] = [0, 1].map((n) => ({
+      kind: 'city',
+      name: `Town ${n}`,
+      initials: `T${n}`,
+      answers: [{ lat: 51.5, lon: -0.12, c: 'United Kingdom', r: 'England', city: 'London' }],
+    }))
+    const { host, friend } = await twoInARoom({}, { fetchRound: async () => places })
+    start_(host)
+    const first = await hears(host, 'entry')
+    expect(first).toMatchObject({
+      idx: 0,
+      name: 'Town 0',
+      kind: 'city',
+      tier: null,
+      msTotal: 30000,
+    })
+    expect(Object.keys(first)).not.toContain('answers')
+    lockAt(host, 0, 51.5, -0.12)
+    lockAt(friend, 0, 48.85, 2.35)
+    const reveal = await hears(friend, 'reveal')
+    expect(reveal.answers).toMatchObject([{ c: 'United Kingdom', city: 'London' }])
+    expect(reveal.board.map((r) => [r.nickname, r.points])).toEqual([
+      ['Ann', 1000],
+      ['Bea', 0],
+    ])
   })
 
   it('plays five entries and ends with the lobby open again', async () => {

@@ -5,10 +5,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { Grade } from '~/core/scoring'
 import { TIER } from '~/core/scoring'
 import {
+  CARD_LINE,
+  CARD_TAG,
   EntryBadge,
   entryLine,
   MapShell,
   pinLabel,
+  placeRevealText,
   RevealCard,
   revealText,
   scoredAnswer,
@@ -73,6 +76,11 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
     return () => clearInterval(timer)
   }, [entry, reveal])
 
+  // a places room's item has a place kind, and its answers are shaded rather than dotted
+  const place = entry && entry.kind !== 'brand' && entry.kind !== 'athlete' ? entry.kind : null
+  const person = entry && (entry.kind === 'brand' || entry.kind === 'athlete') ? entry.kind : null
+  // a country or region is shaded, not dotted
+  const shaded = place === 'country' || place === 'region'
   const mine = reveal?.board.find((row) => row.id === me)
 
   // the score chip and the pips follow the reveals
@@ -91,15 +99,16 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
     view.setMarks({
       guess: at,
       guessF: at && mine.grade !== 'good' ? at.under : null,
-      answers: reveal.answers,
+      answers: shaded ? [] : reveal.answers,
       answerFs: [...geo.FR, ...geo.FC].filter((f) =>
         reveal.answers.some((a) => f.c === a.c && (!f.r || f.r === a.r)),
       ),
-      line: at ? [at, answer] : null,
+      line: at && !(shaded && mine.grade === 'good') ? [at, answer] : null,
     })
     const frame = requestAnimationFrame(() => {
       view.measure()
-      if (at) view.fit(at, answer)
+      if (at && !shaded) view.fit(at, answer)
+      else if (place === 'country') view.jump(answer.c)
       else view.animateTo(answer.lat, answer.lon, 0.12, 600)
     })
     return () => cancelAnimationFrame(frame)
@@ -139,7 +148,16 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
           )}
           {entry && (
             <Panel className="flex items-center gap-3 px-3.5 py-3">
-              <EntryBadge key={entry.entryId} logo={entry.logo} initials={entry.initials} />
+              {place ? (
+                <span
+                  aria-hidden="true"
+                  className="flex size-13 flex-none items-center justify-center rounded-[14px] border-3 border-ink bg-sun text-xl font-extrabold"
+                >
+                  {entry.initials}
+                </span>
+              ) : (
+                <EntryBadge key={entry.entryId} logo={entry.logo} initials={entry.initials} />
+              )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <h1
                   data-testid="entry-name"
@@ -148,11 +166,11 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
                   {entry.name}
                 </h1>
                 <span className="truncate text-sm">
-                  {entryLine(entry.kind, entry.label, entry.year)}
+                  {place ? CARD_LINE[place] : entryLine(person ?? 'brand', entry.label, entry.year)}
                 </span>
               </span>
               <span className="whitespace-nowrap rounded-lg border-2 border-ink bg-mist px-1.5 py-0.5 text-xs font-bold">
-                {TIER[entry.tier]}
+                {place ? CARD_TAG[place] : TIER[entry.tier!]}
               </span>
             </Panel>
           )}
@@ -171,23 +189,35 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
             <RevealCard
               grade={mine.grade}
               points={mine.points}
-              text={revealText(entry.kind, {
-                answers: reveal.answers,
-                grade: mine.grade,
-                km: mine.km,
-                matched: mine.matched,
-                timedOut: mine.timedOut,
-              })}
+              text={
+                place
+                  ? placeRevealText({
+                      kind: place,
+                      name: entry.name,
+                      answers: reveal.answers,
+                      ai: mine.matched === 'origin' ? 1 : 0,
+                      country: mine.grade !== 'bad',
+                      region: mine.grade === 'good',
+                      km: mine.pin ? mine.km : null,
+                    })
+                  : revealText(person ?? 'brand', {
+                      answers: reveal.answers,
+                      grade: mine.grade,
+                      km: mine.km,
+                      matched: mine.matched,
+                      timedOut: mine.timedOut,
+                    })
+              }
               crowd={null}
             />
             <ol className="flex flex-col gap-1.5" data-testid="scoreboard">
-              {reveal.board.map((row, place) => (
+              {reveal.board.map((row, rank) => (
                 <li
                   key={row.id}
                   data-you={row.id === me || undefined}
                   className={`flex items-center gap-2.5 rounded-xl border-2 border-ink px-2.5 py-1 ${row.id === me ? 'bg-lime' : 'bg-paper'}`}
                 >
-                  <DayBadge small>{place + 1}</DayBadge>
+                  <DayBadge small>{rank + 1}</DayBadge>
                   <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
                     <span className="truncate text-sm font-bold">{row.nickname}</span>
                     <span className="flex-none text-xs" data-testid="board-km">

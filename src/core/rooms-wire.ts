@@ -37,17 +37,21 @@ export const clientMessage = z.discriminatedUnion('type', [
   }),
 ])
 
-/** An entry the service shows: never its answer (that comes with the reveal). */
+/**
+ * An entry the service shows: never its answer (that comes with the reveal). A places round's
+ * item has a place kind, and no tier, label or year: `entryId` is its index, `label` is empty and
+ * `year` 0.
+ */
 export const entryMessage = z.object({
   type: z.literal('entry'),
   idx: z.int(),
   entryId: z.int(),
   name: z.string(),
   initials: z.string(),
-  kind: z.enum(['brand', 'athlete']),
+  kind: z.enum(['brand', 'athlete', 'country', 'region', 'city']),
   label: z.string(),
   year: z.int(),
-  tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable(),
   logo: z.string().nullable(),
   msLeft: z.number(),
   msTotal: z.number(),

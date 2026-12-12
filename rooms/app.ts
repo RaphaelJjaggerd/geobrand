@@ -1,5 +1,6 @@
 // The service's signed calls to the app (PRD §3.8). Each carries the time and a signature over
 // time, method and path with query, which the app checks with the same secret.
+import type { Place } from '../src/core/places.ts'
 import type { ScoredEntry } from '../src/core/scoring.ts'
 import type { StandingRow } from '../src/core/rooms-wire.ts'
 import { signCall } from '../src/core/rooms-signing.ts'
@@ -23,11 +24,14 @@ export type RoundEntry = ScoredEntry & {
   logo: string | null
 }
 
+/** One item of a round: a brand or athlete, or in a places room a place with its answers. */
+export type RoundItem = RoundEntry | Place
+
 export type App = {
   /** The room as the app has it, or null when none is open. */
   fetchRoom(id: number): Promise<RoomInfo | null>
-  /** The five entries of a new game for the room, answers included. */
-  fetchRound(id: number): Promise<RoundEntry[]>
+  /** The five items of a new game for the room, answers included. */
+  fetchRound(id: number): Promise<RoundItem[]>
   /** Tells the app a player left for good, so it frees their seat. */
   postLeave(id: number, user: string): Promise<void>
   /** Tells the app the room has been empty long enough to close. */
@@ -57,7 +61,7 @@ export function appAt(base: string, secret: string): App {
     async fetchRound(id) {
       const response = await call('GET', `/api/rooms/round?id=${id}`)
       if (!response.ok) throw new Error(`The app refused the round fetch: ${response.status}`)
-      return ((await response.json()) as { entries: RoundEntry[] }).entries
+      return ((await response.json()) as { entries: RoundItem[] }).entries
     },
     async postLeave(id, user) {
       const response = await call(

@@ -264,6 +264,43 @@ test.describe('room rules', () => {
       await close()
     }
   })
+
+  test('a Plus host starts a places room and two browsers play it', async ({
+    page,
+    request,
+    browser,
+  }, testInfo) => {
+    const { friend, close } = await roomOfTwo(
+      { page, request, browser },
+      testInfo,
+      `places-${testInfo.project.name}@example.com`,
+      async (host) => {
+        await makePlus(host)
+        await host.reload()
+        await host.getByLabel(/^Round/).selectOption('places')
+      },
+    )
+    try {
+      await page.getByRole('button', { name: 'Start the game' }).click()
+      for (const view of [page, friend]) {
+        await expect(view.getByTestId('entry-name')).not.toBeEmpty()
+        // the first place of a places round is a country
+        await expect(view.getByText('Pin this country')).toBeVisible()
+      }
+      expect(await page.getByTestId('entry-name').innerText()).toBe(
+        await friend.getByTestId('entry-name').innerText(),
+      )
+      // both pin the country and lock, and the reveal lists both players
+      await dropPin(page)
+      await dropPin(friend)
+      await lockButton(page).click()
+      await lockButton(friend).click()
+      for (const view of [page, friend])
+        await expect(view.getByTestId('scoreboard').getByRole('listitem')).toHaveCount(2)
+    } finally {
+      await close()
+    }
+  })
 })
 
 test('with rooms off, Play friends says they are not open yet', async ({ page }) => {

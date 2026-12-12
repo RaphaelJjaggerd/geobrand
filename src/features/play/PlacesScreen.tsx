@@ -3,7 +3,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { pickPlaces, placesTotal, scorePlace, type Place, type PlaceKind } from '~/core/places'
+import { pickPlaces, placesTotal, scorePlace, type Place } from '~/core/places'
 import { grade, type Score } from '~/core/scoring'
 import { ensureGuest } from '~/features/account'
 import { Button } from '~/shared/ui/Button'
@@ -16,6 +16,7 @@ import { TimerBar, LOW_SECONDS } from '~/shared/ui/TimerBar'
 import { finishPlaces, placesPlus, placesSet, startRound, timerSeconds } from './functions'
 import { PRACTICE_LIMIT } from './inputs'
 import { localDate, localZone } from './local-date'
+import { CARD_LINE, CARD_TAG, distinctCountries, placeRevealText } from './place-text'
 import { MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
 import { RevealCard } from './RevealCard'
 import { Results, type RoundResult } from './Results'
@@ -24,51 +25,19 @@ type Done = { place: Place; score: Score; pin: Pin | null; hinted: boolean }
 
 const ROUND = 5
 
-const CARD_TAG: Record<PlaceKind, string> = { country: 'Country', region: 'Region', city: 'City' }
-const CARD_LINE: Record<PlaceKind, string> = {
-  country: 'Pin this country',
-  region: 'Pin this region',
-  city: 'Pin this city',
-}
-
-const distinct = (place: Place) =>
-  place.answers.map((a) => a.c).filter((c, i, all) => all.indexOf(c) === i)
+const distinct = (place: Place) => distinctCountries(place.answers)
 
 /** What the reveal says of one place. */
-function revealText({ place, score, pin }: Done) {
-  const answer = place.answers[score.ai]!
-  const whole = place.kind !== 'city'
-  const status = !pin
-    ? 'Out of time'
-    : score.region
-      ? whole
-        ? 'Got it!'
-        : score.km! <= 25
-          ? 'Spot on!'
-          : 'Right region!'
-      : score.country
-        ? 'Right country'
-        : 'Wrong country'
-  const from = { country: 'The country shaded', region: 'A region of', city: 'A city in' }[
-    place.kind
-  ]
-  const where = answer.r && answer.r !== answer.city ? `${answer.r}, ${answer.c}` : answer.c
-  const name =
-    place.kind === 'country'
-      ? place.name
-      : place.kind === 'region'
-        ? distinct(place).join(' or ')
-        : where
-  const away =
-    score.km === null
-      ? 'No pin'
-      : whole && score.region
-        ? 'Inside'
-        : score.km < 1
-          ? 'Under 1 km away'
-          : `${Math.round(score.km).toLocaleString('en-US')} km away`
-  return { status, from, place: name, region: '', away }
-}
+const revealText = ({ place, score }: Done) =>
+  placeRevealText({
+    kind: place.kind,
+    name: place.name,
+    answers: place.answers,
+    ai: score.ai,
+    country: score.country,
+    region: score.region,
+    km: score.km,
+  })
 
 // the Results screen's shape for a round that has no entries
 function resultOf(done: Done[]): RoundResult {

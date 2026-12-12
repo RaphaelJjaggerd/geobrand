@@ -85,7 +85,8 @@ export function useRoom(joined: Joined | null) {
             {
               idx: got.idx,
               name: opened.name,
-              kind: opened.kind,
+              // a place has no entry kind
+              kind: opened.kind === 'brand' || opened.kind === 'athlete' ? opened.kind : undefined,
               answers: got.answers,
               points: mine.points,
               grade: mine.grade,

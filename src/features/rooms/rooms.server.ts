@@ -7,9 +7,12 @@ import { z } from 'zod'
 import { addDays, isPastEverywhere } from '~/core/dates'
 import { standingRow } from '~/core/rooms-wire'
 import { pickRound } from '~/core/picking'
+import { pickPlaces } from '~/core/places'
+import { placesSet } from '~/shared/db/places-set'
 import { hasPlus } from '~/shared/db/plus'
 import { categories, entries, roomResults, rooms, rounds, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
+import type { Geo } from '~/shared/geo/engine/geo'
 
 import { newCode, normalizeCode } from './code'
 import {
@@ -19,7 +22,6 @@ import {
   NO_CODE,
   NO_PAST_ROUND,
   NOT_OVER,
-  PLACES_LATER,
   ROOM_FULL,
   SIZE_NEEDS_PLUS,
   SPEC_NEEDS_PLUS,
@@ -93,7 +95,8 @@ export async function createRoom(
     throw new Error(plus ? `Rooms hold up to ${settings.roomSizePlus} players` : SIZE_NEEDS_PLUS)
   if (!plus && input.roundSpec.kind !== 'normal') throw new Error(SPEC_NEEDS_PLUS)
   // a choice that cannot make a round is refused now, not when the host presses Start
-  if (input.roundSpec.kind !== 'normal') await candidates(db, input.roundSpec, who.now)
+  if (input.roundSpec.kind !== 'normal' && input.roundSpec.kind !== 'places')
+    await candidates(db, input.roundSpec, who.now)
 
   // a clash with an open room's code is skipped by the unique index, and another is drawn
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -237,8 +240,11 @@ type EntryRow = typeof entries.$inferSelect
  * tomorrow's rounds (OQ9) and are refused with fewer than five left. A past daily round is that
  * day's own five, once the day is past everywhere.
  */
-async function candidates(db: Db, spec: RoundSpec, now: Date): Promise<EntryRow[]> {
-  if (spec.kind === 'places') throw new Error(PLACES_LATER)
+async function candidates(
+  db: Db,
+  spec: Exclude<RoundSpec, { kind: 'places' }>,
+  now: Date,
+): Promise<EntryRow[]> {
   if (spec.kind === 'daily') {
     if (!isPastEverywhere(spec.date, now)) throw new Error(NOT_OVER)
     const [round] = await db.select().from(rounds).where(eq(rounds.date, spec.date))
@@ -277,9 +283,17 @@ function draw(pool: EntryRow[], random: () => number) {
  * Five entries for a new game, with their answers (PRD §3.4, §3.8), by the room's round choice.
  * The logo path is the entry's own; the card falls back to the initials when it is not found.
  */
-export async function roundForService(db: Db, id: number, now: Date, random: () => number) {
+export async function roundForService(
+  db: Db,
+  id: number,
+  now: Date,
+  random: () => number,
+  map: Geo,
+) {
   const [room] = await open(db, id)
   if (!room) return null
+  // a places room plays one country, two regions and two cities, picked by core (§3.4, §3.8)
+  if (room.roundSpec.kind === 'places') return pickPlaces(await placesSet(db, { map }), random)
   const pool = await candidates(db, room.roundSpec, now)
   const today = now.toISOString().slice(0, 10)
   let picked: EntryRow[]
@@ -318,12 +332,13 @@ export async function roundResponse(
   request: Request,
   now: Date,
   secret: string,
+  map: Geo,
   random: () => number = Math.random,
 ) {
   const url = new URL(request.url)
   if (!signed(request, url, now, secret)) return new Response('Not signed', { status: 401 })
   const id = Number(url.searchParams.get('id'))
-  const round = Number.isInteger(id) ? await roundForService(db, id, now, random) : null
+  const round = Number.isInteger(id) ? await roundForService(db, id, now, random, map) : null
   return round ? Response.json({ entries: round }) : new Response('No such room', { status: 404 })
 }
 

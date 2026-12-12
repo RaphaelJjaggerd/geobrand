@@ -17,13 +17,17 @@ import {
   type StandingRow,
   type StandingsMessage,
 } from '../src/core/rooms-wire.ts'
-import type { RoundEntry } from './app.ts'
+import { scorePlace, type Place } from '../src/core/places.ts'
+import type { RoundItem } from './app.ts'
+
+/** A places room's item has answers of its own; a brand or athlete is scored from its fields. */
+const isPlace = (item: RoundItem): item is Place => 'answers' in item
 
 type Player = { id: string; nickname: string }
 type Lock = { pin: Pin | null; at: number }
 
 export type GameOptions = {
-  entries: RoundEntry[]
+  entries: RoundItem[]
   /** Who plays: the seats when the host started. Someone who joins later is not in it. */
   players: Player[]
   map: ScoringMap
@@ -89,6 +93,21 @@ export class Game {
   private entryMessage(): EntryMessage {
     const e = this.o.entries[this.idx]!
     const left = Math.max(0, this.shownAt + this.o.timerMs - this.o.now())
+    if (isPlace(e))
+      return {
+        type: 'entry',
+        idx: this.idx,
+        entryId: this.idx,
+        name: e.name,
+        initials: e.initials,
+        kind: e.kind,
+        label: '',
+        year: 0,
+        tier: null,
+        logo: null,
+        msLeft: left,
+        msTotal: this.o.timerMs,
+      }
     return {
       type: 'entry',
       idx: this.idx,
@@ -127,7 +146,9 @@ export class Game {
       // a pin that landed after the time and the grace does not count
       const late = !lock || isTimedOut(shown, new Date(lock.at), this.o.timerMs)
       const pin = lock && !late ? lock.pin : null
-      const score = scoreGuess(entry, pin, false, this.o.map)
+      const score = isPlace(entry)
+        ? scorePlace(entry, pin, false, this.o.map)
+        : scoreGuess(entry, pin, false, this.o.map)
       const total = (this.totals.get(p.id) ?? 0) + score.pts
       this.totals.set(p.id, total)
       return {
@@ -147,7 +168,7 @@ export class Game {
       type: 'reveal',
       idx: this.idx,
       last,
-      answers: answers(entry),
+      answers: isPlace(entry) ? entry.answers : answers(entry),
       // best total first; players level on points keep their seat order
       board: rows.sort((a, b) => b.total - a.total),
     }

@@ -14,6 +14,7 @@ import {
   user,
 } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
+import { loadGeo } from '~/shared/geo/engine/load-file'
 
 import {
   NEEDS_ACCOUNT,
@@ -39,6 +40,7 @@ import { readToken, signCall } from '~/core/rooms-signing'
 const db = createDb(databaseUrl())
 afterAll(() => db.$client.end())
 
+const map = loadGeo()
 const SECRET = 'rooms_test_only'
 const link = { secret: SECRET, wsUrl: 'ws://rooms.test' }
 const now = new Date()
@@ -255,6 +257,7 @@ describe('the signed round fetch', () => {
       new Request(`http://app.test/api/rooms/round?id=${id}`, { headers }),
       now,
       SECRET,
+      map,
       () => 0,
     )
   const signed = (id = 1) => {
@@ -427,6 +430,7 @@ describe('room rules', () => {
       }),
       now,
       SECRET,
+      map,
       () => 0.5,
     )
   }
@@ -476,7 +480,30 @@ describe('room rules', () => {
     const got = await ids(await fetchRound())
     expect(got).toHaveLength(5)
     expect(got.every((e) => e.label === 'Drinks')).toBe(true)
-    await plusRoom({ kind: 'label', label: 'Phones' }).catch((e) => e)
+  })
+
+  it("plays a Plus host's places room from the places set, with answers and no entry", async () => {
+    await createRoom(
+      db,
+      as('plus'),
+      { mode: 'places', size: 6, roundSpec: { kind: 'places' } },
+      link,
+    )
+    const got = (
+      (await (await fetchRound()).json()) as {
+        entries: { kind: string; name: string; answers: { c: string }[]; id?: number }[]
+      }
+    ).entries
+    // eleven entries in one country: too few for a region, one city
+    expect(got.map((p) => p.kind)).toEqual(['country', 'city'])
+    expect(got.every((p) => p.answers.length > 0 && p.id === undefined)).toBe(true)
+    expect(got.at(-1)).toMatchObject({ kind: 'city', name: 'Atlanta' })
+  })
+
+  it('refuses a places room to a free host', async () => {
+    await expect(
+      createRoom(db, as('ann'), { mode: 'places', size: 4, roundSpec: { kind: 'places' } }, link),
+    ).rejects.toThrow(SPEC_NEEDS_PLUS)
   })
 
   it('refuses a category or label with fewer than five eligible entries', async () => {
