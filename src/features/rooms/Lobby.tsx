@@ -33,6 +33,9 @@ export function seatCounts(state: LobbyMessage | null) {
   }
 }
 
+/** How many times in a row a dropped connection is tried again before the view gives up. */
+const RECONNECT_TRIES = 10
+
 export type Joined = { code: string; token: string; wsUrl: string }
 
 /** The room's live state from the service, and a way to say "I leave" before the view closes. */
@@ -45,6 +48,8 @@ export function useRoom(joined: Joined | null) {
   const [own, setOwn] = useState<OwnRow[]>([])
   const [notice, setNotice] = useState('')
   const socket = useRef<WebSocket | null>(null)
+  /** Set once the player leaves for good, so the close that follows is not a drop to mend. */
+  const left = useRef(false)
   // the message handler outlives a render: it needs who you are and the entry on screen
   const you = useRef<string | undefined>(undefined)
   const shown = useRef<OpenEntry | null>(null)
@@ -58,12 +63,33 @@ export function useRoom(joined: Joined | null) {
     setStandings(null)
     setOwn([])
     setNotice('')
+    left.current = false
     if (!joined) return
     const url = new URL(joined.wsUrl)
     url.searchParams.set('token', joined.token)
-    const ws = new WebSocket(url)
-    socket.current = ws
-    ws.onmessage = (event) => {
+    // A connection lost without a reason (a locked phone, a weak signal) comes back to the same
+    // seat with the same token (§3.8); the view is cleaned up, or the player has left, when not.
+    let over = false
+    let tries = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const connect = () => {
+      const ws = new WebSocket(url)
+      socket.current = ws
+      ws.onopen = () => {
+        tries = 0
+      }
+      ws.onmessage = onMessage
+      ws.onclose = (event) => {
+        if (over || socket.current !== ws) return
+        // closed by the service for a reason: the room is not there, or this seat was taken over
+        if (event.code >= 4000) setGone(true)
+        else if (!left.current && tries < RECONNECT_TRIES) {
+          tries += 1
+          timer = setTimeout(connect, Math.min(1000 * tries, 5000))
+        }
+      }
+    }
+    const onMessage = (event: MessageEvent) => {
       const message = serverMessage.safeParse(JSON.parse(String(event.data)))
       if (!message.success) return
       const got = message.data
@@ -99,18 +125,19 @@ export function useRoom(joined: Joined | null) {
       } else if (got.type === 'standings') setStandings(got)
       else setNotice(got.text)
     }
-    ws.onclose = (event) => {
-      // closed by the service for a reason: the room is not there, or this seat was taken over
-      if (event.code >= 4000) setGone(true)
-    }
+    connect()
     return () => {
+      over = true
+      clearTimeout(timer)
+      const ws = socket.current
       socket.current = null
-      ws.close()
+      ws?.close()
     }
   }, [joined])
 
   /** Leaves for good: the service frees the seat; a plain close would keep it. */
   const leave = () => {
+    left.current = true
     const ws = socket.current
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'leave' }))
     else ws?.close()

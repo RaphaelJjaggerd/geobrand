@@ -19,6 +19,8 @@ export async function roomOfTwo(
   email: string,
   // what the host does on the create-room screen before pressing Start a room
   choose?: (host: Page) => Promise<void>,
+  // what is set up on the second browser's page before it opens the app
+  prepareFriend?: (friend: Page) => Promise<void>,
 ) {
   await open(page)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
@@ -30,6 +32,7 @@ export async function roomOfTwo(
 
   const context = await browser.newContext({ ...testInfo.project.use })
   const friend = await context.newPage()
+  await prepareFriend?.(friend)
   await open(friend)
   await friend.getByRole('button', { name: 'Play friends' }).click()
   await friend.getByLabel('Room code').fill(code)

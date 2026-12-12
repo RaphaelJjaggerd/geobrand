@@ -88,6 +88,40 @@ test.describe('with rooms on', () => {
       await friend.close()
     }
   })
+
+  test('a player whose connection drops is back in the same seat without doing anything', async ({
+    page,
+    request,
+    browser,
+  }, testInfo) => {
+    // each connection Bea's browser opens to the rooms service, so one can be cut from the server's side
+    const connections: { close: () => void }[] = []
+    const { friend, close } = await roomOfTwo(
+      { page, request, browser },
+      testInfo,
+      `drop-${testInfo.project.name}@example.com`,
+      undefined,
+      async (bea) => {
+        await bea.routeWebSocket(/:3200\//, (socket) => {
+          connections.push(socket.connectToServer())
+        })
+      },
+    )
+    try {
+      const bea = page.getByTestId('players').getByRole('listitem').nth(1)
+      await expect(bea).toContainText('Ready')
+      expect(connections).toHaveLength(1)
+      connections.at(0)?.close()
+      // the host sees the seat go away, then come back: the same one, not a second seat
+      await expect(bea).toContainText('Away')
+      await expect(bea).toContainText('Ready')
+      await expect(page.getByTestId('players').getByRole('listitem')).toHaveCount(2)
+      expect(connections).toHaveLength(2)
+      await expect(friend.getByTestId('players').getByRole('listitem')).toHaveCount(2)
+    } finally {
+      await close()
+    }
+  })
 })
 
 test.describe('a game in a room', () => {

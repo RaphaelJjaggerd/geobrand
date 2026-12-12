@@ -79,7 +79,7 @@ Each is checked by a test or by the owner.
 | D8 | Payments | Stripe (cards worldwide) and Paystack (M-Pesa and African cards) | Spec |
 | D9 | Styling | Tailwind v4; the Sticker map tokens come from the prototype's stylesheet | Spec + D2 |
 | D10 | Errors | Sentry from M1; with no DSN set it does nothing | Spec |
-| D11 | Hosting | Not decided. Local: Postgres and the rooms service in Docker Compose, the app with `pnpm dev`. A production Dockerfile in M1. All host, Cloudflare and backup work in M8 | Brief |
+| D11 | Hosting | Not decided here; OQ6 (§9.3) answered it: Dokploy on one European VPS. Local: Postgres and the rooms service in Docker Compose, the app with `pnpm dev`. A production Dockerfile in M1. All host, Cloudflare and backup work in M8 | Brief |
 | D12 | Layout | Feature first. Game rules in core with no framework imports. Each feature owns its UI, server functions and schema | Spec |
 | D13 | Globe | The prototype's geometry and map view become one typed, framework-free module plus a small React wrapper. Ported, not redesigned | Brief |
 | D14 | Entry kind | `kind` is `brand` or `athlete`; `label` holds the descriptor shown on the card (the sport for athletes); no `sport`, no `isPerson` | Brief Q3 |
