@@ -87,3 +87,19 @@ test('Plus for a subscriber, with its Manage subscription button', async ({ page
   await manage.click()
   await expect(page).toHaveURL(/portal=stub/)
 })
+
+test('Plus for a subscriber whose Plus lapsed but whose subscription has not ended', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/plus')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect
+    .poll(async () => (await page.request.get('/api/auth/get-session')).text())
+    .not.toBe('null')
+  await makePlus(page, { subscriber: true, lapsed: true })
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Manage subscription' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Get Plus' })).toBeDisabled()
+  await expect(page.getByText('Your subscription has not ended.')).toBeVisible()
+  await shoot(page, testInfo, 'plus-lapsed-subscriber')
+})

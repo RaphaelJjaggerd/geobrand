@@ -1,0 +1,1 @@
+ALTER TABLE "entitlements" ADD COLUMN "subscription_ended_at" timestamp with time zone;

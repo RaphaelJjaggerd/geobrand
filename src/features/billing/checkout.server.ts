@@ -31,6 +31,10 @@ export async function startCheckout(
   // a purchase is never tied to a guest session that could be lost
   if (!who || who.guest) throw new Error('Create an account first')
   if (await hasPlus(db, userId, now)) throw new Error('Plus is already on')
+  // a subscription that Stripe has not ended can still charge them, with Plus lapsed or not:
+  // a second purchase, lifetime too, would be paid twice
+  if ((await runningSubscriptions(db, userId, now)).length)
+    throw new Error('You already have a subscription. Manage it from the Plus page')
 
   const amount = (await readSettings(db)).prices[plan].USD
   if (amount === undefined) throw new Error('That plan is not on sale')

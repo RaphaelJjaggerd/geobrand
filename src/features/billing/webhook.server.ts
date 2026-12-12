@@ -200,7 +200,13 @@ async function expired(db: Tx, object: unknown, at: Date) {
     .select({ id: entitlements.id })
     .from(entitlements)
     .where(and(eq(entitlements.provider, 'stripe'), eq(entitlements.providerRef, id)))
-  if (entitlement) await endNow(db, entitlement.id, at)
+  if (!entitlement) return
+  // the one place a subscription is marked ended; a refund or chargeback does not
+  await db
+    .update(entitlements)
+    .set({ subscriptionEndedAt: at })
+    .where(eq(entitlements.id, entitlement.id))
+  await endNow(db, entitlement.id, at)
 }
 
 /**

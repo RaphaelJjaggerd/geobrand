@@ -177,6 +177,7 @@ auditLog: id, adminId, action, target, before (json), after (json), createdAt
 | `entries.category` holds the category's slug | A rename does not rewrite entries |
 | `dailyStats.revenue` is in US cents | Payments come in several currencies; others convert at the rate in settings when the nightly rollup runs, just after the day ends |
 | `payments.entitlementId` added | A refund or chargeback names a payment, and the Plus it bought is the entitlement to end (§3.7) |
+| `entitlements.subscriptionEndedAt` added | `activeUntil` says how long Plus lasts, not whether the provider's subscription can still charge the player. Stripe's `customer.subscription.deleted` sets it and nothing else does; checkout, the Plus page, the billing portal and account deletion read it (§3.7) |
 
 **What deleting a row does**, as foreign key actions, so each table carries its
 own rule from the card that creates it:

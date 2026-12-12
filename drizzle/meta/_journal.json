@@ -92,6 +92,13 @@
       "when": 1797027613453,
       "tag": "0012_special_husk",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797068070780,
+      "tag": "0013_cool_purifiers",
+      "breakpoints": true
     }
   ]
 }

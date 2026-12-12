@@ -103,7 +103,7 @@ export function Plus() {
           ))}
         </Panel>
         {page === null && <p role="alert">The plans could not be loaded. Try again in a moment.</p>}
-        {page && !page.plus && (
+        {page && !page.plus && !page.manage && (
           <div role="group" aria-label="Plan" className="mt-2 grid grid-cols-3 gap-2">
             {page.plans.map((p) => (
               <button
@@ -132,7 +132,7 @@ export function Plus() {
         )}
         {page && (
           <>
-            <Button look="blue" disabled={page.plus || !plan} onClick={buy}>
+            <Button look="blue" disabled={page.plus || page.manage || !plan} onClick={buy}>
               {page.plus ? 'Plus is on' : 'Get Plus'}
             </Button>
             {page.manage && (
@@ -141,7 +141,11 @@ export function Plus() {
               </Button>
             )}
             <p className="text-center text-sm">
-              {page.plus ? 'Thanks! Everything is unlocked.' : 'You pay on Stripe’s secure page.'}
+              {page.plus
+                ? 'Thanks! Everything is unlocked.'
+                : page.manage
+                  ? 'Your subscription has not ended. Open it to update your card.'
+                  : 'You pay on Stripe’s secure page.'}
             </p>
           </>
         )}

@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from '~/core/settings'
 import { adminActions, type AdminCaller } from '~/features/admin/admin.server'
 import { cancelSubscriptionWith } from '~/features/account/cancel-subscription.server'
 import { billingPortal, startCheckout } from '~/features/billing/checkout.server'
+import { plusPage } from '~/features/billing/plus.server'
 import { setupStripe } from '~/features/billing/stripe-setup.server'
 import { stubPaystack } from '~/shared/platform/paystack'
 import {
@@ -476,6 +477,7 @@ describe('a player whose first subscription ended and who subscribed again', () 
         provider: 'stripe',
         providerRef: 'sub_old',
         activeUntil: new Date('2026-01-10T00:00:00Z'),
+        subscriptionEndedAt: new Date('2026-01-10T00:00:00Z'),
       },
       {
         userId: 'ann',
@@ -503,8 +505,75 @@ describe('a player whose first subscription ended and who subscribed again', () 
 
   it('has nothing to manage once the running one has ended', async () => {
     const { stripe } = stubStripe()
-    await db.update(entitlements).set({ activeUntil: new Date('2026-03-10T11:00:00Z') })
+    await db.update(entitlements).set({ subscriptionEndedAt: new Date('2026-03-10T11:00:00Z') })
     expect(await billingPortal(db, withPaystack(stripe), { userId: 'ann', now, origin })).toBeNull()
+  })
+})
+
+describe('a subscription that Stripe has not ended', () => {
+  // first period 03-10 to 04-10, its grace to 04-13, and no renewal ever paid
+  const lapsed = new Date('2026-04-20T12:00:00Z')
+  const pageOf = (at: Date) => plusPage(db, { userId: 'ann', now: at })
+
+  beforeEach(async () => {
+    await send(completed())
+  })
+
+  it('is refused a new checkout, subscription or lifetime, until Stripe ends it', async () => {
+    const { stripe, checkouts } = stubStripe()
+    expect(await hasPlus(db, 'ann', lapsed)).toBe(false)
+    for (const plan of ['monthly', 'lifetime'] as const)
+      await expect(
+        startCheckout(db, stripe, { userId: 'ann', now: lapsed, plan, origin }),
+      ).rejects.toThrow('already have a subscription')
+    expect(checkouts).toEqual([])
+
+    await send(event('customer.subscription.deleted', { id: 'sub_1' }, lapsed), lapsed)
+    await startCheckout(db, stripe, { userId: 'ann', now: lapsed, plan: 'monthly', origin })
+    expect(checkouts).toHaveLength(1)
+  })
+
+  it('is offered for management by the Plus page, and the portal opens it', async () => {
+    const { stripe } = stubStripe()
+    expect(await pageOf(lapsed)).toMatchObject({ plus: false, manage: true })
+    expect(
+      await billingPortal(db, withPaystack(stripe), { userId: 'ann', now: lapsed, origin }),
+    ).toBe(`${origin}/plus?portal=stub`)
+
+    await send(event('customer.subscription.deleted', { id: 'sub_1' }, lapsed), lapsed)
+    expect(await pageOf(lapsed)).toMatchObject({ manage: false })
+  })
+
+  it('is cancelled at Stripe when its player deletes the account, once, and not again once ended', async () => {
+    const { stripe, cancelled } = stubStripe()
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', lapsed)
+    expect(cancelled).toEqual(['sub_1'])
+
+    await send(event('customer.subscription.deleted', { id: 'sub_1' }, lapsed), lapsed)
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', lapsed)
+    expect(cancelled).toEqual(['sub_1'])
+  })
+
+  it('stays not ended through a refund and through a chargeback, which end Plus only', async () => {
+    await send(event('charge.refunded', { id: 'ch_1', invoice: 'in_1', refunded: true }))
+    expect(await hasPlus(db, 'ann', now)).toBe(false)
+    expect(await pageOf(now)).toMatchObject({ plus: false, manage: true })
+
+    const { stripe } = stubStripe()
+    stripe.invoiceOf = async () => 'in_1'
+    await stripeWebhook(
+      db,
+      signed(event('charge.dispute.created', { charge: 'ch_1', payment_intent: 'pi_1' })),
+      now,
+      stripe,
+    )
+    expect(await pageOf(now)).toMatchObject({ manage: true })
+    expect((await db.select().from(entitlements))[0]?.subscriptionEndedAt).toBeNull()
+  })
+
+  it('is marked ended by customer.subscription.deleted, at the event time', async () => {
+    await send(event('customer.subscription.deleted', { id: 'sub_1' }, lapsed), lapsed)
+    expect((await db.select().from(entitlements))[0]?.subscriptionEndedAt).toEqual(lapsed)
   })
 })
 
