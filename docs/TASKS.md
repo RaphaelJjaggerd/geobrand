@@ -2220,9 +2220,9 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 6.2 Stripe checkout and webhook: monthly, yearly, lifetime; the `payments` table, writes to it and `entitlements`, idempotent; revenue (US cents) and Plus buys in the nightly rollup; the Stripe setup command; the checkout amount from the price settings (inline `price_data`)
 - Read: PRD §3.7, §3.3, §3.10
-- Done when: Integration: running the setup command twice (Stripe stubbed) creates the product once; after a price change made through the admin Settings screen (not `saveSettings` called directly) the next checkout session carries the new amount; a replayed webhook creates one entitlement; deleting a user keeps their payments with no user; a non-dollar payment rolls up in US cents. Runtime (end-to-end, Stripe stubbed): a checkout completed through a signed test webhook (a test secret, not a real key) unlocks the archive.
+- Done when: Integration: running the setup command twice (Stripe stubbed) creates the product once; after a price change made through the admin Settings screen (not `saveSettings` called directly) the next checkout session carries the new amount; a replayed webhook creates one entitlement; deleting a user keeps their payments with no user; a non-dollar payment rolls up in US cents. Runtime (end-to-end, Stripe stubbed): a checkout completed through a signed test webhook (a test secret, not a real key) unlocks the archive. Close-out (added by the advisor, 2026-12-12; the minors of both returns): the setup test counts the stub's `createProduct` calls and a second run makes none; a renewal payment does not add to Plus buys; the checkout session is card only (`payment_method_types`), so no delayed payment can be dropped; the log names §3.7 for the fixed product id and the payment intent as deviations and the PRD wording is corrected; the log names §3.3 for the rollup using the rate at run time; the `RENEWAL_GRACE_DAYS` comment says a cancelled subscription's end relies on `customer.subscription.deleted`. Not this card: refusing a second subscription while the first is alive at Stripe, which is 6.2a.
 - Status: todo
-- Retries: 2
+- Retries: 0
 - Log:
   2026-12-11: from 5.G (5.4 review): `Plus.tsx:106-108` works out `saving(page.plans)` twice; compute once while editing that page.
   2026-12-11: owner: no real Stripe keys for now; build against a stub and move the real keys and the real check to the launch checklist (8.7). Key precondition removed.
@@ -2252,6 +2252,17 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] The [minor]s from the first return are still open and listed as "Not done": the setup test does not count `createProduct` calls, `plusBuys` counts renewals, the rate is the rate now instead of the rate on the day, async payment events are not handled, and the §3.7 deviations (product id, charge id) are not logged. Do them while the card is open again.
   Standards:
   - none.
+  Advised: 2026-12-12: split. 6.2's own criteria were met at the first review; both returns asked for a subscription rule the card never stated (no second subscription while the first is alive at Stripe), and both attempts read "alive" from `activeUntil`, which only says how long Plus lasts. That rule is now 6.2a with its own criterion and record; 6.2 keeps the minors as a close-out and its second [must] is not to be raised against it again.
+
+## 6.2a A Stripe subscription that has not ended: one record of it, read by checkout, the Plus page, the billing portal and account deletion
+- Read: PRD §3.7, §3.3
+- Done when: Integration with signed sample events: with a first period of 03-10 to 04-10 and no renewal, a subscription checkout on 04-20 is refused; after `customer.subscription.deleted` it is allowed; on 04-20 `plusPage` offers Manage subscription and `billingPortal` opens that subscription; deleting that account on 04-20 cancels the subscription at Stripe first; a subscription that has ended is not cancelled again and is not the one the portal opens (6.3's tests still pass); a refund or a chargeback ends Plus and leaves the subscription not ended. The record is a new column on `entitlements`, listed in §3.3's changes table. Runtime: the Plus page of a player whose Plus has lapsed while the subscription is not ended, viewed at phone and web, with the `Logs/screens/` files named in the log.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-12: advisor, from the two 6.2 returns. "The subscription is alive at Stripe" and "the player has Plus" are two facts: `activeUntil` (with the 3-day grace) answers only the second. Keep the first as its own record on the entitlement, set when `customer.subscription.deleted` arrives and by nothing else, and make `runningSubscriptions` (`src/shared/db/plus.ts`) read it in place of `activeUntil > now`; `startCheckout` then refuses on it. This also closes the second return's first [minor] (an account deleted while `past_due` cancels nothing).
+  2026-12-12: advisor: Paystack rows have no end event handled yet (6.4 ignores `subscription.disable`). Keep the old rule for Paystack refs here, and add a dated "from 6.2a" line to 6.4's Log asking it to set the same record. Add a line to 8.7: in the Stripe dashboard, a subscription whose retries all fail is cancelled (not left `past_due` or `unpaid`), or the player can never buy again without the portal.
+  2026-12-12: advisor: open decisions to log, not to block on: whether a lifetime purchase is also refused while a subscription is not ended (the return asked only for subscriptions; refusing it too avoids paying twice), and the words the player sees when refused.
 
 ## 6.3 Stripe billing portal and subscription lifecycle (renew, cancel, expire), refunds and chargebacks (refunds issued in the Stripe dashboard, OQ10)
 - Read: PRD §3.7, §3.3
