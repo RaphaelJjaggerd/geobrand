@@ -23,9 +23,12 @@ test('a free player watches the test ad and gets the hint', async ({ page, brows
   await setFlagAsOwner(browser, testInfo, 'Ads', true)
   try {
     await spendFreeHint(page)
+    // spend part of the entry's 30 s first, so a restart is told from the old deadline
+    const timer = page.getByRole('timer', { name: 'Seconds left' })
+    await expect(timer).toHaveText(/^(2[0-6]|1\d|\d)$/, { timeout: 15_000 })
     await hintButton(page).click()
     const sheet = page.getByRole('dialog', { name: 'Out of free hints' })
-    await sheet.getByRole('button', { name: 'Watch an ad for a hint' }).click()
+    await sheet.getByRole('button', { name: 'Watch a short ad for a hint' }).click()
 
     await expect(page.getByRole('dialog', { name: 'Test ad' })).toBeVisible()
     await expect(page.getByTestId('hint')).toHaveCount(0)
@@ -37,6 +40,8 @@ test('a free player watches the test ad and gets the hint', async ({ page, brows
       },
     )
     await expect(page.getByRole('dialog', { name: 'Test ad' })).toBeHidden()
+    // the reward restarted the clock: a full 30 s, not what was left (D17)
+    await expect(timer).toHaveText(/^(30|29)$/)
   } finally {
     await setFlagAsOwner(browser, testInfo, 'Ads', false)
   }
@@ -47,7 +52,7 @@ test('closing the ad early gives no hint', async ({ page, browser }, testInfo) =
   try {
     await spendFreeHint(page)
     await hintButton(page).click()
-    await page.getByRole('button', { name: 'Watch an ad for a hint' }).click()
+    await page.getByRole('button', { name: 'Watch a short ad for a hint' }).click()
     await page
       .getByRole('dialog', { name: 'Test ad' })
       .getByRole('button', { name: 'Close ad' })
@@ -78,7 +83,7 @@ test('a Plus player is never offered an ad', async ({ page, browser }, testInfo)
     await hintButton(page).click()
     await expect(page.getByTestId('hint')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Watch an ad for a hint' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Watch a short ad for a hint' })).toHaveCount(0)
   } finally {
     await setFlagAsOwner(browser, testInfo, 'Ads', false)
   }

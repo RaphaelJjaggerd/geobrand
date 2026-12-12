@@ -422,8 +422,8 @@ export function PlayScreen({
       <Sheet open={outOfHints} title="Out of free hints" onClose={() => setOutOfHints(false)}>
         <p>You get one free hint a round. Plus gives you as many as you like.</p>
         {adsAllowed && (
-          <Button data-testid="watch-ad" onClick={watchAd}>
-            Watch an ad for a hint
+          <Button look="sun" data-testid="watch-ad" onClick={watchAd}>
+            Watch a short ad for a hint
           </Button>
         )}
         <Button look="primary" onClick={() => void navigate({ to: '/plus' })}>

@@ -147,10 +147,10 @@ test('Play: the out-of-hints sheet with the ad offer, and the test ad', async ({
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByRole('list', { name: 'Progress' })).toContainText('2: playing')
     await page.getByRole('button', { name: 'Hint', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Watch an ad for a hint' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Watch a short ad for a hint' })).toBeVisible()
     await shoot(page, testInfo, 'play-ad-offer')
 
-    await page.getByRole('button', { name: 'Watch an ad for a hint' }).click()
+    await page.getByRole('button', { name: 'Watch a short ad for a hint' }).click()
     await expect(page.getByRole('dialog', { name: 'Test ad' })).toBeVisible()
     await shoot(page, testInfo, 'play-ad')
   } finally {

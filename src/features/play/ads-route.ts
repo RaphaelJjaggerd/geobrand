@@ -1,12 +1,15 @@
 // POST /api/ads/reward (PRD §3.5, OQ12): the browser's reward event, with the one-time token.
 import { createServerOnlyFn } from '@tanstack/react-start'
+import { z } from 'zod'
 
 import { auth } from '~/features/account'
 import { db } from '~/shared/db/client'
 import { now } from '~/shared/platform/clock'
 
-import { BAD_REWARD } from './inputs'
+import { AD_CAP, BAD_REWARD } from './inputs'
 import { grantAdReward } from './plays.server'
+
+const REFUSALS = [BAD_REWARD, AD_CAP]
 
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -18,8 +21,10 @@ export const adsRewardResponse = createServerOnlyFn(async (request: Request) => 
   try {
     return reply(200, await grantAdReward(db(), { userId: session.user.id, now: now() }, body))
   } catch (error) {
-    // the message is one of the fixed refusals, or a bad body: nothing else leaves the server
-    const message = error instanceof Error ? error.message : BAD_REWARD
-    return reply(400, { error: message.length < 80 ? message : BAD_REWARD })
+    // only the fixed refusals (and a bad body) leave the server; anything else is a 500
+    const message = error instanceof Error ? error.message : ''
+    if (REFUSALS.includes(message)) return reply(400, { error: message })
+    if (error instanceof z.ZodError) return reply(400, { error: BAD_REWARD })
+    throw error
   }
 })
