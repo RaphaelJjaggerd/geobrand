@@ -57,12 +57,19 @@ beforeEach(async () => {
     { id: 'ann', name: 'Ann', email: 'ann@example.com' },
     { id: 'guest', name: 'Guest', email: 'guest@guest.invalid', isAnonymous: true },
   ])
-  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01' } })
+  // the owner's Paystack flag is on, as it is once the keys are in
+  await db
+    .insert(settings)
+    .values({ id: 1, json: { round1Date: '2026-03-01', flags: { paystack: true } } })
   clearSettingsCache()
 })
 
 const savePrices = (prices: typeof KES_PRICES) =>
-  adminActions.saveSettings(db, owner, { ...DEFAULT_SETTINGS, prices })
+  adminActions.saveSettings(db, owner, {
+    ...DEFAULT_SETTINGS,
+    flags: { ...DEFAULT_SETTINGS.flags, paystack: true },
+    prices,
+  })
 
 /** Paystack's `data` for a successful transaction. */
 const data = (over: Record<string, unknown> = {}) => ({

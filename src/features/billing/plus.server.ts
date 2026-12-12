@@ -18,7 +18,7 @@ export async function plusPage(
   { userId, now }: { userId: string; now: Date },
   country: string | null = null,
 ) {
-  const { prices, practicePerDay } = await readSettings(db)
+  const { prices, practicePerDay, flags } = await readSettings(db)
   // a plan with no price in the currency is not on sale
   const offer = (currency: 'USD' | 'KES') =>
     PLUS_PLANS.flatMap((id) => {
@@ -35,8 +35,10 @@ export async function plusPage(
     // the free amounts the perks set Plus against
     practicePerDay,
     archiveDays: FREE_ARCHIVE_DAYS,
+    // Paystack is offered only while the owner's flag is on; off, there is Stripe and no switch
+    paystack: flags.paystack,
     // the provider shown first; the player can switch to the other
-    provider: providerFor(country),
+    provider: flags.paystack ? providerFor(country) : ('stripe' as const),
     // amounts in the smallest unit of the currency
     offers: {
       stripe: { currency: 'USD' as const, plans: offer('USD') },

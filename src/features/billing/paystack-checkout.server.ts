@@ -36,6 +36,10 @@ export async function startPaystackCheckout(
     origin: string
   },
 ) {
+  if (!(await readSettings(db)).flags.paystack) throw new Error('Paystack is not on')
+  // the server function checks this too; a pass (M-Pesa is parked) is refused whoever calls
+  if (!(PAYSTACK_CHECKOUT_PLANS as readonly string[]).includes(plan))
+    throw new Error('That plan is not on sale')
   const [who] = await db
     .select({ guest: user.isAnonymous, email: user.email })
     .from(user)

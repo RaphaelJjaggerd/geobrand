@@ -95,16 +95,44 @@ test('a Plus price typed on the Settings screen is the price the Plus page shows
     else
       await db`update settings set json = jsonb_set(json, '{prices}', ${db.json(prices)}) where id = 1`
     await db.end()
+    // the server keeps what it read for 5 s; saving the restored values clears that, so the
+    // next spec does not see $3.99
+    await save(String((prices as { monthly?: { USD?: number } } | null)?.monthly?.USD ?? 299))
   }
 })
 
-test('the switch on the plans page changes the provider shown, and back', async ({ page }) => {
-  await open(page)
-  await page.goto('/plus')
-  // no country is known in this run, so Stripe is the one shown first
-  await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
-  await page.getByRole('button', { name: 'Pay with Paystack instead' }).click()
-  await expect(page.getByText('You pay on Paystack’s secure page.')).toBeVisible()
-  await page.getByRole('button', { name: 'Pay with Stripe instead' }).click()
-  await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
+test('the switch on the plans page appears with the Paystack flag, and changes the provider shown, and back', async ({
+  page,
+  request,
+}) => {
+  // saving on the Settings screen clears the server's settings cache, so each change is seen at once
+  const setFlag = async (on: boolean) => {
+    await page.goto('/admin/settings')
+    const flag = page.getByLabel('Paystack', { exact: true })
+    // typing before React takes over is lost, so click until the save holds
+    await expect(async () => {
+      await flag.setChecked(on)
+      await page.getByRole('button', { name: 'Save settings' }).click()
+      await expect(page.getByRole('status')).toHaveText('Saved.', { timeout: 1000 })
+    }).toPass()
+  }
+  await signInAsOwner(page, request)
+  try {
+    // the flag is off by default: Stripe only, no switch
+    await setFlag(false)
+    await page.goto('/plus')
+    await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
+    await expect(page.getByRole('button', { name: /instead$/ })).toHaveCount(0)
+
+    await setFlag(true)
+    await page.goto('/plus')
+    // no country is known in this run, so Stripe is the one shown first
+    await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
+    await page.getByRole('button', { name: 'Pay with Paystack instead' }).click()
+    await expect(page.getByText('You pay on Paystack’s secure page.')).toBeVisible()
+    await page.getByRole('button', { name: 'Pay with Stripe instead' }).click()
+    await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
+  } finally {
+    await setFlag(false)
+  }
 })

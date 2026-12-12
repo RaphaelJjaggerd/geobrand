@@ -3,6 +3,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import type { Provider } from '~/core/plus'
 import { ensureGuest, SignInSheet, useAccount } from '~/features/account'
 import { Button, IconButton } from '~/shared/ui/Button'
 import { CloseIcon } from '~/shared/ui/icons'
@@ -50,7 +51,7 @@ export function Plus() {
   // the middle plan is the one the prototype has chosen
   const [chosen, setChosen] = useState<string>()
   // the provider the player switched to; until then the one their country gets
-  const [switched, setSwitched] = useState<'stripe' | 'paystack'>()
+  const [switched, setSwitched] = useState<Provider>()
   const [account] = useAccount()
   const [asking, setAsking] = useState(false)
   const [toast, showToast] = useToast()
@@ -161,7 +162,7 @@ export function Plus() {
                   ? 'Your subscription has not ended. Open it to update your card.'
                   : `You pay on ${providerNames[provider]}’s secure page.`}
             </p>
-            {!page.plus && !page.manage && (
+            {page.paystack && !page.plus && !page.manage && (
               <Button
                 look="plain"
                 onClick={() => setSwitched(provider === 'stripe' ? 'paystack' : 'stripe')}

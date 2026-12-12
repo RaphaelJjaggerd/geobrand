@@ -27,6 +27,9 @@ export async function startCheckout(
   stripe: StripeApi,
   { userId, now, plan, origin }: { userId: string; now: Date; plan: StripePlan; origin: string },
 ) {
+  // a pass (M-Pesa is parked) is refused whoever calls
+  if (!(STRIPE_PLANS as readonly string[]).includes(plan))
+    throw new Error('That plan is not on sale')
   const [who] = await db.select({ guest: user.isAnonymous }).from(user).where(eq(user.id, userId))
   // a purchase is never tied to a guest session that could be lost
   if (!who || who.guest) throw new Error('Create an account first')
