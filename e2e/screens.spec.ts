@@ -130,6 +130,13 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
     await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible()
     await shoot(page, testInfo, shot)
   }
+
+  // the entry editor: an existing entry, opened from an Entries row
+  await nav.getByRole('link', { name: 'Entries', exact: true }).click()
+  await page.getByRole('rowheader').getByRole('link').first().click()
+  await expect(page.getByRole('heading', { level: 1, name: /^Edit / })).toBeVisible()
+  // screen: /admin/_panel/entry/$id
+  await shoot(page, testInfo, 'admin-entry')
 })
 
 test('Plus for a subscriber, with its Manage subscription button', async ({ page }, testInfo) => {

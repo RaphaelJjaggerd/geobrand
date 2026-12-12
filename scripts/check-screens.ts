@@ -9,8 +9,6 @@ const EXEMPT: Record<string, string> = {
     'dev-only page, hidden in production (src/features/dev); not a screen a player sees',
   '/dev/ui':
     'dev-only UI gallery, hidden in production (src/features/dev); not a screen a player sees',
-  '/admin/_panel/entry/$id':
-    'reached only from an Entries row, so it needs a seeded entry; no shot yet',
 }
 
 const shots = new Set(

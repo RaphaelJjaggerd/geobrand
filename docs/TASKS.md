@@ -2548,7 +2548,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 7.0c A check that every screen has a screenshot case
 - Read: PRD §3.12
 - Done when: `scripts/check-screens.ts`, run by `verify.sh` as `screens`, fails when a page route under `src/routes` (not `api`, not layouts) is named in neither `e2e/screens.spec.ts` (a `// screen: <route>` line beside its shot) nor an exempt list in the script that gives each exemption a reason. It was seen failing by adding a route file. The routes that have no shot today get a case or a reasoned exemption. Runtime: `bash scripts/smoke.sh e2e/screens.spec.ts` passes at phone and web.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-12: from 6.G: the screen standard was returned on 6.2, 6.3, 6.6 and 6.7. `verify.sh` cannot read a card log (it runs before the log is written), so this guards the part a script can see: a new screen with no shot. A changed screen's log line stays a review check, and the Phase 7 screen cards now name the `Logs/screens/` files in their done criteria.
@@ -2561,6 +2561,7 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `e2e/screens.spec.ts:106-115`: the nine admin markers sit in a comment block and do not come from the loop's list. If an item is removed from the loop array, its marker still passes the check. Possible duplicated code: the routes are written once as markers and again as nav labels. The log names the "a marker alone satisfies" gap as a wish. A loop over `[route, label, shot]` with one marker per row would keep the two in step.
   - [minor] `scripts/check-screens.ts:29`, `:31`: only `*.tsx` is globbed, and any file with a folder of the same name is treated as a layout. A page route in a `.ts` file, or a page that also has child routes (it renders at its own path and wraps the children), would be skipped without a word. Neither exists today.
   - [minor] The log says it opened two of the new shots and that "the other new shots were not opened". This card adds shots, not screens, so the §3.12 screen standard does not strictly apply. The reviewer opened four of them, listed above.
+  2026-12-12 (retry 1): Fixed the [must]. The entry editor was exempt with a reason that was wrong (the route also opens `/admin/entry/new`, and seeded entries are listed on the Entries screen). Removed the `/admin/_panel/entry/$id` exemption from `scripts/check-screens.ts`; the admin test in `e2e/screens.spec.ts` now opens the first Entries row after the nav loop, asserts the `Edit <name>` heading, and shoots `admin-entry` with the `// screen: /admin/_panel/entry/$id` marker. Seen failing: removed that marker line, the check exited 1 and named the route; restored. `bash scripts/smoke.sh e2e/screens.spec.ts` passed 18 at phone and web; `pnpm format`; `bash scripts/verify.sh` passes. Viewed `Logs/screens/phone-admin-entry.png` and `web-admin-entry.png`: Edit 3M with the form and globe, nothing cut off at 390 px. The row is the first listed (3M), not a named entry. Minors left: the nine-marker comment block, the `.tsx`-only glob and the layout rule (none occur today). Stubs: none. Wishes: none.
 
 ## 7.1 Rooms host check: is TanStack Start (Nitro) WebSocket support stable? Write the findings into OQ4 and offer `/decide`
 - Read: PRD §3.8
