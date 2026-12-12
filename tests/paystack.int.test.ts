@@ -199,6 +199,84 @@ describe('the webhook', () => {
     expect(await db.select().from(entitlements)).toEqual([])
   })
 
+  /** Runs `work` with the two secret variables set as given ('' is how a host's env editor holds "unset"). */
+  async function withSecrets(
+    webhookSecret: string | undefined,
+    secretKey: string | undefined,
+    work: () => Promise<void>,
+  ) {
+    const before = [process.env.PAYSTACK_WEBHOOK_SECRET, process.env.PAYSTACK_SECRET_KEY]
+    const put = (name: string, value: string | undefined) =>
+      value === undefined ? delete process.env[name] : (process.env[name] = value)
+    put('PAYSTACK_WEBHOOK_SECRET', webhookSecret)
+    put('PAYSTACK_SECRET_KEY', secretKey)
+    try {
+      await work()
+    } finally {
+      put('PAYSTACK_WEBHOOK_SECRET', before[0])
+      put('PAYSTACK_SECRET_KEY', before[1])
+    }
+  }
+
+  it('refuses a legacy signature made under the empty key while the webhook secret is real', async () => {
+    const { paystack } = paystackWithSubscription()
+    const body = event('charge.success', data())
+    await withSecrets(SECRET, '', async () => {
+      const response = await paystackWebhook(db, signedLegacy(body, ''), now, paystack)
+      expect(response.status).toBe(400)
+    })
+    expect(await db.select().from(entitlements)).toEqual([])
+  })
+
+  it('refuses a timed signature made under the empty key while the secret key is real', async () => {
+    const { paystack } = paystackWithSubscription()
+    const body = event('charge.success', data())
+    await withSecrets('', SECRET_KEY, async () => {
+      const response = await paystackWebhook(db, signed(body, ''), now, paystack)
+      expect(response.status).toBe(400)
+    })
+    expect(await db.select().from(entitlements)).toEqual([])
+  })
+
+  it('answers 503 when both secrets are empty', async () => {
+    const { paystack } = paystackWithSubscription()
+    await withSecrets('', '', async () => {
+      const response = await paystackWebhook(
+        db,
+        signed(event('charge.success', data()), ''),
+        now,
+        paystack,
+      )
+      expect(response.status).toBe(503)
+    })
+  })
+
+  it('takes an event carrying both headers on the legacy one when only the secret key is set, and on the timed one when the webhook secret is set', async () => {
+    const body = event('charge.success', data())
+    const both = (timedSecret: string, legacySecret: string) => {
+      const text = JSON.stringify(body)
+      const timed = signed(body, timedSecret).headers.get('paystack-signature')!
+      const legacy = signedLegacy(body, legacySecret).headers.get('x-paystack-signature')!
+      return new Request('https://geobrand.test/api/paystack/webhook', {
+        method: 'POST',
+        headers: { 'paystack-signature': timed, 'x-paystack-signature': legacy },
+        body: text,
+      })
+    }
+    // only the secret key: the timed header cannot be checked, the legacy one is good
+    await withSecrets(undefined, SECRET_KEY, async () => {
+      const { paystack } = paystackWithSubscription()
+      const response = await paystackWebhook(db, both('anything', SECRET_KEY), now, paystack)
+      expect(response.status).toBe(200)
+    })
+    // the webhook secret is set: the timed header is good, the legacy one is not looked at
+    await withSecrets(SECRET, SECRET_KEY, async () => {
+      const { paystack } = paystackWithSubscription()
+      const response = await paystackWebhook(db, both(SECRET, 'unrelated'), now, paystack)
+      expect(response.status).toBe(200)
+    })
+  })
+
   it('accepts the new signature inside 300 seconds, and the legacy one signed with the secret key', async () => {
     const { paystack } = paystackWithSubscription()
     const body = event('charge.success', data())

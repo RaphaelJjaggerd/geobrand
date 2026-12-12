@@ -211,16 +211,19 @@ export async function paystackWebhook(
   now: Date,
   paystack: PaystackApi = paystackApi(),
 ) {
-  const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET
-  const secretKey = process.env.PAYSTACK_SECRET_KEY
+  // an empty variable is how a host holds "unset": read each once, so '' is absent everywhere below
+  const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET || undefined
+  const secretKey = process.env.PAYSTACK_SECRET_KEY || undefined
   if (!webhookSecret && !secretKey) return new Response('Paystack is not set up', { status: 503 })
   const body = await request.text()
   const timed = request.headers.get('paystack-signature')
   const legacy = request.headers.get('x-paystack-signature')
-  // the new header is signed with the webhook secret, the legacy one with the secret key
-  const valid = timed
-    ? webhookSecret !== undefined && validTimedSignature(body, timed, webhookSecret, now)
-    : secretKey !== undefined && validPaystackSignature(body, legacy, secretKey)
+  // the webhook secret, when set, checks the timed header; otherwise the secret key checks the
+  // legacy one (Paystack sends both while the account has both)
+  const valid =
+    webhookSecret && timed !== null
+      ? validTimedSignature(body, timed, webhookSecret, now)
+      : secretKey !== undefined && validPaystackSignature(body, legacy, secretKey)
   if (!valid) return new Response('Bad signature', { status: 400 })
   try {
     await handlePaystackEvent(db, paystack, JSON.parse(body), now)
