@@ -2427,7 +2427,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 6.7 Admin Payments log; grant and revoke Plus by hand (`admin` provider, OQ7)
 - Read: PRD §3.9
 - Done when: Integration: a grant shows in `isPlus` and the audit log; revoke ends it. Runtime (end-to-end): the owner grants and revokes through the Payments screen, not by a direct action call
-- Status: in-progress
+- Status: done
 - Retries: 1
 - Log:
   2026-12-11: from 4.7: a player's page (`features/admin/Player.tsx`) does not show entitlements yet (§3.9 Players). Show them here, with grant and revoke.
@@ -2442,6 +2442,9 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Tests seen failing are logged as "three ways at once, 4 of 7 failed" and not one line per test. Three tests and the e2e were never seen failing. The reviewer checked the three (above). This is the third card in a row (6.6 twice) with this gap.
   - [minor] Possible primitive obsession: `Player.tsx:34` writes out `'monthly' | 'yearly' | 'lifetime'` instead of `PlusGrant['kind']` from `inputs.ts`. This is the same kind of finding as the `'USD' | 'KES'` one on 6.6.
   - [minor] Possible duplicated code: `plusState` (`payments.server.ts:22-34`) and `playerPlus` (`:81-102`) select the same entitlement columns and map `activeUntil` to ISO the same way. `playerPlus` also returns `createdAt`, which nothing reads (speculative).
+
+  2026-12-12: Retry after the review (appended after the Review block). Fixed the [must]: `e2e/screens.spec.ts` has a new test, "Admin: the Payments log with a row, and a player page with a Plus row", that makes an account, inserts a payment, signs the owner in, and shoots `Logs/screens/{phone,web}-admin-payments.png` (row showing) and `{phone,web}-admin-player-plus.png` (Plus row with Revoke and the three Give buttons). I viewed all four. Web: both fine. Phone: the player page is fine; the Payments table is wider than 390 px, so the columns after Provider are cut off in the shot (the table scrolls sideways; not changed, no criterion on it). §3.12: the prototype has no admin, so no departure to log. The old per-test screenshots in `admin-payments.spec.ts` were removed (the screens spec replaces them, and the Payments one was of the empty filter). Minors fixed: `revokePlus` refuses a Plus that has already ended ("That Plus has already ended"), no audit row; `Player.tsx` uses `PlusGrant['kind']`; `playerPlus` and `plusState` share `plusRows` and `playerPlus` no longer returns `createdAt` (nothing read it; newest first is now by id). Not done: the e2e still inserts its payment with SQL, because a signed Paystack webhook would also give that player Plus and the test starts from "No Plus."; the screens spec uses the same insert.
+    Tests seen failing: the new ended-revoke test failed (1 of 8) with the `isPlus` check commented out, passed restored. The screens test was not run against broken code (it asserts the rows and buttons are there before each shot). The first attempt's seen-failing lines stand; I did not re-break them. verify passes; `bash scripts/smoke.sh e2e/admin-payments.spec.ts e2e/screens.spec.ts -g "Admin|grants and revokes"` 4 passed (phone, web). Decisions: none left open by the PRD. Stubs: none. Wish: the 6.G gate's `verify.sh` check for a screen change with no `Logs/screens/` file named.
 
 ## 6.G Phase 6 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
