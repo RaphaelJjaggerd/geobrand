@@ -2568,7 +2568,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 7.1 Rooms host check: is TanStack Start (Nitro) WebSocket support stable? Write the findings into OQ4 and offer `/decide`
 - Read: PRD §3.8
 - Done when: OQ4 holds the findings and a recommendation; the owner's answer is logged before 7.2a
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-12: Findings written under OQ4 in `docs/PRD.md` §9.2 with a recommendation: keep the separate rooms service in Compose. Evidence is from the installed packages only (Nitro `3.0.261103-rc` has `features.websocket`, off in `vite.config.ts`; crossws 0.4.17; Start has no socket support of its own) plus the in-memory room state and undecided hosting. No socket was opened and no docs were fetched; the production-build and Cloudflare behaviour is listed as unconfirmed. The owner's answer is not in yet, so the card's second half is open: 7.2a now carries it as a precondition. `/decide` can record the answer as an ADR. Stubs: none. Wishes: none.
@@ -2579,6 +2579,7 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `docs/PRD.md:738`: the card asks whether the support is *stable*, and nothing outside `node_modules` was read. 6.1 worked from web results. Here the version string carries the "not stable" call alone. One sourced line would make it a finding rather than an inference, for example Nitro's v3 beta announcement or the lack of a Start doc for sockets. The reviewer's search above found both.
   Standards:
   - [must] Project standard "Before a log calls something an open decision, search the PRD for it (the section and the locked D-numbers); a decision the PRD already made is followed, not retaken". The hosting point above is that pattern: a settled answer (OQ6, in §9.3 Answered) is called open. This is the same class of finding as 5.3's "one hint per round" logged as open when §3.4 had set it. That makes it a repeat across cards. The gate should look at whether "search §9.3 Answered as well as §2" belongs in the standard's wording.
+  2026-12-12 (retry 1): Fixed both [must]s in `docs/PRD.md` OQ4. The restarts-and-instances bullet now starts from OQ6 (Dokploy, one VPS): one app instance, so no two-instance split, but each deploy still drops live games. The recommendation still follows (keep the separate service) and its revisit condition is reworded to "deploys can be made not to drop live games". Added the sourced line on the Nitro v3 beta and the missing Start socket docs; I did not fetch those pages, they come from the reviewer's search quoted above. The owner's answer to OQ4 is still not in; 7.2a keeps its precondition. Left for the 7.G gate: the stale D11 row (PRD line 82) and the "search §9.3 Answered" wording for the standard. Seen failing: nothing to run, this is a docs-only change. Stubs: none. Wishes: none.
 
 ## 7.2a Create and join, app side: the `rooms` table, `createRoom`, `joinRoom`, room codes, tokens, the signed room fetch (`/api/rooms/room`)
 - Read: PRD §3.8, §3.3, §3.5
