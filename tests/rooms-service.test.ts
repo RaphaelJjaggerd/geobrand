@@ -47,7 +47,7 @@ const round: RoundEntry[] = [0, 1, 2, 3, 4].map((n) => ({
 
 function start(
   app: Partial<App> = {},
-  options: { now?: () => number; size?: number; emptyMs?: number } = {},
+  options: { now?: () => number; size?: number; emptyMs?: number; awayMs?: number } = {},
 ) {
   const left: string[] = []
   const results: { id: number; standings: StandingRow[] }[] = []
@@ -58,6 +58,7 @@ function start(
     revealMs: 50,
     now: options.now,
     emptyMs: options.emptyMs,
+    awayMs: options.awayMs,
     app: {
       fetchRoom: async (id) =>
         id === room.id ? { ...room, size: options.size ?? room.size } : null,
@@ -507,6 +508,34 @@ describe('room rules', () => {
     await cal.until((p) => p.length === 2)
     expect(hosts(cal)).toEqual(['Bea'])
     expect(hosts(bea)).toEqual(['Bea'])
+  })
+
+  it('hands the host role on when the host is away for good, and not for a short drop', async () => {
+    const { url } = await start({}, { awayMs: 300 })
+    const ann = connect(url, token('u1', 'Ann', 'host'))
+    await ann.until((p) => p.length === 1)
+    const bea = connect(url, token('u2', 'Bea', 'player'))
+    await bea.until((p) => p.length === 2)
+
+    // a short drop: back before the time, still the host
+    ann.ws.close()
+    await bea.until((p) => p.some((x) => !x.connected))
+    const back = connect(url, token('u1', 'Ann', 'host'))
+    await back.until((p) => p.length === 2 && p.every((x) => x.connected))
+    await new Promise((r) => setTimeout(r, 450))
+    expect(hosts(bea)).toEqual(['Ann'])
+
+    // closed for good: Bea becomes the host and can start; Ann coming back is not host again
+    back.ws.close()
+    await bea.until(() => hosts(bea).includes('Bea'))
+    expect(hosts(bea)).toEqual(['Bea'])
+    const again = connect(url, token('u1', 'Ann', 'host'))
+    await again.until((p) => p.length === 2 && p.every((x) => x.connected))
+    expect(hosts(again)).toEqual(['Bea'])
+    bea.ws.send(JSON.stringify({ type: 'start' }))
+    await vi.waitFor(() => expect(bea.messages.some((m) => m.type === 'entry')).toBe(true), {
+      timeout: 2000,
+    })
   })
 
   it('closes a room that has been empty, through the app, and not one someone came back to', async () => {

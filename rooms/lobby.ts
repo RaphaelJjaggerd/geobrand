@@ -5,6 +5,8 @@ import type { LobbyState, Seat } from '../src/core/rooms-wire.ts'
 
 export class Lobby {
   private seats = new Map<string, Seat>()
+  /** When each away seat's connection dropped. */
+  private awaySince = new Map<string, number>()
   /** A game is running. */
   playing = false
 
@@ -16,25 +18,48 @@ export class Lobby {
 
   /** The player takes their seat, or comes back to the one they had. */
   join(id: string, nickname: string, host: boolean) {
-    // a seat that was handed the host role keeps it when its token still says player
-    this.seats.set(id, {
-      id,
-      nickname,
-      host: host || this.seats.get(id)?.host === true,
-      connected: true,
-    })
+    const had = this.seats.get(id)
+    // A seat keeps its role whatever the token says: a seat handed the host role keeps it, and a
+    // host whose role was handed on does not take it back. A new seat is host only when its token
+    // says so and no one else holds the role.
+    const hosted = had ? had.host : host && !this.hasHost
+    this.seats.set(id, { id, nickname, host: hosted, connected: true })
+    this.awaySince.delete(id)
   }
 
-  /** A dropped connection: the seat stays. */
-  drop(id: string) {
+  /** A dropped connection: the seat stays, with the time it went away. */
+  drop(id: string, at: number) {
     const seat = this.seats.get(id)
-    if (seat) seat.connected = false
+    if (!seat) return
+    seat.connected = false
+    this.awaySince.set(id, at)
+  }
+
+  private get hasHost() {
+    return [...this.seats.values()].some((seat) => seat.host)
+  }
+
+  /**
+   * A host away for `afterMs` or more passes the role to the first connected seat (a host who
+   * closed the tab never comes back to leave). Returns whether the role moved.
+   */
+  handOn(at: number, afterMs: number) {
+    const host = [...this.seats.values()].find((seat) => seat.host)
+    if (!host || host.connected) return false
+    const since = this.awaySince.get(host.id)
+    if (since === undefined || at - since < afterMs) return false
+    const next = [...this.seats.values()].find((seat) => seat.connected)
+    if (!next) return false
+    host.host = false
+    next.host = true
+    return true
   }
 
   /** A player who left for good. */
   leave(id: string) {
     const was = this.seats.get(id)
     this.seats.delete(id)
+    this.awaySince.delete(id)
     // the host role passes to the next seat, in the order they sat (§3.8)
     if (was?.host) {
       const next = this.seats.values().next().value

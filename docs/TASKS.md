@@ -2785,7 +2785,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 7.G Phase 7 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all six steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 1
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -2842,6 +2842,9 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - [minor] Possible: `roomOfTwo` now takes two optional callbacks by position, so the drop case passes `undefined` for `choose` (`e2e/rooms.spec.ts:100`). An options object would read better if a third hook comes.
   Recurring: this is not a repeated `[must]`. It is a gate sweep that dropped a user-hit defect for a reason that does not cover it. 6.G's return was also for the sweep, for omissions there. 8.G should check each dropped item's reason against the defect, not just against its frequency.
+  2026-12-12: retry. Fixed the `[must]`: a host whose seat stays away passes the role on. `rooms/lobby.ts`: `drop(id, at)` records when a seat went away; `handOn(at, afterMs)` gives the role to the first connected seat when the host has been away `afterMs` or more; `join` now keeps a seat's role whatever the token says, so a host whose role was handed on does not take it back, and a new seat is host only when no one else holds the role. `rooms/service.ts`: new `awayMs` option (default 60 s, past the browser's retries of about 40 s); a drop starts a timer that calls `handOn`, and `handOn` also runs on every join (covers the case where nobody was connected when the time ran out). The app's `rooms.hostId` is not changed by this: it is read only for the token's role at a join, which `join` now guards, and `leaveResponse` passes the role on from `hostId`; a hand-on host who then leaves is handed on by the service's lobby (the next seat) while the app's `hostId` stays the first host. Decision: the service is the one source of who hosts a live room, so I did not add a signed call to the app. Closed-tab case covered; the reason the sweep gave (a short drop comes back) is now true only for a drop under 60 s, which the new test shows. Also fixed the `Lobby.tsx` minors: `tries` resets on the first message, not on open (a service that accepts and closes with 1011 no longer retries without limit), and when the tries run out `gone` is set, so the screen reads "This room is no longer open here." instead of freezing.
+  Decisions: (1) 7.4's Play again notice: weighed again and left. Nothing breaks, the notice is an alert for screen readers, and moving it needs a screen change and screenshots this card does not otherwise touch; logged, no card. (2) The `leave` while a retry waits keeps the seat (the view unmounts at once, so no retry fires and no leave is sent): not fixed; the seat then shows Away, and the host hand-on above covers a host who does this; a non-host's seat stays Away until the room closes. Rare, no test. (3) `roomOfTwo` positional callbacks: not changed (no third hook yet). Stubs: none. Wishes: a "Reconnecting..." indicator (already logged); the host hand-on's `awayMs` shown on the screen is not wanted.
+  Tests, each seen failing: service "hands the host role on when the host is away for good, and not for a short drop" (`handOn` made to return false at once: failed, the host stayed Ann). Not mutated: the `Lobby.tsx` retry changes (the tries reset on first message and `gone` after the last try have no test; the existing drop case passes). `pnpm format`; `bash scripts/verify.sh` passed; `bash scripts/smoke.sh e2e/rooms.spec.ts` 22 passed. No screenshots: no screen's look changed.
 
 # Phase 8: M8 ads and launch
 

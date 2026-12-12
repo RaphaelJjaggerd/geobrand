@@ -45,11 +45,15 @@ export function createService(options: {
   now?: () => number
   /** How long a room may stand empty before it closes; tests shorten it. */
   emptyMs?: number
+  /** How long a host's seat may be away before the role passes on; tests shorten it. */
+  awayMs?: number
 }): Server {
   const { secret, app } = options
   const revealMs = options.revealMs ?? 8000
   const now = options.now ?? Date.now
   const emptyMs = options.emptyMs ?? 30 * 60_000
+  // longer than the browser's retries (about 40 s), so a short drop never moves the role
+  const awayMs = options.awayMs ?? 60_000
   // loaded at start, so an image without the map fails at once, not at the first score
   const geo = loadGeo(options.mapDir)
   const mapCheck = geo.hit(51.5, -0.12)?.c ?? null
@@ -253,6 +257,8 @@ export function createService(options: {
         sockets.get(token.user)?.close(CLOSE.replaced, 'Joined from elsewhere')
         sockets.set(token.user, socket)
         lobby.join(token.user, token.nickname, token.role === 'host')
+        // a host who has been away too long and nobody was there to take over from
+        lobby.handOn(Date.now(), awayMs)
         tell(live)
         watch(live)
         // someone who comes back to a running game is shown where it is
@@ -299,7 +305,11 @@ export function createService(options: {
           // a connection that was taken over leaves the seat to its new one
           if (left || sockets.get(token.user) !== socket) return
           sockets.delete(token.user)
-          lobby.drop(token.user)
+          lobby.drop(token.user, Date.now())
+          // a host who does not come back passes the role on; the browser's retries take about 40 s
+          setTimeout(() => {
+            if (rooms.get(lobby.id) === live && lobby.handOn(Date.now(), awayMs)) tell(live)
+          }, awayMs).unref()
           tell(live)
           watch(live)
           live.game?.check()

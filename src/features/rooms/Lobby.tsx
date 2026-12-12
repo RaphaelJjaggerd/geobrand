@@ -75,15 +75,18 @@ export function useRoom(joined: Joined | null) {
     const connect = () => {
       const ws = new WebSocket(url)
       socket.current = ws
-      ws.onopen = () => {
+      ws.onmessage = (event) => {
+        // the first message, not the open: the service accepts a socket before it has the room
         tries = 0
+        onMessage(event)
       }
-      ws.onmessage = onMessage
       ws.onclose = (event) => {
         if (over || socket.current !== ws) return
         // closed by the service for a reason: the room is not there, or this seat was taken over
         if (event.code >= 4000) setGone(true)
-        else if (!left.current && tries < RECONNECT_TRIES) {
+        else if (!left.current) {
+          // out of tries: say so, not a frozen screen
+          if (tries >= RECONNECT_TRIES) return setGone(true)
           tries += 1
           timer = setTimeout(connect, Math.min(1000 * tries, 5000))
         }
