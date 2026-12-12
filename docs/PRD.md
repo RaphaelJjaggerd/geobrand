@@ -743,6 +743,7 @@ Still open (answered by the card that researches them):
 - Not confirmed: whether the pinned RC's upgrade handler holds up under Start's server entry in a production build (`.output/server/index.mjs`) and behind Cloudflare; both need a spike.
 **Recommendation.** Keep the separate rooms service in Compose (§3.8, 7.2b as written). The RC status, the restart on every deploy and the in-memory state all count against folding it into the app, and the spec's signed server-to-server calls already assume two services. One VPS does not change this: it removes the two-instance split, not the restart. Revisit only if a spike on the production build shows sockets stable and deploys can be made not to drop live games.
 ➡️ Owner's answer is the precondition for 7.2a; log it in 7.2a's card with a date. Offer: `/decide` can record it as an ADR.
+✅ **Owner's answer (2026-12-12):** separate rooms service in Compose, as recommended.
 
 ### 9.3 Answered (2026-12-07)
 

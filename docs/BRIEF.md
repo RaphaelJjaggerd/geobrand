@@ -42,6 +42,8 @@ friends, rewarded-ad hints and a super-admin.
 
 - M-Pesa passes (2026-12-12): parked until after launch; card 6.5 parked, 6.6 builds the provider choice without them.
 
+- OQ4 rooms (2026-12-12): a separate rooms service in Compose, not inside the app.
+
 ## Facts found while reading (not decisions)
 - The prototype play-through passes on all three layouts (phone frame 46/46, web 46/46, phone 44/44). One step is timing-flaky in the test script itself (the ad-hint wait), not in the app.
 - `entries.json`: 1,326 entries, 100 countries, 96 with a founding place. Tiers: 320 world famous, 474 well known, 532 local heroes. Athletes 746, brands 580.

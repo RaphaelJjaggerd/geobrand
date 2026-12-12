@@ -2592,7 +2592,10 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-12: blocked, waiting for: the owner's answer to OQ4 (PRD §9.2), logged here with a date. No dated sign-off line in this Log yet.
   2026-12-11: from 4.1a: Today's Play friends asks a guest to sign in. In the prototype the ask is on Start a room (`rooms.js:34`), and joining needs no account: move the ask to the create-room button.
+  2026-12-12: owner: OQ4 answered. Keep the separate rooms service in Compose (§3.8, 7.2b as written), as 7.1 recommends. Revisit only if a spike on the production build shows sockets stable inside the app and deploys stop dropping live games.
+
 
 ## 7.2b The rooms service and the lobby: the service and its Dockerfile (in Compose unless OQ4 says otherwise), lobby with live player list and invite link
 - Read: PRD §3.8, §3.11, §4
