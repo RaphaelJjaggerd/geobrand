@@ -56,10 +56,14 @@ test.describe('with rooms on', () => {
         await expect(players).toHaveCount(2)
         await expect(players.first()).toContainText('Host')
         await expect(players.nth(1)).toContainText('Bea')
+        await expect(players.nth(1)).toContainText('Ready')
       }
 
       // the invite link opens the join with the code filled in
-      const link = await page.getByTestId('invite-link').innerText()
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+      await page.getByRole('button', { name: 'Copy invite link' }).click()
+      await expect(page.getByRole('status')).toHaveText('Invite link copied')
+      const link = await page.evaluate(() => navigator.clipboard.readText())
       expect(link).toMatch(/\/rooms\?join=/)
       const third = await friend.newPage()
       await third.goto(link)

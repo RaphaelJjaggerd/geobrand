@@ -44,8 +44,9 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
   }
 
   const tell = (live: Live) => {
-    const message = JSON.stringify(live.lobby.state())
-    for (const socket of live.sockets.values()) socket.send(message)
+    const state = live.lobby.state()
+    // each browser is also told which seat is its own
+    for (const [user, socket] of live.sockets) socket.send(JSON.stringify({ ...state, you: user }))
   }
 
   const http = createServer((request, response) => {
@@ -77,6 +78,8 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
     open(token.room)
       .then(async (live) => {
         if (!live) return socket.close(CLOSE.noRoom, 'No such room')
+        // dropped while the room was being fetched: no seat for a dead connection
+        if (socket.readyState !== WebSocket.OPEN) return
         const { lobby, sockets } = live
         // one connection a seat: a second one takes it over
         sockets.get(token.user)?.close(CLOSE.replaced, 'Joined from elsewhere')
@@ -85,6 +88,7 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
         tell(live)
 
         let left = false
+        let leaving = false
         const handle = async (text: string) => {
           let message: unknown
           try {
@@ -93,9 +97,16 @@ export function createService(options: { secret: string; app: App; mapDir?: stri
             return
           }
           if (typeof message !== 'object' || message === null || !('type' in message)) return
-          if (message.type !== 'leave' || left) return
+          if (message.type !== 'leave' || leaving) return
+          leaving = true
+          try {
+            await app.postLeave(token.room, token.user)
+          } catch (failure) {
+            // the seat stays, so the player is not shown as gone; another leave may try again
+            leaving = false
+            throw failure
+          }
           left = true
-          await app.postLeave(token.room, token.user)
           lobby.leave(token.user)
           if (sockets.get(token.user) === socket) sockets.delete(token.user)
           tell(live)

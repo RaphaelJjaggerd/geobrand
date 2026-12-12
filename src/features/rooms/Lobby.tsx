@@ -2,17 +2,18 @@
 // link and the players, live from the rooms service.
 import { useEffect, useRef, useState } from 'react'
 
+import { lobbyMessage, type LobbyMessage } from '~/core/rooms-wire'
 import { Button } from '~/shared/ui/Button'
 import { Panel } from '~/shared/ui/Panel'
+import { Row } from '~/shared/ui/Row'
+import { Toast } from '~/shared/ui/Toast'
+import { useToast } from '~/shared/ui/useToast'
 
 export type Joined = { code: string; token: string; wsUrl: string }
 
-type Seat = { id: string; nickname: string; host: boolean; connected: boolean }
-type State = { code: string; size: number; players: Seat[] }
-
 /** The room's live state from the service, and a way to say "I leave" before the view closes. */
 export function useRoom(joined: Joined | null) {
-  const [state, setState] = useState<State | null>(null)
+  const [state, setState] = useState<LobbyMessage | null>(null)
   const [gone, setGone] = useState(false)
   const socket = useRef<WebSocket | null>(null)
 
@@ -25,8 +26,8 @@ export function useRoom(joined: Joined | null) {
     const ws = new WebSocket(url)
     socket.current = ws
     ws.onmessage = (event) => {
-      const message = JSON.parse(String(event.data)) as State & { type: string }
-      if (message.type === 'lobby') setState(message)
+      const message = lobbyMessage.safeParse(JSON.parse(String(event.data)))
+      if (message.success) setState(message.data)
     }
     ws.onclose = (event) => {
       // closed by the service for a reason: the room is not there, or this seat was taken over
@@ -53,52 +54,64 @@ export function Lobby({
   gone,
 }: {
   joined: Joined
-  state: State | null
+  state: LobbyMessage | null
   gone: boolean
 }) {
-  const [copied, setCopied] = useState(false)
+  const [toast, showToast] = useToast()
   const link = `${window.location.origin}/rooms?join=${encodeURIComponent(joined.code)}`
 
   const copy = () => {
-    void navigator.clipboard?.writeText(link).then(() => setCopied(true))
+    const done = navigator.clipboard?.writeText(link)
+    if (!done) return showToast(`Copy this link:\n${link}`)
+    done.then(
+      () => showToast('Invite link copied'),
+      () => showToast(`Copy this link:\n${link}`),
+    )
   }
 
   return (
     <>
-      <Panel className="grid gap-1 p-4 text-center" data-testid="in-room">
+      <Panel className="grid justify-items-center gap-1 p-4 text-center" data-testid="in-room">
         <span className="text-sm">Room code</span>
         <b className="text-[34px] font-extrabold tracking-tight" data-testid="room-code">
           {joined.code}
         </b>
-        <span className="text-sm break-all" data-testid="invite-link">
-          {link}
-        </span>
-        <Button look="sun" onClick={copy}>
-          {copied ? 'Copied' : 'Copy invite link'}
+        <Button look="small" onClick={copy}>
+          Copy invite link
         </Button>
       </Panel>
-      <Panel className="grid gap-2 p-4">
-        <b className="text-lg">
-          Players{state ? ` (${state.players.length} of ${state.size})` : ''}
-        </b>
-        {gone ? (
-          <span className="text-sm">This room is no longer open here.</span>
-        ) : !state ? (
-          <span className="text-sm">Connecting…</span>
-        ) : (
-          <ul className="grid gap-1" data-testid="players">
-            {state.players.map((player) => (
-              <li key={player.id} className="flex items-center justify-between gap-2">
-                <span className="font-bold">{player.nickname}</span>
-                <span className="text-sm">
-                  {player.host ? 'Host' : ''}
-                  {player.connected ? '' : ' (away)'}
+      <h2 className="text-lg font-extrabold">
+        Players{state ? ` ${state.players.length} of ${state.size}` : ''}
+      </h2>
+      {gone ? (
+        <p className="text-sm">This room is no longer open here.</p>
+      ) : !state ? (
+        <p className="text-sm">Connecting…</p>
+      ) : (
+        <ul className="flex flex-col gap-2" data-testid="players">
+          {state.players.map((player) => (
+            <li key={player.id}>
+              <Row
+                you={player.id === state.you}
+                title={`${player.nickname}${player.id === state.you ? ' (you)' : ''}`}
+                lead={
+                  <span
+                    aria-hidden="true"
+                    className="grid size-8 flex-none place-items-center rounded-full border-3 border-ink bg-paper font-extrabold"
+                  >
+                    {player.nickname.charAt(0).toUpperCase()}
+                  </span>
+                }
+              >
+                <span className="rounded-full border-3 border-ink bg-paper px-2.5 text-xs font-bold">
+                  {player.host ? 'Host' : player.connected ? 'Ready' : 'Away'}
                 </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+              </Row>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Toast message={toast} />
     </>
   )
 }

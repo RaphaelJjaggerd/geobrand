@@ -1,15 +1,7 @@
 // A room's players in memory (PRD §3.8). A dropped connection keeps its seat, shown as away;
 // only a leave takes the seat away. The timer, entries and scoring come in 7.3.
 
-export type Seat = { id: string; nickname: string; host: boolean; connected: boolean }
-
-/** What every browser in the room is told whenever it changes. */
-export type LobbyState = {
-  type: 'lobby'
-  code: string
-  size: number
-  players: Seat[]
-}
+import type { LobbyState, Seat } from '../src/core/rooms-wire.ts'
 
 export class Lobby {
   private seats = new Map<string, Seat>()

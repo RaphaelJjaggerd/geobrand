@@ -51,6 +51,7 @@ function connect(url: string, token: string) {
   const client = {
     ws,
     players: [] as Names,
+    you: '',
     code: 0,
     lobby: new Promise<void>(() => {}),
     closed: new Promise<number>((resolve) =>
@@ -72,7 +73,9 @@ function connect(url: string, token: string) {
       }),
   }
   ws.on('message', (data) => {
-    client.players = JSON.parse(data.toString()).players
+    const message = JSON.parse(data.toString())
+    client.players = message.players
+    client.you = message.you
   })
   return client
 }
@@ -89,6 +92,15 @@ describe('the lobby', () => {
       { nickname: 'Bea', host: false },
     ])
     expect(await host.until((players) => players.length === 2)).toEqual(seen)
+  })
+
+  it('tells each browser which seat is its own', async () => {
+    const { url } = await start()
+    const host = connect(url, token('u1', 'Ann', 'host'))
+    const friend = connect(url, token('u2', 'Bea', 'player'))
+    await friend.until((players) => players.length === 2)
+    await host.until((players) => players.length === 2)
+    expect([host.you, friend.you]).toEqual(['u1', 'u2'])
   })
 
   it('keeps the seat of a dropped connection, and gives it back to the same player', async () => {
