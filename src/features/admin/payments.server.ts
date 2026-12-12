@@ -19,8 +19,8 @@ const DAY = 86_400_000
 const GRANT_DAYS = { monthly: 30, yearly: 365 } as const
 
 /** What the audit log keeps of a user's Plus: no email, so deleting an account leaves none. */
-const plusState = async (tx: Db, userId: string) => {
-  const rows = await tx
+const plusRows = (tx: Db, userId: string) =>
+  tx
     .select({
       id: entitlements.id,
       kind: entitlements.kind,
@@ -30,8 +30,12 @@ const plusState = async (tx: Db, userId: string) => {
     .from(entitlements)
     .where(eq(entitlements.userId, userId))
     .orderBy(entitlements.id)
-  return rows.map((row) => ({ ...row, activeUntil: row.activeUntil?.toISOString() ?? null }))
-}
+
+const plusState = async (tx: Db, userId: string) =>
+  (await plusRows(tx, userId)).map((row) => ({
+    ...row,
+    activeUntil: row.activeUntil?.toISOString() ?? null,
+  }))
 
 async function mustBeUser(db: Db, id: string) {
   const [row] = await db.select({ id: user.id }).from(user).where(eq(user.id, id))
@@ -80,25 +84,14 @@ export const paymentActions = {
   /** A player's Plus rows, newest first, and whether each still gives Plus. */
   async playerPlus(db: Db, caller: AdminCaller, input: { id: string }) {
     requireAdmin(caller)
-    const rows = await db
-      .select({
-        id: entitlements.id,
-        kind: entitlements.kind,
-        provider: entitlements.provider,
-        activeUntil: entitlements.activeUntil,
-        createdAt: entitlements.createdAt,
-      })
-      .from(entitlements)
-      .where(eq(entitlements.userId, input.id))
-      .orderBy(desc(entitlements.createdAt), desc(entitlements.id))
-    return rows.map((row) => ({
-      id: row.id,
-      kind: row.kind,
-      provider: row.provider,
-      activeUntil: row.activeUntil?.toISOString() ?? null,
-      active: isPlus([row], caller.now),
-      createdAt: row.createdAt.toISOString(),
-    }))
+    const rows = await plusRows(db, input.id)
+    return rows
+      .map((row) => ({ ...row, active: isPlus([row], caller.now) }))
+      .map(({ activeUntil, ...row }) => ({
+        ...row,
+        activeUntil: activeUntil?.toISOString() ?? null,
+      }))
+      .reverse()
   },
 
   /** Gives a player Plus with no payment behind it: a gift, or a refund made good. */
@@ -129,11 +122,17 @@ export const paymentActions = {
     requireAdmin(caller)
     const { id } = input
     const [row] = await db
-      .select({ userId: entitlements.userId, provider: entitlements.provider })
+      .select({
+        userId: entitlements.userId,
+        provider: entitlements.provider,
+        kind: entitlements.kind,
+        activeUntil: entitlements.activeUntil,
+      })
       .from(entitlements)
       .where(eq(entitlements.id, id))
     if (!row) throw new Error('No such Plus')
     if (row.provider !== 'admin') throw new Error('Only a Plus given by hand can be revoked here')
+    if (!isPlus([row], caller.now)) throw new Error('That Plus has already ended')
     await audited(db, caller, {
       action: 'plus.revoke',
       target: `user ${row.userId}`,

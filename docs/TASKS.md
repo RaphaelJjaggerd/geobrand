@@ -2427,7 +2427,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 6.7 Admin Payments log; grant and revoke Plus by hand (`admin` provider, OQ7)
 - Read: PRD §3.9
 - Done when: Integration: a grant shows in `isPlus` and the audit log; revoke ends it. Runtime (end-to-end): the owner grants and revokes through the Payments screen, not by a direct action call
-- Status: todo
+- Status: in-progress
 - Retries: 1
 - Log:
   2026-12-11: from 4.7: a player's page (`features/admin/Player.tsx`) does not show entitlements yet (§3.9 Players). Show them here, with grant and revoke.

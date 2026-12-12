@@ -83,6 +83,20 @@ describe('Plus by hand', () => {
     expect(await hasPlus(db, 'ann', now)).toBe(true)
   })
 
+  it('refuses to revoke a Plus that has already ended, and writes no audit row', async () => {
+    await db.insert(entitlements).values({
+      userId: 'ann',
+      kind: 'monthly',
+      provider: 'admin',
+      activeUntil: day(1),
+    })
+
+    await expect(adminActions.revokePlus(db, owner, { id: 1 })).rejects.toThrow('already ended')
+    expect(await db.select().from(auditLog)).toEqual([])
+    const [row] = await db.select().from(entitlements)
+    expect(row!.activeUntil).toEqual(day(1))
+  })
+
   it("lists a player's Plus with whether each still counts", async () => {
     await adminActions.grantPlus(db, owner, { userId: 'ann', kind: 'lifetime' })
     await adminActions.revokePlus(db, owner, { id: 1 })

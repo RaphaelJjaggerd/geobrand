@@ -33,7 +33,6 @@ test('the owner grants and revokes Plus by hand, and the Payments log lists a pa
   await expect(page.getByRole('row', { name: new RegExp(email) })).toContainText('299.00 KES')
   await page.getByLabel('Provider').selectOption('stripe')
   await expect(page.getByRole('cell', { name: email })).toHaveCount(0)
-  await page.screenshot({ path: testInfo.outputPath('admin-payments.png'), fullPage: true })
 
   await page.getByRole('link', { name: 'Players' }).click()
   await page.getByLabel('Search by email or nickname').fill(name)
@@ -43,7 +42,6 @@ test('the owner grants and revokes Plus by hand, and the Payments log lists a pa
 
   await page.getByRole('button', { name: 'For life' }).click()
   await expect(page.getByText('lifetime by admin, for life')).toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath('admin-player-plus.png'), fullPage: true })
 
   await page.getByRole('button', { name: 'Revoke' }).click()
   await expect(page.getByText(/lifetime by admin, until .* \(ended\)/)).toBeVisible()

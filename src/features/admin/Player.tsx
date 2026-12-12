@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '~/shared/ui/Button'
 
 import { adminDeletePlayer, adminGrantPlus, adminRevokePlus, adminSetPlayerBan } from './functions'
+import type { PlusGrant } from './inputs'
 
 const route = getRouteApi('/admin/_panel/player/$id')
 
@@ -31,7 +32,7 @@ export function Player() {
       await router.invalidate()
     })
 
-  const grant = (kind: 'monthly' | 'yearly' | 'lifetime') =>
+  const grant = (kind: PlusGrant['kind']) =>
     change(async () => {
       await adminGrantPlus({ data: { userId: player.id, kind } })
       await router.invalidate()

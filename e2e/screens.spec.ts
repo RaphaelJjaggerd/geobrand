@@ -2,9 +2,12 @@
 // (not committed) so a builder and a reviewer can open them. Each test asserts the screen it
 // shoots is showing, so a screenshot is never of the wrong thing.
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import postgres from 'postgres'
 
+import { makeAccount } from './make-account'
 import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
+import { signInAsOwner } from './sign-in-as-owner'
 import { open, sheet } from './sign-in-by-link'
 
 async function shoot(page: Page, testInfo: TestInfo, name: string) {
@@ -102,4 +105,42 @@ test('Plus for a subscriber whose Plus lapsed but whose subscription has not end
   await expect(page.getByRole('button', { name: 'Get Plus' })).toBeDisabled()
   await expect(page.getByText('Your subscription has not ended.')).toBeVisible()
   await shoot(page, testInfo, 'plus-lapsed-subscriber')
+})
+
+test('Admin: the Payments log with a row, and a player page with a Plus row', async ({
+  page,
+  playwright,
+  baseURL,
+}, testInfo) => {
+  const name = `screens-${testInfo.project.name}-${Date.now()}`
+  const email = `${name}@example.com`
+  const player = await playwright.request.newContext({ baseURL })
+  await makeAccount(player, email, new URL(baseURL!).origin)
+  const owner = await playwright.request.newContext({ baseURL })
+  await signInAsOwner(page, owner)
+
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    await sql`insert into payments (user_id, provider, provider_ref, amount, currency, kind, status)
+      select id, 'paystack', ${name}, 29900, 'KES', 'yearly', 'refunded' from "user" where email = ${email}`
+  } finally {
+    await sql.end()
+  }
+
+  await page.getByRole('link', { name: 'Payments' }).click()
+  await page.getByLabel('Status').selectOption('refunded')
+  await page.getByLabel('Provider').selectOption('paystack')
+  await expect(page.getByRole('cell', { name: email })).toBeVisible()
+  await shoot(page, testInfo, 'admin-payments')
+
+  await page.getByRole('link', { name: 'Players' }).click()
+  await page.getByLabel('Search by email or nickname').fill(name)
+  await page.getByRole('button', { name: 'Search' }).click()
+  await page.getByRole('link', { name: email }).click()
+  await page.getByRole('button', { name: 'For life' }).click()
+  await expect(page.getByText('lifetime by admin, for life')).toBeVisible()
+  await shoot(page, testInfo, 'admin-player-plus')
+
+  await player.dispose()
+  await owner.dispose()
 })
