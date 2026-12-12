@@ -164,10 +164,11 @@ async function reversed(
 const ended = z.object({ subscription_code: z.string() })
 
 /**
- * A subscription that will not renew (`subscription.not_renew`, `subscription.disable`): it is
- * marked ended, so it no longer counts as running. Plus is not touched: `activeUntil` is already
- * the end of the period paid for. The pages show no payload for these events; `subscription_code`
- * is the field this reads, to be checked at launch (8.7).
+ * A subscription Paystack has disabled (`subscription.disable`): it is marked ended, so it no
+ * longer counts as running. Plus is not touched: `activeUntil` is already the end of the period
+ * paid for. `subscription.not_renew` is not this: it is cancel-at-period-end, and the player can
+ * turn the subscription back on, so it is accepted and ignored. The pages show no payload for
+ * these events; `subscription_code` is the field this reads, to be checked at launch (8.7).
  */
 async function stoppedRenewing(db: Db, data: unknown, at: Date) {
   const { subscription_code: code } = ended.parse(data)
@@ -197,14 +198,14 @@ export async function handlePaystackEvent(db: Db, paystack: PaystackApi, body: u
     const paid = refund.parse(data)
     if (paid.status === 'processed')
       await reversed(db, paid.transaction_reference, 'refunded', at, paid.amount)
-  } else if (type === 'subscription.not_renew' || type === 'subscription.disable') {
+  } else if (type === 'subscription.disable') {
     await stoppedRenewing(db, data, at)
   } else if (type === 'charge.dispute.create') {
     await reversed(db, dispute.parse(data).transaction.reference, 'disputed', at)
   }
 }
 
-/** The route's work: 503 with no secret set, 400 for a bad signature or body, else 200. */
+/** The route's work: 503 with no secret set, 401 for a bad signature, 400 for a bad body, else 200. */
 export async function paystackWebhook(
   db: Db,
   request: Request,
@@ -224,7 +225,7 @@ export async function paystackWebhook(
     webhookSecret && timed !== null
       ? validTimedSignature(body, timed, webhookSecret, now)
       : secretKey !== undefined && validPaystackSignature(body, legacy, secretKey)
-  if (!valid) return new Response('Bad signature', { status: 400 })
+  if (!valid) return new Response('Bad signature', { status: 401 })
   try {
     await handlePaystackEvent(db, paystack, JSON.parse(body), now)
   } catch (error) {

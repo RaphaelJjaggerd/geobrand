@@ -21,8 +21,8 @@ export const entitlements = pgTable(
     providerRef: text('provider_ref'),
     // null = lifetime
     activeUntil: at('active_until'),
-    // when Stripe said the subscription is over (`customer.subscription.deleted`), set by
-    // nothing else: `activeUntil` says how long Plus lasts, this says whether the provider
+    // when the provider said the subscription is over (Stripe's `customer.subscription.deleted`,
+    // Paystack's `subscription.disable`), set by nothing else: `activeUntil` says how long Plus lasts, this says whether the provider
     // still has a subscription that can charge the player. Null for a one-off and a grant
     subscriptionEndedAt: at('subscription_ended_at'),
     createdAt: createdAt(),

@@ -21,7 +21,7 @@ export async function hasPlus(
  * The subscriptions a user has that can still charge them, newest period first. A Stripe one
  * runs until `customer.subscription.deleted` marks it ended, whatever `activeUntil` says: a
  * refund, a chargeback or a card that keeps failing ends Plus and leaves it running. A
- * Paystack one is marked ended by `subscription.disable` or `subscription.not_renew`.
+ * Paystack one is marked ended by `subscription.disable`.
  */
 export async function runningSubscriptions(
   db: PostgresJsDatabase<Record<string, unknown>>,

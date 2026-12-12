@@ -493,7 +493,7 @@ describe('a player whose first subscription ended and who subscribed again', () 
     const urls: string[] = []
     const { stripe } = stubStripe()
     const spy = { ...stripe, portalUrl: async (id: string) => (urls.push(id), 'https://x.test') }
-    await billingPortal(db, withPaystack(spy), { userId: 'ann', now, origin })
+    await billingPortal(db, withPaystack(spy), { userId: 'ann', origin })
     expect(urls).toEqual(['sub_new'])
   })
 
@@ -506,7 +506,7 @@ describe('a player whose first subscription ended and who subscribed again', () 
   it('has nothing to manage once the running one has ended', async () => {
     const { stripe } = stubStripe()
     await db.update(entitlements).set({ subscriptionEndedAt: new Date('2026-03-10T11:00:00Z') })
-    expect(await billingPortal(db, withPaystack(stripe), { userId: 'ann', now, origin })).toBeNull()
+    expect(await billingPortal(db, withPaystack(stripe), { userId: 'ann', origin })).toBeNull()
   })
 })
 
@@ -536,9 +536,9 @@ describe('a subscription that Stripe has not ended', () => {
   it('is offered for management by the Plus page, and the portal opens it', async () => {
     const { stripe } = stubStripe()
     expect(await pageOf(lapsed)).toMatchObject({ plus: false, manage: true })
-    expect(
-      await billingPortal(db, withPaystack(stripe), { userId: 'ann', now: lapsed, origin }),
-    ).toBe(`${origin}/plus?portal=stub`)
+    expect(await billingPortal(db, withPaystack(stripe), { userId: 'ann', origin })).toBe(
+      `${origin}/plus?portal=stub`,
+    )
 
     await send(event('customer.subscription.deleted', { id: 'sub_1' }, lapsed), lapsed)
     expect(await pageOf(lapsed)).toMatchObject({ manage: false })
@@ -600,11 +600,9 @@ describe('the billing portal', () => {
   it('gives a subscriber Stripe’s page, and a player with none nothing', async () => {
     const { stripe } = stubStripe()
     await send(completed())
-    expect(await billingPortal(db, withPaystack(stripe), { userId: 'ann', now, origin })).toBe(
+    expect(await billingPortal(db, withPaystack(stripe), { userId: 'ann', origin })).toBe(
       `${origin}/plus?portal=stub`,
     )
-    expect(
-      await billingPortal(db, withPaystack(stripe), { userId: 'owner', now, origin }),
-    ).toBeNull()
+    expect(await billingPortal(db, withPaystack(stripe), { userId: 'owner', origin })).toBeNull()
   })
 })

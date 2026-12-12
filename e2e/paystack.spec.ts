@@ -74,7 +74,7 @@ test('a payment completed through a signed webhook unlocks the archive', async (
       headers: { 'paystack-signature': signature },
     })
 
-  expect((await post(sign('not_the_secret'))).status()).toBe(400)
+  expect((await post(sign('not_the_secret'))).status()).toBe(401)
   await page.reload()
   await expect(row()).toContainText('Plus')
 

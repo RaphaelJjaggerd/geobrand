@@ -58,7 +58,7 @@ export async function subscriptionOf(db: Db, userId: string) {
 export async function billingPortal(
   db: Db,
   providers: { stripe: StripeApi; paystack: PaystackApi },
-  { userId, origin }: { userId: string; now: Date; origin: string },
+  { userId, origin }: { userId: string; origin: string },
 ) {
   const running = await subscriptionOf(db, userId)
   if (!running) return null

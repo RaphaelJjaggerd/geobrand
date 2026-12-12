@@ -3,7 +3,7 @@
 import { createHmac } from 'node:crypto'
 
 import { eq, sql } from 'drizzle-orm'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_SETTINGS } from '~/core/settings'
 import { cancelSubscriptionWith } from '~/features/account/cancel-subscription.server'
@@ -18,7 +18,12 @@ import { hasPlus, runningSubscriptions } from '~/shared/db/plus'
 import { entitlements, payments, settings, user } from '~/shared/db/schema'
 import { clearSettingsCache } from '~/shared/db/settings'
 import { databaseUrl } from '~/shared/db/url'
-import { parseCharge, stubPaystack, type PaystackCharge } from '~/shared/platform/paystack'
+import {
+  parseCharge,
+  paystackApi,
+  stubPaystack,
+  type PaystackCharge,
+} from '~/shared/platform/paystack'
 import { stubStripe } from '~/shared/platform/stripe'
 
 const db = createDb(databaseUrl())
@@ -186,7 +191,7 @@ describe('starting a checkout', () => {
 })
 
 describe('the webhook', () => {
-  it('refuses a wrong secret and a missing signature, and writes nothing', async () => {
+  it('answers 401 to a wrong secret and a missing signature, and writes nothing', async () => {
     const { paystack } = paystackWithSubscription()
     const body = event('charge.success', data())
     const none = new Request('https://geobrand.test/x', { method: 'POST', body: '{}' })
@@ -194,7 +199,7 @@ describe('the webhook', () => {
     // the legacy header is signed with the secret key, never with the webhook secret
     const legacyWrong = signedLegacy(body, SECRET)
     for (const request of [signed(body, 'other'), none, stale, legacyWrong])
-      expect((await paystackWebhook(db, request, now, paystack)).status).toBe(400)
+      expect((await paystackWebhook(db, request, now, paystack)).status).toBe(401)
     expect(await db.select().from(payments)).toEqual([])
     expect(await db.select().from(entitlements)).toEqual([])
   })
@@ -223,7 +228,7 @@ describe('the webhook', () => {
     const body = event('charge.success', data())
     await withSecrets(SECRET, '', async () => {
       const response = await paystackWebhook(db, signedLegacy(body, ''), now, paystack)
-      expect(response.status).toBe(400)
+      expect(response.status).toBe(401)
     })
     expect(await db.select().from(entitlements)).toEqual([])
   })
@@ -233,7 +238,7 @@ describe('the webhook', () => {
     const body = event('charge.success', data())
     await withSecrets('', SECRET_KEY, async () => {
       const response = await paystackWebhook(db, signed(body, ''), now, paystack)
-      expect(response.status).toBe(400)
+      expect(response.status).toBe(401)
     })
     expect(await db.select().from(entitlements)).toEqual([])
   })
@@ -390,6 +395,42 @@ describe('what Paystack documents', () => {
     expect(await paystack.subscriptionOf(0, { planCode: 'PLN_1', amount: 1 })).toBeNull()
   })
 
+  it('has the real client list by the integer customer id, skip cancelled and complete ones, and match by plan code, else by amount', async () => {
+    const item = (code: string, status: string, plan: string, amount: number) => ({
+      subscription_code: code,
+      status,
+      amount,
+      email_token: `tok_${code}`,
+      next_payment_date: '2026-04-10T12:00:00.000Z',
+      plan: { plan_code: plan },
+    })
+    const listed = [
+      item('SUB_old', 'cancelled', 'PLN_1', 39_900),
+      item('SUB_done', 'complete', 'PLN_1', 39_900),
+      item('SUB_other', 'active', 'PLN_2', 299),
+      item('SUB_ok', 'active', 'PLN_1', 39_900),
+    ]
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      return new Response(JSON.stringify({ status: true, data: listed }))
+    })
+    try {
+      const real = paystackApi()
+      const byCode = await real.subscriptionOf(7, { planCode: 'PLN_1', amount: 1 })
+      expect(byCode).toMatchObject({ code: 'SUB_ok', emailToken: 'tok_SUB_ok', status: 'active' })
+      expect(byCode?.nextPaymentDate).toEqual(later)
+      expect((await real.subscriptionOf(7, { planCode: null, amount: 299 }))?.code).toBe(
+        'SUB_other',
+      )
+      expect(await real.subscriptionOf(7, { planCode: 'PLN_9', amount: 1 })).toBeNull()
+      // the filter is the customer's number, never the customer code
+      expect(new URL(asked[0]!).searchParams.get('customer')).toBe('7')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('offers Paystack in KES and USD only, and sets up plans for both', async () => {
     const { paystack, created } = stubPaystack()
     const prices = { ...KES_PRICES, monthly: { USD: 299, KES: 39_900, NGN: 500_000 } }
@@ -457,20 +498,39 @@ describe('the subscription lifecycle', () => {
     expect(rows.map((p) => p.providerRef)).toEqual(['ref_1', 'ref_2'])
   })
 
+  it('does not add a payment or move activeUntil for a replayed renewal whose next payment date has since changed', async () => {
+    stub.subscriptions.set('7:PLN_1', subscription(next))
+    await send('charge.success', renewal, later)
+    // Paystack sends ref_2 again after the date has moved on again
+    stub.subscriptions.set('7:PLN_1', subscription(new Date('2026-06-10T12:00:00Z')))
+    await send('charge.success', renewal, later)
+    expect(await db.select().from(entitlements)).toMatchObject([{ activeUntil: next }])
+    expect(await db.select().from(payments)).toHaveLength(2)
+  })
+
   it('ignores a charge that names no checkout and no subscription of ours', async () => {
     await db.delete(entitlements)
     await send('charge.success', renewal)
     expect(await db.select().from(payments)).toHaveLength(1)
   })
 
-  it('keeps Plus to the period end after a cancel, and ends it there', async () => {
+  it('leaves a subscription running after not_renew, and ends it on disable, with Plus kept to the period end', async () => {
     expect(await runningSubscriptions(db, 'ann')).toEqual([{ provider: 'paystack', ref: 'SUB_1' }])
     expect((await send('subscription.not_renew', { subscription_code: 'SUB_1' })).status).toBe(200)
+    // it can still be turned back on at Paystack, so it has not ended
+    expect((await db.select().from(entitlements))[0]?.subscriptionEndedAt).toBeNull()
+    expect(await runningSubscriptions(db, 'ann')).toEqual([{ provider: 'paystack', ref: 'SUB_1' }])
+    const providers = { stripe: stubStripe().stripe, paystack: stub.paystack }
+    expect(await billingPortal(db, providers, { userId: 'ann', origin })).toBe(
+      'https://paystack.test/manage/SUB_1',
+    )
+    await cancelSubscriptionWith(db, providers, 'ann')
+    expect(stub.cancelled).toEqual(['SUB_1'])
+
     expect((await send('subscription.disable', { subscription_code: 'SUB_1' })).status).toBe(200)
     expect(await hasPlus(db, 'ann', new Date('2026-04-09T12:00:00Z'))).toBe(true)
     const [row] = await db.select().from(entitlements)
     expect(row?.activeUntil).toEqual(later)
-    // marked ended once, by the first event
     expect(row?.subscriptionEndedAt).toEqual(now)
     expect(await runningSubscriptions(db, 'ann')).toEqual([])
     expect(await hasPlus(db, 'ann', new Date('2026-04-10T12:00:01Z'))).toBe(false)
@@ -536,7 +596,7 @@ describe('the manage link and deleting an account', () => {
   it('gives a Paystack subscriber Paystack’s manage page', async () => {
     const { paystack } = await subscribed()
     const providers = { stripe: stubStripe().stripe, paystack }
-    expect(await billingPortal(db, providers, { userId: 'ann', now, origin })).toBe(
+    expect(await billingPortal(db, providers, { userId: 'ann', origin })).toBe(
       'https://paystack.test/manage/SUB_1',
     )
   })
