@@ -662,6 +662,18 @@ describe('room rules', () => {
       await startsAnEntry(cy)
       expect(dee.messages.some((m) => m.type === 'entry')).toBe(true)
     })
+
+    it('(7) a fresh room where a guest connects before the creator: the creator, with the host token, hosts and can start', async () => {
+      const { url } = await begin()
+      const bea = seat(url, 2)
+      await bea.until((p) => p.length === 1)
+      expect(hosts(bea)).toEqual(['Bea'])
+      const ann = seat(url, 1)
+      await Promise.all([bea, ann].map((c) => c.until((p) => p.length === 2)))
+      expect(hosts(bea)).toEqual(['Ann'])
+      await startsAnEntry(ann)
+      expect(bea.messages.some((m) => m.type === 'entry')).toBe(true)
+    })
   })
 
   it('closes a room that has been empty, through the app, and not one someone came back to', async () => {

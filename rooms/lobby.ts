@@ -7,6 +7,8 @@ export class Lobby {
   private seats = new Map<string, Seat>()
   /** When each away seat's connection dropped. */
   private awaySince = new Map<string, number>()
+  /** Whether a seat has ever joined with the host token (the room's creator). */
+  private tokenSeen = false
   /** A game is running. */
   playing = false
 
@@ -19,10 +21,13 @@ export class Lobby {
   /** The player takes their seat, or comes back to the one they had. */
   join(id: string, nickname: string, host: boolean) {
     const had = this.seats.get(id)
-    // A seat keeps its role whatever the token says: a seat handed the host role keeps it, and a
-    // host whose role was handed on does not take it back. A new seat is host only when its token
-    // says so and no one else holds the role.
-    const hosted = had ? had.host : host && !this.hasHost
+    // The first host token the lobby ever sees takes the role from whoever holds it, because until
+    // then the role was held only for want of a host. After that a seat keeps what it has: a seat
+    // handed the role keeps it, and a host whose role was handed on does not take it back.
+    const firstToken = host && !this.tokenSeen
+    if (host) this.tokenSeen = true
+    if (firstToken) for (const other of this.seats.values()) other.host = false
+    const hosted = firstToken || (had ? had.host : false)
     this.seats.set(id, { id, nickname, host: hosted, connected: true })
     this.awaySince.delete(id)
     // A lobby with no host (everyone left, then someone joined) gives the role by the one rule.
