@@ -13,8 +13,6 @@ import { MinusIcon, PlusIcon, WholeWorldIcon } from '~/shared/ui/icons'
 export type Pin = { lat: number; lon: number; under: Feature | null }
 export type MapRef = { view: MapView; geo: Geo }
 
-export const LOW_SECONDS = 5
-
 /** What the dock says of the placed pin. */
 export const pinLabel = (pin: Pin | null) => {
   if (!pin) return 'Tap the map to drop a pin'
@@ -31,7 +29,10 @@ const ABOVE_DOCK = 'bottom-[calc(var(--dock-h)+22px+env(safe-area-inset-bottom))
 export function MapShell({
   map,
   onReady,
-  onTap,
+  canPin,
+  onPin,
+  fitWhen,
+  fitKey,
   top,
   dock,
   children,
@@ -39,7 +40,13 @@ export function MapShell({
   /** Set to the view and geo once the map is up. */
   map: RefObject<MapRef | null>
   onReady: () => void
-  onTap: (lat: number, lon: number) => void
+  /** Whether a tap drops a pin now; asked at the tap. */
+  canPin: () => boolean
+  /** A pin was dropped: the shell has drawn it, the screen keeps it. */
+  onPin: (pin: Pin) => void
+  /** The whole world is fitted between the cards when this turns true or `fitKey` changes. */
+  fitWhen: boolean
+  fitKey?: unknown
   /** Floats at the top; taps on it go through to the map except where a child takes them. */
   top: ReactNode
   /** The card at the bottom. */
@@ -51,9 +58,10 @@ export function MapShell({
   const topBox = useRef<HTMLDivElement>(null)
   const dockBox = useRef<HTMLDivElement>(null)
   const modes = useRef<HTMLDivElement>(null)
-  // the map's tap outlives a render, and must reach the screen's latest handler
-  const tapped = useRef(onTap)
-  tapped.current = onTap
+  // the map's tap outlives a render, and must reach the screen's latest handlers
+  const tapped = useRef({ canPin, onPin })
+  tapped.current = { canPin, onPin }
+  const [ready, setReady] = useState(false)
   const [mode, setMode] = useState<MapMode>('globe')
 
   const [options] = useState<MapOptions>(() => ({
@@ -72,7 +80,13 @@ export function MapShell({
         bottom: box.bottom - covered + 10,
       }
     },
-    onTap: (lat, lon) => tapped.current(lat, lon),
+    onTap: (lat, lon) => {
+      const { canPin, onPin } = tapped.current
+      if (!map.current || !canPin()) return
+      const next = { lat, lon, under: map.current.geo.hit(lat, lon) }
+      map.current.view.setMarks({ guess: next, guessF: next.under })
+      onPin(next)
+    },
   }))
 
   // the map buttons sit on the dock, and the map fits between the cards
@@ -85,6 +99,16 @@ export function MapShell({
     observer.observe(topBox.current!)
     return () => observer.disconnect()
   }, [map])
+
+  // the whole world, fitted between the cards once the card is there
+  useEffect(() => {
+    if (!fitWhen || !ready) return
+    const frame = requestAnimationFrame(() => {
+      map.current!.view.measure()
+      map.current!.view.reset()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [fitWhen, fitKey, ready, map])
 
   const switchTo = (next: MapMode) => {
     map.current?.view.setMode(next)
@@ -99,6 +123,7 @@ export function MapShell({
           options={options}
           onReady={(view, geo) => {
             map.current = { view, geo }
+            setReady(true)
             onReady()
           }}
         />

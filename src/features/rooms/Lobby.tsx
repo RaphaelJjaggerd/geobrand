@@ -10,6 +10,7 @@ import {
   type RevealMessage,
 } from '~/core/rooms-wire'
 import type { z } from 'zod'
+import { DayBadge, PillTag } from '~/shared/ui/Badge'
 import { Button } from '~/shared/ui/Button'
 import { Panel } from '~/shared/ui/Panel'
 import { Row } from '~/shared/ui/Row'
@@ -93,6 +94,8 @@ export function Lobby({
   onStart: () => void
 }) {
   const [toast, showToast] = useToast()
+  // the service counts only the seats that are connected
+  const connected = state?.players.filter((p) => p.connected).length ?? 0
   const link = `${window.location.origin}/rooms?join=${encodeURIComponent(joined.code)}`
 
   const copy = () => {
@@ -129,18 +132,9 @@ export function Lobby({
               <Row
                 you={player.id === state.you}
                 title={`${player.nickname}${player.id === state.you ? ' (you)' : ''}`}
-                lead={
-                  <span
-                    aria-hidden="true"
-                    className="grid size-8 flex-none place-items-center rounded-full border-3 border-ink bg-paper font-extrabold"
-                  >
-                    {player.nickname.charAt(0).toUpperCase()}
-                  </span>
-                }
+                lead={<DayBadge>{player.nickname.charAt(0).toUpperCase()}</DayBadge>}
               >
-                <span className="rounded-full border-3 border-ink bg-paper px-2.5 text-xs font-bold">
-                  {player.host ? 'Host' : player.connected ? 'Ready' : 'Away'}
-                </span>
+                <PillTag>{player.host ? 'Host' : player.connected ? 'Ready' : 'Away'}</PillTag>
               </Row>
             </li>
           ))}
@@ -152,13 +146,11 @@ export function Lobby({
         </p>
       )}
       {state && !state.playing && state.players.find((p) => p.id === state.you)?.host && (
-        <Button look="primary" disabled={state.players.length < 2} onClick={onStart}>
+        <Button look="primary" disabled={connected < 2} onClick={onStart}>
           Start the game
         </Button>
       )}
-      {state && state.players.length < 2 && (
-        <p className="text-sm">A game needs at least 2 players.</p>
-      )}
+      {state && connected < 2 && <p className="text-sm">A game needs at least 2 players.</p>}
       {notice && (
         <p role="alert" className="text-sm font-bold text-coral">
           {notice}

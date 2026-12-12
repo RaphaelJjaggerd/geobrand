@@ -1,6 +1,6 @@
 export { Today } from './Today'
 export { EntryBadge, PlayScreen } from './PlayScreen'
-export { LOW_SECONDS, MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
+export { MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
 export { RevealCard } from './RevealCard'
 export { entryLine, revealText, scoredAnswer } from './reveal-text'
 export { PlacesScreen } from './PlacesScreen'

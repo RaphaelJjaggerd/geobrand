@@ -91,6 +91,7 @@ export function createService(options: {
       entries = await app.fetchRound(lobby.id)
     } catch (failure) {
       lobby.playing = false
+      refuse('The game could not start. Try again.')
       throw failure
     }
     live.game = new Game({
@@ -191,9 +192,6 @@ export function createService(options: {
           live.game?.check()
           socket.close(1000, 'Left')
         }
-        handler = handle
-        for (const text of queue.splice(0)) await handle(text)
-
         socket.on('close', () => {
           // a connection that was taken over leaves the seat to its new one
           if (left || sockets.get(token.user) !== socket) return
@@ -202,6 +200,8 @@ export function createService(options: {
           tell(live)
           live.game?.check()
         })
+        handler = handle
+        for (const text of queue.splice(0)) await handle(text)
       })
       .catch((failure) => {
         console.error(failure)

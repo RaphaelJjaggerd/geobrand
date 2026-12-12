@@ -12,14 +12,14 @@ import { FlagIcon } from '~/shared/ui/icons'
 import { Panel } from '~/shared/ui/Panel'
 import { Pips, type Pip } from '~/shared/ui/Pips'
 import { Sheet } from '~/shared/ui/Sheet'
-import { TimerBar } from '~/shared/ui/TimerBar'
+import { TimerBar, LOW_SECONDS } from '~/shared/ui/TimerBar'
 import { Toast } from '~/shared/ui/Toast'
 import { useToast } from '~/shared/ui/useToast'
 
 import { guess, hint, nextEntry, playResult, startRound } from './functions'
 import { NEEDS_PLUS, NO_ROUND, NOT_OVER_YET, OUT_OF_HINTS, PRACTICE_LIMIT } from './inputs'
 import { localDate, localZone } from './local-date'
-import { LOW_SECONDS, MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
+import { MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
 import { RevealCard } from './RevealCard'
 import { crowdLine, entryLine, revealText, scoredAnswer } from './reveal-text'
 import { Results, type RoundResult } from './Results'
@@ -157,12 +157,9 @@ export function PlayScreen({
       })
   }, [])
 
-  const tap = (lat: number, lon: number) => {
-    if (!open.current || !map.current) return
-    const next = { lat, lon, under: map.current.geo.hit(lat, lon) }
+  const tap = (next: Pin) => {
     placed.current = next
     setPin(next)
-    map.current.view.setMarks({ guess: next, guessF: next.under })
   }
 
   // sends the placed pin, or no pin when there is none; once per entry
@@ -199,16 +196,6 @@ export function PlayScreen({
     }, 100)
     return () => clearInterval(timer)
   }, [entry, reveal, lock])
-
-  // the whole world, fitted between the cards once the entry card is there
-  useEffect(() => {
-    if (!entry || !ready) return
-    const frame = requestAnimationFrame(() => {
-      map.current!.view.measure()
-      map.current!.view.reset()
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [entry, ready])
 
   // the right place lights up, a line runs from the pin to it, and the map frames both
   useEffect(() => {
@@ -283,7 +270,10 @@ export function PlayScreen({
     <MapShell
       map={map}
       onReady={() => setReady(true)}
-      onTap={tap}
+      canPin={() => !!open.current}
+      onPin={tap}
+      fitWhen={!!entry}
+      fitKey={entry}
       top={
         <>
           {entry && (

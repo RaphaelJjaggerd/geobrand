@@ -11,12 +11,12 @@ import { Chip } from '~/shared/ui/Chip'
 import { Panel } from '~/shared/ui/Panel'
 import { Pips, type Pip } from '~/shared/ui/Pips'
 import { Sheet } from '~/shared/ui/Sheet'
-import { TimerBar } from '~/shared/ui/TimerBar'
+import { TimerBar, LOW_SECONDS } from '~/shared/ui/TimerBar'
 
 import { finishPlaces, placesPlus, placesSet, startRound, timerSeconds } from './functions'
 import { PRACTICE_LIMIT } from './inputs'
 import { localDate, localZone } from './local-date'
-import { LOW_SECONDS, MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
+import { MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
 import { RevealCard } from './RevealCard'
 import { Results, type RoundResult } from './Results'
 
@@ -155,12 +155,9 @@ export function PlacesScreen() {
     })().catch(fail)
   }, [])
 
-  const tap = (lat: number, lon: number) => {
-    if (!open.current || !map.current) return
-    const next = { lat, lon, under: map.current.geo.hit(lat, lon) }
+  const tap = (next: Pin) => {
     placed.current = next
     setPin(next)
-    map.current.view.setMarks({ guess: next, guessF: next.under })
   }
 
   // scores the placed pin, or no pin when there is none; once per card
@@ -190,16 +187,6 @@ export function PlacesScreen() {
     }, 100)
     return () => clearInterval(timer)
   }, [place, reveal, lock])
-
-  // the whole world, fitted between the cards once the card is there
-  useEffect(() => {
-    if (!place || !ready) return
-    const frame = requestAnimationFrame(() => {
-      map.current!.view.measure()
-      map.current!.view.reset()
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [place, ready])
 
   // the right place lights up, and a line runs from the pin to a city
   useEffect(() => {
@@ -263,7 +250,10 @@ export function PlacesScreen() {
     <MapShell
       map={map}
       onReady={() => setReady(true)}
-      onTap={tap}
+      canPin={() => open.current}
+      onPin={tap}
+      fitWhen={!!place}
+      fitKey={place}
       top={
         <>
           {place && (

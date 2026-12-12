@@ -116,7 +116,14 @@ test.describe('a game in a room', () => {
       await expect(friend.getByTestId('entry-name')).toHaveText(name)
 
       await dropPin(page)
-      await dropPin(friend)
+      // somewhere else on the globe, so the two pins are different km from the answer
+      await dropPin(friend, [
+        { dx: 50, dy: 0 },
+        { dx: -50, dy: 0 },
+        { dx: 0, dy: 50 },
+        { dx: 0, dy: -50 },
+        { dx: 0, dy: 0 },
+      ])
       await lockButton(page).click()
       // the other has not locked: the first waits
       await expect(page.getByText('Locked in. Waiting for the others.')).toBeVisible()
@@ -126,9 +133,15 @@ test.describe('a game in a room', () => {
         const board = view.getByTestId('scoreboard').getByRole('listitem')
         await expect(board).toHaveCount(2)
         await expect(board.filter({ hasText: 'Bea' })).toHaveCount(1)
-        await expect(board.filter({ hasText: '(you)' })).toHaveCount(1)
+        await expect(view.locator('[data-testid=scoreboard] [data-you]')).toHaveCount(1)
         await expect(view.getByTestId('points')).toBeVisible()
+        // both pins reached the service: each row shows its km, not No pin
+        await expect(view.getByTestId('board-km')).toHaveText([/^[\d,]+ km$/, /^[\d,]+ km$/])
       }
+      // and the two browsers read the same board
+      const rows = (view: typeof page) =>
+        view.getByTestId('scoreboard').getByRole('listitem').allInnerTexts()
+      expect(await rows(friend)).toEqual(await rows(page))
     } finally {
       await close()
     }

@@ -6,6 +6,9 @@ type Props = {
   low?: boolean
 }
 
+/** Seconds left at which the bar turns urgent. */
+export const LOW_SECONDS = 5
+
 export function TimerBar({ left, total, low }: Props) {
   const share = Math.min(1, Math.max(0, left / total))
   const fill = low ? 'bg-coral' : 'bg-lime'

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { FREE_ARCHIVE_DAYS } from '~/core/plus'
 import { ensureGuest } from '~/features/account'
 import { localDate } from '~/features/play'
+import { DayBadge } from '~/shared/ui/Badge'
 import { Button } from '~/shared/ui/Button'
 import { Chip } from '~/shared/ui/Chip'
 import { Panel } from '~/shared/ui/Panel'
@@ -94,14 +95,7 @@ export function Archive() {
               {list.rounds.map((round) => (
                 <li key={round.date}>
                   <Row
-                    lead={
-                      <span
-                        aria-hidden="true"
-                        className={`flex size-10 flex-none items-center justify-center rounded-xl border-3 border-ink font-extrabold ${round.locked ? 'bg-mist' : 'bg-sun'}`}
-                      >
-                        {Number(round.date.slice(8))}
-                      </span>
-                    }
+                    lead={<DayBadge locked={round.locked}>{Number(round.date.slice(8))}</DayBadge>}
                     title={`Round ${round.number}`}
                     sub={longDate(round.date)}
                     onClick={() => open(round)}

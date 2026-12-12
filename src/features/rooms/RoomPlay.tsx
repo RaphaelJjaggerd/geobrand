@@ -7,7 +7,6 @@ import { TIER } from '~/core/scoring'
 import {
   EntryBadge,
   entryLine,
-  LOW_SECONDS,
   MapShell,
   pinLabel,
   RevealCard,
@@ -16,12 +15,12 @@ import {
   type MapRef,
   type Pin,
 } from '~/features/play'
+import { DayBadge, PillTag } from '~/shared/ui/Badge'
 import { Button } from '~/shared/ui/Button'
 import { Chip } from '~/shared/ui/Chip'
 import { Panel } from '~/shared/ui/Panel'
 import { Pips, type Pip } from '~/shared/ui/Pips'
-import { Row } from '~/shared/ui/Row'
-import { TimerBar } from '~/shared/ui/TimerBar'
+import { TimerBar, LOW_SECONDS } from '~/shared/ui/TimerBar'
 
 import type { useRoom } from './Lobby'
 
@@ -74,16 +73,6 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
     return () => clearInterval(timer)
   }, [entry, reveal])
 
-  // the whole world, fitted between the cards once the entry card is there
-  useEffect(() => {
-    if (!entry || !ready || reveal) return
-    const frame = requestAnimationFrame(() => {
-      map.current!.view.measure()
-      map.current!.view.reset()
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [entry?.idx, ready, !!reveal])
-
   const mine = reveal?.board.find((row) => row.id === me)
 
   // the score chip and the pips follow the reveals
@@ -116,12 +105,9 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
     return () => cancelAnimationFrame(frame)
   }, [reveal, mine, ready])
 
-  const tap = (lat: number, lon: number) => {
-    if (!entry || reveal || locked.current || !map.current) return
-    const next = { lat, lon, under: map.current.geo.hit(lat, lon) }
+  const tap = (next: Pin) => {
     placed.current = next
     setPin(next)
-    map.current.view.setMarks({ guess: next, guessF: next.under })
   }
 
   const seconds = Math.ceil(msLeft / 1000)
@@ -134,7 +120,10 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
     <MapShell
       map={map}
       onReady={() => setReady(true)}
-      onTap={tap}
+      canPin={() => !!entry && !reveal && !locked.current}
+      onPin={tap}
+      fitWhen={!!entry && !reveal}
+      fitKey={entry?.idx}
       top={
         <>
           {entry && (
@@ -191,26 +180,29 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
               })}
               crowd={null}
             />
-            <ul className="flex flex-col gap-1.5" data-testid="scoreboard">
-              {reveal.board.map((row) => (
-                <li key={row.id}>
-                  <Row
-                    you={row.id === me}
-                    title={`${row.nickname}${row.id === me ? ' (you)' : ''}`}
-                    sub={
-                      row.timedOut
-                        ? 'No pin'
-                        : `${Math.round(row.km ?? 0).toLocaleString('en-US')} km`
-                    }
-                  >
-                    <b data-testid="board-points" className="tabular-nums">
-                      +{row.points.toLocaleString('en-US')}
-                    </b>
-                    <span className="tabular-nums">{row.total.toLocaleString('en-US')}</span>
-                  </Row>
+            <ol className="flex flex-col gap-1.5" data-testid="scoreboard">
+              {reveal.board.map((row, place) => (
+                <li
+                  key={row.id}
+                  data-you={row.id === me || undefined}
+                  className={`flex items-center gap-2.5 rounded-xl border-2 border-ink px-2.5 py-1 ${row.id === me ? 'bg-lime' : 'bg-paper'}`}
+                >
+                  <DayBadge small>{place + 1}</DayBadge>
+                  <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                    <span className="truncate text-sm font-bold">{row.nickname}</span>
+                    <span className="flex-none text-xs" data-testid="board-km">
+                      {row.pin ? `${Math.round(row.km ?? 0).toLocaleString('en-US')} km` : 'No pin'}
+                    </span>
+                  </span>
+                  <PillTag>
+                    <span data-testid="board-points">+{row.points.toLocaleString('en-US')}</span>
+                  </PillTag>
+                  <span className="text-[15px] font-extrabold tabular-nums">
+                    {row.total.toLocaleString('en-US')}
+                  </span>
                 </li>
               ))}
-            </ul>
+            </ol>
             {reveal.last ? (
               <Button look="primary" onClick={room.finish}>
                 Back to the lobby

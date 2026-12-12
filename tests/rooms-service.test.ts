@@ -287,7 +287,7 @@ describe('a game', () => {
   })
 
   it('makes someone who joins mid-game wait in the lobby for the next one', async () => {
-    const { url, host } = await twoInARoom()
+    const { url, host, friend } = await twoInARoom()
     start_(host)
     await hears(host, 'entry')
     const late = connect(url, token('u3', 'Cy', 'player'))
@@ -297,6 +297,27 @@ describe('a game', () => {
     lockAt(late, 0, 51.5, -0.12)
     await new Promise((resolve) => setTimeout(resolve, 150))
     expect(late.messages.map((m) => m.type)).not.toContain('entry')
+    // the first game's boards have two rows; the next game has three, Cy on entry 0
+    for (let idx = 0; idx < 5; idx++) {
+      await hears(host, 'entry', (m) => m.idx === idx)
+      lockAt(host, idx, 51.5, -0.12)
+      lockAt(friend, idx, 51.5, -0.12)
+      const reveal = await hears(host, 'reveal', (m) => m.idx === idx)
+      expect(reveal.board.map((r) => r.nickname)).toEqual(['Ann', 'Bea'])
+    }
+    await hears(
+      host,
+      'lobby',
+      (m) => m.playing === false && host.messages.some((x) => x.type === 'reveal' && x.last),
+    )
+    host.messages.length = 0
+    start_(host)
+    expect((await hears(late, 'entry')).idx).toBe(0)
+    lockAt(late, 0, 51.5, -0.12)
+    lockAt(host, 0, 51.5, -0.12)
+    lockAt(friend, 0, 51.5, -0.12)
+    const next = await hears(host, 'reveal')
+    expect(next.board.map((r) => r.nickname).sort()).toEqual(['Ann', 'Bea', 'Cy'])
   })
 
   it('does not start with one player, nor for a player who is not the host', async () => {
