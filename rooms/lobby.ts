@@ -48,11 +48,20 @@ export class Lobby {
     if (!host || host.connected) return false
     const since = this.awaySince.get(host.id)
     if (since === undefined || at - since < afterMs) return false
-    const next = [...this.seats.values()].find((seat) => seat.connected)
-    if (!next) return false
+    const next = this.nextHost()
+    if (!next?.connected) return false
     host.host = false
     next.host = true
     return true
+  }
+
+  /**
+   * The one rule for who hosts next (§3.8): the first connected seat in the order they sat; the
+   * first seat only when nobody is connected.
+   */
+  private nextHost() {
+    const seats = [...this.seats.values()]
+    return seats.find((seat) => seat.connected) ?? seats[0]
   }
 
   /** A player who left for good. */
@@ -60,9 +69,8 @@ export class Lobby {
     const was = this.seats.get(id)
     this.seats.delete(id)
     this.awaySince.delete(id)
-    // the host role passes to the next seat, in the order they sat (§3.8)
     if (was?.host) {
-      const next = this.seats.values().next().value
+      const next = this.nextHost()
       if (next) next.host = true
     }
   }

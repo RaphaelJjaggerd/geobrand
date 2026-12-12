@@ -258,7 +258,7 @@ export function createService(options: {
         sockets.set(token.user, socket)
         lobby.join(token.user, token.nickname, token.role === 'host')
         // a host who has been away too long and nobody was there to take over from
-        lobby.handOn(Date.now(), awayMs)
+        lobby.handOn(now(), awayMs)
         tell(live)
         watch(live)
         // someone who comes back to a running game is shown where it is
@@ -305,10 +305,10 @@ export function createService(options: {
           // a connection that was taken over leaves the seat to its new one
           if (left || sockets.get(token.user) !== socket) return
           sockets.delete(token.user)
-          lobby.drop(token.user, Date.now())
+          lobby.drop(token.user, now())
           // a host who does not come back passes the role on; the browser's retries take about 40 s
           setTimeout(() => {
-            if (rooms.get(lobby.id) === live && lobby.handOn(Date.now(), awayMs)) tell(live)
+            if (rooms.get(lobby.id) === live && lobby.handOn(now(), awayMs)) tell(live)
           }, awayMs).unref()
           tell(live)
           watch(live)

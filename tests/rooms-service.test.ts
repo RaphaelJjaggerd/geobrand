@@ -538,6 +538,114 @@ describe('room rules', () => {
     })
   })
 
+  describe('who hosts next', () => {
+    // The service reads the time through `now`, so a test moves the clock and waits for the real
+    // timer (awayMs is 150 ms) rather than waiting out the away time.
+    const clock = { t: 1_000_000 }
+    const begin = () => start({}, { awayMs: 150, now: () => clock.t, size: 5 })
+    const seat = (url: string, n: number) => {
+      const names = ['Ann', 'Bea', 'Cy', 'Dee']
+      return connect(url, token(`u${n}`, names[n - 1]!, n === 1 ? 'host' : 'player'))
+    }
+    const seated = async (url: string, count: number) => {
+      const clients = []
+      // one at a time, so the seats are in the order of the names
+      for (let n = 1; n <= count; n++) {
+        const client = seat(url, n)
+        await client.until((p) => p.length === n)
+        clients.push(client)
+      }
+      await Promise.all(clients.map((c) => c.until((p) => p.length === count)))
+      return clients
+    }
+    /** Drops a seat's connection and waits until another client sees it away. */
+    const dropSeat = async (from: Client, watcher: Client, nickname: string) => {
+      from.ws.close()
+      await watcher.until((p) => p.some((x) => x.nickname === nickname && !x.connected))
+    }
+    const awayLong = async () => {
+      clock.t += 1000
+      await new Promise((r) => setTimeout(r, 350))
+    }
+    const startsAnEntry = async (client: Client) => {
+      start_(client)
+      await vi.waitFor(() => expect(client.messages.some((m) => m.type === 'entry')).toBe(true), {
+        timeout: 2000,
+      })
+    }
+
+    it('(1) the host leaves while the next seat is away: the first connected seat hosts', async () => {
+      const { url } = await begin()
+      const [ann, bea, cy, dee] = await seated(url, 4)
+      await dropSeat(bea!, ann!, 'Bea')
+      ann!.ws.send(JSON.stringify({ type: 'leave' }))
+      await cy!.until((p) => p.length === 3)
+      expect(hosts(cy!)).toEqual(['Cy'])
+      await startsAnEntry(cy!)
+      expect(dee!.messages.some((m) => m.type === 'entry')).toBe(true)
+    })
+
+    it('(2) the host is away past the time, the role passes, the new host leaves: the connected player hosts', async () => {
+      const { url } = await begin()
+      const [ann, bea, cy, dee] = await seated(url, 4)
+      await dropSeat(ann!, bea!, 'Ann')
+      await awayLong()
+      expect(hosts(bea!)).toEqual(['Bea'])
+      bea!.ws.send(JSON.stringify({ type: 'leave' }))
+      await cy!.until((p) => p.length === 3)
+      expect(hosts(cy!)).toEqual(['Cy'])
+      await startsAnEntry(cy!)
+      expect(dee!.messages.some((m) => m.type === 'entry')).toBe(true)
+    })
+
+    it('(3) the host drops for a short time and another seat reconnects: the host keeps the role', async () => {
+      const { url } = await begin()
+      const [ann, bea, cy] = await seated(url, 3)
+      await dropSeat(ann!, cy!, 'Ann')
+      await dropSeat(bea!, cy!, 'Bea')
+      const beaBack = seat(url, 2)
+      await beaBack.until((p) => p.length === 3 && p.find((x) => x.nickname === 'Bea')!.connected)
+      await new Promise((r) => setTimeout(r, 350))
+      expect(hosts(cy!)).toEqual(['Ann'])
+      const annBack = seat(url, 1)
+      await annBack.until((p) => p.length === 3 && p.every((x) => x.connected))
+      await startsAnEntry(annBack)
+    })
+
+    it('(4) a host whose role was passed on comes back and is not host again', async () => {
+      const { url } = await begin()
+      const [ann, bea, cy] = await seated(url, 3)
+      await dropSeat(ann!, bea!, 'Ann')
+      await awayLong()
+      expect(hosts(bea!)).toEqual(['Bea'])
+      const annBack = seat(url, 1)
+      await annBack.until((p) => p.length === 3 && p.every((x) => x.connected))
+      expect(hosts(annBack)).toEqual(['Bea'])
+      start_(annBack)
+      await hears(annBack, 'notice', (m) => m.text === 'Only the host can start the game')
+      await startsAnEntry(bea!)
+      expect(cy!.messages.some((m) => m.type === 'entry')).toBe(true)
+    })
+
+    it('(5) the host leaves with nobody else connected: the first seat hosts, and a new player can start once the away time has passed', async () => {
+      const { url } = await begin()
+      const [ann, bea, cy] = await seated(url, 3)
+      await dropSeat(bea!, ann!, 'Bea')
+      await dropSeat(cy!, ann!, 'Cy')
+      ann!.ws.send(JSON.stringify({ type: 'leave' }))
+      await ann!.closed
+      await awayLong()
+      // Bea, the first seat, holds the role while away; the next player to join takes it
+      const dee = seat(url, 4)
+      await dee.until((p) => p.length === 3 && p.some((x) => x.nickname === 'Dee'))
+      expect(hosts(dee)).toEqual(['Dee'])
+      const cyBack = seat(url, 3)
+      await cyBack.until((p) => p.filter((x) => x.connected).length === 2)
+      await startsAnEntry(dee)
+      expect(cyBack.messages.some((m) => m.type === 'entry')).toBe(true)
+    })
+  })
+
   it('closes a room that has been empty, through the app, and not one someone came back to', async () => {
     const { url, closed } = await start({}, { emptyMs: 150 })
     const ann = connect(url, token('u1', 'Ann', 'host'))
