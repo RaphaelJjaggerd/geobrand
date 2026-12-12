@@ -37,11 +37,11 @@ export function Payments() {
             value={filter.provider ?? ''}
             onChange={(e) =>
               void navigate({
-                search: {
-                  ...filter,
+                search: (prev) => ({
+                  ...prev,
                   provider: (e.target.value || undefined) as typeof filter.provider,
                   page: 1,
-                },
+                }),
               })
             }
           >
@@ -57,11 +57,11 @@ export function Payments() {
             value={filter.status ?? ''}
             onChange={(e) =>
               void navigate({
-                search: {
-                  ...filter,
+                search: (prev) => ({
+                  ...prev,
                   status: (e.target.value || undefined) as typeof filter.status,
                   page: 1,
-                },
+                }),
               })
             }
           >

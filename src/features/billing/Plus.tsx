@@ -159,7 +159,7 @@ export function Plus() {
               {page.plus
                 ? 'Thanks! Everything is unlocked.'
                 : page.manage
-                  ? 'Your subscription has not ended. Open it to update your card.'
+                  ? 'Your subscription has not ended. Open it to see its status or update your card.'
                   : `You pay on ${providerNames[provider]}’s secure page.`}
             </p>
             {page.paystack && !page.plus && !page.manage && (

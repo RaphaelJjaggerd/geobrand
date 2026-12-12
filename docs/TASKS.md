@@ -2456,7 +2456,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 6.G Phase 6 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all six steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -2486,8 +2486,48 @@ sign-off line from the owner is in that card's Log, e.g.
      an Integration line (5.4 and 5.1 were returned for a direct action call and SQL inserts).
      Amend any card that does not, or log why it is exempt.
 - Log:
+  2026-12-12 (6.G):
+  1. Wishes, from the Phase 6 logs: (a) a Stripe test key, `stripe trigger` and a fetched copy of Paystack's docs to check real shapes (6.2, 6.3, 6.4); (b) a script that reverts a named hunk and runs one test file (6.2, 6.2a); (c) a `verify.sh` check for a screen change with no `Logs/screens/` file named (6.2, 6.3, 6.6, 6.7); (d) a shared `secretFromEnv` (6.4, 6.4a); (e) a `playToResults(page)` e2e helper (6.0b, 6.0c); (f) a Playwright server with `DEV_IP_COUNTRY=KE` (6.6); (g) a one-call "make this guest Plus" route, no SQL into `entitlements` (6.0c); (h) a settle signal for screenshots (6.0b); (i) a Playwright helper that signs the owner in once per worker (6.7); (j) regenerating `routeTree.gen.ts` without a full build (6.4). 6.0, 6.1, 6.2a's and 6.5's logs had none beyond these.
+  2. Parked list (PRD §8): no wish matches a trigger (no player ask for weekly boards, no second rooms server, no mobile app, no sponsor, no remote repository, no second admin, no market ask). M-Pesa passes (6.5) stay parked by the owner's 2026-12-12 line; it did not get built, so nothing about it comes back. Gaps in what the phase shipped became 7.0a (f, and the 6.6 flag-on shot), 7.0b (d) and 7.0c (c); (e) is a note on 7.3, where the next copy would be written. (a) is on 8.7, where the owner's keys arrive; (b), (g), (h), (i), (j) stay wishes.
+  3. Retro. Repeated findings:
+  - Screen standard (no `Logs/screens/` named): returned 6.2, 6.3, 6.6, 6.7, a retry each. `verify.sh` runs before the log is written, so it cannot check a log. Mechanical part: card 7.0c (a new page route with no screenshot case fails verify). The Phase 7 screen cards (7.2b, 7.3, 7.4, 7.6) now name the screens case and the files in their done criteria, where a builder reads them. A changed screen's log line is still a review check; I could not find a way to make it a script.
+  - Tests not seen failing: 6.0, 6.2 (three times), 6.3 (twice), 6.4, 6.6 (twice), 6.7. Same decision as 5.G: no check, review breaks the code each time, and the cost is review time. The reviewers' wish (b) was not built: it would only save typing, since the builder can already run a break by hand, and a script cannot tell which hunk a test is named for.
+  - An external provider's shape assumed, not read: 6.2 (grace), 6.3 (`invoice.subscription`, a chargeback's invoice), 6.4 (four, one retry) cost two retries and a split. Judgement, one STANDARDS line added (documented payload, say where it was read, list what the docs leave silent for 8.7). The things only real keys can show are lines on 8.7's Log.
+  - Env secret read inline and inconsistent: 6.4's second return (a forged signature) and its close-out. Mechanical: card 7.0b.
+  - Primitive obsession (`'USD' | 'KES'`, `'monthly' | ...` copied beside the type): 6.6 twice, 6.7. Judgement, one STANDARDS line added.
+  - Tests that pass without the fix (tautological or same-on-old-code): 6.3, 6.4, 6.4a, 6.6. STANDARDS line 21 already says it; nothing new.
+  Sweep of open minors, a user-hit defect first. Fixed now: (1) 6.7 the Payments filters drop each other (`Payments.tsx`: the Provider and Status changes now spread the current search, not the last render's); the e2e now asserts both selects keep their value; (2) 6.2a the Plus page said "update your card" for a refunded player with a running subscription; it now says "Open it to see its status or update your card." (the existing e2e checks the "has not ended" start and still passes). Already closed in the tree: 6.2a Paystack checkout refusing while a Stripe subscription runs (`paystack-checkout.server.ts:51`); the 6.4 client-picked currency and flag (6.6). Carried to a card: the request-to-country wiring and the flag-on shot (7.0a); the Kenya "KES and USD" question (8.7 Log, owner). Dropped with the reason, none a user hits: 6.0 `search[]` and reset-password heading minors (tests only); 6.0b Plus heading pin and reveal globe size (shots only); 6.0c `trimEnd` and the direct `update` in `practice.int.test.ts` (test hygiene); 6.1 PRD OQ3 minimum and interval notes (6.4 and 8.7 read Paystack's real pages); 6.2 `invoiceOf`-style note: the rollup's rate and the double filter (nightly figures only, logged as accepted); 6.3 `reversed` network call inside a transaction, `subscriptionOf` middle man, the failing-cancel report check (a rare path, logged by the builder); 6.4 `/api/paystack/return` has no test and the 404 tolerance (8.7 runs a real purchase); 6.4a `stoppedRenewing` name and the stub-only test; 6.6 `readSettings` twice and the `finally` sign-in; 6.7 the doc comment on `plusRows`, the double map in `playerPlus`, the SQL-inserted payment.
+  AGENTS.md: nothing deleted (no way to show from the logs that a line went unused). Added no pointer: sessions on 6.2 to 6.7 found billing through the existing "Plus, practice, archive" line and the admin line.
+  4. Limits: three cards (7.0a, 7.0b, 7.0c), with Phase 7's seven cards that is ten. None has an owner-only criterion; 7.0b and 7.0c are tooling, each guards a defect a user or reviewer hit more than once (a forged webhook; a screen with no shot), and tooling stays far smaller than product. Line counts (`git ls-files` and `wc -l`): tooling (`scripts/`) 656; product (`src/`, test files included in it) 24,395; tests and `e2e/` 13,700 (the first two overlap on `src/**/*.test.ts`, as at 5.G).
+  5. Decisions: the above. Added to STANDARDS: two judgement lines. Added to `verify.sh`: nothing now; 7.0b and 7.0c do it.
+  6. Phase 7 cards read. 7.1 is research, exempt. 7.2a, 7.3, 7.5 had Integration only for criteria about a player: each now has a Runtime (end-to-end) clause through the screens (create and join; two browsers play an entry; the Plus host's round choice). 7.2b, 7.4 and 7.6 already named a screen; 7.2b, 7.3, 7.4 and 7.6 now also name the `screens.spec.ts` case and the `Logs/screens/` files. The note on `playToResults` is on 7.3.
+  Fixed in this card: `src/features/admin/Payments.tsx`, `src/features/billing/Plus.tsx`, `e2e/admin-payments.spec.ts`. `pnpm format` run; `verify.sh` passes (postgres, typecheck, test, lint, routes). `bash scripts/smoke.sh e2e/admin-payments.spec.ts e2e/screens.spec.ts -g "Admin|grants and revokes|lapsed"` 6 passed (phone, web). New assertion (both selects keep their value) was not seen failing against the old filter code; I did not put it back. The Plus wording change has no new test and I did not view `Logs/screens/*-plus-lapsed-subscriber.png` after it (the spec regenerates them; text only).
 
 # Phase 7: M7 rooms
+
+## 7.0a Plus page for a player in Kenya, end to end: Paystack first, wired from the request's country
+- Read: PRD §3.7, §3.9 (Settings)
+- Done when: Runtime (end-to-end): a second web server (or Playwright project) with `DEV_IP_COUNTRY=KE`; the owner turns the `paystack` flag on through the Settings screen, a player opens `/plus` and sees "You pay on Paystack's secure page." first, with a "Pay with Stripe instead" button; with the flag off the same player sees Stripe and no switch. Shown by breaking `functions.ts` to pass a null country: the test fails. `e2e/screens.spec.ts` gains a `plus-paystack` shot (flag on), the `Logs/screens/` files named in the log. The Settings change is put back in `finally`.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-12: from 6.G (6.6 review): nothing tested the wiring from the request to the country, and no screenshot showed the switch once the flag defaulted off.
+
+## 7.0b One place reads a secret from the environment, and a check keeps it so
+- Read: PRD §3.7
+- Done when: Integration: a variable set to the empty string counts as absent for each of the Stripe key, the Stripe webhook secret, the Paystack key, the Paystack webhook secret, the Resend key and the logo.dev token (each shown failing with its inline read put back). `scripts/verify.sh` runs a check that fails on `process.env.<name containing SECRET, KEY or TOKEN>` in `src/` outside the one helper and the test files, and it was seen failing by adding one such read. No screen is involved.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-12: from 6.G: 6.4's second return was a forged signature because `''` was a key in one read and absent in another. Today `paystack-webhook.server.ts`, `webhook.server.ts`, `shared/platform/{stripe,paystack,mail}.ts`, `play/logo.server.ts` and `account/provider-keys.ts` each read inline. 8.3 (R2) and 8.7 add more.
+
+## 7.0c A check that every screen has a screenshot case
+- Read: PRD §3.12
+- Done when: `scripts/check-screens.ts`, run by `verify.sh` as `screens`, fails when a page route under `src/routes` (not `api`, not layouts) is named in neither `e2e/screens.spec.ts` (a `// screen: <route>` line beside its shot) nor an exempt list in the script that gives each exemption a reason. It was seen failing by adding a route file. The routes that have no shot today get a case or a reasoned exemption. Runtime: `bash scripts/smoke.sh e2e/screens.spec.ts` passes at phone and web.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-12: from 6.G: the screen standard was returned on 6.2, 6.3, 6.6 and 6.7. `verify.sh` cannot read a card log (it runs before the log is written), so this guards the part a script can see: a new screen with no shot. A changed screen's log line stays a review check, and the Phase 7 screen cards now name the `Logs/screens/` files in their done criteria.
 
 ## 7.1 Rooms host check: is TanStack Start (Nitro) WebSocket support stable? Write the findings into OQ4 and offer `/decide`
 - Read: PRD §3.8
@@ -2498,7 +2538,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 7.2a Create and join, app side: the `rooms` table, `createRoom`, `joinRoom`, room codes, tokens, the signed room fetch (`/api/rooms/room`)
 - Read: PRD §3.8, §3.3, §3.5
-- Done when: Integration: a guest cannot host; a fifth player cannot join a Free room; a code clash is retried and a closed room's code can be reused; deleting the host keeps the room with no host; an unsigned room fetch is refused
+- Done when: Integration: a guest cannot host; a fifth player cannot join a Free room; a code clash is retried and a closed room's code can be reused; deleting the host keeps the room with no host; an unsigned room fetch is refused. Runtime (end-to-end): a guest taps Start a room and is asked to sign in; a signed-in player creates a room and a second browser joins it by code, through the screens
 - Status: todo
 - Retries: 0
 - Log:
@@ -2506,7 +2546,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 7.2b The rooms service and the lobby: the service and its Dockerfile (in Compose unless OQ4 says otherwise), lobby with live player list and invite link
 - Read: PRD §3.8, §3.11, §4
-- Done when: Integration: the rooms image holds the map. Runtime (end-to-end): two browsers meet in a lobby
+- Done when: Integration: the rooms image holds the map. Runtime (end-to-end): two browsers meet in a lobby. The lobby is in `e2e/screens.spec.ts` at phone and web, and the log names the `Logs/screens/` files viewed
 - Status: todo
 - Retries: 0
 - Log:
@@ -2514,30 +2554,31 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 7.3 Live play: the signed round fetch, service-held timer and entries, scoring with core, the per-entry scoreboard on the reveal
 - Read: PRD §3.8, §3.4
-- Done when: Integration (service with two clients): both get the same entries; a late pin scores 0; a dropped player rejoins the same seat; a mid-game joiner waits for the next game; one player cannot start
+- Done when: Integration (service with two clients): both get the same entries; a late pin scores 0; a dropped player rejoins the same seat; a mid-game joiner waits for the next game; one player cannot start. Runtime (end-to-end): two browsers play one entry through the room screen, see the same entry, and the reveal shows both pins on the scoreboard. The room play screen and reveal are in `e2e/screens.spec.ts` at phone and web, and the log names the `Logs/screens/` files viewed
 - Status: todo
 - Retries: 0
 - Log:
   2026-12-11: from 5.G (5.3b review): `MapShell` still leaves the tap handler (pin drop) and the "fit the world once the card is there" effect copied in `PlayScreen` and `PlacesScreen`. Move them into the shell (for example `canPin` plus `onPin(pin)`, and a `fitWhen` flag) before the rooms screen makes a third copy; `LOW_SECONDS` moves next to `TimerBar`.
   2026-12-11: from 5.G (5.3 review): the Out of free hints sheet is copied in `PlayScreen.tsx:374` and `PlacesScreen.tsx:353`; share one before the rooms screen copies it again.
+  2026-12-12: from 6.G (6.0b and 6.0c reviews): the e2e loop that plays five entries to the results is copied in six or more specs. Put `playToResults(page)` next to `dropPin` in `e2e/pin.ts` and use it in the room specs rather than writing a seventh copy; moving the old copies over is optional.
 
 ## 7.4 Results: final standings, signed post to `/api/rooms/result`, the `roomResults` table, Play again (fetches a new round); guest linking covers room results
 - Read: PRD §3.8, §3.3
-- Done when: Integration: an unsigned post is refused; deleting a user keeps their results with no user. Runtime (end-to-end, S7): two browsers finish a room and see the standings
+- Done when: Integration: an unsigned post is refused; deleting a user keeps their results with no user. Runtime (end-to-end, S7): two browsers finish a room and see the standings. The standings screen is in `e2e/screens.spec.ts` at phone and web, and the log names the `Logs/screens/` files viewed
 - Status: todo
 - Retries: 0
 - Log:
 
 ## 7.5 Room rules: host hand-off, 30 minute empty close with the signed "closed" post, Plus size 12 and round choice (category, label, places, past daily)
 - Read: PRD §3.8
-- Done when: Integration: host leaving promotes the next player; a Plus host's category round only has that category; a category with fewer than five eligible entries is refused; a past round not yet past everywhere is refused
+- Done when: Integration: host leaving promotes the next player; a Plus host's category round only has that category; a category with fewer than five eligible entries is refused; a past round not yet past everywhere is refused. Runtime (end-to-end): a Plus host picks a category on the create-room screen and the room's entries are that category; a free host sees the size and round choice locked to Plus
 - Status: todo
 - Retries: 0
 - Log:
 
 ## 7.6 Admin Rooms (live rooms and close, through the signed calls to the service) and the nightly close step
 - Read: PRD §3.8, §3.9, §3.10
-- Done when: Integration: closing a room disconnects its players. Runtime (end-to-end): the owner closes a live room from the Admin Rooms screen, not by a direct action call, and the room's players are disconnected
+- Done when: Integration: closing a room disconnects its players. Runtime (end-to-end): the owner closes a live room from the Admin Rooms screen, not by a direct action call, and the room's players are disconnected. The Admin Rooms screen is in `e2e/screens.spec.ts` at phone and web, with a live room showing, and the log names the `Logs/screens/` files viewed
 - Status: todo
 - Retries: 0
 - Log:
@@ -2643,6 +2684,8 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-12: from 6.G (6.6 review): ask the owner whether Kenya should be offered Paystack in both KES and USD ("Kenya gets Paystack card plans in KES and USD", OQ3). As built a Kenyan player is charged KES only once all three KES prices are set, and USD only until then; they cannot choose USD. Log the answer here; if both, a new card.
+  2026-12-12: from 6.G: with real keys, check the real Stripe dispute and renewal shapes with `stripe trigger` (`invoice.paid`, `charge.dispute.created`) against what 6.2 and 6.3 read; their tests use hand-written events.
   2026-12-12: from 6.2a: in the Stripe dashboard (Billing, Revenue recovery), set a subscription whose retries all fail to be cancelled, not left `past_due` or `unpaid`. The app treats a Stripe subscription as running until `customer.subscription.deleted` arrives, so a subscription left open keeps the player from buying again except through the billing portal.
   2026-12-12: from 6.4 (revised at the retry): with a real Paystack key, run `pnpm paystack:setup` and one full test-mode purchase in KES and in USD (the account is Kenya's, OQ3), and check what Paystack's pages leave silent: where `charge.success` and the verify response carry a subscription's plan code (the verify sample has `plan: null`, `plan_object: {}`; with no code the app matches the customer's subscription by plan amount), the payload of `subscription.not_renew` and `subscription.disable` (read as `subscription_code`), the payloads of `refund.processed` (only `refund.pending` is documented) and `charge.dispute.create` (read as `transaction.reference`), what disable answers for a subscription already non-renewing (the app does not call it then), and that `charge.success` can arrive before the subscription exists. Create the webhook endpoint at `/api/paystack/webhook` and set `PAYSTACK_WEBHOOK_SECRET` to its `whsec_` secret (the `Paystack-Signature` header); the legacy `x-paystack-signature` is checked with `PAYSTACK_SECRET_KEY`. Set the return address to `/api/paystack/return`. Confirm KES and USD in the Paystack dashboard.
   2026-12-12: from 6.3: create the Stripe webhook endpoint at API version `2024-06-20` (`STRIPE_API_VERSION` in `shared/platform/stripe.ts`), since the handlers read `invoice.subscription` and `charge.invoice`; and check a real subscription dispute against `invoiceOf` (payment intent to invoice).

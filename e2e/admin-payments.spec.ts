@@ -29,6 +29,9 @@ test('the owner grants and revokes Plus by hand, and the Payments log lists a pa
   await page.getByRole('link', { name: 'Payments' }).click()
   await page.getByLabel('Status').selectOption('refunded')
   await page.getByLabel('Provider').selectOption('paystack')
+  // both filters stay set: the second change must not drop the first
+  await expect(page.getByLabel('Status')).toHaveValue('refunded')
+  await expect(page.getByLabel('Provider')).toHaveValue('paystack')
   await expect(page.getByRole('cell', { name: email })).toBeVisible()
   await expect(page.getByRole('row', { name: new RegExp(email) })).toContainText('299.00 KES')
   await page.getByLabel('Provider').selectOption('stripe')
