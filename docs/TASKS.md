@@ -2782,11 +2782,19 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Standards: `inputs.ts` exports `roomId` with no `RoomId` type beside it, while its neighbours do (`PlusRevoke`), and `closeRoom` takes `{ id: number }` written out (`rooms.server.ts:57`).
   - [minor] Possible: the service answers a wrong method on `/admin/rooms` or `/admin/close` with 401, not 405 (`service.ts:177-191`). Close room has no error path on the screen: a thrown call leaves the notice unchanged (`Rooms.tsx:16-24`).
 
+## 7.6b Who hosts next: one rule in the rooms service, used when the host leaves and when the host's seat stays away
+- Read: PRD §3.8
+- Done when: Integration (`tests/rooms-service.test.ts`, real connections, plus `Lobby` unit cases if wanted): `Lobby` has one rule for who hosts next (the first connected seat in the order they sat; the first seat only when nobody is connected), and both `leave` and the away timer go through it, so no path picks a host on its own. One table of cases drops, leaves and rejoins in turn, and each ends with a connected player sending `start` and getting an entry: (1) the host leaves while the next seat is away, and the first connected seat hosts; (2) the host is away past `awayMs`, the role passes on, the new host then leaves, and the remaining connected player hosts (Ann, Bea, Cy in 7.G's second return); (3) the host drops for less than `awayMs` and another seat reconnects in that time: the host keeps the role (this case fails with the time guard taken out of the rule); (4) a host whose role was passed on comes back and is not host again; (5) the host leaves when nobody is connected, the first seat is host, and the next player to join can start once the away time has passed. The service reads the time through its `now` option everywhere, not `Date.now()`. Each case logged as seen failing, with what was broken to see it. No Runtime clause: the Start button already has its end-to-end case, and the rule lives in the service, whose tests connect as a browser does
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-12: from the advisor, out of 7.G. The host hand-off to an away seat has come back three times (7.5's minor, both 7.G returns); each fix covered one path (the drop timer) and left another (`leave`, `rooms/lobby.ts`). Start from what c2f2530 left: `handOn`, `awaySince`, the `join` guard and `awayMs` stay; the work is to make `leave` and `handOn` share the one rule and to write the table. Not in this card: the app's `rooms.hostId` (7.G notes it), any screen.
+
 ## 7.G Phase 7 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
-- Done when: all six steps below are logged, even if a decision is "nothing"
+- Done when: all six steps below are logged, even if a decision is "nothing"; 7.6b is done and the step 3 sweep names it as the fix for the host hand-off. This card writes no rooms service code
 - Status: todo
-- Retries: 2
+- Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -2854,6 +2862,7 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Line 21: the test is named "… and not for a short drop", but it passes with the time guard removed. In the test, `handOn` runs only after Ann is back (on her own join, and when the timer fires while she is connected), so `at - since < afterMs` is never what keeps the role. The guard matters when another seat joins while the host is briefly away, which the new reconnect makes common (a phone that locks). Have Bea, or a third seat, reconnect during Ann's short drop and assert Ann is still host. Then log it as seen failing.
   - [minor] Possible inconsistency: `service.ts:261,308,311` call `Date.now()` even though the service takes an injectable `now` (`service.ts:53`). Use `now()` so one clock drives the service.
   Recurring: the host hand-off to an away seat has now come back three times (7.5 minor, 7.G return 1, this return). Each fix covered one path (drop) and left the other (leave). For the advisor: one rule should decide "who hosts next" in `Lobby`, used by both `leave` and the away timer, and one test table should drop, leave and rejoin in turn.
+  Advised: 2026-12-12: split. The gate's own six steps passed both reviews; both returns were for a rooms service defect the sweep turned up (the host role landing on an away seat), which "all six steps logged" cannot prove and which was patched one path at a time inside a retro card. That defect is now 7.6b, before this card, with one rule and a table of cases as its criterion. What is left here: in the sweep, replace the dropped 7.5 item and the retry's hand-on notes with a pointer to 7.6b; correct the line that says `rooms.hostId` is read only at a join (`src/features/admin/rooms.server.ts` shows it as the room's host, so Admin Rooms names the first host after a hand-on: note it as owner-only and stale, no sync); and make the out-of-tries text in `Lobby.tsx` say the connection was lost, not that the room is closed. The second return's [must] and its two Standards minors belong to 7.6b and are not to be raised against this card again.
 
 # Phase 8: M8 ads and launch
 
