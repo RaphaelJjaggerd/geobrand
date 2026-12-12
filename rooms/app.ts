@@ -30,6 +30,8 @@ export type App = {
   fetchRound(id: number): Promise<RoundEntry[]>
   /** Tells the app a player left for good, so it frees their seat. */
   postLeave(id: number, user: string): Promise<void>
+  /** Tells the app the room has been empty long enough to close. */
+  postClosed(id: number): Promise<void>
   /** Gives the app a finished game's standings to keep. */
   postResult(id: number, standings: StandingRow[]): Promise<void>
 }
@@ -63,6 +65,10 @@ export function appAt(base: string, secret: string): App {
         `/api/rooms/leave?id=${id}&user=${encodeURIComponent(user)}`,
       )
       if (!response.ok) throw new Error(`The app refused the leave: ${response.status}`)
+    },
+    async postClosed(id) {
+      const response = await call('POST', `/api/rooms/close?id=${id}`)
+      if (!response.ok) throw new Error(`The app refused the close: ${response.status}`)
     },
     // the signature covers the address and not a body, so the standings travel in the query
     async postResult(id, standings) {

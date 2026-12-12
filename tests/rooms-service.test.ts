@@ -44,14 +44,19 @@ const round: RoundEntry[] = [0, 1, 2, 3, 4].map((n) => ({
   originRegion: null,
 }))
 
-function start(app: Partial<App> = {}, options: { now?: () => number; size?: number } = {}) {
+function start(
+  app: Partial<App> = {},
+  options: { now?: () => number; size?: number; emptyMs?: number } = {},
+) {
   const left: string[] = []
   const results: { id: number; standings: StandingRow[] }[] = []
   const fetched: number[] = []
+  const closed: number[] = []
   const service = createService({
     secret,
     revealMs: 50,
     now: options.now,
+    emptyMs: options.emptyMs,
     app: {
       fetchRoom: async (id) =>
         id === room.id ? { ...room, size: options.size ?? room.size } : null,
@@ -60,21 +65,28 @@ function start(app: Partial<App> = {}, options: { now?: () => number; size?: num
         return round
       },
       postLeave: async (_id, user) => void left.push(user),
+      postClosed: async (id) => void closed.push(id),
       postResult: async (id, standings) => void results.push({ id, standings }),
       ...app,
     },
   })
   opened.push(service)
-  return new Promise<{ url: string; left: string[]; results: typeof results; fetched: number[] }>(
-    (resolve) =>
-      service.listen(0, () =>
-        resolve({
-          url: `ws://127.0.0.1:${(service.address() as AddressInfo).port}`,
-          left,
-          results,
-          fetched,
-        }),
-      ),
+  return new Promise<{
+    url: string
+    left: string[]
+    results: typeof results
+    fetched: number[]
+    closed: number[]
+  }>((resolve) =>
+    service.listen(0, () =>
+      resolve({
+        url: `ws://127.0.0.1:${(service.address() as AddressInfo).port}`,
+        left,
+        results,
+        fetched,
+        closed,
+      }),
+    ),
   )
 }
 
@@ -445,4 +457,44 @@ describe('the image', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   }, 60_000)
+})
+
+describe('room rules', () => {
+  const hosts = (client: { players: { nickname: string }[] }) =>
+    (client.players as { nickname: string; host: boolean }[])
+      .filter((p) => p.host)
+      .map((p) => p.nickname)
+
+  it('hands the host role to the next player when the host leaves', async () => {
+    const { url } = await start()
+    const ann = connect(url, token('u1', 'Ann', 'host'))
+    await ann.until((p) => p.length === 1)
+    const bea = connect(url, token('u2', 'Bea', 'player'))
+    const cal = connect(url, token('u3', 'Cal', 'player'))
+    await cal.until((p) => p.length === 3)
+    expect(hosts(cal)).toEqual(['Ann'])
+
+    ann.ws.send(JSON.stringify({ type: 'leave' }))
+    await cal.until((p) => p.length === 2)
+    expect(hosts(cal)).toEqual(['Bea'])
+    expect(hosts(bea)).toEqual(['Bea'])
+  })
+
+  it('closes a room that has been empty, through the app, and not one someone came back to', async () => {
+    const { url, closed } = await start({}, { emptyMs: 150 })
+    const ann = connect(url, token('u1', 'Ann', 'host'))
+    await ann.until((p) => p.length === 1)
+    ann.ws.close()
+    await ann.closed
+    // back before the time is up: the clock stops
+    await new Promise((r) => setTimeout(r, 80))
+    const again = connect(url, token('u1', 'Ann', 'host'))
+    await again.until((p) => p.length === 1)
+    await new Promise((r) => setTimeout(r, 250))
+    expect(closed).toEqual([])
+
+    again.ws.close()
+    await again.closed
+    await vi.waitFor(() => expect(closed).toEqual([room.id]), { timeout: 2000 })
+  })
 })

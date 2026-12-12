@@ -2,7 +2,9 @@
 // a room, a signed-in player starts one, a second browser joins it by its code or its invite link and
 // the two meet in the lobby.
 import { expect, test } from '@playwright/test'
+import postgres from 'postgres'
 
+import { makePlus } from './make-plus'
 import { invalidSearchShowsNormalState } from './invalid-search'
 import { dropPin, lockButton } from './pin'
 import { playRoomGame, roomOfTwo } from './room-of-two'
@@ -194,6 +196,69 @@ test.describe('a game in a room', () => {
       for (const view of [page, friend]) {
         await expect(view.getByTestId('entry-name')).not.toBeEmpty()
         await expect(view.getByTestId('score-chip')).toHaveText('0')
+      }
+    } finally {
+      await close()
+    }
+  })
+})
+
+test.describe('room rules', () => {
+  test.beforeEach(async ({ browser }, testInfo) => {
+    await setFlagAsOwner(browser, testInfo, 'Rooms', true)
+  })
+  test.afterEach(async ({ browser }, testInfo) => {
+    await setFlagAsOwner(browser, testInfo, 'Rooms', false)
+  })
+
+  test('a free host sees the size and the round choice locked to Plus', async ({
+    page,
+    request,
+  }, testInfo) => {
+    await open(page)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await signInByLink(page, request, `free-${testInfo.project.name}@example.com`)
+    await page.getByRole('button', { name: 'Play friends' }).click()
+    await expect(page.getByLabel(/^Players/)).toBeDisabled()
+    await expect(page.getByLabel(/^Round/)).toBeDisabled()
+    await expect(page.getByLabel(/^Round/)).toContainText("Today's mix")
+    await expect(page.getByText('(your choice with Plus)')).toBeVisible()
+    await expect(page.getByText('(more with Plus)')).toBeVisible()
+  })
+
+  test("a Plus host picks a category and the room's entries are in it", async ({
+    page,
+    request,
+    browser,
+  }, testInfo) => {
+    let slug = ''
+    const { close } = await roomOfTwo(
+      { page, request, browser },
+      testInfo,
+      `plus-${testInfo.project.name}@example.com`,
+      async (host) => {
+        await makePlus(host)
+        // the screen reads what it may offer when it opens
+        await host.reload()
+        await expect(host.getByLabel(/^Round/)).toBeEnabled()
+        await expect(host.getByLabel(/^Players/)).toBeEnabled()
+        await host.getByLabel(/^Round/).selectOption('category')
+        const option = host.getByLabel('Category', { exact: true }).locator('option').nth(1)
+        slug = (await option.getAttribute('value')) ?? ''
+        await host.getByLabel('Category', { exact: true }).selectOption(slug)
+      },
+    )
+    try {
+      expect(slug).not.toBe('')
+      await page.getByRole('button', { name: 'Start the game' }).click()
+      await expect(page.getByTestId('entry-name')).not.toBeEmpty()
+      const name = await page.getByTestId('entry-name').innerText()
+      const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+      try {
+        const rows = await db`select category from entries where name = ${name}`
+        expect(rows.map((row) => row.category)).toContain(slug)
+      } finally {
+        await db.end()
       }
     } finally {
       await close()

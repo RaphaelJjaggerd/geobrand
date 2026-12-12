@@ -17,15 +17,18 @@ import { databaseUrl } from '~/shared/db/url'
 
 import {
   NEEDS_ACCOUNT,
+  NOT_OVER,
   NO_ROOM,
   ROOMS_OFF,
   ROOM_FULL,
   SIZE_NEEDS_PLUS,
   SPEC_NEEDS_PLUS,
+  TOO_FEW,
 } from './inputs'
 import {
   createRoom,
   joinRoom,
+  closedResponse,
   leaveResponse,
   resultResponse,
   roomResponse,
@@ -97,6 +100,24 @@ describe('create', () => {
         link,
       ),
     ).rejects.toThrow(SPEC_NEEDS_PLUS)
+    // a label round needs five entries to draw from (7.5)
+    await db.execute(sql`truncate entries, categories restart identity cascade`)
+    await db.insert(categories).values({ name: 'Sport', slug: 'sport', sortOrder: 1 })
+    for (let n = 1; n <= 5; n++)
+      await db.insert(entries).values({
+        name: `Club ${n}`,
+        initials: 'CL',
+        kind: 'brand',
+        label: 'Football',
+        category: 'sport',
+        tier: 1,
+        year: 1900,
+        city: 'Leeds',
+        lat: 53.8,
+        lon: -1.5,
+        country: 'United Kingdom',
+        region: 'England',
+      })
     await expect(
       createRoom(
         db,
@@ -374,5 +395,137 @@ describe('the signed result', () => {
       [null, 'Ann'],
       [null, 'Gus'],
     ])
+  })
+})
+
+describe('room rules', () => {
+  const brand = {
+    kind: 'brand',
+    label: 'Drinks',
+    category: 'food',
+    tier: 1,
+    year: 1886,
+    city: 'Atlanta',
+    lat: 33.75,
+    lon: -84.39,
+    country: 'United States',
+    region: 'Georgia',
+    initials: 'XX',
+  } as const
+  const plusRoom = (roundSpec: object) =>
+    createRoom(db, as('plus'), { mode: 'brands', size: 6, roundSpec } as never, link)
+  const fetchRound = (id = 1) => {
+    const address = `/api/rooms/round?id=${id}`
+    const time = Math.floor(Date.now() / 1000)
+    return roundResponse(
+      db,
+      new Request(`http://app.test${address}`, {
+        headers: {
+          'x-rooms-time': String(time),
+          'x-rooms-signature': signCall(SECRET, time, 'GET', address),
+        },
+      }),
+      now,
+      SECRET,
+      () => 0.5,
+    )
+  }
+  const ids = async (response: Response) =>
+    ((await response.json()) as { entries: { id: number; label: string }[] }).entries
+
+  beforeEach(async () => {
+    await db.execute(sql`truncate rounds, entries, categories restart identity cascade`)
+    await db.insert(categories).values([
+      { name: 'Food', slug: 'food', sortOrder: 1 },
+      { name: 'Tech', slug: 'tech', sortOrder: 2 },
+    ])
+    // seven food entries, four tech ones
+    for (let n = 1; n <= 7; n++) await db.insert(entries).values({ ...brand, name: `Food ${n}` })
+    for (let n = 1; n <= 4; n++)
+      await db
+        .insert(entries)
+        .values({ ...brand, name: `Tech ${n}`, category: 'tech', label: 'Phones' })
+  })
+
+  it('promotes the next player when the host leaves, so their token says host', async () => {
+    const { code } = await createRoom(db, as('ann'), normal, link)
+    await joinAs('b', code)
+    await joinAs('c', code)
+    const address = '/api/rooms/leave?id=1&user=ann'
+    const time = Math.floor(Date.now() / 1000)
+    const response = await leaveResponse(
+      db,
+      new Request(`http://app.test${address}`, {
+        method: 'POST',
+        headers: {
+          'x-rooms-time': String(time),
+          'x-rooms-signature': signCall(SECRET, time, 'POST', address),
+        },
+      }),
+      new Date(),
+      SECRET,
+    )
+    expect(response.status).toBe(204)
+    expect((await db.select().from(rooms))[0]).toMatchObject({ hostId: 'b', players: ['b', 'c'] })
+    expect(readToken((await joinAs('b', code)).token, SECRET)?.role).toBe('host')
+    expect(readToken((await joinAs('c', code)).token, SECRET)?.role).toBe('player')
+  })
+
+  it("draws a Plus host's category round from that category only", async () => {
+    await plusRoom({ kind: 'category', slug: 'food' })
+    const got = await ids(await fetchRound())
+    expect(got).toHaveLength(5)
+    expect(got.every((e) => e.label === 'Drinks')).toBe(true)
+    await plusRoom({ kind: 'label', label: 'Phones' }).catch((e) => e)
+  })
+
+  it('refuses a category or label with fewer than five eligible entries', async () => {
+    await expect(plusRoom({ kind: 'category', slug: 'tech' })).rejects.toThrow(TOO_FEW)
+    await expect(plusRoom({ kind: 'label', label: 'Phones' })).rejects.toThrow(TOO_FEW)
+    // entries in tomorrow's round do not count
+    const tomorrow = new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10)
+    await db
+      .insert(rounds)
+      .values({ date: tomorrow, number: 1, entryIds: [1, 2, 3], source: 'auto' })
+    await expect(plusRoom({ kind: 'category', slug: 'food' })).rejects.toThrow(TOO_FEW)
+    expect(await db.select().from(rooms)).toHaveLength(0)
+  })
+
+  it('plays a past daily round only once it is past everywhere', async () => {
+    const day = (back: number) =>
+      new Date(now.getTime() - back * 86_400_000).toISOString().slice(0, 10)
+    await db.insert(rounds).values([
+      { date: day(3), number: 1, entryIds: [7, 6, 5, 4, 3], source: 'auto' },
+      { date: day(0), number: 2, entryIds: [1, 2, 3, 4, 5], source: 'auto' },
+    ])
+    await expect(plusRoom({ kind: 'daily', date: day(0) })).rejects.toThrow(NOT_OVER)
+    await plusRoom({ kind: 'daily', date: day(3) })
+    expect((await ids(await fetchRound())).map((e) => e.id)).toEqual([7, 6, 5, 4, 3])
+  })
+
+  it('closes an open room on the signed post, and refuses an unsigned one', async () => {
+    await createRoom(db, as('ann'), normal, link)
+    const address = '/api/rooms/close?id=1'
+    const call = (signed: boolean) => {
+      const time = Math.floor(Date.now() / 1000)
+      return closedResponse(
+        db,
+        new Request(`http://app.test${address}`, {
+          method: 'POST',
+          headers: signed
+            ? {
+                'x-rooms-time': String(time),
+                'x-rooms-signature': signCall(SECRET, time, 'POST', address),
+              }
+            : {},
+        }),
+        new Date(),
+        SECRET,
+      )
+    }
+    expect((await call(false)).status).toBe(401)
+    expect((await db.select().from(rooms))[0]?.closedAt).toBeNull()
+    expect((await call(true)).status).toBe(204)
+    expect((await db.select().from(rooms))[0]?.closedAt).not.toBeNull()
   })
 })

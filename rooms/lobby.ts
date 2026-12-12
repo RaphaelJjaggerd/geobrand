@@ -16,7 +16,13 @@ export class Lobby {
 
   /** The player takes their seat, or comes back to the one they had. */
   join(id: string, nickname: string, host: boolean) {
-    this.seats.set(id, { id, nickname, host, connected: true })
+    // a seat that was handed the host role keeps it when its token still says player
+    this.seats.set(id, {
+      id,
+      nickname,
+      host: host || this.seats.get(id)?.host === true,
+      connected: true,
+    })
   }
 
   /** A dropped connection: the seat stays. */
@@ -27,7 +33,13 @@ export class Lobby {
 
   /** A player who left for good. */
   leave(id: string) {
+    const was = this.seats.get(id)
     this.seats.delete(id)
+    // the host role passes to the next seat, in the order they sat (§3.8)
+    if (was?.host) {
+      const next = this.seats.values().next().value
+      if (next) next.host = true
+    }
   }
 
   /** Whether a player with no seat yet would fit: the room is not full. */

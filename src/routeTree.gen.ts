@@ -38,6 +38,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiLogoEntryIdRouteImport } from './routes/api/logo/$entryId'
 import { Route as ApiPaystackReturnRouteImport } from './routes/api/paystack/return'
 import { Route as ApiPaystackWebhookRouteImport } from './routes/api/paystack/webhook'
+import { Route as ApiRoomsCloseRouteImport } from './routes/api/rooms/close'
 import { Route as ApiRoomsLeaveRouteImport } from './routes/api/rooms/leave'
 import { Route as ApiRoomsResultRouteImport } from './routes/api/rooms/result'
 import { Route as ApiRoomsRoomRouteImport } from './routes/api/rooms/room'
@@ -193,6 +194,11 @@ const ApiPaystackWebhookRoute = ApiPaystackWebhookRouteImport.update({
   path: '/api/paystack/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRoomsCloseRoute = ApiRoomsCloseRouteImport.update({
+  id: '/api/rooms/close',
+  path: '/api/rooms/close',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRoomsLeaveRoute = ApiRoomsLeaveRouteImport.update({
   id: '/api/rooms/leave',
   path: '/api/rooms/leave',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/paystack/return': typeof ApiPaystackReturnRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
+  '/api/rooms/close': typeof ApiRoomsCloseRoute
   '/api/rooms/leave': typeof ApiRoomsLeaveRoute
   '/api/rooms/result': typeof ApiRoomsResultRoute
   '/api/rooms/room': typeof ApiRoomsRoomRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/paystack/return': typeof ApiPaystackReturnRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
+  '/api/rooms/close': typeof ApiRoomsCloseRoute
   '/api/rooms/leave': typeof ApiRoomsLeaveRoute
   '/api/rooms/result': typeof ApiRoomsResultRoute
   '/api/rooms/room': typeof ApiRoomsRoomRoute
@@ -348,6 +356,7 @@ export interface FileRoutesById {
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/paystack/return': typeof ApiPaystackReturnRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
+  '/api/rooms/close': typeof ApiRoomsCloseRoute
   '/api/rooms/leave': typeof ApiRoomsLeaveRoute
   '/api/rooms/result': typeof ApiRoomsResultRoute
   '/api/rooms/room': typeof ApiRoomsRoomRoute
@@ -390,6 +399,7 @@ export interface FileRouteTypes {
     | '/api/logo/$entryId'
     | '/api/paystack/return'
     | '/api/paystack/webhook'
+    | '/api/rooms/close'
     | '/api/rooms/leave'
     | '/api/rooms/result'
     | '/api/rooms/room'
@@ -429,6 +439,7 @@ export interface FileRouteTypes {
     | '/api/logo/$entryId'
     | '/api/paystack/return'
     | '/api/paystack/webhook'
+    | '/api/rooms/close'
     | '/api/rooms/leave'
     | '/api/rooms/result'
     | '/api/rooms/room'
@@ -469,6 +480,7 @@ export interface FileRouteTypes {
     | '/api/logo/$entryId'
     | '/api/paystack/return'
     | '/api/paystack/webhook'
+    | '/api/rooms/close'
     | '/api/rooms/leave'
     | '/api/rooms/result'
     | '/api/rooms/room'
@@ -499,6 +511,7 @@ export interface RootRouteChildren {
   ApiLogoEntryIdRoute: typeof ApiLogoEntryIdRoute
   ApiPaystackReturnRoute: typeof ApiPaystackReturnRoute
   ApiPaystackWebhookRoute: typeof ApiPaystackWebhookRoute
+  ApiRoomsCloseRoute: typeof ApiRoomsCloseRoute
   ApiRoomsLeaveRoute: typeof ApiRoomsLeaveRoute
   ApiRoomsResultRoute: typeof ApiRoomsResultRoute
   ApiRoomsRoomRoute: typeof ApiRoomsRoomRoute
@@ -713,6 +726,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPaystackWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/rooms/close': {
+      id: '/api/rooms/close'
+      path: '/api/rooms/close'
+      fullPath: '/api/rooms/close'
+      preLoaderRoute: typeof ApiRoomsCloseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/rooms/leave': {
       id: '/api/rooms/leave'
       path: '/api/rooms/leave'
@@ -843,6 +863,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLogoEntryIdRoute: ApiLogoEntryIdRoute,
   ApiPaystackReturnRoute: ApiPaystackReturnRoute,
   ApiPaystackWebhookRoute: ApiPaystackWebhookRoute,
+  ApiRoomsCloseRoute: ApiRoomsCloseRoute,
   ApiRoomsLeaveRoute: ApiRoomsLeaveRoute,
   ApiRoomsResultRoute: ApiRoomsResultRoute,
   ApiRoomsRoomRoute: ApiRoomsRoomRoute,

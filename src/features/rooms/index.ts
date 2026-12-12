@@ -1,5 +1,6 @@
 export { Rooms } from './Rooms'
 export {
+  roomsClosedResponse,
   roomsLeaveResponse,
   roomsResultResponse,
   roomsRoomResponse,

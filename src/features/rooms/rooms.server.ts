@@ -4,11 +4,11 @@ import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 
-import { addDays } from '~/core/dates'
+import { addDays, isPastEverywhere } from '~/core/dates'
 import { standingRow } from '~/core/rooms-wire'
 import { pickRound } from '~/core/picking'
 import { hasPlus } from '~/shared/db/plus'
-import { entries, roomResults, rooms, rounds, user } from '~/shared/db/schema'
+import { categories, entries, roomResults, rooms, rounds, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 
 import { newCode, normalizeCode } from './code'
@@ -17,9 +17,14 @@ import {
   NO_ROOM,
   ROOMS_OFF,
   NO_CODE,
+  NO_PAST_ROUND,
+  NOT_OVER,
+  PLACES_LATER,
   ROOM_FULL,
   SIZE_NEEDS_PLUS,
   SPEC_NEEDS_PLUS,
+  TOO_FEW,
+  type RoundSpec,
   type createInput,
   type joinInput,
 } from './inputs'
@@ -49,7 +54,22 @@ export async function roomsInfo(db: Db, who: Caller) {
   const settings = await readSettings(db)
   if (!settings.flags.rooms) return null
   const plus = await hasPlus(db, who.userId, who.now)
-  return { size: plus ? settings.roomSizePlus : settings.roomSizeFree }
+  // the Plus choices are listed for everyone, so a free host sees them locked
+  const live = await db
+    .selectDistinct({ label: entries.label })
+    .from(entries)
+    .where(eq(entries.status, 'live'))
+    .orderBy(entries.label)
+  const named = await db
+    .select({ slug: categories.slug, name: categories.name })
+    .from(categories)
+    .orderBy(categories.sortOrder)
+  return {
+    plus,
+    size: plus ? settings.roomSizePlus : settings.roomSizeFree,
+    categories: named,
+    labels: live.map((row) => row.label),
+  }
 }
 
 /** A new room for a signed-in host; `code` makes the codes tried, which a test replaces. */
@@ -72,6 +92,8 @@ export async function createRoom(
   if (input.size > (plus ? settings.roomSizePlus : settings.roomSizeFree))
     throw new Error(plus ? `Rooms hold up to ${settings.roomSizePlus} players` : SIZE_NEEDS_PLUS)
   if (!plus && input.roundSpec.kind !== 'normal') throw new Error(SPEC_NEEDS_PLUS)
+  // a choice that cannot make a round is refused now, not when the host presses Start
+  if (input.roundSpec.kind !== 'normal') await candidates(db, input.roundSpec, who.now)
 
   // a clash with an open room's code is skipped by the unique index, and another is drawn
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -191,22 +213,40 @@ export async function leaveResponse(db: Db, request: Request, now: Date, secret:
   const id = Number(url.searchParams.get('id'))
   const player = url.searchParams.get('user')
   if (!Number.isInteger(id) || !player) return new Response('Bad call', { status: 400 })
-  await db
-    .update(rooms)
-    .set({ players: sql`array_remove(${rooms.players}, ${player})` })
-    .where(and(eq(rooms.id, id), isNull(rooms.closedAt)))
+  await db.transaction(async (tx) => {
+    const [room] = await tx
+      .update(rooms)
+      .set({ players: sql`array_remove(${rooms.players}, ${player})` })
+      .where(and(eq(rooms.id, id), isNull(rooms.closedAt)))
+      .returning({ hostId: rooms.hostId, players: rooms.players })
+    // the host role passes to the next player in seat order (§3.8)
+    if (room && room.hostId === player)
+      await tx
+        .update(rooms)
+        .set({ hostId: room.players[0] ?? null })
+        .where(eq(rooms.id, id))
+  })
   return new Response(null, { status: 204 })
 }
 
+type EntryRow = typeof entries.$inferSelect
+
 /**
- * Five entries for a new game, with their answers (PRD §3.4, §3.8): the normal mix, none from
- * yesterday's, today's or tomorrow's round (OQ9). Only the normal round is built here; a category,
- * label, places or past daily round is 7.5. The logo path is the entry's own; the card falls back
- * to the initials when it is not found.
+ * The entries a room's round may draw from (PRD §3.8). A normal round draws with the tier mix;
+ * a category or label round takes any live entry of it; both leave out yesterday's, today's and
+ * tomorrow's rounds (OQ9) and are refused with fewer than five left. A past daily round is that
+ * day's own five, once the day is past everywhere.
  */
-export async function roundForService(db: Db, id: number, now: Date, random: () => number) {
-  const [room] = await open(db, id)
-  if (!room) return null
+async function candidates(db: Db, spec: RoundSpec, now: Date): Promise<EntryRow[]> {
+  if (spec.kind === 'places') throw new Error(PLACES_LATER)
+  if (spec.kind === 'daily') {
+    if (!isPastEverywhere(spec.date, now)) throw new Error(NOT_OVER)
+    const [round] = await db.select().from(rounds).where(eq(rounds.date, spec.date))
+    if (!round) throw new Error(NO_PAST_ROUND)
+    const own = await db.select().from(entries).where(inArray(entries.id, round.entryIds))
+    const byId = new Map(own.map((entry) => [entry.id, entry]))
+    return round.entryIds.flatMap((entryId) => byId.get(entryId) ?? [])
+  }
   const today = now.toISOString().slice(0, 10)
   const held = await db
     .select({ entryIds: rounds.entryIds })
@@ -214,11 +254,41 @@ export async function roundForService(db: Db, id: number, now: Date, random: () 
     .where(and(gte(rounds.date, addDays(today, -1)), lte(rounds.date, addDays(today, 1))))
   const off = new Set(held.flatMap((round) => round.entryIds))
   const live = await db.select().from(entries).where(eq(entries.status, 'live'))
-  const pool = live.filter((entry) => !off.has(entry.id))
-  const picked = pickRound(today, pool, [], random).entryIds
-  const byId = new Map(pool.map((entry) => [entry.id, entry]))
-  return picked.map((entryId) => {
-    const e = byId.get(entryId)!
+  const pool = live.filter(
+    (entry) =>
+      !off.has(entry.id) &&
+      (spec.kind === 'normal' ||
+        (spec.kind === 'category' ? entry.category === spec.slug : entry.label === spec.label)),
+  )
+  if (pool.length < 5) throw new Error(TOO_FEW)
+  return pool
+}
+
+/** Five entries drawn at random, no tier mix. */
+function draw(pool: EntryRow[], random: () => number) {
+  const left = [...pool]
+  const five: EntryRow[] = []
+  while (five.length < 5 && left.length)
+    five.push(left.splice(Math.floor(random() * left.length), 1)[0]!)
+  return five
+}
+
+/**
+ * Five entries for a new game, with their answers (PRD §3.4, §3.8), by the room's round choice.
+ * The logo path is the entry's own; the card falls back to the initials when it is not found.
+ */
+export async function roundForService(db: Db, id: number, now: Date, random: () => number) {
+  const [room] = await open(db, id)
+  if (!room) return null
+  const pool = await candidates(db, room.roundSpec, now)
+  const today = now.toISOString().slice(0, 10)
+  let picked: EntryRow[]
+  if (room.roundSpec.kind === 'normal') {
+    const ids = pickRound(today, pool, [], random).entryIds
+    const byId = new Map(pool.map((entry) => [entry.id, entry]))
+    picked = ids.map((entryId) => byId.get(entryId)!)
+  } else picked = room.roundSpec.kind === 'daily' ? pool : draw(pool, random)
+  return picked.map((e) => {
     return {
       id: e.id,
       name: e.name,
@@ -296,5 +366,21 @@ export async function resultResponse(db: Db, request: Request, now: Date, secret
       place: row.place,
     })),
   )
+  return new Response(null, { status: 204 })
+}
+
+/**
+ * `/api/rooms/close`: the service's signed post that a room has been empty for 30 minutes (§3.8).
+ * The room's `closedAt` is set, so its code can be used again.
+ */
+export async function closedResponse(db: Db, request: Request, now: Date, secret: string) {
+  const url = new URL(request.url)
+  if (!signed(request, url, now, secret)) return new Response('Not signed', { status: 401 })
+  const id = Number(url.searchParams.get('id'))
+  if (!Number.isInteger(id)) return new Response('Bad call', { status: 400 })
+  await db
+    .update(rooms)
+    .set({ closedAt: now })
+    .where(and(eq(rooms.id, id), isNull(rooms.closedAt)))
   return new Response(null, { status: 204 })
 }

@@ -17,11 +17,14 @@ export async function roomOfTwo(
   { page, request, browser }: { page: Page; request: APIRequestContext; browser: Browser },
   testInfo: TestInfo,
   email: string,
+  // what the host does on the create-room screen before pressing Start a room
+  choose?: (host: Page) => Promise<void>,
 ) {
   await open(page)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await signInByLink(page, request, email)
   await page.getByRole('button', { name: 'Play friends' }).click()
+  await choose?.(page)
   await page.getByRole('button', { name: 'Start a room' }).click()
   const code = await page.getByTestId('room-code').innerText()
 

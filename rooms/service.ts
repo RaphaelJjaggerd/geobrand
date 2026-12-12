@@ -25,6 +25,8 @@ type Live = {
   sockets: Map<string, WebSocket>
   timerMs: number
   game: Game | null
+  /** Runs while nobody is connected; at its end the room closes. */
+  empty: NodeJS.Timeout | null
 }
 
 export function createService(options: {
@@ -35,10 +37,13 @@ export function createService(options: {
   revealMs?: number
   /** The clock the game reads; tests move it. */
   now?: () => number
+  /** How long a room may stand empty before it closes; tests shorten it. */
+  emptyMs?: number
 }): Server {
   const { secret, app } = options
   const revealMs = options.revealMs ?? 8000
   const now = options.now ?? Date.now
+  const emptyMs = options.emptyMs ?? 30 * 60_000
   // loaded at start, so an image without the map fails at once, not at the first score
   const geo = loadGeo(options.mapDir)
   const mapCheck = geo.hit(51.5, -0.12)?.c ?? null
@@ -60,6 +65,7 @@ export function createService(options: {
             sockets: new Map(),
             timerMs: info.timerSeconds * 1000,
             game: null,
+            empty: null,
           }
           rooms.set(id, live)
           return live
@@ -68,6 +74,27 @@ export function createService(options: {
       opening.set(id, pending)
     }
     return pending
+  }
+
+  /** Starts the empty-room clock when nobody is connected, stops it when someone is. */
+  const watch = (live: Live) => {
+    if (live.lobby.live > 0) {
+      if (live.empty) clearTimeout(live.empty)
+      live.empty = null
+      return
+    }
+    if (live.empty) return
+    live.empty = setTimeout(() => {
+      live.empty = null
+      if (live.lobby.live > 0) return
+      app
+        .postClosed(live.lobby.id)
+        .then(() => {
+          live.game?.stop()
+          rooms.delete(live.lobby.id)
+        })
+        .catch(console.error)
+    }, emptyMs)
   }
 
   const tell = (live: Live) => {
@@ -164,6 +191,7 @@ export function createService(options: {
         sockets.set(token.user, socket)
         lobby.join(token.user, token.nickname, token.role === 'host')
         tell(live)
+        watch(live)
         // someone who comes back to a running game is shown where it is
         const back = live.game?.snapshot(token.user)
         if (back) socket.send(JSON.stringify(back))
@@ -200,6 +228,7 @@ export function createService(options: {
           lobby.leave(token.user)
           if (sockets.get(token.user) === socket) sockets.delete(token.user)
           tell(live)
+          watch(live)
           live.game?.check()
           socket.close(1000, 'Left')
         }
@@ -209,6 +238,7 @@ export function createService(options: {
           sockets.delete(token.user)
           lobby.drop(token.user)
           tell(live)
+          watch(live)
           live.game?.check()
         })
         handler = handle
@@ -221,7 +251,10 @@ export function createService(options: {
   })
 
   http.on('close', () => {
-    for (const live of rooms.values()) live.game?.stop()
+    for (const live of rooms.values()) {
+      live.game?.stop()
+      if (live.empty) clearTimeout(live.empty)
+    }
     wss.close()
   })
   return http

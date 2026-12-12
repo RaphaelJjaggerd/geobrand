@@ -26,6 +26,9 @@ export function Rooms() {
   const [info, setInfo] = useState<Info>()
   const [code, setCode] = useState(invited ?? '')
   const [nickname, setNickname] = useState('')
+  const [size, setSize] = useState<number | null>(null)
+  const [kind, setKind] = useState<'normal' | 'category' | 'label' | 'daily'>('normal')
+  const [pick, setPick] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [joined, setJoined] = useState<Joined | null>(null)
@@ -62,10 +65,16 @@ export function Rooms() {
 
   const start = () => {
     if (!account) return setAsking(true)
-    if (info)
-      void run(() =>
-        createRoom({ data: { mode: 'brands', size: info.size, roundSpec: { kind: 'normal' } } }),
-      )
+    if (!info) return
+    const roundSpec =
+      kind === 'category'
+        ? { kind, slug: pick }
+        : kind === 'label'
+          ? { kind, label: pick }
+          : kind === 'daily'
+            ? { kind, date: pick }
+            : { kind: 'normal' as const }
+    void run(() => createRoom({ data: { mode: 'brands', size: size ?? info.size, roundSpec } }))
   }
   const join = (event: FormEvent) => {
     event.preventDefault()
@@ -131,7 +140,86 @@ export function Rooms() {
                 Everyone pins the same five at the same time. Friends join with a code, no account
                 needed.
               </span>
-              <Button look="primary" disabled={busy || info === undefined} onClick={start}>
+              {info && (
+                <>
+                  <label className="grid gap-1 text-sm font-bold">
+                    Players{!info.plus && ' (more with Plus)'}
+                    <select
+                      value={size ?? info.size}
+                      disabled={!info.plus}
+                      onChange={(event) => setSize(Number(event.target.value))}
+                      className="h-12 rounded-xl border-3 border-ink bg-white px-3 text-base font-normal"
+                    >
+                      {Array.from({ length: info.size - 1 }, (_, i) => i + 2).map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-sm font-bold">
+                    Round{!info.plus && ' (your choice with Plus)'}
+                    <select
+                      value={kind}
+                      disabled={!info.plus}
+                      onChange={(event) => {
+                        setKind(event.target.value as typeof kind)
+                        setPick('')
+                      }}
+                      className="h-12 rounded-xl border-3 border-ink bg-white px-3 text-base font-normal"
+                    >
+                      <option value="normal">Today's mix</option>
+                      <option value="category">A category</option>
+                      <option value="label">One label</option>
+                      <option value="daily">A past daily round</option>
+                    </select>
+                  </label>
+                  {kind === 'category' && (
+                    <select
+                      aria-label="Category"
+                      value={pick}
+                      onChange={(event) => setPick(event.target.value)}
+                      className="h-12 rounded-xl border-3 border-ink bg-white px-3 text-base"
+                    >
+                      <option value="">Choose a category</option>
+                      {info.categories.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {kind === 'label' && (
+                    <select
+                      aria-label="Label"
+                      value={pick}
+                      onChange={(event) => setPick(event.target.value)}
+                      className="h-12 rounded-xl border-3 border-ink bg-white px-3 text-base"
+                    >
+                      <option value="">Choose a label</option>
+                      {info.labels.map((label) => (
+                        <option key={label} value={label}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {kind === 'daily' && (
+                    <input
+                      type="date"
+                      aria-label="Day"
+                      value={pick}
+                      onChange={(event) => setPick(event.target.value)}
+                      className="h-12 rounded-xl border-3 border-ink px-3 text-base"
+                    />
+                  )}
+                </>
+              )}
+              <Button
+                look="primary"
+                disabled={busy || info === undefined || (kind !== 'normal' && !pick)}
+                onClick={start}
+              >
                 Start a room
               </Button>
             </Panel>
