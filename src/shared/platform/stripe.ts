@@ -49,6 +49,31 @@ export function encode(value: Record<string, unknown>, prefix = ''): [string, st
   })
 }
 
+/**
+ * The checkout session Stripe is asked for. Card only: the webhook ignores a session that is
+ * not yet paid and does not handle the delayed-payment events, so a delayed method would take
+ * the money and never give Plus.
+ */
+export function checkoutBody(request: CheckoutRequest) {
+  const price = {
+    currency: 'usd',
+    product: PRODUCT_ID,
+    unit_amount: request.amount,
+    ...(request.interval && { recurring: { interval: request.interval } }),
+  }
+  const meta = { userId: request.userId, plan: request.plan }
+  return {
+    mode: request.mode,
+    payment_method_types: ['card'],
+    client_reference_id: request.userId,
+    line_items: [{ quantity: 1, price_data: price }],
+    metadata: meta,
+    ...(request.mode === 'subscription' && { subscription_data: { metadata: meta } }),
+    success_url: request.successUrl,
+    cancel_url: request.cancelUrl,
+  }
+}
+
 function realStripe(key: string): StripeApi {
   const call = (method: string, path: string, body?: Record<string, unknown>) =>
     fetch(`https://api.stripe.com/v1${path}`, {
@@ -92,22 +117,7 @@ function realStripe(key: string): StripeApi {
       return ((await response.json()) as { url: string }).url
     },
     async createCheckout(request) {
-      const price = {
-        currency: 'usd',
-        product: PRODUCT_ID,
-        unit_amount: request.amount,
-        ...(request.interval && { recurring: { interval: request.interval } }),
-      }
-      const meta = { userId: request.userId, plan: request.plan }
-      const response = await call('POST', '/checkout/sessions', {
-        mode: request.mode,
-        client_reference_id: request.userId,
-        line_items: [{ quantity: 1, price_data: price }],
-        metadata: meta,
-        ...(request.mode === 'subscription' && { subscription_data: { metadata: meta } }),
-        success_url: request.successUrl,
-        cancel_url: request.cancelUrl,
-      })
+      const response = await call('POST', '/checkout/sessions', checkoutBody(request))
       if (!response.ok) throw new Error(`Stripe: ${response.status}`)
       const session = (await response.json()) as { url?: string }
       if (!session.url) throw new Error('Stripe: no checkout address')
@@ -119,13 +129,18 @@ function realStripe(key: string): StripeApi {
 /** A Stripe that does nothing real, and remembers what it was asked. */
 export function stubStripe() {
   const products = new Set<string>()
+  /** every createProduct call, so a test can see a second one */
+  const created: string[] = []
   const checkouts: CheckoutRequest[] = []
   const cancelled: string[] = []
   /** payment intent to the invoice it paid, set by a test */
   const invoices = new Map<string, string>()
   const stripe: StripeApi = {
     findProduct: async (id) => products.has(id),
-    createProduct: async (id) => void products.add(id),
+    createProduct: async (id) => {
+      created.push(id)
+      products.add(id)
+    },
     cancelSubscription: async (id) => void cancelled.push(id),
     portalUrl: async (_id, returnUrl) => `${returnUrl}?portal=stub`,
     invoiceOf: async (intent) => invoices.get(intent) ?? null,
@@ -141,7 +156,7 @@ export function stubStripe() {
       return { url: url.toString() }
     },
   }
-  return { stripe, products, checkouts, cancelled, invoices }
+  return { stripe, products, created, checkouts, cancelled, invoices }
 }
 
 /** The Stripe for this process: the real one when a key is set, else the stub. */

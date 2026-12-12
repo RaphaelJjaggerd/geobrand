@@ -8,7 +8,8 @@ export const FREE_ARCHIVE_DAYS = 7
  * A subscription's `activeUntil` is its paid period end plus this many days. The provider
  * charges the renewal after the period end (Stripe an hour or more, a retried card days), and
  * the player keeps Plus meanwhile. The subscription's end event, a refund or a chargeback
- * ends it sooner.
+ * ends it sooner. A subscription cancelled to end at its period end relies on
+ * `customer.subscription.deleted` to end Plus there; without that event it runs the grace out.
  */
 export const RENEWAL_GRACE_DAYS = 3
 

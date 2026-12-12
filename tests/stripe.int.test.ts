@@ -11,7 +11,13 @@ import { cancelSubscriptionWith } from '~/features/account/cancel-subscription.s
 import { billingPortal, startCheckout } from '~/features/billing/checkout.server'
 import { setupStripe } from '~/features/billing/stripe-setup.server'
 import { stubPaystack } from '~/shared/platform/paystack'
-import { STRIPE_API_VERSION, stripeApi, stubStripe, type StripeApi } from '~/shared/platform/stripe'
+import {
+  STRIPE_API_VERSION,
+  checkoutBody,
+  stripeApi,
+  stubStripe,
+  type StripeApi,
+} from '~/shared/platform/stripe'
 import { stripeWebhook } from '~/features/billing/webhook.server'
 import { rollUp } from '~/features/stats/rollup.server'
 import { createDb } from '~/shared/db/client'
@@ -78,10 +84,24 @@ function signed(event: unknown, { secret = SECRET, at = now } = {}) {
 
 describe('the setup command', () => {
   it('creates the product once, however many times it runs', async () => {
-    const { stripe, products } = stubStripe()
+    const { stripe, products, created } = stubStripe()
     expect(await setupStripe(stripe)).toBe(true)
     expect(await setupStripe(stripe)).toBe(false)
     expect([...products]).toEqual(['geobrand-plus'])
+    expect(created).toEqual(['geobrand-plus'])
+  })
+
+  it('asks Stripe for a card-only checkout session', () => {
+    const body = checkoutBody({
+      mode: 'subscription',
+      amount: 299,
+      interval: 'month',
+      userId: 'ann',
+      plan: 'monthly',
+      successUrl: 'https://geobrand.test/plus',
+      cancelUrl: 'https://geobrand.test/plus',
+    })
+    expect(body.payment_method_types).toEqual(['card'])
   })
 })
 
@@ -258,6 +278,39 @@ describe('the nightly rollup of payments', () => {
 
     expect(await db.select().from(dailyStats)).toMatchObject([
       { date: '2026-03-09', plusBuys: 2, revenue: 299 + 1540 },
+    ])
+  })
+
+  it('counts a renewal in revenue but not as a Plus buy', async () => {
+    const [plus] = await db
+      .insert(entitlements)
+      .values({
+        userId: 'ann',
+        kind: 'monthly',
+        provider: 'stripe',
+        providerRef: 'sub_1',
+        activeUntil: new Date('2026-03-12T00:00:00Z'),
+      })
+      .returning()
+    const row = (providerRef: string, createdAt: string) => ({
+      userId: 'ann',
+      provider: 'stripe' as const,
+      providerRef,
+      amount: 299,
+      currency: 'USD',
+      kind: 'monthly' as const,
+      entitlementId: plus!.id,
+      createdAt: new Date(createdAt),
+    })
+    // bought a month before, renewed on the day
+    await db
+      .insert(payments)
+      .values([row('in_1', '2026-02-09T10:00:00Z'), row('in_2', '2026-03-09T10:00:00Z')])
+
+    await rollUp(db, now)
+
+    expect(await db.select().from(dailyStats)).toMatchObject([
+      { date: '2026-03-09', plusBuys: 0, revenue: 299 },
     ])
   })
 })

@@ -115,7 +115,17 @@ async function rollUpDay(db: Db, date: string) {
       sum + Math.round(amount * (currency === 'USD' ? 1 : (rates[currency] ?? 0))),
     0,
   )
-  const found = { ...played!, newPlayers, signups, plusBuys: paid.length, revenue }
+  // A buy is the first payment of its Plus; a renewal is a later payment on the same entitlement.
+  const plusBuys = await db.$count(
+    payments,
+    and(
+      eq(payments.status, 'paid'),
+      gte(payments.createdAt, from),
+      lt(payments.createdAt, to),
+      sql`not exists (select 1 from payments earlier where earlier.entitlement_id = ${payments.entitlementId} and earlier.id < ${payments.id})`,
+    ),
+  )
+  const found = { ...played!, newPlayers, signups, plusBuys, revenue }
   await db
     .insert(dailyStats)
     .values({ date, ...found })

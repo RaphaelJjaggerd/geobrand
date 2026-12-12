@@ -175,7 +175,7 @@ auditLog: id, adminId, action, target, before (json), after (json), createdAt
 | `guesses` unique `(playId, idx)`; the row is created when the entry is shown | It holds the clock start and the spent hint before the guess, and one index is guessed once |
 | `rooms.code` is unique among open rooms only | Codes are reused after a room closes |
 | `entries.category` holds the category's slug | A rename does not rewrite entries |
-| `dailyStats.revenue` is in US cents | Payments come in several currencies; others convert at the rate in settings on the day |
+| `dailyStats.revenue` is in US cents | Payments come in several currencies; others convert at the rate in settings when the nightly rollup runs, just after the day ends |
 | `payments.entitlementId` added | A refund or chargeback names a payment, and the Plus it bought is the entitlement to end (§3.7) |
 
 **What deleting a row does**, as foreign key actions, so each table carries its
@@ -299,10 +299,10 @@ Prices below are the spec's, and are the seed values of the price settings.
 | Plus lifetime | $50 | One-off | One-off |
 | M-Pesa pass (Kenya only) | 30 or 365 days, KES set in settings | n/a | One-off pass; reminder email 3 days before it ends |
 
-- Both webhooks are verified, write `payments` and `entitlements`, and are idempotent on `providerRef`. `entitlements` has one row per subscription (`providerRef` is the subscription id; a renewal moves `activeUntil`) or per one-off purchase (the charge id). `payments` has one row per charge (`providerRef` is the charge or invoice id).
+- Both webhooks are verified, write `payments` and `entitlements`, and are idempotent on `providerRef`. `entitlements` has one row per subscription (`providerRef` is the subscription id; a renewal moves `activeUntil`) or per one-off purchase (the payment intent id for Stripe, the transaction reference for Paystack). `payments` has one row per charge (`providerRef` is the invoice id for a subscription charge, the payment intent id for a Stripe one-off, the transaction reference for Paystack).
 - Refunds are issued in the Stripe and Paystack dashboards, not in the admin (OQ10); the refund or chargeback webhook marks the payment and revokes the Plus it bought.
 - Prices are admin settings (D25, OQ17): one amount per plan and currency (USD for Stripe; the Paystack currencies 6.1 finds; KES for the two M-Pesa passes). The plans page and `startCheckout` read the same setting, so what is shown is what is charged. Stripe checkout sends the amount inline (`price_data`), so no Stripe price has to exist beforehand. Paystack subscriptions need a plan per amount: checkout finds the plan named for plan, currency and amount, or creates it. A price change applies to new purchases; running subscriptions keep the price they started at. Every price change is in the audit log.
-- 6.2 and 6.4 each ship an idempotent setup command that creates the product (Stripe, found by lookup key) or the plans for the current prices (Paystack, found by name) in the account the keys point at.
+- 6.2 and 6.4 each ship an idempotent setup command that creates the product (Stripe, found by its fixed id `geobrand-plus`, since a Stripe product has no lookup key) or the plans for the current prices (Paystack, found by name) in the account the keys point at.
 - M-Pesa passes (D26, OQ11) are offered only when the player's IP country is Kenya, whatever the provider switch says; `startCheckout` refuses a pass from anywhere else. Their KES prices are settings like the rest; they start empty, and passes stay hidden until the owner sets them.
 - On return from Paystack checkout the app also confirms the purchase with Paystack's verify-transaction call (same idempotent write), so a local run needs no webhook. Locally, Stripe webhooks arrive through `stripe listen`.
 - Stripe and Paystack send the receipts; the app sends none.
