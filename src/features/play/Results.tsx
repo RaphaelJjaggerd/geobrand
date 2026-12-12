@@ -1,5 +1,5 @@
 // The results of a finished round (PRD §3.4, §3.12): title, total, a row per entry, the share text.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { shareText, title, type Grade } from '~/core/scoring'
 import { APP_NAME } from '~/shared/ui/app-name'
@@ -31,14 +31,19 @@ export function Results({
   result,
   onHome,
   onAgain,
+  room,
 }: {
   result: RoundResult
   onHome: () => void
   // set for a practice round: it is tagged "Practice" and offers another one (the prototype's lime button)
   onAgain?: () => void
+  // set for a room's game: tagged with the code, titled by place, the standings above the rows,
+  // and Play again (the host's) in place of Practice
+  room?: { code: string; title: string; standings: ReactNode; again?: () => void }
 }) {
+  const again = room ? room.again : onAgain
   const text = shareText(
-    onAgain ? `${APP_NAME} practice` : APP_NAME,
+    room ? `${APP_NAME} room` : onAgain ? `${APP_NAME} practice` : APP_NAME,
     result.roundNumber,
     result.total,
     result.guesses.map((g) => g.grade),
@@ -61,22 +66,24 @@ export function Results({
           <p className="text-sm font-bold">
             {APP_NAME}
             {result.roundNumber === null ? '' : ` #${result.roundNumber}`}
-            {onAgain && ' · Practice'}
+            {room ? ` · Room ${room.code}` : onAgain && ' · Practice'}
           </p>
           <h1 data-testid="results-title" className="text-[34px] font-extrabold leading-tight">
-            {title(result.total)}
+            {room ? room.title : title(result.total)}
           </h1>
           <output data-testid="results-total" className="text-5xl font-extrabold tabular-nums">
             {result.total.toLocaleString('en-US')}
             <span className="text-xl"> / 5,000</span>
           </output>
           {/* said only when there is somebody to compare with */}
-          {result.betterThan !== null && (
+          {!room && result.betterThan !== null && (
             <p data-testid="results-better" className="text-sm font-bold">
               Better than {result.betterThan}% of players.
             </p>
           )}
         </Panel>
+
+        {room?.standings}
 
         <p className="flex items-center justify-center gap-2 text-[13px]">
           {(['good', 'close', 'bad'] as const).map((g) => (
@@ -116,10 +123,10 @@ export function Results({
           <Button look="blue" onClick={() => void share()}>
             {copy === 'copied' ? 'Copied!' : 'Share result'}
           </Button>
-          {onAgain ? (
+          {again ? (
             <div className="grid grid-cols-2 gap-2.5">
-              <Button look="lime" onClick={onAgain}>
-                Practice
+              <Button look="lime" onClick={again}>
+                {room ? 'Play again' : 'Practice'}
               </Button>
               <Button onClick={onHome}>Done</Button>
             </div>

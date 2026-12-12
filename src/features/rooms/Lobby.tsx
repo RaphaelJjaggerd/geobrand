@@ -11,6 +11,7 @@ import {
   type StandingsMessage,
 } from '~/core/rooms-wire'
 import type { z } from 'zod'
+import type { RoundResult } from '~/features/play'
 import { DayBadge, PillTag } from '~/shared/ui/Badge'
 import { Button } from '~/shared/ui/Button'
 import { Panel } from '~/shared/ui/Panel'
@@ -21,6 +22,17 @@ import { useToast } from '~/shared/ui/useToast'
 /** The entry on screen, and when it arrived, so the countdown is the service's time left. */
 export type OpenEntry = EntryMessage & { at: number }
 
+/** One of your own entries in a game: what the results screen lists. */
+export type OwnRow = RoundResult['guesses'][number]
+
+/** Whether you are host, and how many seats are connected: the service counts only those. */
+export function seatCounts(state: LobbyMessage | null) {
+  return {
+    host: state?.players.find((p) => p.id === state.you)?.host === true,
+    connected: state?.players.filter((p) => p.connected).length ?? 0,
+  }
+}
+
 export type Joined = { code: string; token: string; wsUrl: string }
 
 /** The room's live state from the service, and a way to say "I leave" before the view closes. */
@@ -30,8 +42,13 @@ export function useRoom(joined: Joined | null) {
   const [entry, setEntry] = useState<OpenEntry | null>(null)
   const [reveal, setReveal] = useState<RevealMessage | null>(null)
   const [standings, setStandings] = useState<StandingsMessage | null>(null)
+  const [own, setOwn] = useState<OwnRow[]>([])
   const [notice, setNotice] = useState('')
   const socket = useRef<WebSocket | null>(null)
+  // the message handler outlives a render: it needs who you are and the entry on screen
+  const you = useRef<string | undefined>(undefined)
+  const shown = useRef<OpenEntry | null>(null)
+  you.current = state?.you
 
   useEffect(() => {
     setState(null)
@@ -39,6 +56,7 @@ export function useRoom(joined: Joined | null) {
     setEntry(null)
     setReveal(null)
     setStandings(null)
+    setOwn([])
     setNotice('')
     if (!joined) return
     const url = new URL(joined.wsUrl)
@@ -53,9 +71,31 @@ export function useRoom(joined: Joined | null) {
       else if (got.type === 'entry') {
         setReveal(null)
         setStandings(null)
-        setEntry({ ...got, at: performance.now() })
-      } else if (got.type === 'reveal') setReveal(got)
-      else if (got.type === 'standings') setStandings(got)
+        // a new game starts at its first entry
+        if (got.idx === 0) setOwn([])
+        shown.current = { ...got, at: performance.now() }
+        setEntry(shown.current)
+      } else if (got.type === 'reveal') {
+        setReveal(got)
+        const mine = got.board.find((row) => row.id === you.current)
+        const opened = shown.current
+        if (mine && opened?.idx === got.idx)
+          setOwn((rows) => [
+            ...rows.filter((row) => row.idx !== got.idx),
+            {
+              idx: got.idx,
+              name: opened.name,
+              kind: opened.kind,
+              answers: got.answers,
+              points: mine.points,
+              grade: mine.grade,
+              km: mine.km,
+              matched: mine.matched,
+              hinted: false,
+              timedOut: mine.timedOut,
+            },
+          ])
+      } else if (got.type === 'standings') setStandings(got)
       else setNotice(got.text)
     }
     ws.onclose = (event) => {
@@ -84,7 +124,7 @@ export function useRoom(joined: Joined | null) {
   }
   /** From the standings: back to the lobby. */
   const closeStandings = () => setStandings(null)
-  return { state, gone, entry, reveal, standings, notice, leave, send, finish, closeStandings }
+  return { state, gone, entry, reveal, standings, own, notice, leave, send, finish, closeStandings }
 }
 
 export function Lobby({
@@ -102,7 +142,7 @@ export function Lobby({
 }) {
   const [toast, showToast] = useToast()
   // the service counts only the seats that are connected
-  const connected = state?.players.filter((p) => p.connected).length ?? 0
+  const { connected } = seatCounts(state)
   const link = `${window.location.origin}/rooms?join=${encodeURIComponent(joined.code)}`
 
   const copy = () => {

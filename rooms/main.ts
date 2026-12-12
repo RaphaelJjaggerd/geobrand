@@ -13,6 +13,10 @@ if (!appUrl) throw new Error('APP_URL is not set')
 const port = Number(process.env.PORT ?? 3200)
 // how long a reveal stays before the next entry; the smoke run shortens it
 const revealMs = process.env.ROOMS_REVEAL_MS ? Number(process.env.ROOMS_REVEAL_MS) : undefined
+if (revealMs !== undefined && !(revealMs > 0))
+  throw new Error(
+    `ROOMS_REVEAL_MS must be a positive number of milliseconds, not "${process.env.ROOMS_REVEAL_MS}"`,
+  )
 createService({ secret, app: appAt(appUrl, secret), revealMs }).listen(port, () =>
   console.log(`rooms service on ${port}`),
 )

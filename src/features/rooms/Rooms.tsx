@@ -4,13 +4,14 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { ensureGuest, SignInSheet, useAccount } from '~/features/account'
+import { Results } from '~/features/play'
 import { Button, IconButton } from '~/shared/ui/Button'
 import { CloseIcon } from '~/shared/ui/icons'
 import { Panel } from '~/shared/ui/Panel'
 
-import { Lobby, useRoom, type Joined } from './Lobby'
+import { Lobby, seatCounts, useRoom, type Joined } from './Lobby'
 import { RoomPlay } from './RoomPlay'
-import { Standings } from './Standings'
+import { placeTitle, Standings } from './Standings'
 import { createRoom, joinRoom, roomsInfo } from './functions'
 
 const route = getRouteApi('/rooms')
@@ -79,6 +80,30 @@ export function Rooms() {
   // a game is on: the play screen takes the whole window
   if (joined && room.entry) return <RoomPlay room={room} onLeave={leave} />
 
+  // it is over: the results screen, with the standings above your own five
+  if (joined && room.standings) {
+    const { host } = seatCounts(room.state)
+    const you = room.state?.you
+    return (
+      <Results
+        result={{
+          roundNumber: null,
+          total: room.standings.rows.find((row) => row.id === you)?.total ?? 0,
+          finished: true,
+          betterThan: null,
+          guesses: room.own,
+        }}
+        onHome={room.closeStandings}
+        room={{
+          code: joined.code,
+          title: placeTitle(room.standings, you),
+          standings: <Standings standings={room.standings} you={you} notice={room.notice} />,
+          again: host ? () => room.send({ type: 'start' }) : undefined,
+        }}
+      />
+    )
+  }
+
   return (
     <div className="h-dvh overflow-y-auto bg-lime">
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3.5 p-4 pt-[calc(16px+env(safe-area-inset-top))]">
@@ -88,15 +113,7 @@ export function Rooms() {
             <CloseIcon />
           </IconButton>
         </div>
-        {joined && room.standings ? (
-          <Standings
-            standings={room.standings}
-            state={room.state}
-            notice={room.notice}
-            onAgain={() => room.send({ type: 'start' })}
-            onLobby={room.closeStandings}
-          />
-        ) : joined ? (
+        {joined ? (
           <Lobby
             joined={joined}
             state={room.state}

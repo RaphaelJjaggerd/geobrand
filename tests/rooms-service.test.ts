@@ -47,6 +47,7 @@ const round: RoundEntry[] = [0, 1, 2, 3, 4].map((n) => ({
 function start(app: Partial<App> = {}, options: { now?: () => number; size?: number } = {}) {
   const left: string[] = []
   const results: { id: number; standings: StandingRow[] }[] = []
+  const fetched: number[] = []
   const service = createService({
     secret,
     revealMs: 50,
@@ -54,21 +55,26 @@ function start(app: Partial<App> = {}, options: { now?: () => number; size?: num
     app: {
       fetchRoom: async (id) =>
         id === room.id ? { ...room, size: options.size ?? room.size } : null,
-      fetchRound: async () => round,
+      fetchRound: async (id) => {
+        fetched.push(id)
+        return round
+      },
       postLeave: async (_id, user) => void left.push(user),
       postResult: async (id, standings) => void results.push({ id, standings }),
       ...app,
     },
   })
   opened.push(service)
-  return new Promise<{ url: string; left: string[]; results: typeof results }>((resolve) =>
-    service.listen(0, () =>
-      resolve({
-        url: `ws://127.0.0.1:${(service.address() as AddressInfo).port}`,
-        left,
-        results,
-      }),
-    ),
+  return new Promise<{ url: string; left: string[]; results: typeof results; fetched: number[] }>(
+    (resolve) =>
+      service.listen(0, () =>
+        resolve({
+          url: `ws://127.0.0.1:${(service.address() as AddressInfo).port}`,
+          left,
+          results,
+          fetched,
+        }),
+      ),
   )
 }
 
@@ -214,12 +220,12 @@ const lockAt = (client: Client, idx: number, lat?: number, lon?: number) =>
 const start_ = (client: Client) => client.ws.send(JSON.stringify({ type: 'start' }))
 
 async function twoInARoom(options: Parameters<typeof start>[1] = {}) {
-  const { url, results } = await start({}, options)
+  const { url, results, fetched } = await start({}, options)
   const host = connect(url, token('u1', 'Ann', 'host'))
   const friend = connect(url, token('u2', 'Bea', 'player'))
   await friend.until((players) => players.length === 2)
   await host.until((players) => players.length === 2)
-  return { url, host, friend, results }
+  return { url, host, friend, results, fetched }
 }
 
 describe('a game', () => {
@@ -262,7 +268,7 @@ describe('a game', () => {
   })
 
   it('ends with the standings, sent to the app once, and plays again from nothing', async () => {
-    const { host, friend, results } = await twoInARoom()
+    const { host, friend, results, fetched } = await twoInARoom()
     start_(host)
     for (let idx = 0; idx < 5; idx++) {
       await hears(host, 'entry', (m) => m.idx === idx)
@@ -288,6 +294,8 @@ describe('a game', () => {
     friend.messages.length = 0
     start_(host)
     expect((await hears(friend, 'entry')).idx).toBe(0)
+    // each start asked the app for a round: Play again fetches a new one
+    expect(fetched).toEqual([room.id, room.id])
     lockAt(host, 0, 48.85, 2.35)
     lockAt(friend, 0, 51.5, -0.12)
     const again = await hears(host, 'reveal')

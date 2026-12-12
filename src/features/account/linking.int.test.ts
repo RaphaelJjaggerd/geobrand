@@ -237,6 +237,28 @@ describe.each([
     ])
   }, 60000)
 
+  it('drops the guest seat, keeping the order, when the account already holds a seat in the room', async () => {
+    const account = await signInBy(browser(), 'player@example.com')
+    const request = browser()
+    const guest = await becomeGuest(request)
+    await db()
+      .insert(rooms)
+      .values({
+        code: 'LIME-43',
+        mode: 'brands',
+        size: 4,
+        roundSpec: { kind: 'normal' },
+        players: [guest, 'someone', account],
+      })
+
+    expect(await signInBy(request, 'player@example.com')).toBe(account)
+
+    expect((await db().select({ players: rooms.players }).from(rooms))[0]?.players).toEqual([
+      account,
+      'someone',
+    ])
+  }, 60000)
+
   it("keeps the account's row where both have the same round or report, and moves the rest", async () => {
     const { entryIds, roundIds } = await seed()
     const earlier = browser()

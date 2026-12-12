@@ -170,10 +170,18 @@ test.describe('a game in a room', () => {
         )
       for (const view of [page, friend]) {
         await expect(view.getByTestId('standings-rows').getByRole('listitem')).toHaveCount(2)
-        await expect(view.getByTestId('standings-title')).toHaveText(
+        await expect(view.getByTestId('results-title')).toHaveText(
           /^You (won the room!|came 2nd of 2)$/,
         )
         await expect(view.getByTestId('standings-rows').getByText('(you)')).toHaveCount(1)
+        // your own five rows are there, and the total is the one your standings row shows
+        await expect(
+          view.getByRole('list', { name: 'Your answers' }).getByRole('listitem'),
+        ).toHaveCount(5)
+        const mine = view.locator('[data-testid=standings-rows] [data-you] b')
+        await expect(view.getByTestId('results-total')).toContainText(
+          (await mine.innerText()).trim(),
+        )
       }
       expect(await rows(friend)).toEqual(await rows(page))
       expect((await rows(page)).join()).toMatch(/Bea/)

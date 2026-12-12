@@ -1,15 +1,12 @@
-// The final standings of a room's game (PRD §3.8, §3.12): the prototype's room results, a title
-// for your place, one row a player, and Play again.
-import type { LobbyMessage, StandingsMessage } from '~/core/rooms-wire'
-import { DayBadge, PillTag } from '~/shared/ui/Badge'
-import { Button } from '~/shared/ui/Button'
-import { Panel } from '~/shared/ui/Panel'
-import { Row } from '~/shared/ui/Row'
+// The room's final standings (PRD §3.8, §3.12): the rows the prototype puts above the results
+// legend, a place and a total a player. `Rooms` hands them to the Results view.
+import type { StandingsMessage } from '~/core/rooms-wire'
+import { DayBadge } from '~/shared/ui/Badge'
 
 const NTH = ['', '1st', '2nd', '3rd']
 
 /** The title the prototype gives: a win, or your place of the players. */
-function title(standings: StandingsMessage, you: string | undefined) {
+export function placeTitle(standings: StandingsMessage, you: string | undefined) {
   const mine = standings.rows.find((row) => row.id === you)
   if (!mine) return 'Final standings'
   if (mine.place === 1) return 'You won the room!'
@@ -18,49 +15,34 @@ function title(standings: StandingsMessage, you: string | undefined) {
 
 export function Standings({
   standings,
-  state,
+  you,
   notice,
-  onAgain,
-  onLobby,
 }: {
   standings: StandingsMessage
-  state: LobbyMessage | null
+  you: string | undefined
   notice: string
-  onAgain: () => void
-  onLobby: () => void
 }) {
-  const you = state?.you
-  const host = state?.players.find((p) => p.id === you)?.host === true
-  const connected = state?.players.filter((p) => p.connected).length ?? 0
   return (
     <>
-      <Panel className="grid justify-items-center gap-1 p-4 text-center" data-testid="standings">
-        <span className="text-sm">Room {state?.code}</span>
-        <h2 className="text-2xl font-extrabold tracking-tight" data-testid="standings-title">
-          {title(standings, you)}
-        </h2>
-      </Panel>
       <ul className="flex flex-col gap-2" data-testid="standings-rows">
         {standings.rows.map((row) => (
-          <li key={row.id}>
-            <Row
-              you={row.id === you}
-              title={`${row.nickname}${row.id === you ? ' (you)' : ''}`}
-              lead={<DayBadge>{row.place}</DayBadge>}
-            >
-              <PillTag>{row.total.toLocaleString('en-US')}</PillTag>
-            </Row>
+          <li
+            key={row.id}
+            data-you={row.id === you || undefined}
+            className={`flex items-center gap-3 rounded-2xl border-3 border-ink px-3.5 py-2 ${row.id === you ? 'bg-lime' : 'bg-paper'}`}
+          >
+            <DayBadge>{row.place}</DayBadge>
+            {/* a long nickname wraps, so "(you)" is never cut off */}
+            <span className="min-w-0 flex-1 break-words font-bold leading-tight">
+              {row.nickname}
+              {row.id === you && ' (you)'}
+            </span>
+            <b className="min-w-[52px] text-right text-[17px] tabular-nums">
+              {row.total.toLocaleString('en-US')}
+            </b>
           </li>
         ))}
       </ul>
-      {host ? (
-        <Button look="primary" disabled={connected < 2} onClick={onAgain}>
-          Play again
-        </Button>
-      ) : (
-        <p className="text-sm font-bold">The host can play again.</p>
-      )}
-      <Button onClick={onLobby}>Back to the lobby</Button>
       {notice && (
         <p role="alert" className="text-sm font-bold text-coral">
           {notice}
