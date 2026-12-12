@@ -10,7 +10,6 @@ import {
   type SignInReason,
 } from '~/features/account'
 import { Credits, HelpSheet } from '~/features/help'
-import { RoomsSheet } from '~/features/rooms'
 import type { MapView } from '~/shared/geo/view/map-view'
 import { homeGlobe } from '~/shared/geo/view/skin'
 import { APP_NAME } from '~/shared/ui/app-name'
@@ -35,7 +34,6 @@ export function Today() {
   const [signIn, setSignIn] = useState<SignInReason | null>(null)
   // an account is asked for only when something needs one
   const needsAccount = (reason: SignInReason) => () => (account ? soon() : setSignIn(reason))
-  const [rooming, setRooming] = useState(false)
   const [practising, setPractising] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const navigate = useNavigate()
@@ -144,7 +142,11 @@ export function Today() {
             >
               Practice
             </Button>
-            <Button look="sun" className="whitespace-nowrap px-2!" onClick={() => setRooming(true)}>
+            <Button
+              look="sun"
+              className="whitespace-nowrap px-2!"
+              onClick={() => void navigate({ to: '/rooms' })}
+            >
               Play friends
             </Button>
           </div>
@@ -174,15 +176,6 @@ export function Today() {
         open={practising}
         onClose={() => setPractising(false)}
         onBrands={() => void navigate({ to: '/practice' })}
-      />
-      <RoomsSheet
-        open={rooming}
-        onClose={() => setRooming(false)}
-        account={account}
-        onNeedAccount={() => {
-          setRooming(false)
-          setSignIn('room')
-        }}
       />
       {/* a tap made before the session is read waits for it: only a guest is asked */}
       <SignInSheet reason={account === null ? signIn : null} onClose={() => setSignIn(null)} />

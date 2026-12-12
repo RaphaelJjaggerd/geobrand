@@ -4,14 +4,7 @@ import { integer, jsonb, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core'
 
 import { at, createdAt, id } from '../../shared/db/columns.ts'
 import { user } from '../../shared/db/schema.ts'
-
-/** What round a room plays (PRD §3.8). The Plus choices are checked for shape here, for content in 7.5. */
-export type RoundSpec =
-  | { kind: 'normal' }
-  | { kind: 'category'; slug: string }
-  | { kind: 'label'; label: string }
-  | { kind: 'places' }
-  | { kind: 'daily'; date: string }
+import { ROOM_MODES, type RoundSpec } from './inputs.ts'
 
 /**
  * A room. `hostId` is nulled when the host's account is deleted: the room stays, without a
@@ -24,7 +17,7 @@ export const rooms = pgTable(
     id: id(),
     code: text('code').notNull(),
     hostId: text('host_id').references(() => user.id, { onDelete: 'set null' }),
-    mode: text('mode', { enum: ['brands', 'places'] }).notNull(),
+    mode: text('mode', { enum: ROOM_MODES }).notNull(),
     size: integer('size').notNull(),
     roundSpec: jsonb('round_spec').$type<RoundSpec>().notNull(),
     players: text('players')

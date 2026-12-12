@@ -32,6 +32,7 @@ const env = (at: number) => ({
   PAYSTACK_SECRET_KEY: '',
   PAYSTACK_WEBHOOK_SECRET: 'paystack_smoke_only',
   ROOMS_SECRET: 'rooms_smoke_only',
+  ROOMS_WS_URL: 'ws://localhost:3200',
 })
 
 export default defineConfig({

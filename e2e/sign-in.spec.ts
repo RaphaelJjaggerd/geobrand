@@ -10,15 +10,14 @@ import { open, sheet, signInByLink } from './sign-in-by-link'
 const anyReason =
   'An account keeps your streak, puts you on the leaderboard and lets you host rooms. Playing never needs one.'
 
-for (const { button, reason } of [{ button: 'Sign in', reason: anyReason }])
-  test(`${button} asks a guest to sign in and says why`, async ({ page }) => {
-    await open(page)
-    await expect(sheet(page)).toBeHidden()
+test('Sign in asks a guest to sign in and says why', async ({ page }) => {
+  await open(page)
+  await expect(sheet(page)).toBeHidden()
 
-    await page.getByRole('button', { name: button, exact: true }).click()
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 
-    await expect(sheet(page).getByTestId('sign-in-reason')).toHaveText(reason)
-  })
+  await expect(sheet(page).getByTestId('sign-in-reason')).toHaveText(anyReason)
+})
 
 test('a magic link signs a new player in under the first part of their email', async ({
   page,

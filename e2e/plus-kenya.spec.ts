@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 
 import { kenyaURL } from '../playwright.config'
-import { setPaystackFlag } from './set-paystack-flag'
+import { setFlag } from './set-flag'
 import { signInAsOwner } from './sign-in-as-owner'
 
 test.use({ baseURL: kenyaURL })
@@ -15,7 +15,7 @@ test('with the Paystack flag on, a player in Kenya sees Paystack first, and with
 }) => {
   await signInAsOwner(page, request)
   try {
-    await setPaystackFlag(page, true)
+    await setFlag(page, 'Paystack', true)
     // a player is a fresh browser with no sign-in
     const player = await browser.newContext({ baseURL: kenyaURL })
     try {
@@ -28,7 +28,7 @@ test('with the Paystack flag on, a player in Kenya sees Paystack first, and with
       await player.close()
     }
 
-    await setPaystackFlag(page, false)
+    await setFlag(page, 'Paystack', false)
     const other = await browser.newContext({ baseURL: kenyaURL })
     try {
       const view = await other.newPage()
@@ -39,6 +39,6 @@ test('with the Paystack flag on, a player in Kenya sees Paystack first, and with
       await other.close()
     }
   } finally {
-    await setPaystackFlag(page, false)
+    await setFlag(page, 'Paystack', false)
   }
 })

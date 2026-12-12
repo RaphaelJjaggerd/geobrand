@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 
+import { setFlag } from './set-flag'
 import { signInAsOwner } from './sign-in-as-owner'
 import { open } from './sign-in-by-link'
 
@@ -105,26 +106,15 @@ test('the switch on the plans page appears with the Paystack flag, and changes t
   page,
   request,
 }) => {
-  // saving on the Settings screen clears the server's settings cache, so each change is seen at once
-  const setFlag = async (on: boolean) => {
-    await page.goto('/admin/settings')
-    const flag = page.getByLabel('Paystack', { exact: true })
-    // typing before React takes over is lost, so click until the save holds
-    await expect(async () => {
-      await flag.setChecked(on)
-      await page.getByRole('button', { name: 'Save settings' }).click()
-      await expect(page.getByRole('status')).toHaveText('Saved.', { timeout: 1000 })
-    }).toPass()
-  }
   await signInAsOwner(page, request)
   try {
     // the flag is off by default: Stripe only, no switch
-    await setFlag(false)
+    await setFlag(page, 'Paystack', false)
     await page.goto('/plus')
     await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
     await expect(page.getByRole('button', { name: /instead$/ })).toHaveCount(0)
 
-    await setFlag(true)
+    await setFlag(page, 'Paystack', true)
     await page.goto('/plus')
     // no country is known in this run, so Stripe is the one shown first
     await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
@@ -133,6 +123,6 @@ test('the switch on the plans page appears with the Paystack flag, and changes t
     await page.getByRole('button', { name: 'Pay with Stripe instead' }).click()
     await expect(page.getByText('You pay on Stripe’s secure page.')).toBeVisible()
   } finally {
-    await setFlag(false)
+    await setFlag(page, 'Paystack', false)
   }
 })

@@ -1,6 +1,7 @@
 // What the browser may send to the rooms functions.
 import { z } from 'zod'
 
+/** What round a room plays (PRD §3.8). The Plus choices are checked for shape here, for content in 7.5. */
 export const roundSpec = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('normal') }),
   z.object({ kind: z.literal('category'), slug: z.string().min(1).max(80) }),
@@ -9,9 +10,13 @@ export const roundSpec = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('daily'), date: z.iso.date() }),
 ])
 
+export type RoundSpec = z.infer<typeof roundSpec>
+
+export const ROOM_MODES = ['brands', 'places'] as const
+
 export const createInput = z
   .object({
-    mode: z.enum(['brands', 'places']),
+    mode: z.enum(ROOM_MODES),
     size: z.int().min(2).max(50),
     roundSpec,
   })
@@ -32,3 +37,4 @@ export const SIZE_NEEDS_PLUS = 'Rooms of more players come with Plus'
 export const SPEC_NEEDS_PLUS = 'Choosing the round comes with Plus'
 export const NO_ROOM = 'There is no room with that code'
 export const ROOM_FULL = 'That room is full'
+export const NO_CODE = 'Could not make a room code, try again'

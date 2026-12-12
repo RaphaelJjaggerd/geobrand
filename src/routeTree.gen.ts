@@ -17,6 +17,7 @@ import { Route as PlayRouteImport } from './routes/play'
 import { Route as PlusRouteImport } from './routes/plus'
 import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RoomsRouteImport } from './routes/rooms'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as AdminPanelRouteImport } from './routes/admin/_panel'
 import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
@@ -82,6 +83,11 @@ const PracticeRoute = PracticeRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoomsRoute = RoomsRouteImport.update({
+  id: '/rooms',
+  path: '/rooms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatsRoute = StatsRouteImport.update({
@@ -224,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/plus': typeof PlusRoute
   '/practice': typeof PracticeRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rooms': typeof RoomsRoute
   '/stats': typeof StatsRoute
   '/admin': typeof AdminPanelRouteWithChildren
   '/admin/sign-in': typeof AdminSignInRoute
@@ -260,6 +267,7 @@ export interface FileRoutesByTo {
   '/plus': typeof PlusRoute
   '/practice': typeof PracticeRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rooms': typeof RoomsRoute
   '/stats': typeof StatsRoute
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
@@ -296,6 +304,7 @@ export interface FileRoutesById {
   '/plus': typeof PlusRoute
   '/practice': typeof PracticeRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rooms': typeof RoomsRoute
   '/stats': typeof StatsRoute
   '/admin/_panel': typeof AdminPanelRouteWithChildren
   '/admin/sign-in': typeof AdminSignInRoute
@@ -334,6 +343,7 @@ export interface FileRouteTypes {
     | '/plus'
     | '/practice'
     | '/reset-password'
+    | '/rooms'
     | '/stats'
     | '/admin'
     | '/admin/sign-in'
@@ -370,6 +380,7 @@ export interface FileRouteTypes {
     | '/plus'
     | '/practice'
     | '/reset-password'
+    | '/rooms'
     | '/stats'
     | '/admin/sign-in'
     | '/api/health'
@@ -405,6 +416,7 @@ export interface FileRouteTypes {
     | '/plus'
     | '/practice'
     | '/reset-password'
+    | '/rooms'
     | '/stats'
     | '/admin/_panel'
     | '/admin/sign-in'
@@ -442,6 +454,7 @@ export interface RootRouteChildren {
   PlusRoute: typeof PlusRoute
   PracticeRoute: typeof PracticeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RoomsRoute: typeof RoomsRoute
   StatsRoute: typeof StatsRoute
   AdminPanelRoute: typeof AdminPanelRouteWithChildren
   AdminSignInRoute: typeof AdminSignInRoute
@@ -512,6 +525,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rooms': {
+      id: '/rooms'
+      path: '/rooms'
+      fullPath: '/rooms'
+      preLoaderRoute: typeof RoomsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stats': {
@@ -754,6 +774,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlusRoute: PlusRoute,
   PracticeRoute: PracticeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RoomsRoute: RoomsRoute,
   StatsRoute: StatsRoute,
   AdminPanelRoute: AdminPanelRouteWithChildren,
   AdminSignInRoute: AdminSignInRoute,

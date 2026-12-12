@@ -13,6 +13,7 @@ import {
   NEEDS_ACCOUNT,
   NO_ROOM,
   ROOMS_OFF,
+  NO_CODE,
   ROOM_FULL,
   SIZE_NEEDS_PLUS,
   SPEC_NEEDS_PLUS,
@@ -40,7 +41,7 @@ async function rooming(db: Db) {
   return settings
 }
 
-/** What a signed-in player may ask for, so the screen can offer it: null while rooms are off. */
+/** What a player, guest or not, may ask for, so the screen can offer it: null while rooms are off. */
 export async function roomsInfo(db: Db, who: Caller) {
   const settings = await readSettings(db)
   if (!settings.flags.rooms) return null
@@ -90,7 +91,7 @@ export async function createRoom(
     )
     return { code: room.code, ...token }
   }
-  throw new Error('Could not make a room code, try again')
+  throw new Error(NO_CODE)
 }
 
 /** A seat in an open room, by its code, for anyone with a nickname. */

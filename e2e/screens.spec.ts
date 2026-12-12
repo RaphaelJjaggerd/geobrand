@@ -8,8 +8,7 @@ import { kenyaURL } from '../playwright.config'
 import { makeAccount } from './make-account'
 import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
-import { setPaystackFlag } from './set-paystack-flag'
-import { setRoomsFlag } from './set-rooms-flag'
+import { setFlag, setFlagAsOwner } from './set-flag'
 import { signInAsOwner } from './sign-in-as-owner'
 import { open, sheet, signInByLink } from './sign-in-by-link'
 
@@ -40,21 +39,19 @@ test('Today, the Practice sheet, Help and the sign-in sheet', async ({ page }, t
   await shoot(page, testInfo, 'sign-in-sheet')
 })
 
-test('The Play friends sheet, and the room a host is in', async ({
-  page,
-  browser,
-  request,
-}, testInfo) => {
-  await setRoomsFlag(browser, testInfo)
+test('Play friends, and the room a host is in', async ({ page, browser, request }, testInfo) => {
+  await setFlagAsOwner(browser, testInfo, 'Rooms', true)
   await open(page)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await signInByLink(page, request, `screens-${testInfo.project.name}@example.com`)
   await page.getByRole('button', { name: 'Play friends' }).click()
-  await expect(page.getByRole('dialog', { name: 'Play friends' })).toBeVisible()
-  await shoot(page, testInfo, 'rooms-sheet')
+  await expect(page.getByRole('heading', { level: 1, name: 'Play friends' })).toBeVisible()
+  // screen: /rooms
+  await shoot(page, testInfo, 'rooms')
   await page.getByRole('button', { name: 'Start a room' }).click()
   await expect(page.getByTestId('room-code')).toBeVisible()
   await shoot(page, testInfo, 'rooms-created')
+  await setFlagAsOwner(browser, testInfo, 'Rooms', false)
 })
 
 test('Play: an entry, its reveal and the results', async ({ page }, testInfo) => {
@@ -201,7 +198,7 @@ test.describe('from Kenya', () => {
   }, testInfo) => {
     await signInAsOwner(page, request)
     try {
-      await setPaystackFlag(page, true)
+      await setFlag(page, 'Paystack', true)
       const player = await browser.newContext({ ...testInfo.project.use, baseURL: kenyaURL })
       try {
         const view = await player.newPage()
@@ -213,7 +210,7 @@ test.describe('from Kenya', () => {
         await player.close()
       }
     } finally {
-      await setPaystackFlag(page, false)
+      await setFlag(page, 'Paystack', false)
     }
   })
 })

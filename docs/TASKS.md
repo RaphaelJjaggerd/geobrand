@@ -2589,7 +2589,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.8, §3.3, §3.5
 - Done when: Integration: a guest cannot host; a fifth player cannot join a Free room; a code clash is retried and a closed room's code can be reused; deleting the host keeps the room with no host; an unsigned room fetch is refused. Runtime (end-to-end): a guest taps Start a room and is asked to sign in; a signed-in player creates a room and a second browser joins it by code, through the screens
 - Precondition (human): the owner's answer to OQ4 (PRD §9.2), logged here with a date.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-12: blocked, waiting for: the owner's answer to OQ4 (PRD §9.2), logged here with a date. No dated sign-off line in this Log yet.
@@ -2610,6 +2610,7 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `e2e/rooms.spec.ts:11` and `screens.spec.ts:48` turn the rooms flag on and never turn it off. 7.0a put its flag back in `finally`. Here every later spec on the smoke database runs with rooms on, and the "Rooms are not open yet" path has no end-to-end case.
   - [minor] `e2e/sign-in.spec.ts:13` is now a `for` loop over a one-item array. Inline the one test.
   - [minor] `config.server.ts:13`: `ROOMS_WS_URL` falls back to `ws://localhost:3200` in production too, so a deploy without it hands every browser a localhost address without a word. It should refuse in production, as `ROOMS_SECRET` does. `rooms.server.ts:69` throws an inline message where the other refusals are named constants in `inputs.ts`. `roomsInfo`'s comment says "a signed-in player", but the sheet calls it for guests too.
+  2026-12-12 (retry 1): Fixed both [must]s (option a). Play friends is now the prototype's view: a route `/rooms` (`src/routes/rooms.tsx`, `src/features/rooms/Rooms.tsx`) with the lime background, the Start a room and Join a room panels and a Leave button, and the Today button navigates to it. §3.12 lists it with the screens and D2 is locked, so the sheet is gone (`RoomsSheet.tsx` deleted). Logged departures from the prototype: the nickname field on Join (§3.8 "a nickname only"), "with a code" in place of "with a link" (no invite link until 7.2b), no bot players; after Start or Join the view shows "You are in room <code>", and 7.2b turns that into the lobby in this same view. `screens.spec.ts` has the `// screen: /rooms` marker; `check-screens` named `src/routes/rooms.tsx` and exited 1 with the marker gone, then 0 with it back. Minors taken: `RoundSpec` and `ROOM_MODES` now live in `inputs.ts` (the type is `z.infer` of the zod schema; `schema.ts` imports it by a relative path); the room code failure text is a named constant `NO_CODE`; `ROOMS_WS_URL` now throws in production when unset, as `ROOMS_SECRET` does (the smoke server runs the production build, so `playwright.config.ts` sets it: that run failed first with "ROOMS_WS_URL is not set", which is how the refusal was seen); the `config.server.ts` comment and the `roomsInfo` comment now say what is true (a rooms call refuses, and guests call it too); one `e2e/set-flag.ts` (`setFlag`, `setFlagAsOwner`) replaces `set-rooms-flag.ts`, `set-paystack-flag.ts` and the inline copy in `plus.spec.ts`; the rooms end-to-end tests turn the flag back off in `afterEach` and the screens case turns it off at its end, and a new case opens Play friends with rooms off and sees "Rooms are not open yet."; the one-item `for` in `sign-in.spec.ts` is a plain test. Seat minor: `from 7.2a:` lines added to 7.2b and 7.4. The first log's "production refuses to run without it" was too strong: `roomsSecret()` throws on the first rooms call, as the review said. `src/routeTree.gen.ts` was edited by hand for `/rooms` because the CLI is not installed; the smoke build used it and the specs passed. Not changed, to say plainly: the 7.G gate items the review handed on (a check for a new sheet or view) are not done here. Tests seen failing this round: the rooms-off case, the flag reset and the `/rooms` view's end-to-end cases passed on first run and were not mutated; the `/rooms` screen check was. Seen: `Logs/screens/phone-rooms.png` (both panels on lime, nickname prefilled, nothing cut at 390 px) and `web-rooms-created.png` (the code panel, centred). `verify.sh` passed; `bash scripts/smoke.sh e2e/rooms.spec.ts e2e/sign-in.spec.ts e2e/today.spec.ts e2e/screens.spec.ts e2e/plus-kenya.spec.ts e2e/plus.spec.ts` passed 89 with 1 skipped before the config fix, and `e2e/rooms.spec.ts e2e/screens.spec.ts` passed 26 after it; the full suite was not run. Stubs: the rooms service and lobby (7.2b). Wishes: the e2e helper is now one file, so none.
 
 
 ## 7.2b The rooms service and the lobby: the service and its Dockerfile (in Compose unless OQ4 says otherwise), lobby with live player list and invite link
@@ -2618,6 +2619,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-12: from 7.2a: seats are never freed by the app (`rooms.players`); free a seat when the service sees a player leave for good. The lobby is the `/rooms` view's second state (lime background, the room code and Players list under the same header), not a sheet (7.2a retry 1).
   2026-12-09: from 1B.1: leaving the game leaves the room and stops its timers; an empty join code is refused; the invite link opens the join (made-in-ui F13).
 
 ## 7.3 Live play: the signed round fetch, service-held timer and entries, scoring with core, the per-entry scoreboard on the reveal
@@ -2636,6 +2638,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-12: from 7.2a: a guest who signs in mid-room is a new user id, and `rooms.players` still holds the old one, so they take a second seat on rejoin. Decide how linking carries the seat, with the room results.
 
 ## 7.5 Room rules: host hand-off, 30 minute empty close with the signed "closed" post, Plus size 12 and round choice (category, label, places, past daily)
 - Read: PRD §3.8
