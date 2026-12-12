@@ -1,5 +1,5 @@
 // A user's Plus, from their entitlement rows.
-import { and, desc, eq, gt, isNull, like, or } from 'drizzle-orm'
+import { and, desc, eq, isNull, like, or } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { isPlus } from '../../core/plus.ts'
@@ -21,12 +21,11 @@ export async function hasPlus(
  * The subscriptions a user has that can still charge them, newest period first. A Stripe one
  * runs until `customer.subscription.deleted` marks it ended, whatever `activeUntil` says: a
  * refund, a chargeback or a card that keeps failing ends Plus and leaves it running. A
- * Paystack one has no end event handled yet (6.4), so it runs while its period does.
+ * Paystack one is marked ended by `subscription.disable` or `subscription.not_renew`.
  */
 export async function runningSubscriptions(
   db: PostgresJsDatabase<Record<string, unknown>>,
   userId: string,
-  now: Date,
 ) {
   const rows = await db
     .select({ provider: entitlements.provider, ref: entitlements.providerRef })
@@ -44,7 +43,7 @@ export async function runningSubscriptions(
           and(
             eq(entitlements.provider, 'paystack'),
             like(entitlements.providerRef, 'SUB\\_%'),
-            gt(entitlements.activeUntil, now),
+            isNull(entitlements.subscriptionEndedAt),
           ),
         ),
       ),

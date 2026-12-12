@@ -33,7 +33,7 @@ export async function startCheckout(
   if (await hasPlus(db, userId, now)) throw new Error('Plus is already on')
   // a subscription that Stripe has not ended can still charge them, with Plus lapsed or not:
   // a second purchase, lifetime too, would be paid twice
-  if ((await runningSubscriptions(db, userId, now)).length)
+  if ((await runningSubscriptions(db, userId)).length)
     throw new Error('You already have a subscription. Manage it from the Plus page')
 
   const amount = (await readSettings(db)).prices[plan].USD
@@ -50,17 +50,17 @@ export async function startCheckout(
 }
 
 /** The running subscription of a user, if they have one: the newest period. */
-export async function subscriptionOf(db: Db, userId: string, now: Date) {
-  return (await runningSubscriptions(db, userId, now))[0] ?? null
+export async function subscriptionOf(db: Db, userId: string) {
+  return (await runningSubscriptions(db, userId))[0] ?? null
 }
 
 /** The provider's page for managing a subscription (PRD §3.7), or null for a player with none. */
 export async function billingPortal(
   db: Db,
   providers: { stripe: StripeApi; paystack: PaystackApi },
-  { userId, now, origin }: { userId: string; now: Date; origin: string },
+  { userId, origin }: { userId: string; now: Date; origin: string },
 ) {
-  const running = await subscriptionOf(db, userId, now)
+  const running = await subscriptionOf(db, userId)
   if (!running) return null
   return running.provider === 'stripe'
     ? providers.stripe.portalUrl(running.ref, `${origin}/plus`)

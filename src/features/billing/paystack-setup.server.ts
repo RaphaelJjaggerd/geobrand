@@ -1,7 +1,13 @@
 // The Paystack setup command (PRD §3.7): a plan for each subscription price in settings.
 // Safe to run again. `scripts/paystack-setup.ts` reads this file, so no `~/` imports.
-import { PRICE_CURRENCIES, type Settings } from '../../core/settings.ts'
+import type { Settings } from '../../core/settings.ts'
 import type { PaystackApi, PaystackInterval } from '../../shared/platform/paystack.ts'
+
+/**
+ * What the owner's Paystack account (registered in Kenya) can charge: KES and USD (OQ3,
+ * answered 2026-12-12). A currency with no price set is simply not offered.
+ */
+export const PAYSTACK_CURRENCIES = ['KES', 'USD'] as const
 
 export const PAYSTACK_PLANS = {
   monthly: 'monthly',
@@ -30,10 +36,9 @@ export async function ensurePlan(
 export async function setupPaystack(paystack: PaystackApi, prices: Settings['prices']) {
   let made = 0
   for (const plan of Object.keys(PAYSTACK_PLANS) as (keyof typeof PAYSTACK_PLANS)[])
-    for (const currency of PRICE_CURRENCIES) {
+    for (const currency of PAYSTACK_CURRENCIES) {
       const amount = prices[plan][currency]
-      // Stripe takes dollars; its amounts are sent inline and need no plan
-      if (currency === 'USD' || amount === undefined) continue
+      if (amount === undefined) continue
       if ((await ensurePlan(paystack, plan, currency, amount)).created) made++
     }
   return made

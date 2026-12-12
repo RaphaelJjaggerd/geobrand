@@ -59,15 +59,19 @@ test('a payment completed through a signed webhook unlocks the archive', async (
       reference,
       amount: 650_000,
       currency: 'KES',
-      customer: { customer_code: 'CUS_smoke' },
-      metadata: { userId: session.user.id, plan: 'lifetime' },
+      customer: { id: 4242, customer_code: 'CUS_smoke' },
+      metadata: JSON.stringify({ userId: session.user.id, plan: 'lifetime' }),
     },
   })
-  const sign = (secret: string) => createHmac('sha512', secret).update(body).digest('hex')
+  // Paystack-Signature: t=<seconds>,v1=<key id>:<HMAC-SHA512 of "t.body">
+  const sign = (secret: string) => {
+    const t = Math.floor(Date.now() / 1000)
+    return `t=${t},v1=whk_1:${createHmac('sha512', secret).update(`${t}.${body}`).digest('hex')}`
+  }
   const post = (signature: string) =>
     request.post('/api/paystack/webhook', {
       data: body,
-      headers: { 'x-paystack-signature': signature },
+      headers: { 'paystack-signature': signature },
     })
 
   expect((await post(sign('not_the_secret'))).status()).toBe(400)
@@ -79,5 +83,9 @@ test('a payment completed through a signed webhook unlocks the archive', async (
   expect((await post(sign('paystack_smoke_only'))).status()).toBe(200)
   await page.reload()
   await expect(row()).toContainText('Play')
+  // coming back from checkout with a reference Paystack does not know still lands on the Plus page
+  const back = await request.get('/api/paystack/return?reference=unknown', { maxRedirects: 0 })
+  expect(back.status()).toBe(303)
+  expect(back.headers().location).toContain('/plus')
   await db`delete from payments where provider_ref = ${reference}`
 })

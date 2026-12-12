@@ -433,7 +433,7 @@ describe('deleting an account', () => {
   it('cancels its subscription first', async () => {
     const { stripe, cancelled } = stubStripe()
     await send(completed())
-    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', now)
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann')
     expect(cancelled).toEqual(['sub_1'])
   })
 
@@ -449,7 +449,7 @@ describe('deleting an account', () => {
       },
       { userId: 'ann', kind: 'lifetime', provider: 'admin', activeUntil: null },
     ])
-    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', now)
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann')
     expect(cancelled).toEqual([])
   })
 
@@ -461,7 +461,7 @@ describe('deleting an account', () => {
         throw new Error('Stripe is down')
       },
     }
-    await expect(cancelSubscriptionWith(db, withPaystack(failing), 'ann', now)).rejects.toThrow(
+    await expect(cancelSubscriptionWith(db, withPaystack(failing), 'ann')).rejects.toThrow(
       'Stripe is down',
     )
     expect(await db.select().from(user).where(eq(user.id, 'ann'))).toHaveLength(1)
@@ -499,7 +499,7 @@ describe('a player whose first subscription ended and who subscribed again', () 
 
   it('cancels only the running subscription when the account is deleted', async () => {
     const { stripe, cancelled } = stubStripe()
-    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', now)
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann')
     expect(cancelled).toEqual(['sub_new'])
   })
 
@@ -546,11 +546,11 @@ describe('a subscription that Stripe has not ended', () => {
 
   it('is cancelled at Stripe when its player deletes the account, once, and not again once ended', async () => {
     const { stripe, cancelled } = stubStripe()
-    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', lapsed)
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann')
     expect(cancelled).toEqual(['sub_1'])
 
     await send(event('customer.subscription.deleted', { id: 'sub_1' }, lapsed), lapsed)
-    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann', lapsed)
+    await cancelSubscriptionWith(db, withPaystack(stripe), 'ann')
     expect(cancelled).toEqual(['sub_1'])
   })
 

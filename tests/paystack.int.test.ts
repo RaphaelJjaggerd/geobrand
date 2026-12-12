@@ -11,20 +11,24 @@ import { adminActions, type AdminCaller } from '~/features/admin/admin.server'
 import { billingPortal } from '~/features/billing/checkout.server'
 import { startPaystackCheckout } from '~/features/billing/paystack-checkout.server'
 import { setupPaystack } from '~/features/billing/paystack-setup.server'
+import { PAYSTACK_CURRENCIES } from '~/features/billing/paystack-setup.server'
 import { confirmReturn, paystackWebhook } from '~/features/billing/paystack-webhook.server'
 import { createDb } from '~/shared/db/client'
-import { hasPlus } from '~/shared/db/plus'
+import { hasPlus, runningSubscriptions } from '~/shared/db/plus'
 import { entitlements, payments, settings, user } from '~/shared/db/schema'
 import { clearSettingsCache } from '~/shared/db/settings'
 import { databaseUrl } from '~/shared/db/url'
-import { stubPaystack, type PaystackCharge } from '~/shared/platform/paystack'
+import { parseCharge, stubPaystack, type PaystackCharge } from '~/shared/platform/paystack'
 import { stubStripe } from '~/shared/platform/stripe'
 
 const db = createDb(databaseUrl())
 afterAll(() => db.$client.end())
 
-const SECRET = 'paystack_test_only'
+// the new header is signed with the webhook secret, the legacy one with the secret key
+const SECRET = 'whsec_test_only'
+const SECRET_KEY = 'sk_test_only'
 process.env.PAYSTACK_WEBHOOK_SECRET = SECRET
+process.env.PAYSTACK_SECRET_KEY = SECRET_KEY
 
 const now = new Date('2026-03-10T12:00:00Z')
 const later = new Date('2026-04-10T12:00:00Z')
@@ -34,6 +38,7 @@ const origin = 'https://geobrand.test'
 const KES_PRICES = {
   ...DEFAULT_SETTINGS.prices,
   monthly: { USD: 299, KES: 39_900 },
+  yearly: { USD: 2400 },
   lifetime: { USD: 5000, KES: 650_000 },
 }
 
@@ -60,16 +65,29 @@ const data = (over: Record<string, unknown> = {}) => ({
   reference: 'ref_1',
   amount: 39_900,
   currency: 'KES',
-  customer: { customer_code: 'CUS_1' },
+  customer: { id: 7, customer_code: 'CUS_1' },
   plan: { plan_code: 'PLN_1' },
-  metadata: { userId: 'ann', plan: 'monthly' },
+  // initialize takes the metadata as a stringified JSON object, so that is what comes back
+  metadata: JSON.stringify({ userId: 'ann', plan: 'monthly' }),
   ...over,
 })
 
 const event = (type: string, object: unknown) => ({ event: type, data: object })
 
-/** A request signed as Paystack signs it: HMAC-SHA512 of the body. */
-function signed(body: unknown, secret = SECRET) {
+/** Paystack's `Paystack-Signature`: `t=<seconds>,v1=<key id>:<HMAC-SHA512 of "t.body">`. */
+function signed(body: unknown, secret = SECRET, at = now) {
+  const text = JSON.stringify(body)
+  const t = Math.floor(at.getTime() / 1000)
+  const mac = createHmac('sha512', secret).update(`${t}.${text}`).digest('hex')
+  return new Request('https://geobrand.test/api/paystack/webhook', {
+    method: 'POST',
+    headers: { 'paystack-signature': `t=${t},v1=whk_1:${mac}` },
+    body: text,
+  })
+}
+
+/** The legacy header: HMAC-SHA512 of the body under the secret key. */
+function signedLegacy(body: unknown, secret = SECRET_KEY) {
   const text = JSON.stringify(body)
   return new Request('https://geobrand.test/api/paystack/webhook', {
     method: 'POST',
@@ -78,20 +96,29 @@ function signed(body: unknown, secret = SECRET) {
   })
 }
 
+const subscription = (nextPaymentDate: Date) => ({
+  code: 'SUB_1',
+  nextPaymentDate,
+  emailToken: 'tok',
+  status: 'active',
+})
+
 /** A stub holding the subscription that a first charge of `data()` starts. */
 function paystackWithSubscription(nextPaymentDate = later) {
   const stub = stubPaystack()
-  stub.subscriptions.set('CUS_1:PLN_1', { code: 'SUB_1', nextPaymentDate, emailToken: 'tok' })
+  stub.subscriptions.set('7:PLN_1', subscription(nextPaymentDate))
   return stub
 }
 
 describe('the setup command', () => {
   it('makes each subscription plan once, however many times it runs', async () => {
     const { paystack, created } = stubPaystack()
-    expect(await setupPaystack(paystack, KES_PRICES)).toBe(1)
+    expect(await setupPaystack(paystack, KES_PRICES)).toBe(3)
     expect(await setupPaystack(paystack, KES_PRICES)).toBe(0)
     expect(created).toEqual([
       { name: 'plus-monthly-KES-39900', amount: 39_900, currency: 'KES', interval: 'monthly' },
+      { name: 'plus-monthly-USD-299', amount: 299, currency: 'USD', interval: 'monthly' },
+      { name: 'plus-yearly-USD-2400', amount: 2400, currency: 'USD', interval: 'annually' },
     ])
   })
 })
@@ -163,10 +190,21 @@ describe('the webhook', () => {
     const { paystack } = paystackWithSubscription()
     const body = event('charge.success', data())
     const none = new Request('https://geobrand.test/x', { method: 'POST', body: '{}' })
-    for (const request of [signed(body, 'other'), none])
+    const stale = signed(body, SECRET, new Date(now.getTime() - 301_000))
+    // the legacy header is signed with the secret key, never with the webhook secret
+    const legacyWrong = signedLegacy(body, SECRET)
+    for (const request of [signed(body, 'other'), none, stale, legacyWrong])
       expect((await paystackWebhook(db, request, now, paystack)).status).toBe(400)
     expect(await db.select().from(payments)).toEqual([])
     expect(await db.select().from(entitlements)).toEqual([])
+  })
+
+  it('accepts the new signature inside 300 seconds, and the legacy one signed with the secret key', async () => {
+    const { paystack } = paystackWithSubscription()
+    const body = event('charge.success', data())
+    const fresh = signed(body, SECRET, new Date(now.getTime() - 299_000))
+    expect((await paystackWebhook(db, fresh, now, paystack)).status).toBe(200)
+    expect((await paystackWebhook(db, signedLegacy(body), now, paystack)).status).toBe(200)
   })
 
   it('turns a successful subscription charge into one payment and one entitlement, however often it is replayed', async () => {
@@ -192,7 +230,10 @@ describe('the webhook', () => {
 
   it('makes a lifetime purchase last for life', async () => {
     const { paystack } = stubPaystack()
-    const lifetime = data({ plan: null, metadata: { userId: 'ann', plan: 'lifetime' } })
+    const lifetime = data({
+      plan: null,
+      metadata: JSON.stringify({ userId: 'ann', plan: 'lifetime' }),
+    })
     await paystackWebhook(db, signed(event('charge.success', lifetime)), now, paystack)
     expect(await db.select().from(entitlements)).toMatchObject([
       { kind: 'lifetime', providerRef: 'ref_1', activeUntil: null },
@@ -210,7 +251,7 @@ describe('the webhook', () => {
 
   it('records the payment with no user when the user was deleted before the webhook arrived', async () => {
     const { paystack } = paystackWithSubscription()
-    const gone = data({ metadata: { userId: 'gone', plan: 'monthly' } })
+    const gone = data({ metadata: JSON.stringify({ userId: 'gone', plan: 'monthly' }) })
     await paystackWebhook(db, signed(event('charge.success', gone)), now, paystack)
     expect(await db.select().from(payments)).toMatchObject([{ userId: null }])
     expect(await db.select().from(entitlements)).toEqual([])
@@ -225,12 +266,68 @@ describe('the webhook', () => {
   })
 })
 
+describe('what Paystack documents', () => {
+  /** The verify response's shape: `plan` null, an empty `plan_object`, metadata as a string. */
+  const verified = () => ({
+    status: 'success',
+    reference: 'ref_1',
+    amount: 39_900,
+    currency: 'KES',
+    customer: { id: 7, customer_code: 'CUS_1' },
+    plan: null,
+    plan_object: {},
+    metadata: JSON.stringify({ userId: 'ann', plan: 'monthly' }),
+  })
+
+  it('makes a monthly entitlement that ends, not a lifetime one, from a verify response that names no plan', async () => {
+    const stub = stubPaystack()
+    // no plan code to go by: the subscription is the customer's one at the charge's amount
+    stub.subscriptions.set('7:39900', subscription(later))
+    stub.transactions.set('ref_1', parseCharge(verified())!)
+    await confirmReturn(db, stub.paystack, 'ref_1', now)
+    expect(await db.select().from(entitlements)).toMatchObject([
+      { kind: 'monthly', providerRef: 'SUB_1', activeUntil: later },
+    ])
+  })
+
+  it('never writes a monthly or yearly entitlement with no end: with no subscription found it asks for the charge again', async () => {
+    const { paystack } = stubPaystack()
+    await expect(
+      paystackWebhook(db, signed(event('charge.success', verified())), now, paystack),
+    ).rejects.toThrow('no subscription yet')
+    expect(await db.select().from(entitlements)).toEqual([])
+  })
+
+  it('reads metadata sent as an object as well as a string', async () => {
+    const { paystack } = paystackWithSubscription()
+    const object = data({ metadata: { userId: 'ann', plan: 'monthly' } })
+    await paystackWebhook(db, signed(event('charge.success', object)), now, paystack)
+    expect(await db.select().from(entitlements)).toHaveLength(1)
+  })
+
+  it('finds a subscription by the customer number, not the customer code', async () => {
+    const { paystack, subscriptions } = paystackWithSubscription()
+    expect(subscriptions.has('7:PLN_1')).toBe(true)
+    expect(await paystack.subscriptionOf(7, { planCode: 'PLN_1', amount: 1 })).not.toBeNull()
+    expect(await paystack.subscriptionOf(0, { planCode: 'PLN_1', amount: 1 })).toBeNull()
+  })
+
+  it('offers Paystack in KES and USD only, and sets up plans for both', async () => {
+    const { paystack, created } = stubPaystack()
+    const prices = { ...KES_PRICES, monthly: { USD: 299, KES: 39_900, NGN: 500_000 } }
+    expect(await setupPaystack(paystack, prices)).toBe(3)
+    expect(created.map((c) => c.currency).sort()).toEqual(['KES', 'USD', 'USD'])
+    expect(PAYSTACK_CURRENCIES).toEqual(['KES', 'USD'])
+  })
+})
+
 describe('verify on return', () => {
   const charge = (): PaystackCharge => ({
     reference: 'ref_1',
     amount: 39_900,
     currency: 'KES',
     customerCode: 'CUS_1',
+    customerId: 7,
     planCode: 'PLN_1',
     userId: 'ann',
     plan: 'monthly',
@@ -264,23 +361,15 @@ describe('the subscription lifecycle', () => {
   const renewal = data({ reference: 'ref_2', metadata: null })
   const stub = paystackWithSubscription()
   const send = (type: string, object: unknown, at = now) =>
-    paystackWebhook(db, signed(event(type, object)), at, stub.paystack)
+    paystackWebhook(db, signed(event(type, object), SECRET, at), at, stub.paystack)
 
   beforeEach(async () => {
-    stub.subscriptions.set('CUS_1:PLN_1', {
-      code: 'SUB_1',
-      nextPaymentDate: later,
-      emailToken: 'tok',
-    })
+    stub.subscriptions.set('7:PLN_1', subscription(later))
     await send('charge.success', data())
   })
 
   it('moves activeUntil on the same entitlement for a renewal, and adds one payment, once', async () => {
-    stub.subscriptions.set('CUS_1:PLN_1', {
-      code: 'SUB_1',
-      nextPaymentDate: next,
-      emailToken: 'tok',
-    })
+    stub.subscriptions.set('7:PLN_1', subscription(next))
     for (let i = 0; i < 2; i++) await send('charge.success', renewal, later)
 
     expect(await db.select().from(entitlements)).toMatchObject([
@@ -297,18 +386,40 @@ describe('the subscription lifecycle', () => {
   })
 
   it('keeps Plus to the period end after a cancel, and ends it there', async () => {
+    expect(await runningSubscriptions(db, 'ann')).toEqual([{ provider: 'paystack', ref: 'SUB_1' }])
     expect((await send('subscription.not_renew', { subscription_code: 'SUB_1' })).status).toBe(200)
     expect((await send('subscription.disable', { subscription_code: 'SUB_1' })).status).toBe(200)
     expect(await hasPlus(db, 'ann', new Date('2026-04-09T12:00:00Z'))).toBe(true)
-    expect((await db.select().from(entitlements))[0]?.activeUntil).toEqual(later)
+    const [row] = await db.select().from(entitlements)
+    expect(row?.activeUntil).toEqual(later)
+    // marked ended once, by the first event
+    expect(row?.subscriptionEndedAt).toEqual(now)
+    expect(await runningSubscriptions(db, 'ann')).toEqual([])
     expect(await hasPlus(db, 'ann', new Date('2026-04-10T12:00:01Z'))).toBe(false)
   })
 
+  it('does not let a subscriber whose Plus lapsed buy a second subscription, until the subscription is ended', async () => {
+    const lapsed = new Date('2026-06-01T00:00:00Z')
+    await savePrices(KES_PRICES)
+    const buy = () =>
+      startPaystackCheckout(db, stub.paystack, {
+        userId: 'ann',
+        now: lapsed,
+        plan: 'monthly',
+        currency: 'KES',
+        origin,
+      })
+    await expect(buy()).rejects.toThrow('already have a subscription')
+    await send('subscription.disable', { subscription_code: 'SUB_1' })
+    await expect(buy()).resolves.toHaveProperty('url')
+  })
+
   it('revokes Plus for a refund, and leaves a partial one alone', async () => {
+    // the documented refund webhook sends the amount as a string
     const refund = (amount: number) => ({
       status: 'processed',
       transaction_reference: 'ref_1',
-      amount,
+      amount: String(amount),
     })
     await send('refund.processed', refund(10_000))
     expect(await hasPlus(db, 'ann', now)).toBe(true)
@@ -328,7 +439,7 @@ describe('the subscription lifecycle', () => {
     const lifetime = data({
       reference: 'ref_9',
       plan: null,
-      metadata: { userId: 'owner', plan: 'lifetime' },
+      metadata: JSON.stringify({ userId: 'owner', plan: 'lifetime' }),
     })
     await send('charge.success', lifetime)
     expect(await hasPlus(db, 'owner', later)).toBe(true)
@@ -354,7 +465,7 @@ describe('the manage link and deleting an account', () => {
 
   it('cancels its subscription first', async () => {
     const { paystack, cancelled } = await subscribed()
-    await cancelSubscriptionWith(db, { stripe: stubStripe().stripe, paystack }, 'ann', now)
+    await cancelSubscriptionWith(db, { stripe: stubStripe().stripe, paystack }, 'ann')
     expect(cancelled).toEqual(['SUB_1'])
   })
 
@@ -367,7 +478,7 @@ describe('the manage link and deleting an account', () => {
       providerRef: 'ref_1',
       activeUntil: null,
     })
-    await cancelSubscriptionWith(db, { stripe: stubStripe().stripe, paystack }, 'ann', now)
+    await cancelSubscriptionWith(db, { stripe: stubStripe().stripe, paystack }, 'ann')
     expect(cancelled).toEqual([])
   })
 
@@ -380,7 +491,7 @@ describe('the manage link and deleting an account', () => {
       },
     }
     await expect(
-      cancelSubscriptionWith(db, { stripe: stubStripe().stripe, paystack: failing }, 'ann', now),
+      cancelSubscriptionWith(db, { stripe: stubStripe().stripe, paystack: failing }, 'ann'),
     ).rejects.toThrow('Paystack is down')
     expect(await db.select().from(user).where(eq(user.id, 'ann'))).toHaveLength(1)
   })

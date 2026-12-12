@@ -6,19 +6,17 @@ import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
-import { CURRENCIES } from '~/core/settings'
-import { hasPlus } from '~/shared/db/plus'
+import { hasPlus, runningSubscriptions } from '~/shared/db/plus'
 import { user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 import type { PaystackApi } from '~/shared/platform/paystack'
 
-import { ensurePlan } from './paystack-setup.server'
+import { ensurePlan, PAYSTACK_CURRENCIES } from './paystack-setup.server'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 
 export const PAYSTACK_CHECKOUT_PLANS = ['monthly', 'yearly', 'lifetime'] as const
-/** USD is Stripe's price; Paystack charges in the currencies of its four countries. */
-export const PAYSTACK_CURRENCIES = CURRENCIES
+export { PAYSTACK_CURRENCIES }
 
 /** The address to send the player to. `origin` is this app's own, e.g. https://example.com. */
 export async function startPaystackCheckout(
@@ -45,6 +43,9 @@ export async function startPaystackCheckout(
   // a purchase is never tied to a guest session that could be lost
   if (!who || who.guest) throw new Error('Create an account first')
   if (await hasPlus(db, userId, now)) throw new Error('Plus is already on')
+  // a subscription not yet ended can still charge them: a second purchase would be paid twice
+  if ((await runningSubscriptions(db, userId)).length)
+    throw new Error('You already have a subscription. Manage it from the Plus page')
 
   const amount = (await readSettings(db)).prices[plan][currency]
   if (amount === undefined) throw new Error('That plan is not on sale')

@@ -1,8 +1,8 @@
 // Paystack behind an interface (PRD §3.7), shared because deleting an account cancels its
 // subscription (§3.6). With PAYSTACK_SECRET_KEY set it calls Paystack's REST API; without it,
 // a stub that keeps what it was asked, so nothing here needs a real key until the launch
-// checklist (8.7). The real calls are written from Paystack's documented shapes and have not
-// been run against Paystack.
+// checklist (8.7). The calls and payloads follow Paystack's API pages (read 2026-12-12); what
+// those pages leave silent is named where it is read, and is checked at launch.
 import { z } from 'zod'
 
 export type PaystackInterval = 'monthly' | 'annually'
@@ -28,7 +28,9 @@ export type PaystackCharge = {
   /** upper case */
   currency: string
   customerCode: string
-  /** set for a subscription's charge, first or renewal */
+  /** Paystack's number for the customer; the subscription list filters by it */
+  customerId: number
+  /** set for a subscription's charge, first or renewal, when the payload names it */
   planCode: string | null
   /** what checkout stored; a renewal carries none */
   userId: string | null
@@ -39,7 +41,12 @@ export type PaystackSubscription = {
   code: string
   nextPaymentDate: Date
   emailToken: string
+  /** `active`, `non-renewing`, `cancelled`, ... */
+  status: string
 }
+
+/** Which of a customer's subscriptions a charge paid for: by plan code, else by plan amount. */
+export type SubscriptionMatch = { planCode: string | null; amount: number }
 
 export type PaystackApi = {
   /** The code of the plan with this name, or null. */
@@ -53,24 +60,30 @@ export type PaystackApi = {
   initialize: (request: InitializeRequest) => Promise<{ url: string }>
   /** The charge, or null when the transaction is not a success. */
   verify: (reference: string) => Promise<PaystackCharge | null>
-  /** The subscription a customer holds on a plan, or null. */
-  subscriptionOf: (customerCode: string, planCode: string) => Promise<PaystackSubscription | null>
+  /** The subscription a customer holds that this charge paid for, or null. */
+  subscriptionOf: (
+    customerId: number,
+    match: SubscriptionMatch,
+  ) => Promise<PaystackSubscription | null>
   /** Paystack's hosted page where the customer of this subscription manages it. */
   manageLink: (code: string) => Promise<string>
-  /** Stops a subscription renewing. One already gone is not an error. */
+  /** Stops a subscription renewing. One already stopped, or not found, is not an error. */
   cancelSubscription: (code: string) => Promise<void>
 }
 
 // Paystack's `data` for a transaction, in a webhook and in the verify response alike. Metadata
-// is whatever checkout stored; Paystack sends an empty string or null when there is none.
+// is what checkout stored: initialize takes a stringified JSON object, and the verify sample
+// shows an empty string when there is none. The verify sample shows `plan: null` and
+// `plan_object: {}` and no page shows where a subscription's plan code sits, so both are read.
 const transaction = z.object({
   status: z.string(),
   reference: z.string(),
   amount: z.number().int(),
   currency: z.string(),
-  customer: z.object({ customer_code: z.string() }),
-  plan: z.object({ plan_code: z.string().optional() }).nullish(),
-  metadata: z.unknown(),
+  customer: z.object({ id: z.number().int(), customer_code: z.string() }),
+  plan: z.unknown().optional(),
+  plan_object: z.unknown().optional(),
+  metadata: z.unknown().optional(),
 })
 
 const stored = z.object({
@@ -78,17 +91,33 @@ const stored = z.object({
   plan: z.enum(['monthly', 'yearly', 'lifetime']),
 })
 
+const planCodeOf = (value: unknown) => {
+  const found = z.object({ plan_code: z.string() }).safeParse(value)
+  return found.success ? found.data.plan_code : null
+}
+
+/** Metadata as an object, whether Paystack sends it as one or as a JSON string. */
+function metadataOf(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
+  }
+}
+
 /** The charge in a transaction's `data`; null for one that is not a success. Throws on a bad shape. */
 export function parseCharge(data: unknown): PaystackCharge | null {
   const parsed = transaction.parse(data)
   if (parsed.status !== 'success') return null
-  const meta = stored.safeParse(parsed.metadata)
+  const meta = stored.safeParse(metadataOf(parsed.metadata))
   return {
     reference: parsed.reference,
     amount: parsed.amount,
     currency: parsed.currency.toUpperCase(),
     customerCode: parsed.customer.customer_code,
-    planCode: parsed.plan?.plan_code ?? null,
+    customerId: parsed.customer.id,
+    planCode: planCodeOf(parsed.plan) ?? planCodeOf(parsed.plan_object),
     userId: meta.success ? meta.data.userId : null,
     plan: meta.success ? meta.data.plan : null,
   }
@@ -98,6 +127,9 @@ const subscription = z.object({
   subscription_code: z.string(),
   next_payment_date: z.string(),
   email_token: z.string(),
+  status: z.string(),
+  amount: z.number().int().optional(),
+  plan: z.object({ plan_code: z.string() }).optional(),
 })
 
 function toSubscription(data: unknown): PaystackSubscription {
@@ -106,16 +138,19 @@ function toSubscription(data: unknown): PaystackSubscription {
     code: parsed.subscription_code,
     nextPaymentDate: new Date(parsed.next_payment_date),
     emailToken: parsed.email_token,
+    status: parsed.status,
   }
 }
 
 function realPaystack(key: string): PaystackApi {
-  const call = async (method: string, path: string, body?: unknown) => {
+  /** `data` of the answer; with `missing`, null for a 404 */
+  const call = async (method: string, path: string, body?: unknown, missing = false) => {
     const response = await fetch(`https://api.paystack.co${path}`, {
       method,
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
+    if (missing && response.status === 404) return null
     if (!response.ok) throw new Error(`Paystack: ${response.status}`)
     return ((await response.json()) as { data: unknown }).data
   }
@@ -136,11 +171,12 @@ function realPaystack(key: string): PaystackApi {
       const started = z.object({ authorization_url: z.string() }).parse(
         await call('POST', '/transaction/initialize', {
           email: request.email,
-          amount: request.amount,
+          amount: String(request.amount),
           currency: request.currency,
           reference: request.reference,
           callback_url: request.callbackUrl,
-          metadata: request.metadata,
+          // initialize takes metadata as a stringified JSON object
+          metadata: JSON.stringify(request.metadata),
           ...(request.plan && { plan: request.plan }),
         }),
       )
@@ -149,10 +185,18 @@ function realPaystack(key: string): PaystackApi {
     async verify(reference) {
       return parseCharge(await call('GET', `/transaction/verify/${encodeURIComponent(reference)}`))
     },
-    async subscriptionOf(customerCode, planCode) {
-      const query = new URLSearchParams({ customer: customerCode, plan: planCode, perPage: '1' })
+    async subscriptionOf(customerId, match) {
+      // the list filters by the customer's number (an integer); the plan is matched here
+      const query = new URLSearchParams({ customer: String(customerId), perPage: '100' })
       const found = z.array(z.unknown()).parse(await call('GET', `/subscription?${query}`))
-      return found[0] === undefined ? null : toSubscription(found[0])
+      const mine = found.filter((item) => {
+        const parsed = subscription.parse(item)
+        if (parsed.status === 'cancelled' || parsed.status === 'complete') return false
+        return match.planCode
+          ? parsed.plan?.plan_code === match.planCode
+          : parsed.amount === match.amount
+      })
+      return mine[0] === undefined ? null : toSubscription(mine[0])
     },
     async manageLink(code) {
       const link = z
@@ -161,7 +205,11 @@ function realPaystack(key: string): PaystackApi {
       return link.link
     },
     async cancelSubscription(code) {
-      const found = toSubscription(await call('GET', `/subscription/${encodeURIComponent(code)}`))
+      const data = await call('GET', `/subscription/${encodeURIComponent(code)}`, undefined, true)
+      if (data === null) return
+      const found = toSubscription(data)
+      // one that is not active has nothing left to stop
+      if (found.status !== 'active') return
       await call('POST', '/subscription/disable', { code, token: found.emailToken })
     },
   }
@@ -175,7 +223,7 @@ export function stubPaystack() {
   const initialized: InitializeRequest[] = []
   /** what a verify call returns, by reference; set by a test */
   const transactions = new Map<string, PaystackCharge>()
-  /** subscriptions by customer and plan, set by a test */
+  /** subscriptions by `<customer id>:<plan code, or amount when the charge names none>`; set by a test */
   const subscriptions = new Map<string, PaystackSubscription>()
   const cancelled: string[] = []
   const paystack: PaystackApi = {
@@ -200,8 +248,8 @@ export function stubPaystack() {
       return { url: url.toString() }
     },
     verify: async (reference) => transactions.get(reference) ?? null,
-    subscriptionOf: async (customerCode, planCode) =>
-      subscriptions.get(`${customerCode}:${planCode}`) ?? null,
+    subscriptionOf: async (customerId, match) =>
+      subscriptions.get(`${customerId}:${match.planCode ?? match.amount}`) ?? null,
     manageLink: async (code) => `https://paystack.test/manage/${code}`,
     cancelSubscription: async (code) => void cancelled.push(code),
   }

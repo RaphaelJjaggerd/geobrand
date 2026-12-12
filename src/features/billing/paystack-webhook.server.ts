@@ -3,7 +3,7 @@
 // A refund or a dispute marks the payment and ends the Plus it bought.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 
@@ -19,11 +19,36 @@ import { endNow } from './webhook.server'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 
-/** Whether `header` is the HMAC-SHA512 of `body` under `secret`, which is how Paystack signs. */
+const sameHex = (given: string, expected: Buffer) => {
+  const bytes = Buffer.from(given, 'hex')
+  return bytes.length === expected.length && timingSafeEqual(bytes, expected)
+}
+
+/**
+ * Paystack's legacy `x-paystack-signature`: the HMAC-SHA512 of the body under the account's
+ * secret key. Paystack stops sending it once that key is deleted.
+ */
 export function validPaystackSignature(body: string, header: string | null, secret: string) {
-  const expected = createHmac('sha512', secret).update(body).digest()
-  const given = Buffer.from(header ?? '', 'hex')
-  return given.length === expected.length && timingSafeEqual(given, expected)
+  return sameHex(header ?? '', createHmac('sha512', secret).update(body).digest())
+}
+
+const SIGNATURE_TOLERANCE_SECONDS = 300
+
+/**
+ * Paystack's `Paystack-Signature`: `t=<unix seconds>,v1=<key id>:<hex>` (several `v1` may
+ * come), the HMAC-SHA512 of `t.body` under the `whsec_` webhook secret, refused when `t` is
+ * more than 300 seconds from `now`.
+ */
+export function validTimedSignature(body: string, header: string, secret: string, now: Date) {
+  const parts = header.split(',').map((part) => part.trim().split('='))
+  const t = Number(parts.find(([key]) => key === 't')?.[1])
+  if (!Number.isFinite(t) || Math.abs(now.getTime() / 1000 - t) > SIGNATURE_TOLERANCE_SECONDS)
+    return false
+  const expected = createHmac('sha512', secret).update(`${t}.${body}`).digest()
+  return parts.some(
+    ([key, value]) =>
+      key === 'v1' && value !== undefined && sameHex(value.split(':').pop() ?? '', expected),
+  )
 }
 
 /**
@@ -38,11 +63,17 @@ export async function recordCharge(
   charge: PaystackCharge,
   at: Date,
 ) {
-  const subscription = charge.planCode
-    ? await paystack.subscriptionOf(charge.customerCode, charge.planCode)
+  // a charge is a subscription's when it names a plan, or checkout said it was one
+  const subscribed =
+    charge.planCode !== null || charge.plan === 'monthly' || charge.plan === 'yearly'
+  const subscription = subscribed
+    ? await paystack.subscriptionOf(charge.customerId, {
+        planCode: charge.planCode,
+        amount: charge.amount,
+      })
     : null
   // Paystack may send the charge before the subscription exists: the error makes it send again
-  if (charge.planCode && !subscription) throw new Error('Paystack has no subscription yet')
+  if (subscribed && !subscription) throw new Error('Paystack has no subscription yet')
   const entitlementRef = subscription?.code ?? charge.reference
 
   await db.transaction(async (tx) => {
@@ -104,7 +135,8 @@ export async function recordCharge(
 const refund = z.object({
   status: z.string(),
   transaction_reference: z.string(),
-  amount: z.number().int(),
+  // the documented refund webhook sends the amount as a string ("10000")
+  amount: z.coerce.number().int(),
 })
 const dispute = z.object({ transaction: z.object({ reference: z.string() }) })
 
@@ -129,12 +161,32 @@ async function reversed(
   })
 }
 
+const ended = z.object({ subscription_code: z.string() })
+
+/**
+ * A subscription that will not renew (`subscription.not_renew`, `subscription.disable`): it is
+ * marked ended, so it no longer counts as running. Plus is not touched: `activeUntil` is already
+ * the end of the period paid for. The pages show no payload for these events; `subscription_code`
+ * is the field this reads, to be checked at launch (8.7).
+ */
+async function stoppedRenewing(db: Db, data: unknown, at: Date) {
+  const { subscription_code: code } = ended.parse(data)
+  await db
+    .update(entitlements)
+    .set({ subscriptionEndedAt: at })
+    .where(
+      and(
+        eq(entitlements.provider, 'paystack'),
+        eq(entitlements.providerRef, code),
+        isNull(entitlements.subscriptionEndedAt),
+      ),
+    )
+}
+
 const event = z.object({ event: z.string(), data: z.unknown() })
 
 /**
- * Handles one verified event. Events this app does not act on are accepted and ignored,
- * among them `subscription.not_renew` and `subscription.disable`: a cancel keeps Plus to the
- * period end, which `activeUntil` already is, and the manage page can start one.
+ * Handles one verified event. Events this app does not act on are accepted and ignored.
  */
 export async function handlePaystackEvent(db: Db, paystack: PaystackApi, body: unknown, at: Date) {
   const { event: type, data } = event.parse(body)
@@ -145,6 +197,8 @@ export async function handlePaystackEvent(db: Db, paystack: PaystackApi, body: u
     const paid = refund.parse(data)
     if (paid.status === 'processed')
       await reversed(db, paid.transaction_reference, 'refunded', at, paid.amount)
+  } else if (type === 'subscription.not_renew' || type === 'subscription.disable') {
+    await stoppedRenewing(db, data, at)
   } else if (type === 'charge.dispute.create') {
     await reversed(db, dispute.parse(data).transaction.reference, 'disputed', at)
   }
@@ -157,11 +211,17 @@ export async function paystackWebhook(
   now: Date,
   paystack: PaystackApi = paystackApi(),
 ) {
-  const secret = process.env.PAYSTACK_WEBHOOK_SECRET ?? process.env.PAYSTACK_SECRET_KEY
-  if (!secret) return new Response('Paystack is not set up', { status: 503 })
+  const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET
+  const secretKey = process.env.PAYSTACK_SECRET_KEY
+  if (!webhookSecret && !secretKey) return new Response('Paystack is not set up', { status: 503 })
   const body = await request.text()
-  if (!validPaystackSignature(body, request.headers.get('x-paystack-signature'), secret))
-    return new Response('Bad signature', { status: 400 })
+  const timed = request.headers.get('paystack-signature')
+  const legacy = request.headers.get('x-paystack-signature')
+  // the new header is signed with the webhook secret, the legacy one with the secret key
+  const valid = timed
+    ? webhookSecret !== undefined && validTimedSignature(body, timed, webhookSecret, now)
+    : secretKey !== undefined && validPaystackSignature(body, legacy, secretKey)
+  if (!valid) return new Response('Bad signature', { status: 400 })
   try {
     await handlePaystackEvent(db, paystack, JSON.parse(body), now)
   } catch (error) {

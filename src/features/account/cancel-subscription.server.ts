@@ -4,7 +4,6 @@
  */
 import { db } from '~/shared/db/client'
 import { runningSubscriptions } from '~/shared/db/plus'
-import { now } from '~/shared/platform/clock'
 import { paystackApi, type PaystackApi } from '~/shared/platform/paystack'
 import { stripeApi, type StripeApi } from '~/shared/platform/stripe'
 
@@ -14,10 +13,9 @@ export async function cancelSubscriptionWith(
   database: Db,
   providers: { stripe: StripeApi; paystack: PaystackApi },
   userId: string,
-  at: Date = now(),
 ) {
   // a subscription that already ended is not the provider's to cancel again
-  for (const { provider, ref } of await runningSubscriptions(database, userId, at))
+  for (const { provider, ref } of await runningSubscriptions(database, userId))
     await providers[provider].cancelSubscription(ref)
 }
 
