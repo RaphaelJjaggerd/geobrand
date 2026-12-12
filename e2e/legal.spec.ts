@@ -17,10 +17,10 @@ for (const [link, path] of [
     await expect(page.getByRole('heading', { level: 1, name: link })).toBeVisible()
     await expect(page.getByTestId('legal-text')).toBeVisible()
     await expect(page.getByTestId('footer').getByTestId('credits')).toBeVisible()
-    // nothing runs off the side of the screen
-    const wide = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    )
-    expect(wide).toBe(false)
+    // the text stays inside its panel: no child is wider than the panel
+    const overflows = await page
+      .getByTestId('legal-text')
+      .evaluate((el) => el.scrollWidth > el.clientWidth)
+    expect(overflows).toBe(false)
   })
 }

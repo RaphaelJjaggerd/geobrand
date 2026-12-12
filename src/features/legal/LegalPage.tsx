@@ -8,7 +8,7 @@ import type { LegalDoc } from './texts'
 
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
-    <Shell current="/">
+    <Shell>
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-3.5 p-4 pt-[calc(16px+env(safe-area-inset-top))] web:pt-28">
         <Link to="/" className="text-[13px] font-extrabold underline">
           Back to Today

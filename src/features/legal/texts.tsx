@@ -2,12 +2,11 @@
 // approves them (card 8.2). The contact line is a placeholder until the owner has an address.
 import type { ReactNode } from 'react'
 
-export type LegalDoc = { slug: 'privacy' | 'terms' | 'refunds'; title: string; body: ReactNode }
+export type LegalDoc = { title: string; body: ReactNode }
 
 const CONTACT = '[contact address: the owner adds it before launch]'
 
 export const privacy: LegalDoc = {
-  slug: 'privacy',
   title: 'Privacy',
   body: (
     <>
@@ -18,23 +17,26 @@ export const privacy: LegalDoc = {
       </p>
       <h2>What we keep</h2>
       <p>
-        Your rounds, guesses and scores, your daily use of hints and practice, your nickname, and
-        the country your connection is in (looked up from your IP address, to show us where players
-        are from; the address itself is not stored). With an account we also keep your email address
-        and how you signed in (Google, Facebook, a link by email, or a password).
+        Your rounds, guesses and scores, your results and nickname in rooms, any answer you report,
+        your daily use of hints and practice, and the country your connection is in (looked up from
+        your IP address, to show us where players are from; the address itself is not stored). With
+        an account we also keep your email address and how you signed in (Google, Facebook, a link
+        by email, or a password).
       </p>
       <h2>Who else sees it</h2>
       <p>
-        Stripe and Paystack take card and M-Pesa payments; they see what you give them at checkout
-        and we keep a record of each payment, not your card. Resend sends our emails. Logo.dev
-        serves some brand logos. If ads are switched on, Google shows them and may use cookies;
-        where the law asks for it you will be asked first.
+        Stripe and Paystack take card payments; they see what you give them at checkout and we keep
+        a record of each payment, not your card. Resend sends our emails. Logo.dev serves some brand
+        logos. Cloudflare sits in front of the site and passes on requests, and tells us the country
+        of your connection. Sentry receives error reports. If ads are switched on, Google shows them
+        and may use cookies; where the law asks for it you will be asked first.
       </p>
       <h2>Deleting your account</h2>
       <p>
         In Your account you can delete it. Any running subscription is cancelled first. Your plays,
-        guesses and payment records stay, with your name removed; everything else about you is
-        deleted.
+        guesses, payment records and room results stay, with your name removed (the nickname you
+        used in a room stays on its result); your entitlements, answer reports and daily use are
+        deleted, then your account.
       </p>
       <h2>Asking us</h2>
       <p>To see or remove your data, write to {CONTACT}.</p>
@@ -43,7 +45,6 @@ export const privacy: LegalDoc = {
 }
 
 export const terms: LegalDoc = {
-  slug: 'terms',
   title: 'Terms',
   body: (
     <>
@@ -61,9 +62,9 @@ export const terms: LegalDoc = {
       </p>
       <h2>Plus</h2>
       <p>
-        Plus is a monthly or yearly subscription, a one-off lifetime purchase, or a pass paid by
-        M-Pesa. A subscription renews until you cancel; cancelling keeps Plus to the end of the
-        period you paid for. Prices are shown before you pay. Refunds are in the Refunds page.
+        Plus is a monthly or yearly subscription, or a one-off lifetime purchase. A subscription
+        renews until you cancel; cancelling keeps Plus to the end of the period you paid for. Prices
+        are shown before you pay. Refunds are in the Refunds page.
       </p>
       <h2>Marks and data</h2>
       <p>
@@ -77,7 +78,6 @@ export const terms: LegalDoc = {
 }
 
 export const refunds: LegalDoc = {
-  slug: 'refunds',
   title: 'Refunds',
   body: (
     <>
@@ -91,7 +91,7 @@ export const refunds: LegalDoc = {
       </p>
       <p>
         To stop a subscription charging again, cancel it from the Plus page; you keep Plus to the
-        end of the period you paid for. Stripe and Paystack send the receipts.
+        end of the period you paid for. Your payment provider may send a receipt.
       </p>
     </>
   ),

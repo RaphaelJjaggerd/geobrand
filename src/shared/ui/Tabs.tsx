@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 export type Tab = { href: string; label: string; icon: ReactNode }
 
 // The nav pill. Where it sits (bottom on a phone, header on web) is the shell's job.
-export function Tabs({ tabs, current }: { tabs: Tab[]; current: string }) {
+export function Tabs({ tabs, current }: { tabs: Tab[]; current?: string }) {
   return (
     <nav
       aria-label="Main"

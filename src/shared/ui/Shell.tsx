@@ -13,7 +13,7 @@ const tabs = [
 ]
 
 type Props = {
-  current: '/' | '/archive' | '/stats'
+  current?: '/' | '/archive' | '/stats'
   toast?: string | null
   children: ReactNode
 }
