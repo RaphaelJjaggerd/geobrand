@@ -34,3 +34,19 @@ export const rooms = pgTable(
       .where(sql`${table.closedAt} is null`),
   ],
 )
+
+/**
+ * One player's place in a finished game (PRD §3.3). `userId` is nulled when the account is
+ * deleted: the result stays. A room that plays again adds a new set of rows.
+ */
+export const roomResults = pgTable('room_results', {
+  id: id(),
+  roomId: integer('room_id')
+    .notNull()
+    .references(() => rooms.id, { onDelete: 'cascade' }),
+  userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+  nickname: text('nickname').notNull(),
+  total: integer('total').notNull(),
+  place: integer('place').notNull(),
+  createdAt: createdAt(),
+})

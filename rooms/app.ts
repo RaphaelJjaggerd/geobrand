@@ -1,6 +1,7 @@
 // The service's signed calls to the app (PRD §3.8). Each carries the time and a signature over
 // time, method and path with query, which the app checks with the same secret.
 import type { ScoredEntry } from '../src/core/scoring.ts'
+import type { StandingRow } from '../src/core/rooms-wire.ts'
 import { signCall } from '../src/core/rooms-signing.ts'
 
 export type RoomInfo = {
@@ -29,6 +30,8 @@ export type App = {
   fetchRound(id: number): Promise<RoundEntry[]>
   /** Tells the app a player left for good, so it frees their seat. */
   postLeave(id: number, user: string): Promise<void>
+  /** Gives the app a finished game's standings to keep. */
+  postResult(id: number, standings: StandingRow[]): Promise<void>
 }
 
 export function appAt(base: string, secret: string): App {
@@ -60,6 +63,12 @@ export function appAt(base: string, secret: string): App {
         `/api/rooms/leave?id=${id}&user=${encodeURIComponent(user)}`,
       )
       if (!response.ok) throw new Error(`The app refused the leave: ${response.status}`)
+    },
+    // the signature covers the address and not a body, so the standings travel in the query
+    async postResult(id, standings) {
+      const rows = encodeURIComponent(JSON.stringify(standings))
+      const response = await call('POST', `/api/rooms/result?id=${id}&standings=${rows}`)
+      if (!response.ok) throw new Error(`The app refused the result: ${response.status}`)
     },
   }
 }

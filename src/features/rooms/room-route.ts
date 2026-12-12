@@ -5,7 +5,7 @@ import { db } from '~/shared/db/client'
 import { now } from '~/shared/platform/clock'
 
 import { roomsSecret } from './config.server'
-import { leaveResponse, roomResponse, roundResponse } from './rooms.server'
+import { leaveResponse, resultResponse, roomResponse, roundResponse } from './rooms.server'
 
 export const roomsRoomResponse = createServerOnlyFn((request: Request) =>
   roomResponse(db(), request, now(), roomsSecret()),
@@ -17,4 +17,8 @@ export const roomsLeaveResponse = createServerOnlyFn((request: Request) =>
 
 export const roomsRoundResponse = createServerOnlyFn((request: Request) =>
   roundResponse(db(), request, now(), roomsSecret()),
+)
+
+export const roomsResultResponse = createServerOnlyFn((request: Request) =>
+  resultResponse(db(), request, now(), roomsSecret()),
 )

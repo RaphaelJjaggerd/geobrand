@@ -10,6 +10,7 @@ import { Panel } from '~/shared/ui/Panel'
 
 import { Lobby, useRoom, type Joined } from './Lobby'
 import { RoomPlay } from './RoomPlay'
+import { Standings } from './Standings'
 import { createRoom, joinRoom, roomsInfo } from './functions'
 
 const route = getRouteApi('/rooms')
@@ -87,7 +88,15 @@ export function Rooms() {
             <CloseIcon />
           </IconButton>
         </div>
-        {joined ? (
+        {joined && room.standings ? (
+          <Standings
+            standings={room.standings}
+            state={room.state}
+            notice={room.notice}
+            onAgain={() => room.send({ type: 'start' })}
+            onLobby={room.closeStandings}
+          />
+        ) : joined ? (
           <Lobby
             joined={joined}
             state={room.state}

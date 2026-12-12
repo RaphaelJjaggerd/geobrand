@@ -39,6 +39,7 @@ import { Route as ApiLogoEntryIdRouteImport } from './routes/api/logo/$entryId'
 import { Route as ApiPaystackReturnRouteImport } from './routes/api/paystack/return'
 import { Route as ApiPaystackWebhookRouteImport } from './routes/api/paystack/webhook'
 import { Route as ApiRoomsLeaveRouteImport } from './routes/api/rooms/leave'
+import { Route as ApiRoomsResultRouteImport } from './routes/api/rooms/result'
 import { Route as ApiRoomsRoomRouteImport } from './routes/api/rooms/room'
 import { Route as ApiRoomsRoundRouteImport } from './routes/api/rooms/round'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
@@ -197,6 +198,11 @@ const ApiRoomsLeaveRoute = ApiRoomsLeaveRouteImport.update({
   path: '/api/rooms/leave',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRoomsResultRoute = ApiRoomsResultRouteImport.update({
+  id: '/api/rooms/result',
+  path: '/api/rooms/result',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRoomsRoomRoute = ApiRoomsRoomRouteImport.update({
   id: '/api/rooms/room',
   path: '/api/rooms/room',
@@ -263,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/api/paystack/return': typeof ApiPaystackReturnRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/rooms/leave': typeof ApiRoomsLeaveRoute
+  '/api/rooms/result': typeof ApiRoomsResultRoute
   '/api/rooms/room': typeof ApiRoomsRoomRoute
   '/api/rooms/round': typeof ApiRoomsRoundRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
@@ -301,6 +308,7 @@ export interface FileRoutesByTo {
   '/api/paystack/return': typeof ApiPaystackReturnRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/rooms/leave': typeof ApiRoomsLeaveRoute
+  '/api/rooms/result': typeof ApiRoomsResultRoute
   '/api/rooms/room': typeof ApiRoomsRoomRoute
   '/api/rooms/round': typeof ApiRoomsRoundRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
@@ -341,6 +349,7 @@ export interface FileRoutesById {
   '/api/paystack/return': typeof ApiPaystackReturnRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/rooms/leave': typeof ApiRoomsLeaveRoute
+  '/api/rooms/result': typeof ApiRoomsResultRoute
   '/api/rooms/room': typeof ApiRoomsRoomRoute
   '/api/rooms/round': typeof ApiRoomsRoundRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
@@ -382,6 +391,7 @@ export interface FileRouteTypes {
     | '/api/paystack/return'
     | '/api/paystack/webhook'
     | '/api/rooms/leave'
+    | '/api/rooms/result'
     | '/api/rooms/room'
     | '/api/rooms/round'
     | '/api/stripe/webhook'
@@ -420,6 +430,7 @@ export interface FileRouteTypes {
     | '/api/paystack/return'
     | '/api/paystack/webhook'
     | '/api/rooms/leave'
+    | '/api/rooms/result'
     | '/api/rooms/room'
     | '/api/rooms/round'
     | '/api/stripe/webhook'
@@ -459,6 +470,7 @@ export interface FileRouteTypes {
     | '/api/paystack/return'
     | '/api/paystack/webhook'
     | '/api/rooms/leave'
+    | '/api/rooms/result'
     | '/api/rooms/room'
     | '/api/rooms/round'
     | '/api/stripe/webhook'
@@ -488,6 +500,7 @@ export interface RootRouteChildren {
   ApiPaystackReturnRoute: typeof ApiPaystackReturnRoute
   ApiPaystackWebhookRoute: typeof ApiPaystackWebhookRoute
   ApiRoomsLeaveRoute: typeof ApiRoomsLeaveRoute
+  ApiRoomsResultRoute: typeof ApiRoomsResultRoute
   ApiRoomsRoomRoute: typeof ApiRoomsRoomRoute
   ApiRoomsRoundRoute: typeof ApiRoomsRoundRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
@@ -707,6 +720,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRoomsLeaveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/rooms/result': {
+      id: '/api/rooms/result'
+      path: '/api/rooms/result'
+      fullPath: '/api/rooms/result'
+      preLoaderRoute: typeof ApiRoomsResultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/rooms/room': {
       id: '/api/rooms/room'
       path: '/api/rooms/room'
@@ -824,6 +844,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPaystackReturnRoute: ApiPaystackReturnRoute,
   ApiPaystackWebhookRoute: ApiPaystackWebhookRoute,
   ApiRoomsLeaveRoute: ApiRoomsLeaveRoute,
+  ApiRoomsResultRoute: ApiRoomsResultRoute,
   ApiRoomsRoomRoute: ApiRoomsRoomRoute,
   ApiRoomsRoundRoute: ApiRoomsRoundRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,

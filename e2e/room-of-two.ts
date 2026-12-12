@@ -6,6 +6,7 @@ import {
   type TestInfo,
 } from '@playwright/test'
 
+import { dropPin, lockButton } from './pin'
 import { open, signInByLink } from './sign-in-by-link'
 
 /**
@@ -34,4 +35,23 @@ export async function roomOfTwo(
   for (const view of [page, friend])
     await expect(view.getByTestId('players').getByRole('listitem')).toHaveCount(2)
   return { friend, close: () => context.close() }
+}
+
+/** The host starts a game and both pin and lock through all five entries, to the last reveal. */
+export async function playRoomGame(host: Page, friend: Page) {
+  await host.getByRole('button', { name: 'Start the game' }).click()
+  for (let idx = 0; idx < 5; idx++) {
+    // a new entry: the last reveal is gone
+    if (idx > 0) await expect(host.getByTestId('scoreboard')).toBeHidden()
+    await dropPin(host)
+    await dropPin(friend, [
+      { dx: 50, dy: 0 },
+      { dx: -50, dy: 0 },
+      { dx: 0, dy: 0 },
+    ])
+    await lockButton(host).click()
+    await lockButton(friend).click()
+    await expect(host.getByTestId('scoreboard')).toBeVisible()
+    await expect(friend.getByTestId('scoreboard')).toBeVisible()
+  }
 }

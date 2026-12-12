@@ -57,7 +57,12 @@ export default defineConfig({
       command: 'pnpm rooms:build && pnpm rooms:start',
       url: 'http://localhost:3200/health',
       reuseExistingServer: false,
-      env: { ROOMS_SECRET: 'rooms_smoke_only', APP_URL: baseURL, PORT: '3200' },
+      env: {
+        ROOMS_SECRET: 'rooms_smoke_only',
+        APP_URL: baseURL,
+        PORT: '3200',
+        ROOMS_REVEAL_MS: '1500',
+      },
     },
     {
       // as production runs it, without test mode

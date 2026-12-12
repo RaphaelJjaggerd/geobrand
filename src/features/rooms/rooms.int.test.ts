@@ -7,6 +7,7 @@ import {
   categories,
   entitlements,
   entries,
+  roomResults,
   rooms,
   rounds,
   settings,
@@ -22,7 +23,14 @@ import {
   SIZE_NEEDS_PLUS,
   SPEC_NEEDS_PLUS,
 } from './inputs'
-import { createRoom, joinRoom, leaveResponse, roomResponse, roundResponse } from './rooms.server'
+import {
+  createRoom,
+  joinRoom,
+  leaveResponse,
+  resultResponse,
+  roomResponse,
+  roundResponse,
+} from './rooms.server'
 import { readToken, signCall } from '~/core/rooms-signing'
 
 const db = createDb(databaseUrl())
@@ -308,5 +316,63 @@ describe('the signed leave', () => {
     // the seat can be taken again
     await joinAs('b', code)
     expect((await db.select().from(rooms))[0]?.players).toEqual(['ann', 'b'])
+  })
+})
+
+describe('the signed result', () => {
+  const standings = [
+    { id: 'ann', nickname: 'Ann', total: 4200, place: 1 },
+    { id: 'gone', nickname: 'Gus', total: 900, place: 2 },
+  ]
+  const post = (sign: boolean, rows = standings, id = 1) => {
+    const address = `/api/rooms/result?id=${id}&standings=${encodeURIComponent(JSON.stringify(rows))}`
+    const time = Math.floor(Date.now() / 1000)
+    return resultResponse(
+      db,
+      new Request(`http://app.test${address}`, {
+        method: 'POST',
+        headers: sign
+          ? {
+              'x-rooms-time': String(time),
+              'x-rooms-signature': signCall(SECRET, time, 'POST', address),
+            }
+          : {},
+      }),
+      new Date(),
+      SECRET,
+    )
+  }
+
+  it('refuses an unsigned post and keeps nothing', async () => {
+    await createRoom(db, as('ann'), normal, link)
+    expect((await post(false)).status).toBe(401)
+    expect(await db.select().from(roomResults)).toEqual([])
+  })
+
+  it('keeps each place, with no user for a player who has no account any more', async () => {
+    await createRoom(db, as('ann'), normal, link)
+    expect((await post(true)).status).toBe(204)
+    const rows = await db.select().from(roomResults).orderBy(roomResults.place)
+    expect(rows.map((r) => [r.userId, r.nickname, r.total, r.place])).toEqual([
+      ['ann', 'Ann', 4200, 1],
+      [null, 'Gus', 900, 2],
+    ])
+  })
+
+  it('refuses a bad body and an unknown room', async () => {
+    await createRoom(db, as('ann'), normal, link)
+    expect((await post(true, [{ id: 'ann' }] as never)).status).toBe(400)
+    expect((await post(true, standings, 9)).status).toBe(404)
+  })
+
+  it('keeps a result when its user is deleted, with no user', async () => {
+    await createRoom(db, as('ann'), normal, link)
+    await post(true)
+    await db.delete(user).where(eq(user.id, 'ann'))
+    const rows = await db.select().from(roomResults).orderBy(roomResults.place)
+    expect(rows.map((r) => [r.userId, r.nickname])).toEqual([
+      [null, 'Ann'],
+      [null, 'Gus'],
+    ])
   })
 })

@@ -8,7 +8,7 @@ import { kenyaURL } from '../playwright.config'
 import { makeAccount } from './make-account'
 import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
-import { roomOfTwo } from './room-of-two'
+import { playRoomGame, roomOfTwo } from './room-of-two'
 import { setFlag, setFlagAsOwner } from './set-flag'
 import { signInAsOwner } from './sign-in-as-owner'
 import { open, sheet, signInByLink } from './sign-in-by-link'
@@ -83,6 +83,26 @@ test('A game in a room: the entry and the reveal', async ({ page, browser, reque
     await lockButton(friend).click()
     await expect(page.getByTestId('scoreboard')).toBeVisible()
     await shoot(page, testInfo, 'rooms-reveal')
+  } finally {
+    await close()
+    await setFlagAsOwner(browser, testInfo, 'Rooms', false)
+  }
+})
+
+test('A room: the final standings', async ({ page, browser, request }, testInfo) => {
+  test.setTimeout(120_000)
+  await setFlagAsOwner(browser, testInfo, 'Rooms', true)
+  const { friend, close } = await roomOfTwo(
+    { page, request, browser },
+    testInfo,
+    `screens-standings-${testInfo.project.name}@example.com`,
+  )
+  try {
+    await playRoomGame(page, friend)
+    await page.getByRole('button', { name: 'See the standings' }).click()
+    await expect(page.getByTestId('standings-rows').getByRole('listitem')).toHaveCount(2)
+    // the room standings, on /rooms
+    await shoot(page, testInfo, 'rooms-standings')
   } finally {
     await close()
     await setFlagAsOwner(browser, testInfo, 'Rooms', false)

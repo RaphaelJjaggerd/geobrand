@@ -8,6 +8,7 @@ import {
   type EntryMessage,
   type LobbyMessage,
   type RevealMessage,
+  type StandingsMessage,
 } from '~/core/rooms-wire'
 import type { z } from 'zod'
 import { DayBadge, PillTag } from '~/shared/ui/Badge'
@@ -28,6 +29,7 @@ export function useRoom(joined: Joined | null) {
   const [gone, setGone] = useState(false)
   const [entry, setEntry] = useState<OpenEntry | null>(null)
   const [reveal, setReveal] = useState<RevealMessage | null>(null)
+  const [standings, setStandings] = useState<StandingsMessage | null>(null)
   const [notice, setNotice] = useState('')
   const socket = useRef<WebSocket | null>(null)
 
@@ -36,6 +38,7 @@ export function useRoom(joined: Joined | null) {
     setGone(false)
     setEntry(null)
     setReveal(null)
+    setStandings(null)
     setNotice('')
     if (!joined) return
     const url = new URL(joined.wsUrl)
@@ -49,8 +52,10 @@ export function useRoom(joined: Joined | null) {
       if (got.type === 'lobby') setState(got)
       else if (got.type === 'entry') {
         setReveal(null)
+        setStandings(null)
         setEntry({ ...got, at: performance.now() })
       } else if (got.type === 'reveal') setReveal(got)
+      else if (got.type === 'standings') setStandings(got)
       else setNotice(got.text)
     }
     ws.onclose = (event) => {
@@ -72,12 +77,14 @@ export function useRoom(joined: Joined | null) {
   const send = (message: z.input<typeof clientMessage>) => {
     if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(message))
   }
-  /** After the last reveal: back to the lobby. */
+  /** After the last reveal: on to the standings (or the lobby, if none came). */
   const finish = () => {
     setEntry(null)
     setReveal(null)
   }
-  return { state, gone, entry, reveal, notice, leave, send, finish }
+  /** From the standings: back to the lobby. */
+  const closeStandings = () => setStandings(null)
+  return { state, gone, entry, reveal, standings, notice, leave, send, finish, closeStandings }
 }
 
 export function Lobby({

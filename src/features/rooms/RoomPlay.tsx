@@ -205,7 +205,7 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
             </ol>
             {reveal.last ? (
               <Button look="primary" onClick={room.finish}>
-                Back to the lobby
+                See the standings
               </Button>
             ) : (
               <p className="text-sm font-bold">The next entry comes up in a moment.</p>

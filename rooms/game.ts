@@ -10,7 +10,13 @@ import {
   type Pin,
   type ScoringMap,
 } from '../src/core/scoring.ts'
-import type { EntryMessage, RevealMessage } from '../src/core/rooms-wire.ts'
+import {
+  standingsOf,
+  type EntryMessage,
+  type RevealMessage,
+  type StandingRow,
+  type StandingsMessage,
+} from '../src/core/rooms-wire.ts'
 import type { RoundEntry } from './app.ts'
 
 type Player = { id: string; nickname: string }
@@ -26,11 +32,11 @@ export type GameOptions = {
   revealMs: number
   now: () => number
   /** Sends one message to the browsers of these players, if they are connected. */
-  send: (to: string[], message: EntryMessage | RevealMessage) => void
+  send: (to: string[], message: EntryMessage | RevealMessage | StandingsMessage) => void
   /** Whether the player has a connection now. */
   connected: (id: string) => boolean
-  /** After the last reveal. */
-  onEnd: () => void
+  /** After the last reveal, with the final standings. */
+  onEnd: (standings: StandingRow[]) => void
 }
 
 export class Game {
@@ -151,7 +157,12 @@ export class Game {
     )
     if (last) {
       this.over = true
-      this.o.onEnd()
+      const rows = standingsOf(this.revealed.board)
+      this.o.send(
+        this.o.players.map((p) => p.id),
+        { type: 'standings', rows },
+      )
+      this.o.onEnd(rows)
       return
     }
     this.timer = setTimeout(() => this.show(this.idx + 1), this.o.revealMs)

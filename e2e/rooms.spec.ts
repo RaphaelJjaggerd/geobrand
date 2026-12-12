@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 
 import { invalidSearchShowsNormalState } from './invalid-search'
 import { dropPin, lockButton } from './pin'
-import { roomOfTwo } from './room-of-two'
+import { playRoomGame, roomOfTwo } from './room-of-two'
 import { setFlagAsOwner } from './set-flag'
 import { open, sheet, signInByLink } from './sign-in-by-link'
 
@@ -142,6 +142,51 @@ test.describe('a game in a room', () => {
       const rows = (view: typeof page) =>
         view.getByTestId('scoreboard').getByRole('listitem').allInnerTexts()
       expect(await rows(friend)).toEqual(await rows(page))
+    } finally {
+      await close()
+    }
+  })
+
+  test('two browsers finish a room, see the same standings and play again', async ({
+    page,
+    request,
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    const { friend, close } = await roomOfTwo(
+      { page, request, browser },
+      testInfo,
+      `standings-${testInfo.project.name}@example.com`,
+    )
+    try {
+      await playRoomGame(page, friend)
+      for (const view of [page, friend])
+        await view.getByRole('button', { name: 'See the standings' }).click()
+
+      // each browser sees both players with a place and a total, and the same standings
+      const rows = async (view: typeof page) =>
+        (await view.getByTestId('standings-rows').getByRole('listitem').allInnerTexts()).map(
+          (text) => text.replace(' (you)', '').replace(/\s+/g, ' '),
+        )
+      for (const view of [page, friend]) {
+        await expect(view.getByTestId('standings-rows').getByRole('listitem')).toHaveCount(2)
+        await expect(view.getByTestId('standings-title')).toHaveText(
+          /^You (won the room!|came 2nd of 2)$/,
+        )
+        await expect(view.getByTestId('standings-rows').getByText('(you)')).toHaveCount(1)
+      }
+      expect(await rows(friend)).toEqual(await rows(page))
+      expect((await rows(page)).join()).toMatch(/Bea/)
+      expect((await rows(page))[0]).toMatch(/^1 /)
+
+      // only the host plays again; the new game starts with both on the first entry
+      await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible()
+      await expect(friend.getByRole('button', { name: 'Play again' })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Play again' }).click()
+      for (const view of [page, friend]) {
+        await expect(view.getByTestId('entry-name')).not.toBeEmpty()
+        await expect(view.getByTestId('score-chip')).toHaveText('0')
+      }
     } finally {
       await close()
     }

@@ -6,11 +6,11 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
 
 import { signToken } from '../src/core/rooms-signing.ts'
-import type { ServerMessage } from '../src/core/rooms-wire.ts'
+import type { ServerMessage, StandingRow } from '../src/core/rooms-wire.ts'
 import type { App, RoomInfo, RoundEntry } from '../rooms/app.ts'
 import { createService } from '../rooms/service.ts'
 
@@ -46,6 +46,7 @@ const round: RoundEntry[] = [0, 1, 2, 3, 4].map((n) => ({
 
 function start(app: Partial<App> = {}, options: { now?: () => number; size?: number } = {}) {
   const left: string[] = []
+  const results: { id: number; standings: StandingRow[] }[] = []
   const service = createService({
     secret,
     revealMs: 50,
@@ -55,13 +56,18 @@ function start(app: Partial<App> = {}, options: { now?: () => number; size?: num
         id === room.id ? { ...room, size: options.size ?? room.size } : null,
       fetchRound: async () => round,
       postLeave: async (_id, user) => void left.push(user),
+      postResult: async (id, standings) => void results.push({ id, standings }),
       ...app,
     },
   })
   opened.push(service)
-  return new Promise<{ url: string; left: string[] }>((resolve) =>
+  return new Promise<{ url: string; left: string[]; results: typeof results }>((resolve) =>
     service.listen(0, () =>
-      resolve({ url: `ws://127.0.0.1:${(service.address() as AddressInfo).port}`, left }),
+      resolve({
+        url: `ws://127.0.0.1:${(service.address() as AddressInfo).port}`,
+        left,
+        results,
+      }),
     ),
   )
 }
@@ -208,12 +214,12 @@ const lockAt = (client: Client, idx: number, lat?: number, lon?: number) =>
 const start_ = (client: Client) => client.ws.send(JSON.stringify({ type: 'start' }))
 
 async function twoInARoom(options: Parameters<typeof start>[1] = {}) {
-  const { url } = await start({}, options)
+  const { url, results } = await start({}, options)
   const host = connect(url, token('u1', 'Ann', 'host'))
   const friend = connect(url, token('u2', 'Bea', 'player'))
   await friend.until((players) => players.length === 2)
   await host.until((players) => players.length === 2)
-  return { url, host, friend }
+  return { url, host, friend, results }
 }
 
 describe('a game', () => {
@@ -253,6 +259,54 @@ describe('a game', () => {
       'lobby',
       (m) => m.playing === false && host.messages.some((x) => x.type === 'reveal' && x.last),
     )
+  })
+
+  it('ends with the standings, sent to the app once, and plays again from nothing', async () => {
+    const { host, friend, results } = await twoInARoom()
+    start_(host)
+    for (let idx = 0; idx < 5; idx++) {
+      await hears(host, 'entry', (m) => m.idx === idx)
+      lockAt(host, idx, 51.5, -0.12)
+      // Bea pins France on the last two: no points
+      if (idx < 3) lockAt(friend, idx, 51.5, -0.12)
+      else lockAt(friend, idx, 48.85, 2.35)
+      await hears(host, 'reveal', (m) => m.idx === idx)
+    }
+    const standings = await hears(friend, 'standings')
+    expect(standings.rows).toEqual([
+      { id: 'u1', nickname: 'Ann', total: 5000, place: 1 },
+      { id: 'u2', nickname: 'Bea', total: 3000, place: 2 },
+    ])
+    await hears(
+      host,
+      'lobby',
+      (m) => m.playing === false && host.messages.some((x) => x.type === 'standings'),
+    )
+    await vi.waitFor(() => expect(results).toEqual([{ id: room.id, standings: standings.rows }]))
+    // Play again: a fresh game, everyone on entry 0 and a total of 0
+    host.messages.length = 0
+    friend.messages.length = 0
+    start_(host)
+    expect((await hears(friend, 'entry')).idx).toBe(0)
+    lockAt(host, 0, 48.85, 2.35)
+    lockAt(friend, 0, 51.5, -0.12)
+    const again = await hears(host, 'reveal')
+    expect(again.board.map((r) => [r.nickname, r.total])).toEqual([
+      ['Bea', 1000],
+      ['Ann', 0],
+    ])
+  })
+
+  it('gives players level on points the same place', async () => {
+    const { host, friend } = await twoInARoom()
+    start_(host)
+    for (let idx = 0; idx < 5; idx++) {
+      await hears(host, 'entry', (m) => m.idx === idx)
+      lockAt(host, idx, 51.5, -0.12)
+      lockAt(friend, idx, 51.5, -0.12)
+      await hears(host, 'reveal', (m) => m.idx === idx)
+    }
+    expect((await hears(host, 'standings')).rows.map((r) => r.place)).toEqual([1, 1])
   })
 
   it('scores a pin that lands after the time and the grace as 0', async () => {

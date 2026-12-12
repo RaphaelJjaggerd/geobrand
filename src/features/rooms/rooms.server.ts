@@ -1,13 +1,14 @@
 // Create and join (PRD §3.8). The rooms service itself comes in 7.2b; until then a room is a
 // row, a code and the tokens that will open it.
-import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import type { z } from 'zod'
+import { z } from 'zod'
 
 import { addDays } from '~/core/dates'
+import { standingRow } from '~/core/rooms-wire'
 import { pickRound } from '~/core/picking'
 import { hasPlus } from '~/shared/db/plus'
-import { entries, rooms, rounds, user } from '~/shared/db/schema'
+import { entries, roomResults, rooms, rounds, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 
 import { newCode, normalizeCode } from './code'
@@ -254,4 +255,46 @@ export async function roundResponse(
   const id = Number(url.searchParams.get('id'))
   const round = Number.isInteger(id) ? await roundForService(db, id, now, random) : null
   return round ? Response.json({ entries: round }) : new Response('No such room', { status: 404 })
+}
+
+const standings = z.array(standingRow).min(1).max(12)
+
+/**
+ * `/api/rooms/result`: the service's signed post of a finished game's standings (§3.8). The rows
+ * are kept in `roomResults`; a player whose account is gone (a guest who signed in as someone
+ * else, or a deleted user) is kept with no user.
+ */
+export async function resultResponse(db: Db, request: Request, now: Date, secret: string) {
+  const url = new URL(request.url)
+  if (!signed(request, url, now, secret)) return new Response('Not signed', { status: 401 })
+  const id = Number(url.searchParams.get('id'))
+  let rows: z.infer<typeof standings>
+  try {
+    rows = standings.parse(JSON.parse(url.searchParams.get('standings') ?? ''))
+  } catch {
+    return new Response('Bad call', { status: 400 })
+  }
+  if (!Number.isInteger(id)) return new Response('Bad call', { status: 400 })
+  const [room] = await db.select({ id: rooms.id }).from(rooms).where(eq(rooms.id, id))
+  if (!room) return new Response('No such room', { status: 404 })
+  const known = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(
+      inArray(
+        user.id,
+        rows.map((row) => row.id),
+      ),
+    )
+  const exists = new Set(known.map((row) => row.id))
+  await db.insert(roomResults).values(
+    rows.map((row) => ({
+      roomId: id,
+      userId: exists.has(row.id) ? row.id : null,
+      nickname: row.nickname,
+      total: row.total,
+      place: row.place,
+    })),
+  )
+  return new Response(null, { status: 204 })
 }

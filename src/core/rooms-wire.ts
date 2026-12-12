@@ -86,8 +86,40 @@ export const revealMessage = z.object({
 })
 export type RevealMessage = z.infer<typeof revealMessage>
 
+/** One player's place at the end of a game. Players level on points share a place. */
+export const standingRow = z.object({
+  id: z.string(),
+  nickname: z.string(),
+  total: z.int(),
+  place: z.int(),
+})
+export type StandingRow = z.infer<typeof standingRow>
+
+/** The final standings, best first, sent after the last reveal. */
+export const standingsMessage = z.object({
+  type: z.literal('standings'),
+  rows: z.array(standingRow),
+})
+export type StandingsMessage = z.infer<typeof standingsMessage>
+
+/** The standings from a board already in running order: 1, 2, 2, 4. */
+export function standingsOf(board: { id: string; nickname: string; total: number }[]) {
+  return board.map(({ id, nickname, total }) => ({
+    id,
+    nickname,
+    total,
+    place: board.findIndex((row) => row.total === total) + 1,
+  }))
+}
+
 /** A refusal in words, for example the start rule. */
 export const noticeMessage = z.object({ type: z.literal('notice'), text: z.string() })
 
-export const serverMessage = z.union([lobbyMessage, entryMessage, revealMessage, noticeMessage])
+export const serverMessage = z.union([
+  lobbyMessage,
+  entryMessage,
+  revealMessage,
+  standingsMessage,
+  noticeMessage,
+])
 export type ServerMessage = z.infer<typeof serverMessage>

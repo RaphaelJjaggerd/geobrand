@@ -12,6 +12,8 @@ import {
   guesses,
   plays,
   reports,
+  roomResults,
+  rooms,
   rounds,
   settings,
   user,
@@ -54,6 +56,7 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
+  await db().execute(sql`delete from rooms`)
   await db().execute(sql`delete from guesses`)
   await db().execute(sql`delete from plays`)
   await db().execute(sql`delete from reports`)
@@ -203,6 +206,35 @@ describe.each([
       { userId: account, entryId: entryIds[0], note: 'from the guest' },
     ])
     expect(await accounts()).toEqual([{ id: account, nickname }])
+  }, 60000)
+
+  it("moves a guest's room result and holds their seat as the account", async () => {
+    const request = browser()
+    const guest = await becomeGuest(request)
+    const [room] = await db()
+      .insert(rooms)
+      .values({
+        code: 'LIME-42',
+        mode: 'brands',
+        size: 4,
+        roundSpec: { kind: 'normal' },
+        players: ['someone', guest],
+      })
+      .returning({ id: rooms.id })
+    await db()
+      .insert(roomResults)
+      .values({ roomId: room!.id, userId: guest, nickname: 'Gus', total: 3000, place: 2 })
+
+    const account = await signInBy(request, 'player@example.com')
+
+    expect(account).not.toBe(guest)
+    expect(await db().select({ userId: roomResults.userId }).from(roomResults)).toEqual([
+      { userId: account },
+    ])
+    expect((await db().select({ players: rooms.players }).from(rooms))[0]?.players).toEqual([
+      'someone',
+      account,
+    ])
   }, 60000)
 
   it("keeps the account's row where both have the same round or report, and moves the rest", async () => {

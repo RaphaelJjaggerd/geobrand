@@ -5,7 +5,12 @@ import { createServer, type Server } from 'node:http'
 
 import { WebSocket, WebSocketServer } from 'ws'
 
-import { clientMessage, type EntryMessage, type RevealMessage } from '../src/core/rooms-wire.ts'
+import {
+  clientMessage,
+  type EntryMessage,
+  type RevealMessage,
+  type StandingsMessage,
+} from '../src/core/rooms-wire.ts'
 import { readToken } from '../src/core/rooms-signing.ts'
 import { loadGeo } from '../src/shared/geo/engine/load-file.ts'
 import type { App } from './app.ts'
@@ -71,7 +76,11 @@ export function createService(options: {
     for (const [user, socket] of live.sockets) socket.send(JSON.stringify({ ...state, you: user }))
   }
 
-  const sendTo = (live: Live, to: string[], message: EntryMessage | RevealMessage) => {
+  const sendTo = (
+    live: Live,
+    to: string[],
+    message: EntryMessage | RevealMessage | StandingsMessage,
+  ) => {
     for (const user of to) live.sockets.get(user)?.send(JSON.stringify(message))
   }
 
@@ -103,10 +112,12 @@ export function createService(options: {
       now,
       send: (to, message) => sendTo(live, to, message),
       connected: (id) => lobby.seat(id)?.connected === true,
-      onEnd: () => {
+      onEnd: (standings) => {
         live.game = null
         lobby.playing = false
         tell(live)
+        // the result is the app's to keep; the game is over for the players whatever it answers
+        app.postResult(lobby.id, standings).catch(console.error)
       },
     })
     tell(live)
