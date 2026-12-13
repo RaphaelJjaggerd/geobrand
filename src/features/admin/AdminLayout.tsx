@@ -1,4 +1,5 @@
-// The frame of every admin page after sign-in: a plain header with the screens.
+// The frame of every admin page after sign-in: the screens in a side nav (a wrapped list at the
+// top on a phone), the page beside it.
 import { Link, Outlet } from '@tanstack/react-router'
 
 import { APP_NAME } from '~/shared/ui/app-name'
@@ -19,28 +20,35 @@ const screens = [
 
 export function AdminLayout({ email }: { email: string }) {
   return (
-    <div className="min-h-dvh bg-paper">
-      <div className="mx-auto flex min-h-dvh max-w-[1120px] flex-col gap-4 p-4">
-        <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b-3 border-ink pb-3">
-          <strong className="text-xl font-extrabold">{APP_NAME} admin</strong>
-          <nav aria-label="Admin screens" className="flex flex-wrap gap-x-4 gap-y-2 font-bold">
-            {screens.map((screen) => (
-              <Link
-                key={screen.to}
-                to={screen.to}
-                activeOptions={{ exact: true }}
-                className="underline-offset-4 aria-[current=page]:underline"
-              >
-                {screen.label}
-              </Link>
-            ))}
-          </nav>
-          <span className="ml-auto text-sm text-faded">{email}</span>
-        </header>
-        <main className="flex-1">
+    <div className="flex min-h-dvh flex-col bg-paper md:flex-row">
+      <aside className="flex flex-col gap-3 border-b-3 border-ink p-4 md:sticky md:top-0 md:h-dvh md:w-56 md:flex-none md:gap-6 md:overflow-y-auto md:border-r-3 md:border-b-0">
+        <strong className="text-xl font-extrabold">{APP_NAME} admin</strong>
+        <nav
+          aria-label="Admin screens"
+          className="flex flex-wrap gap-x-4 gap-y-2 font-bold md:flex-col md:gap-1"
+        >
+          {screens.map((screen) => (
+            <Link
+              key={screen.to}
+              to={screen.to}
+              // Overview is the parent of every screen, so only it needs an exact match;
+              // the others stay marked on their own sub-pages (an entry's editor under Entries)
+              activeOptions={{ exact: screen.to === '/admin' }}
+              className="underline-offset-4 aria-[current=page]:underline md:rounded-xl md:px-3 md:py-2 md:hover:bg-mist md:aria-[current=page]:bg-ink md:aria-[current=page]:text-paper md:aria-[current=page]:no-underline"
+            >
+              {screen.label}
+            </Link>
+          ))}
+        </nav>
+        <span className="truncate text-sm text-faded md:mt-auto" title={email}>
+          {email}
+        </span>
+      </aside>
+      <main className="min-w-0 flex-1 p-4 md:px-8 md:py-6">
+        <div className="mx-auto max-w-[1400px]">
           <Outlet />
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }
