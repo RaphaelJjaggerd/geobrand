@@ -30,5 +30,23 @@ services:
     ports:
       - '127.0.0.1:3200:3200'
 
+  # An S3-compatible store that stands in for R2 (PRD §3.13) until the real bucket exists (8.7).
+  # Start it with `docker compose --profile r2 up -d --wait`, then point the R2 settings at it
+  # (see .env.example). Its bucket is made by scripts/local-bucket.ts.
+  r2:
+    profiles: ['r2']
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: localkey
+      RUSTFS_SECRET_KEY: localsecret123
+      RUSTFS_ADDRESS: ':9000'
+    command: ['/data']
+    ports:
+      - '127.0.0.1:9100:9000'
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fs http://127.0.0.1:9000/health || exit 1']
+      interval: 2s
+      retries: 15
+
 volumes:
   pgdata:

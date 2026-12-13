@@ -50,6 +50,7 @@ Models: `scripts/models.env`.
 - Runtime checks (build and Playwright): `bash scripts/smoke.sh` (Playwright filters pass through, e.g. `e2e/today.spec.ts` or `-g "text"`; a card id is ignored)
 - Screenshots at phone and web (not committed): `bash scripts/smoke.sh e2e/screens.spec.ts` saves them to `Logs/screens/<phone|web>-<screen>.png`; open the ones a card touches.
 - Local Postgres (needed by verify and dev): `docker compose up -d --wait`
+- Local R2 stand-in (needed by verify's `storage-r2.int.test.ts` and `e2e/logos-r2.spec.ts`): `docker compose --profile r2 up -d --wait`
 - Loop: `scripts/run-tasks.sh`
 - Plan: `/prd` (grills into `docs/BRIEF.md` first), then `scripts/prd-review.sh`
 - Package manager: pnpm, run from the repo root. `package.json` defines

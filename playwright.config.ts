@@ -9,6 +9,16 @@ const kenyaPort = 3102
 // a server whose requests all come from Kenya (the IP-country override), in test mode
 export const kenyaURL = `http://localhost:${kenyaPort}`
 
+const r2Port = 3103
+// a server whose files go to the local S3-compatible store (docker compose --profile r2)
+export const r2URL = `http://localhost:${r2Port}`
+export const r2Settings = {
+  endpoint: 'http://127.0.0.1:9100',
+  bucket: 'geobrand-local',
+  accessKeyId: 'localkey',
+  secretAccessKey: 'localsecret123',
+}
+
 const env = (at: number) => ({
   PORT: String(at),
   DATABASE_URL: process.env.DATABASE_URL!,
@@ -31,6 +41,11 @@ const env = (at: number) => ({
   // likewise for Paystack: no key, so checkout is the stub
   PAYSTACK_SECRET_KEY: '',
   PAYSTACK_WEBHOOK_SECRET: 'paystack_smoke_only',
+  // empty, so that R2 settings in a local .env do not reach the tests; the fifth server sets them
+  R2_ENDPOINT: '',
+  R2_BUCKET: '',
+  R2_ACCESS_KEY_ID: '',
+  R2_SECRET_ACCESS_KEY: '',
   ROOMS_SECRET: 'rooms_smoke_only',
   ROOMS_WS_URL: 'ws://localhost:3200',
   ROOMS_URL: 'http://localhost:3200',
@@ -85,6 +100,19 @@ export default defineConfig({
       url: `${kenyaURL}/api/health`,
       reuseExistingServer: false,
       env: { ...env(kenyaPort), TEST_MODE: '1', DEV_IP_COUNTRY: 'KE' },
+    },
+    {
+      command: 'pnpm start',
+      url: `${r2URL}/api/health`,
+      reuseExistingServer: false,
+      env: {
+        ...env(r2Port),
+        TEST_MODE: '1',
+        R2_ENDPOINT: r2Settings.endpoint,
+        R2_BUCKET: r2Settings.bucket,
+        R2_ACCESS_KEY_ID: r2Settings.accessKeyId,
+        R2_SECRET_ACCESS_KEY: r2Settings.secretAccessKey,
+      },
     },
   ],
 })

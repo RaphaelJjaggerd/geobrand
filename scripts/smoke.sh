@@ -9,6 +9,8 @@ export DATABASE_URL="${SMOKE_DATABASE_URL:-postgres://geobrand:geobrand@127.0.0.
 node scripts/smoke-database.ts
 node src/shared/db/migrate-cli.ts
 node scripts/seed.ts
+# the bucket of the local R2 stand-in, for e2e/logos-r2.spec.ts (quiet when it is not running)
+R2_ENDPOINT=http://127.0.0.1:9100 R2_BUCKET=geobrand-local R2_ACCESS_KEY_ID=localkey R2_SECRET_ACCESS_KEY=localsecret123 node scripts/local-bucket.ts
 args=()
 # a card id such as 2.6 or 2B.G is not a Playwright filter: ignore it
 for a in "$@"; do
