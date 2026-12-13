@@ -9,7 +9,7 @@ export type LiveRoom = {
   id: number
   code: string
   /** Who holds the host role now (it passes on, so the app's row can be behind); null when no one does. */
-  host: string | null
+  host?: string | null
   players: { nickname: string; connected: boolean }[]
   playing: boolean
 }

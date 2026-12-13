@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
@@ -99,7 +99,7 @@ describe('the Rooms screen', () => {
 describe('the host the Rooms screen names', () => {
   it('is the service’s current host after the role was handed on, not the creator in the app’s row', async () => {
     // the app's row still has 'owner' (nickname 'Owner' below) as host; the service handed the role to Bea
-    await db.update(user).set({ nickname: 'Owner' })
+    await db.update(user).set({ nickname: 'Owner' }).where(eq(user.id, owner.userId))
     const { service } = fakeService([{ ...held(1), host: 'Bea' }])
     const listed = await adminActions.rooms(db, owner, service)
     expect(listed.rooms[0]).toMatchObject({ id: 1, host: 'Bea' })

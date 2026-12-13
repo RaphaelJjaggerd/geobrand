@@ -695,6 +695,7 @@ describe('room rules', () => {
   })
 
   describe('the admin calls', () => {
+    type ListBody = { rooms: { host: string | null }[] }
     const signed = (url: string, method: 'GET' | 'POST', address: string, good = true) => {
       const time = Math.floor(Date.now() / 1000)
       return fetch(new URL(address, url.replace('ws:', 'http:')), {
@@ -724,6 +725,24 @@ describe('room rules', () => {
       })
       expect((await signed(url, 'GET', '/admin/rooms', false)).status).toBe(401)
       expect((await fetch(new URL('/admin/rooms', url.replace('ws:', 'http:')))).status).toBe(401)
+    })
+
+    it('lists the new host after the host left and the role was handed on', async () => {
+      const { url } = await start()
+      const ann = connect(url, token('u1', 'Ann', 'host'))
+      await ann.until((p) => p.length === 1)
+      const bea = connect(url, token('u2', 'Bea', 'player'))
+      const cal = connect(url, token('u3', 'Cal', 'player'))
+      await cal.until((p) => p.length === 3)
+      expect(
+        ((await (await signed(url, 'GET', '/admin/rooms')).json()) as ListBody).rooms[0]!.host,
+      ).toBe('Ann')
+
+      ann.ws.send(JSON.stringify({ type: 'leave' }))
+      await cal.until((p) => p.length === 2)
+      const listed = (await (await signed(url, 'GET', '/admin/rooms')).json()) as ListBody
+      expect(listed.rooms[0]!.host).toBe('Bea')
+      expect(bea.players.length).toBe(2)
     })
 
     it('closes a room: its players are disconnected and the room is gone', async () => {

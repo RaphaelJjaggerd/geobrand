@@ -122,6 +122,50 @@ test.describe('with rooms on', () => {
       await close()
     }
   })
+
+  test('a player whose network stays down is told the connection was lost, not that the room is closed', async ({
+    page,
+    request,
+    browser,
+  }, testInfo) => {
+    // Bea's first connection reaches the service; every later one is refused at once, as a dead network would
+    const connections: { close: () => void }[] = []
+    let refused = 0
+    const { friend, close } = await roomOfTwo(
+      { page, request, browser },
+      testInfo,
+      `lost-${testInfo.project.name}@example.com`,
+      undefined,
+      async (bea) => {
+        // a fake clock, so the retry waits (1 s growing to 5 s, ten tries) pass in the test at once
+        await bea.clock.install()
+        await bea.routeWebSocket(/:3200\//, (socket) => {
+          if (connections.length === 0) connections.push(socket.connectToServer())
+          else {
+            refused += 1
+            socket.close()
+          }
+        })
+      },
+    )
+    try {
+      await expect(page.getByTestId('players').getByRole('listitem').nth(1)).toContainText('Ready')
+      connections.at(0)?.close()
+      await expect(page.getByTestId('players').getByRole('listitem').nth(1)).toContainText('Away')
+      // the close reaches the browser a moment after the host sees the seat go away: pass time until it has
+      await expect(async () => {
+        await friend.clock.runFor(60_000)
+        await expect(
+          friend.getByText('The connection was lost. Reload the page to rejoin.'),
+        ).toBeVisible({ timeout: 500 })
+      }).toPass()
+      await expect(friend.getByText('This room is no longer open here.')).toHaveCount(0)
+      // the ten tries were made, then it stopped
+      expect(refused).toBe(10)
+    } finally {
+      await close()
+    }
+  })
 })
 
 test.describe('a game in a room', () => {

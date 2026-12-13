@@ -40,8 +40,9 @@ export const roomActions = {
           ...room,
           mode: row?.mode ?? null,
           size: row?.size ?? null,
-          // the service's host: the app's hostId stays with the creator after a hand-on
-          host: room.host ?? row?.host ?? null,
+          // the service's host: the app's hostId stays with the creator after a hand-on; the row
+          // only stands in for a service that does not send `host`
+          host: room.host === undefined ? (row?.host ?? null) : room.host,
           createdAt: row?.createdAt.toISOString() ?? null,
         }
       }),
