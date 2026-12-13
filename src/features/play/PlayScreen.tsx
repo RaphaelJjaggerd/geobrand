@@ -18,7 +18,7 @@ import { useToast } from '~/shared/ui/useToast'
 
 import { AdView } from './ad-provider'
 import { adsOn, guess, hint, nextEntry, playResult, startRound } from './functions'
-import { NEEDS_PLUS, NO_ROUND, NOT_OVER_YET, OUT_OF_HINTS, PRACTICE_LIMIT } from './inputs'
+import { NEEDS_PLUS, NO_ROUND, NOT_OVER_YET, ONE_AD, OUT_OF_HINTS, PRACTICE_LIMIT } from './inputs'
 import { localDate, localZone } from './local-date'
 import { MapShell, pinLabel, type MapRef, type Pin } from './MapShell'
 import { RevealCard } from './RevealCard'
@@ -266,6 +266,10 @@ export function PlayScreen({
         if (error instanceof Error && error.message === OUT_OF_HINTS) {
           setOutOfHints(true)
           adsOn().then(setAdsAllowed, () => setAdsAllowed(false))
+        } else if (error instanceof Error && error.message === ONE_AD) {
+          // this entry has had its ad: the sheet shows without the ad button
+          setOutOfHints(true)
+          setAdsAllowed(false)
         } else fail(error)
       })
   }

@@ -362,6 +362,8 @@ export async function hint(db: Db, { userId, now }: Caller, input: unknown) {
   if (!row) throw new Error('That entry has not been shown')
   if (row.guessedAt || isTimedOut(row.shownAt, now, timer)) throw new Error('That entry is closed')
   if (ad) return issueAdToken(db, { userId, now }, row, date)
+  // this entry's one ad was started and gave no hint (abandoned or left): the client offers no second
+  if (!row.hinted && row.adIssuedAt) throw new Error(ONE_AD)
 
   if (!row.hinted) {
     const plus = await hasPlus(db, userId, now)

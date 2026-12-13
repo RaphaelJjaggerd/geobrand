@@ -122,6 +122,14 @@ describe('asking for an ad hint', () => {
     await expect(askAd(playId, 0, 'ann', later(10))).rejects.toThrow(ONE_AD)
   })
 
+  it('leaves a plain hint on an entry whose ad was started refused with ONE_AD, so no second ad is offered', async () => {
+    const playId = await shown()
+    await askAd(playId)
+
+    await expect(hint(db, as('ann'), { playId, idx: 0 })).rejects.toThrow(ONE_AD)
+    expect((await db.select().from(plays))[0]).toMatchObject({ hintsUsed: 0 })
+  })
+
   it('is refused for another player, a date that is not today anywhere and a closed entry', async () => {
     const playId = await shown()
 

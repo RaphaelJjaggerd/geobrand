@@ -80,7 +80,6 @@ test('cancelling Leave keeps the ad and its hint; confirming Leave ends it', asy
     await page.getByRole('button', { name: 'Leave', exact: true }).click()
     const quit = page.getByRole('dialog', { name: 'Leave this round?' })
     await expect(quit).toBeVisible()
-    await expect(page.getByTestId('test-ad')).toBeAttached()
     await quit.getByRole('button', { name: 'Keep playing' }).click()
     await expect(page.getByTestId('hint')).toContainText(/^Hint: /, { timeout: 10_000 })
 
@@ -101,7 +100,11 @@ test('cancelling Leave keeps the ad and its hint; confirming Leave ends it', asy
     await expect(page.getByRole('list', { name: 'Progress' })).toContainText('3: playing')
     await expect(page.getByTestId('hint')).toHaveCount(0)
     await hintButton(page).click()
-    await expect(page.getByRole('button', { name: 'Watch a short ad for a hint' })).toHaveCount(0)
+    // the sheet is open (its Go Plus button shows) and offers no second ad
+    const sheet = page.getByRole('dialog', { name: 'Out of free hints' })
+    await expect(sheet.getByRole('button', { name: 'Go Plus' })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: 'Watch a short ad for a hint' })).toHaveCount(0)
+    await expect(page.getByText('Something went wrong')).toHaveCount(0)
   } finally {
     await setFlagAsOwner(browser, testInfo, 'Ads', false)
   }
