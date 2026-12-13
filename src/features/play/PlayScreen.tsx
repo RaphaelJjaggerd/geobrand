@@ -332,10 +332,8 @@ export function PlayScreen({
             <div className="pointer-events-auto flex items-center justify-between gap-2">
               <Button
                 className="h-9 px-3 text-sm font-bold"
-                onClick={() => {
-                  setAd(null)
-                  setLeaving(true)
-                }}
+                // a running ad stays: cancelling the sheet returns to it, a confirmed Leave unmounts it
+                onClick={() => setLeaving(true)}
               >
                 Leave
               </Button>
@@ -432,7 +430,7 @@ export function PlayScreen({
         <Button onClick={() => setOutOfHints(false)}>Not now</Button>
       </Sheet>
       {entry && ad && !reveal && (
-        // keyed by the entry: moving on or leaving ends the ad without a reward (F7)
+        // keyed by the entry: moving on or a confirmed Leave ends the ad without a reward (F7)
         <AdView
           key={`${entry.playId}-${entry.idx}`}
           onReward={() => adRewarded(ad)}

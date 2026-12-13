@@ -449,6 +449,8 @@ export async function grantAdReward(db: Db, { userId, now }: Caller, input: unkn
   if (!row || row.userId !== userId || !row.adIssuedAt || !row.adDate) throw new Error(BAD_REWARD)
   if (row.adGrantedAt || row.guessedAt || !adHolds(row, now)) throw new Error(BAD_REWARD)
   if (await hasPlus(db, userId, now)) throw new Error(BAD_REWARD)
+  // the ads flag is not checked here: turning it off mid-ad stops new offers only, so a reward
+  // for a token already issued is still granted (owner decision 2026-12-13)
   const { adHintsPerDay } = await readSettings(db)
   const adDate = row.adDate
 

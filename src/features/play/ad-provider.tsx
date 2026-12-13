@@ -4,7 +4,6 @@
 import { useEffect, useRef } from 'react'
 
 import { Button } from '~/shared/ui/Button'
-import { Sheet } from '~/shared/ui/Sheet'
 
 export type AdProps = { onReward: () => void; onClose: () => void }
 
@@ -19,11 +18,17 @@ export function TestAd({ onReward, onClose }: AdProps) {
     const timer = setTimeout(() => reward.current(), TEST_AD_SECONDS * 1000)
     return () => clearTimeout(timer)
   }, [])
+  // not a modal sheet: the Leave button stays tappable while an ad plays, and a tap on it must not end the ad
   return (
-    <Sheet open title="Test ad" onClose={onClose}>
+    <div
+      role="dialog"
+      aria-label="Test ad"
+      className="fixed inset-x-2.5 bottom-[calc(10px+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[460px] flex-col gap-3.5 rounded-[26px] border-3 border-ink bg-paper p-[18px] text-ink shadow-sheet"
+    >
+      <h2 className="text-[22px] font-extrabold leading-tight tracking-tight">Test ad</h2>
       <p data-testid="test-ad">This is a test ad. Your hint comes when it ends.</p>
       <Button onClick={onClose}>Close ad</Button>
-    </Sheet>
+    </div>
   )
 }
 

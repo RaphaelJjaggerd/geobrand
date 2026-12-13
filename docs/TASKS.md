@@ -3008,10 +3008,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 8.3a Ads: cancelling Leave keeps a running ad
 - Read: PRD §3.5, §3.12
 - Done when: tapping Leave while a rewarded ad runs no longer ends the ad: cancelling the quit sheet returns the player to the ad as it was, and its finish still grants the hint; only a confirmed Leave ends it. A reward that arrives after the ads flag was turned off mid-ad is still granted (owner decision 2026-12-13: the flag stops new offers only), and a comment at the reward check says so. Runtime (end-to-end, test ad provider): start an ad, tap Leave, cancel, let the ad finish: the hint shows; start an ad, tap Leave, confirm: no hint, and back on that entry no second ad is offered as now. Integration: the flag turned off between issue and reward still grants
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-13: owner: (1) cancelling Leave keeps the ad; (2) turning ads off mid-ad still gives the hint. Both were open on 8.1's review and 8.G's list.
+  2026-12-13: built. Cause: the test ad was a modal sheet, so a tap on Leave landed on its backdrop and closed it (the ad's own `onClose`), and Leave also called `setAd(null)`. Fixed both: `PlayScreen` Leave only opens the quit sheet (a confirmed Leave leaves the screen, which unmounts the ad); `TestAd` is now a non-modal panel (role dialog "Test ad", fixed at the bottom) so Leave stays tappable. `grantAdReward` has a comment at the reward check: the ads flag is not read there, mid-ad off stops new offers only (owner 2026-12-13); no code change was needed, the behaviour was already so. Decision the card left open: non-modal test ad over a backdrop exception in Sheet. The live provider (OQ5) must also leave Leave tappable; not built. Tests: `ads.int.test.ts` "still grants when the ads flag was turned off between issue and reward"; `e2e/ads.spec.ts` "cancelling Leave keeps the ad and its hint; confirming Leave ends it" (cancel then the hint arrives; confirmed Leave on the next entry: no hint, and on return the Hint tap offers no ad). Seen failing: the e2e with Leave restored to `setAd(null)` failed at the ad-still-attached check (phone and web); the integration test with a flag check added to `grantAdReward` failed 1 of 17. Not seen failing: the e2e's last two lines (no ad on return after a confirmed Leave) were not run against broken code. `pnpm format`; `bash scripts/verify.sh` passed; `smoke.sh e2e/ads.spec.ts` 8 passed. Wishes: none.
 
 ## 8.3b Admin Rooms names the current host; the lost-connection message
 - Read: PRD §3.8, §3.9

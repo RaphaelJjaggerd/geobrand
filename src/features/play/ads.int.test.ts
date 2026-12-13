@@ -170,6 +170,17 @@ describe('the ad reward', () => {
     })
   })
 
+  it('still grants when the ads flag was turned off between issue and reward', async () => {
+    const playId = await shown()
+    const token = await askAd(playId, 0, 'ann', later(5))
+    await useSettings({ flags: { ads: false } })
+
+    const reward = await grantAdReward(db, as('ann', later(12)), { token })
+
+    expect(reward).toMatchObject({ idx: 0 })
+    expect((await rows())[0]).toMatchObject({ hinted: true })
+  })
+
   it('is refused for a token already used', async () => {
     const playId = await shown()
     const token = await askAd(playId)

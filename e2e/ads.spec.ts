@@ -66,6 +66,47 @@ test('closing the ad early gives no hint', async ({ page, browser }, testInfo) =
   }
 })
 
+test('cancelling Leave keeps the ad and its hint; confirming Leave ends it', async ({
+  page,
+  browser,
+}, testInfo) => {
+  await setFlagAsOwner(browser, testInfo, 'Ads', true)
+  try {
+    await spendFreeHint(page)
+    await hintButton(page).click()
+    await page.getByRole('button', { name: 'Watch a short ad for a hint' }).click()
+    await expect(page.getByRole('dialog', { name: 'Test ad' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Leave', exact: true }).click()
+    const quit = page.getByRole('dialog', { name: 'Leave this round?' })
+    await expect(quit).toBeVisible()
+    await expect(page.getByTestId('test-ad')).toBeAttached()
+    await quit.getByRole('button', { name: 'Keep playing' }).click()
+    await expect(page.getByTestId('hint')).toContainText(/^Hint: /, { timeout: 10_000 })
+
+    // a second entry's ad, ended by a confirmed Leave: no hint, no second ad on return
+    await dropPin(page)
+    await lockButton(page).click()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('list', { name: 'Progress' })).toContainText('3: playing')
+    await hintButton(page).click()
+    await page.getByRole('button', { name: 'Watch a short ad for a hint' }).click()
+    await page.getByRole('button', { name: 'Leave', exact: true }).click()
+    await page
+      .getByRole('dialog', { name: 'Leave this round?' })
+      .getByRole('button', { name: 'Leave', exact: true })
+      .click()
+    await expect(page).not.toHaveURL(/\/play/)
+    await page.goto('/play')
+    await expect(page.getByRole('list', { name: 'Progress' })).toContainText('3: playing')
+    await expect(page.getByTestId('hint')).toHaveCount(0)
+    await hintButton(page).click()
+    await expect(page.getByRole('button', { name: 'Watch a short ad for a hint' })).toHaveCount(0)
+  } finally {
+    await setFlagAsOwner(browser, testInfo, 'Ads', false)
+  }
+})
+
 test('a Plus player is never offered an ad', async ({ page, browser }, testInfo) => {
   await setFlagAsOwner(browser, testInfo, 'Ads', true)
   try {
