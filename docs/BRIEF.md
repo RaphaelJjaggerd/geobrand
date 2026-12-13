@@ -44,6 +44,7 @@ friends, rewarded-ad hints and a super-admin.
 
 - OQ4 rooms (2026-12-12): a separate rooms service in Compose, not inside the app.
 - R2 (2026-12-13): no bucket or keys until launch; 8.3 builds the R2 side against a local S3-compatible stand-in, the real bucket goes on the launch checklist (8.7).
+- Legal texts (2026-12-13): approval and the contact address move to launch (8.7); the texts and contact address become editable on the Admin Settings screen (8.2a). The owner wants to see the core game in dev first.
 
 ## Facts found while reading (not decisions)
 - The prototype play-through passes on all three layouts (phone frame 46/46, web 46/46, phone 44/44). One step is timing-flaky in the test script itself (the ad-hint wait), not in the app.
