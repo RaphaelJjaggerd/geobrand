@@ -35,10 +35,10 @@ services:
   # (see .env.example). Its bucket is made by scripts/local-bucket.ts.
   r2:
     profiles: ['r2']
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:1.0.7
+    # the keys: r2-stand-in.env, the one place the tests read them from too
+    env_file: r2-stand-in.env
     environment:
-      RUSTFS_ACCESS_KEY: localkey
-      RUSTFS_SECRET_KEY: localsecret123
       RUSTFS_ADDRESS: ':9000'
     command: ['/data']
     ports:

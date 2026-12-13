@@ -1,15 +1,16 @@
 // The R2 storage against the local S3-compatible store of docker-compose.yml (profile `r2`):
 // `docker compose --profile r2 up -d --wait`. It fails, and says so, when the store is not up.
-import { beforeAll, describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 
-import { r2Storage, type R2Settings } from './storage'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-const settings: R2Settings = {
-  endpoint: process.env.R2_TEST_ENDPOINT ?? 'http://127.0.0.1:9100',
-  bucket: 'geobrand-storage-test',
-  accessKeyId: 'localkey',
-  secretAccessKey: 'localsecret123',
-}
+import { standInSettings } from './r2-stand-in'
+import { r2Storage } from './storage'
+
+// the address, bucket and keys come from r2-stand-in.env, which docker-compose.yml reads too
+const settings = standInSettings('geobrand-storage-test')
 const store = r2Storage(settings)
 
 beforeAll(async () => {
@@ -54,5 +55,41 @@ describe('R2 storage', () => {
   it('throws when the keys are wrong, rather than reading it as a missing file', async () => {
     const wrong = r2Storage({ ...settings, secretAccessKey: 'not-the-secret' })
     await expect(wrong.get('r2-a.png')).rejects.toThrow('R2 get failed: 403')
+  })
+
+  it('gives the compose file the port the stand-in settings point at', () => {
+    const port = new URL(settings.endpoint).port
+    const compose = readFileSync('docker-compose.yml', 'utf8')
+
+    expect(compose).toContain(`'127.0.0.1:${port}:9000'`)
+    expect(compose).toContain('env_file: r2-stand-in.env')
+  })
+
+  it('pins the stand-in image to a version', () => {
+    expect(readFileSync('docker-compose.yml', 'utf8')).toMatch(/image: rustfs\/rustfs:\d/)
+  })
+})
+
+describe('a bucket that never answers', () => {
+  // accepts the connection and says nothing
+  const silent = createServer(() => {})
+  let silentSettings = settings
+  beforeAll(async () => {
+    await new Promise<void>((done) => silent.listen(0, '127.0.0.1', done))
+    silentSettings = {
+      ...settings,
+      endpoint: `http://127.0.0.1:${(silent.address() as AddressInfo).port}`,
+    }
+  })
+  afterAll(() => {
+    silent.closeAllConnections()
+    silent.close()
+  })
+
+  it('fails a get within the timeout', async () => {
+    const started = Date.now()
+
+    await expect(r2Storage(silentSettings, 300).get('r2-a.png')).rejects.toThrow()
+    expect(Date.now() - started).toBeLessThan(3000)
   })
 })

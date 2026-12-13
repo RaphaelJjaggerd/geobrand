@@ -1,6 +1,8 @@
 // Run through scripts/smoke.sh, which creates the database first.
 import { defineConfig } from '@playwright/test'
 
+import { standInSettings } from './src/shared/platform/r2-stand-in'
+
 const port = 3100
 const baseURL = `http://localhost:${port}`
 const livePort = 3101
@@ -12,12 +14,7 @@ export const kenyaURL = `http://localhost:${kenyaPort}`
 const r2Port = 3103
 // a server whose files go to the local S3-compatible store (docker compose --profile r2)
 export const r2URL = `http://localhost:${r2Port}`
-export const r2Settings = {
-  endpoint: 'http://127.0.0.1:9100',
-  bucket: 'geobrand-local',
-  accessKeyId: 'localkey',
-  secretAccessKey: 'localsecret123',
-}
+export const r2Settings = standInSettings()
 
 const env = (at: number) => ({
   PORT: String(at),

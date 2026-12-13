@@ -1,5 +1,7 @@
 // Logos (PRD §3.5, D24). logo.dev is a stub: no test reaches the network.
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -10,7 +12,7 @@ import { createDb } from '~/shared/db/client'
 import { user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 import { loadGeo } from '~/shared/geo/engine/load-file'
-import { diskStorage } from '~/shared/platform/storage'
+import { diskStorage, r2Storage } from '~/shared/platform/storage'
 
 import { serveLogo, type LogoFetch } from './logo.server'
 import { nextEntry, startRound } from './plays.server'
@@ -135,6 +137,37 @@ describe('serveLogo', () => {
       await db.update(entries).set({ domain }).where(eq(entries.id, ids[1]!))
 
       expect(await serveLogo(db, deps(), ids[1]!)).toEqual({ status: 404 })
+    }
+  })
+
+  it('answers 404, not a hang or a throw, when the bucket never answers', async () => {
+    const silent = createServer(() => {})
+    await new Promise<void>((done) => silent.listen(0, '127.0.0.1', done))
+    try {
+      const bucket = r2Storage(
+        {
+          endpoint: `http://127.0.0.1:${(silent.address() as AddressInfo).port}`,
+          bucket: 'b',
+          accessKeyId: 'k',
+          secretAccessKey: 's',
+        },
+        300,
+      )
+      const started = Date.now()
+
+      // entry 0 has an upload: its bytes are in the bucket that does not answer, and it has
+      // a domain, which logo.dev (the stub) knows, so the logo still shows
+      expect(await serveLogo(db, { ...deps(), storage: bucket }, ids[0]!)).toMatchObject({
+        status: 200,
+        contentType: 'image/png',
+      })
+      expect(Date.now() - started).toBeLessThan(3000)
+      expect(await serveLogo(db, { ...deps(null), storage: bucket }, ids[0]!)).toEqual({
+        status: 404,
+      })
+    } finally {
+      silent.closeAllConnections()
+      silent.close()
     }
   })
 

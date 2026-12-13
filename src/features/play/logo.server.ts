@@ -61,7 +61,8 @@ export async function serveLogo(
   if (!mayShowLogo(entry)) return NOT_FOUND
 
   if (entry.logoKey) {
-    const file = await deps.storage.get(entry.logoKey)
+    // a bucket that fails or times out falls through to logo.dev, then to no logo
+    const file = await deps.storage.get(entry.logoKey).catch(() => null)
     if (file) return { status: 200, ...file }
   }
 

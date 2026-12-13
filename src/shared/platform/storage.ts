@@ -74,13 +74,16 @@ const encode = (part: string) =>
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   )
 
+/** How long a call to the bucket may take, the body included, before it fails. */
+const R2_TIMEOUT_MS = 5000
+
 /**
  * An S3-compatible bucket, called with path-style addresses and Signature Version 4 (region
  * `auto`, which R2 accepts). A missing object reads as null; any other failure throws.
  */
 export const r2Storage = (
   settings: R2Settings,
-  fetchFn: typeof fetch = fetch,
+  timeoutMs = R2_TIMEOUT_MS,
 ): Storage & { createBucket: () => Promise<void> } => {
   const base = new URL(settings.endpoint)
   // a null key is the bucket itself
@@ -116,13 +119,15 @@ export const r2Storage = (
     // fetch sets the host header itself
     const sent = { ...headers }
     delete sent.host
-    return fetchFn(`${base.origin}${pathname}`, {
+    return fetch(`${base.origin}${pathname}`, {
       method,
       headers: {
         ...sent,
         authorization: `AWS4-HMAC-SHA256 Credential=${settings.accessKeyId}/${scope}, SignedHeaders=${names.join(';')}, Signature=${signature}`,
       },
       body: body ? Buffer.from(body.bytes) : undefined,
+      // a bucket that does not answer fails the call, so a request never waits on it for ever
+      signal: AbortSignal.timeout(timeoutMs),
     })
   }
   const failed = async (what: string, response: Response) =>
