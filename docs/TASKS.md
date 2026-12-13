@@ -3005,8 +3005,32 @@ sign-off line from the owner is in that card's Log, e.g.
   Spec: [minor] the log gives one line for all six integration tests ("failed 403 … on my first canonical request"). That shows the signing failing, not each named case. Reading them, each one would fail if its own behaviour broke, but the standard asks for one line per test.
   Standards: [minor] `r2Storage`'s `fetchFn` parameter (src/shared/platform/storage.ts:83) is used by no caller or test: possible speculative generality. [minor] the stand-in's endpoint, bucket and keys are written out in four places (playwright.config.ts:15, scripts/smoke.sh:13, storage-r2.int.test.ts:7, docker-compose.yml:39). smoke.sh could read them from one place: possible duplicated code. [minor] the R2 fetches have no timeout or abort signal, so `/api/logo` waits as long as a slow bucket does. The logo.dev path passes a signal (src/features/play/logo-route.ts:14). [minor] `rustfs/rustfs:latest` is not pinned, so verify's integration test depends on whatever that tag points to next. [minor] `storage.test.ts` tells the two storages apart by `'createBucket' in storage()`. It works but is tied to a helper the interface does not need.
 
+## 8.3a Ads: cancelling Leave keeps a running ad
+- Read: PRD §3.5, §3.12
+- Done when: tapping Leave while a rewarded ad runs no longer ends the ad: cancelling the quit sheet returns the player to the ad as it was, and its finish still grants the hint; only a confirmed Leave ends it. A reward that arrives after the ads flag was turned off mid-ad is still granted (owner decision 2026-12-13: the flag stops new offers only), and a comment at the reward check says so. Runtime (end-to-end, test ad provider): start an ad, tap Leave, cancel, let the ad finish: the hint shows; start an ad, tap Leave, confirm: no hint, and back on that entry no second ad is offered as now. Integration: the flag turned off between issue and reward still grants
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-13: owner: (1) cancelling Leave keeps the ad; (2) turning ads off mid-ad still gives the hint. Both were open on 8.1's review and 8.G's list.
+
+## 8.3b Admin Rooms names the current host; the lost-connection message
+- Read: PRD §3.8, §3.9
+- Done when: after the host role passes to another seat (7.6b's hand-on), Admin Rooms names the new host, not the first one: the app's `rooms.hostId` follows the hand-on, or Admin Rooms reads the host from the rooms service, whichever the builder judges smaller, noted in the Log. A player whose join tries run out because the network failed reads that the connection was lost, not "This room is no longer open here." (that text stays for a room that is really closed). Integration: after a hand-on the Admin Rooms read returns the new host. Runtime (end-to-end): the closed-by-admin case still reads "This room is no longer open here."
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-13: owner: loose ends from 7.G and 7.6b review; fix both before launch.
+
+## 8.3c R2 storage: request timeout, pinned stand-in, one config place
+- Read: PRD §2 D22, §3.13
+- Done when: requests to the bucket give up after a timeout like the logo.dev request's, so `/api/logo` does not wait on a slow bucket; the S3-compatible stand-in image in `docker-compose.yml` is pinned to a version, not `latest`; the stand-in's address, bucket and keys are written in one place the tests and Compose read; the unused `fetchFn` parameter of `r2Storage` is gone, or a test uses it. Integration: a bucket that never answers makes a `get` fail within the timeout, and `/api/logo` answers rather than hanging. `bash scripts/verify.sh` passes
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-13: owner: the minors from 8.3's review; fix before launch.
+
 ## 8.4 Host and deploy: the services on the chosen host (OQ6), migrations on deploy; load the content tables (`entries`, `categories`, `rounds`, `settings`) from a dump of the owner's local database, replacing what is there
-- Precondition (human): host account and server, Google OAuth production client with verification submitted, live webhook endpoints in Stripe and Paystack, the Resend sending domain. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Precondition (human): host account and server. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.13, §3.9, §9
 - Done when: Launch is Round 1 (OQ14): the loaded `rounds` are dropped and the round 1 date is set to the launch day, so the nightly step fills Round 1 onward. Runtime: health answers on the public URL; the production entry count and one spot-checked edited entry match local; the launch day's round is numbered 1
 - Status: todo
@@ -3014,6 +3038,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Log:
   2026-12-09: from 1A.2 review: decide what the `DATABASE_URL` fallback message should say to an operator.
   2026-12-11: from 4B.G (4.9 review): set `MAIL_FROM` to an address on the sending domain along with `RESEND_API_KEY`. Without it mail goes from `onboarding@resend.dev`, which Resend delivers only to the account owner, and a failed verification or reset mail shows only in the log.
+  2026-12-13: owner: precondition cut to the host account and server. The Google OAuth production client, the live Stripe and Paystack webhooks and the Resend sending domain were moved to the launch checklist (8.7) earlier (owner, 2026-12-11), so they no longer gate the deploy.
 
 ## 8.4b Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface
 - Read: PRD §3.13, §3.9, §9
@@ -3047,6 +3072,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-13: owner: Kenya stays automatic: KES once all three KES prices are set, else USD; no currency choice (answers the 6.G question below). The ads questions from 8.1 are answered on 8.3a.
   2026-12-12: from 8.2: check whether Stripe sends receipt emails (a dashboard setting); the Refunds text says "Your payment provider may send a receipt".
   2026-12-12: from 8.2: the owner approves the legal texts and the contact address (moved here by the owner 2026-12-13; set them on the Admin Settings screen, card 8.2a).
   2026-12-12: from 8.1: before live ads show to players in the EEA, UK and Switzerland, add a Google-certified CMP integrated with IAB TCF (required for personalised ads; a refused consent leaves non-personalised or limited ads), with its consent banner, and make the live ad provider send the consent result. Read the unfetched pages first: https://support.google.com/adsense/answer/9804260 (TCF integration, may give timing), the AdMob/UMP pages and the limited-ads article; the 8.1 check found no timing rule on the two pages it read.
