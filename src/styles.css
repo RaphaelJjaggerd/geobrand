@@ -1,4 +1,6 @@
-@import 'tailwindcss';
+/* Tailwind scans only src/ for class names: a scan from the repo root walks the ignored folders
+   (node_modules above all) and took about 37 s on Windows, on every cold start and new page. */
+@import 'tailwindcss' source('./');
 @import '@fontsource-variable/bricolage-grotesque/opsz.css';
 
 /* Sticker map: thick outline, hard offset shadow. Ocean stays 6-digit hex (skin.ts). */
