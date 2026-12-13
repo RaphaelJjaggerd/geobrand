@@ -1,6 +1,8 @@
 // The settings the owner can change (PRD §3.9) and what each is until they do.
 import { z } from 'zod'
 
+import { LEGAL_PAGES } from './legal'
+
 /** The currencies with an exchange rate to US dollars (§3.3): the Paystack countries' own. */
 export const CURRENCIES = ['KES', 'NGN', 'GHS', 'ZAR'] as const
 
@@ -28,6 +30,16 @@ const planPrices = z.object(
   >,
 )
 
+// a legal text or the contact address; an empty text means the draft is shown (core/legal.ts)
+const legalText = z.string().max(30_000, 'That is too long (30,000 characters at most)')
+const legalSettings = z.object({
+  contact: legalText.max(300, 'That is too long (300 characters at most)'),
+  ...(Object.fromEntries(LEGAL_PAGES.map((page) => [page, legalText])) as Record<
+    (typeof LEGAL_PAGES)[number],
+    typeof legalText
+  >),
+})
+
 const rate = z.number('Enter a number above 0').positive('Enter a number above 0').optional()
 
 export const settingsValues = z
@@ -40,6 +52,8 @@ export const settingsValues = z
     reportsPerDay: whole(0, 100),
     roomSizeFree: whole(2, 50),
     roomSizePlus: whole(2, 50),
+    /** The legal pages' texts and the contact address (PRD §3.12, card 8.2a). */
+    legal: legalSettings,
     flags: z.object({
       ads: z.boolean(),
       rooms: z.boolean(),
@@ -71,6 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reportsPerDay: 10,
   roomSizeFree: 4,
   roomSizePlus: 12,
+  legal: { contact: '', privacy: '', terms: '', refunds: '' },
   flags: { ads: false, rooms: false, paystack: false, logos: true, facebook: false },
   exchangeRates: {},
   // the spec's prices (§3.7); the M-Pesa passes stay hidden until the owner sets them
@@ -84,8 +99,9 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 /** What the settings row holds: any of the values. */
-export type StoredSettings = Partial<Omit<Settings, 'flags'>> & {
+export type StoredSettings = Partial<Omit<Settings, 'flags' | 'legal'>> & {
   flags?: Partial<Settings['flags']>
+  legal?: Partial<Settings['legal']>
 }
 
 /** The stored values, with the default for each one left out. */
@@ -99,6 +115,7 @@ export function withDefaults(stored: StoredSettings = {}): Settings {
     reportsPerDay: value('reportsPerDay'),
     roomSizeFree: value('roomSizeFree'),
     roomSizePlus: value('roomSizePlus'),
+    legal: { ...DEFAULT_SETTINGS.legal, ...stored.legal },
     flags: { ...DEFAULT_SETTINGS.flags, ...stored.flags },
     exchangeRates: value('exchangeRates'),
     prices: value('prices'),

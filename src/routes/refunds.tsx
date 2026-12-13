@@ -1,7 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { LegalPage, refunds } from '~/features/legal'
+import { LegalPage, readLegalPage } from '~/features/legal'
 
 export const Route = createFileRoute('/refunds')({
-  component: () => <LegalPage doc={refunds} />,
+  loader: () => readLegalPage({ data: 'refunds' }),
+  component: function Refunds() {
+    return <LegalPage title="Refunds" blocks={Route.useLoaderData()} />
+  },
 })

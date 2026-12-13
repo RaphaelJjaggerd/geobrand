@@ -1,7 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { LegalPage, privacy } from '~/features/legal'
+import { LegalPage, readLegalPage } from '~/features/legal'
 
 export const Route = createFileRoute('/privacy')({
-  component: () => <LegalPage doc={privacy} />,
+  loader: () => readLegalPage({ data: 'privacy' }),
+  component: function Privacy() {
+    return <LegalPage title="Privacy" blocks={Route.useLoaderData()} />
+  },
 })

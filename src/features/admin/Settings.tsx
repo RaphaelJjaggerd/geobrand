@@ -2,6 +2,7 @@
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 
+import { DEFAULT_LEGAL_TEXTS, LEGAL_PAGES } from '~/core/legal'
 import {
   CURRENCIES,
   PLANS,
@@ -49,6 +50,8 @@ const planNames: Record<Plan, string> = {
 const priceCurrencies = (plan: Plan) =>
   plan === 'pass30' || plan === 'pass365' ? (['KES'] as const) : PRICE_CURRENCIES
 
+const legalNames = { privacy: 'Privacy', terms: 'Terms', refunds: 'Refunds' } as const
+
 const labels: Record<string, string> = Object.fromEntries(numbers)
 
 /** The form's fields as settings. An empty number is not a zero; an empty rate is not set. */
@@ -59,6 +62,16 @@ function read(form: FormData) {
   }
   return {
     ...Object.fromEntries(numbers.map(([name]) => [name, value(name)])),
+    legal: {
+      contact: String(form.get('legal.contact') ?? '').trim(),
+      ...Object.fromEntries(
+        LEGAL_PAGES.map((page) => {
+          const text = String(form.get(`legal.${page}`) ?? '')
+          // an untouched draft is not saved, so it follows the draft if the draft changes
+          return [page, text.trim() === DEFAULT_LEGAL_TEXTS[page] ? '' : text]
+        }),
+      ),
+    },
     flags: Object.fromEntries(flags.map(([name]) => [name, form.has(name)])),
     exchangeRates: Object.fromEntries(CURRENCIES.map((code) => [code, value(code)])),
     prices: Object.fromEntries(
@@ -164,6 +177,35 @@ export function Settings() {
                 </label>
               )),
             )}
+          </div>
+        </fieldset>
+        <fieldset className={group}>
+          <legend className="px-1 font-extrabold">Legal pages</legend>
+          <p className="mb-2 text-sm">
+            Plain text. A blank line starts a paragraph, a line that begins with "## " is a heading,
+            and {'{contact}'} is replaced by the contact address. An empty text shows the draft.
+          </p>
+          <div className="grid gap-3">
+            <label className="grid gap-1 text-sm font-bold">
+              Contact address
+              <input
+                name="legal.contact"
+                type="text"
+                defaultValue={settings.legal.contact}
+                className={field}
+              />
+            </label>
+            {LEGAL_PAGES.map((page) => (
+              <label key={page} className="grid gap-1 text-sm font-bold">
+                {legalNames[page]} text
+                <textarea
+                  name={`legal.${page}`}
+                  rows={10}
+                  defaultValue={settings.legal[page] || DEFAULT_LEGAL_TEXTS[page]}
+                  className="w-full rounded-xl border-3 border-ink bg-paper p-2 font-mono text-xs"
+                />
+              </label>
+            ))}
           </div>
         </fieldset>
         <div className="flex flex-wrap items-center gap-3">
