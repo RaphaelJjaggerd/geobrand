@@ -4,29 +4,23 @@ import { Link, Outlet } from '@tanstack/react-router'
 
 import { APP_NAME } from '~/shared/ui/app-name'
 
-// two groups, split by a line: the site as a whole, then the game's own content
+// two groups, split by a line: the players and the game's content, then money and running the site
 const sections = [
-  {
-    title: 'Site',
-    screens: [
-      { to: '/admin', label: 'Overview' },
-      { to: '/admin/players', label: 'Players' },
-      { to: '/admin/payments', label: 'Payments' },
-      { to: '/admin/analytics', label: 'Analytics' },
-      { to: '/admin/settings', label: 'Settings' },
-      { to: '/admin/audit', label: 'Audit log' },
-    ],
-  },
-  {
-    title: 'Game',
-    screens: [
-      { to: '/admin/entries', label: 'Entries' },
-      { to: '/admin/categories', label: 'Categories' },
-      { to: '/admin/rounds', label: 'Rounds' },
-      { to: '/admin/review', label: 'Review queue' },
-      { to: '/admin/rooms', label: 'Rooms' },
-    ],
-  },
+  [
+    { to: '/admin', label: 'Overview' },
+    { to: '/admin/players', label: 'Players' },
+    { to: '/admin/entries', label: 'Entries' },
+    { to: '/admin/categories', label: 'Categories' },
+    { to: '/admin/rounds', label: 'Rounds' },
+    { to: '/admin/review', label: 'Review queue' },
+    { to: '/admin/rooms', label: 'Rooms' },
+  ],
+  [
+    { to: '/admin/payments', label: 'Payments' },
+    { to: '/admin/analytics', label: 'Analytics' },
+    { to: '/admin/settings', label: 'Settings' },
+    { to: '/admin/audit', label: 'Audit log' },
+  ],
 ] as const
 
 export function AdminLayout({ email }: { email: string }) {
@@ -37,26 +31,21 @@ export function AdminLayout({ email }: { email: string }) {
         <nav aria-label="Admin screens" className="flex flex-col gap-2 font-bold md:gap-3">
           {sections.map((section, i) => (
             <div
-              key={section.title}
-              className={`flex flex-col gap-1.5 md:gap-1 ${i > 0 ? 'border-t-2 border-ink/20 pt-2 md:pt-3' : ''}`}
+              key={i}
+              className={`flex flex-wrap gap-x-4 gap-y-2 md:flex-col md:gap-1 ${i > 0 ? 'border-t-2 border-ink/20 pt-2 md:pt-3' : ''}`}
             >
-              <span className="text-xs font-extrabold tracking-wider text-faded uppercase md:px-3">
-                {section.title}
-              </span>
-              <div className="flex flex-wrap gap-x-4 gap-y-2 md:flex-col md:gap-1">
-                {section.screens.map((screen) => (
-                  <Link
-                    key={screen.to}
-                    to={screen.to}
-                    // Overview is the parent of every screen, so only it needs an exact match;
-                    // the others stay marked on their own sub-pages (an entry's editor under Entries)
-                    activeOptions={{ exact: screen.to === '/admin' }}
-                    className="underline-offset-4 aria-[current=page]:underline md:rounded-xl md:px-3 md:py-2 md:hover:bg-mist md:aria-[current=page]:bg-ink md:aria-[current=page]:text-paper md:aria-[current=page]:no-underline"
-                  >
-                    {screen.label}
-                  </Link>
-                ))}
-              </div>
+              {section.map((screen) => (
+                <Link
+                  key={screen.to}
+                  to={screen.to}
+                  // Overview is the parent of every screen, so only it needs an exact match;
+                  // the others stay marked on their own sub-pages (an entry's editor under Entries)
+                  activeOptions={{ exact: screen.to === '/admin' }}
+                  className="underline-offset-4 aria-[current=page]:underline md:rounded-xl md:px-3 md:py-2 md:hover:bg-mist md:aria-[current=page]:bg-ink md:aria-[current=page]:text-paper md:aria-[current=page]:no-underline"
+                >
+                  {screen.label}
+                </Link>
+              ))}
             </div>
           ))}
         </nav>

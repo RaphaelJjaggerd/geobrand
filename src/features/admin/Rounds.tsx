@@ -39,15 +39,21 @@ export function Rounds() {
           {problem.text}
         </p>
       )}
-      {/* today and tomorrow are short read-only cards; the editable days are wider, so fewer
-          share a row */}
-      {[days.filter((day) => day.readOnly), days.filter((day) => !day.readOnly)].map(
-        (group, g) =>
-          group.length > 0 && (
-            <ol
-              key={g}
-              className={`mt-4 grid items-start gap-3 ${g === 0 ? 'md:grid-cols-2 2xl:grid-cols-3' : 'xl:grid-cols-2'}`}
-            >
+      {/* two columns: the days that are settled (today, tomorrow and locked days) on the left,
+          the days still open to change on the right; stacked on a narrow screen */}
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+        {(
+          [
+            ['Locked in', days.filter((day) => day.readOnly || day.locked)],
+            ['Not locked in', days.filter((day) => !day.readOnly && !day.locked)],
+          ] as const
+        ).map(([title, group]) => (
+          <section key={title} aria-label={title}>
+            <h2 className="text-lg font-extrabold">
+              {title} <span className="text-sm font-bold text-faded">({group.length})</span>
+            </h2>
+            {group.length === 0 && <p className="mt-2 text-sm text-faded">None</p>}
+            <ol className="mt-2 grid gap-3">
               {group.map((day) => (
                 <li
                   key={day.date}
@@ -140,8 +146,9 @@ export function Rounds() {
                 </li>
               ))}
             </ol>
-          ),
-      )}
+          </section>
+        ))}
+      </div>
     </>
   )
 }
