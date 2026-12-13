@@ -39,6 +39,7 @@ const open = (id: number, createdAt = now) => ({
 const held = (id: number): LiveRoom => ({
   id,
   code: `LIME-0${id}`,
+  host: 'Ann',
   players: [
     { nickname: 'Ann', connected: true },
     { nickname: 'Bea', connected: false },
@@ -92,5 +93,15 @@ describe('the Rooms screen', () => {
       disconnected: false,
     })
     expect(await closedAt(2)).toEqual(now)
+  })
+})
+
+describe('the host the Rooms screen names', () => {
+  it('is the service’s current host after the role was handed on, not the creator in the app’s row', async () => {
+    // the app's row still has 'owner' (nickname 'Owner' below) as host; the service handed the role to Bea
+    await db.update(user).set({ nickname: 'Owner' })
+    const { service } = fakeService([{ ...held(1), host: 'Bea' }])
+    const listed = await adminActions.rooms(db, owner, service)
+    expect(listed.rooms[0]).toMatchObject({ id: 1, host: 'Bea' })
   })
 })

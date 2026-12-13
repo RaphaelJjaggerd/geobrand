@@ -716,6 +716,7 @@ describe('room rules', () => {
           {
             id: room.id,
             code: room.code,
+            host: 'Ann',
             players: [{ nickname: 'Ann', connected: true }],
             playing: false,
           },

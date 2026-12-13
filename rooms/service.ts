@@ -208,6 +208,8 @@ export function createService(options: {
                 nickname,
                 connected,
               })),
+              // the lobby's host: the role passes on (§3.8), which the app's row does not follow
+              host: live.lobby.seated.find((seat) => seat.host)?.nickname ?? null,
               playing: live.lobby.playing,
             })),
           }),

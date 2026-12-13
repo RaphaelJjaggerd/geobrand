@@ -3027,10 +3027,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 8.3b Admin Rooms names the current host; the lost-connection message
 - Read: PRD §3.8, §3.9
 - Done when: after the host role passes to another seat (7.6b's hand-on), Admin Rooms names the new host, not the first one: the app's `rooms.hostId` follows the hand-on, or Admin Rooms reads the host from the rooms service, whichever the builder judges smaller, noted in the Log. A player whose join tries run out because the network failed reads that the connection was lost, not "This room is no longer open here." (that text stays for a room that is really closed). Integration: after a hand-on the Admin Rooms read returns the new host. Runtime (end-to-end): the closed-by-admin case still reads "This room is no longer open here."
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-13: owner: loose ends from 7.G and 7.6b review; fix both before launch.
+  2026-12-13: built. Choice (smaller): Admin Rooms reads the host from the rooms service, not from a new app write on hand-on. The service's `/admin/rooms` list now carries `host` (nickname of the seat holding the role, null if none); `LiveRoom.host` added; Admin Rooms uses `room.host ?? row.host` (the row is the fallback). `rooms.hostId` is unchanged. The lost-connection text (`CONNECTION_LOST` after 10 tries, apart from `ROOM_CLOSED` for codes >= 4000) was already in `Lobby.tsx` from a0e5412 (7.G retry), so no change there; I added no new test for it. Tests: `admin/rooms.int.test.ts` "is the service's current host after the role was handed on" (fake service says Bea, the app row says the owner); `tests/rooms-service.test.ts` list test now expects `host: 'Ann'`. Closed-by-admin case is the existing `e2e/rooms.spec.ts` test (asserts "This room is no longer open here."); I did not run smoke.sh. Seen failing: the new integration test failed 1 of 5 with the service host dropped from the Admin read; restored. Not seen failing: the changed service list expectation. `pnpm format`; `bash scripts/verify.sh` passed. Wishes: none.
 
 ## 8.3c R2 storage: request timeout, pinned stand-in, one config place
 - Read: PRD §2 D22, §3.13
