@@ -39,88 +39,109 @@ export function Rounds() {
           {problem.text}
         </p>
       )}
-      <ol className="mt-4 flex flex-col gap-3">
-        {days.map((day) => (
-          <li
-            key={day.date}
-            data-date={day.date}
-            className="rounded-xl border-3 border-ink bg-paper p-3"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <strong>{day.date}</strong>
-              {day.number !== null && (
-                <span className="text-sm text-faded">Round {day.number}</span>
-              )}
-              {day.locked && <span className="font-bold">Locked</span>}
-              {day.flagged && <span className="font-bold text-coral">Flagged</span>}
-              {day.readOnly && <span className="text-sm text-faded">Read-only</span>}
-              {!day.readOnly && (
-                <span className="ml-auto flex gap-2">
-                  <Button
-                    className="h-10"
-                    onClick={() =>
-                      change(() =>
-                        adminLockRound({ data: { date: day.date, locked: !day.locked } }),
-                      )
-                    }
-                    aria-label={`${day.locked ? 'Unlock' : 'Lock'} ${day.date}`}
-                  >
-                    {day.locked ? 'Unlock' : 'Lock'}
-                  </Button>
-                  <Button
-                    className="h-10"
-                    disabled={day.locked}
-                    onClick={() => change(() => adminRegenerateRound({ data: { date: day.date } }))}
-                    aria-label={`Regenerate ${day.date}`}
-                  >
-                    Regenerate
-                  </Button>
-                </span>
-              )}
-            </div>
-            {day.entries.length === 0 && <p className="mt-1 text-sm text-faded">No round yet</p>}
-            {(day.entries.length > 0 || !day.readOnly) && (
-              <ol className="mt-2 grid gap-1">
-                {(day.entries.length > 0 ? day.entries : PLACES).map((entry, idx) => (
-                  <li key={idx} className="flex flex-wrap items-start gap-2 text-sm">
-                    {/* a fixed width lines the inputs up; the padding centres the name on its input */}
-                    <span className={day.readOnly ? '' : 'sm:w-96 sm:pt-2.5'}>
-                      {entry
-                        ? `#${entry.id} ${entry.name} (tier ${entry.tier}, ${entry.kind}, ${entry.status})`
-                        : day.entries.length === 0
-                          ? `Place ${idx + 1}: empty`
-                          : 'Missing entry'}
-                    </span>
+      {/* today and tomorrow are short read-only cards; the editable days are wider, so fewer
+          share a row */}
+      {[days.filter((day) => day.readOnly), days.filter((day) => !day.readOnly)].map(
+        (group, g) =>
+          group.length > 0 && (
+            <ol
+              key={g}
+              className={`mt-4 grid items-start gap-3 ${g === 0 ? 'md:grid-cols-2 2xl:grid-cols-3' : 'xl:grid-cols-2'}`}
+            >
+              {group.map((day) => (
+                <li
+                  key={day.date}
+                  data-date={day.date}
+                  className="rounded-xl border-3 border-ink bg-paper p-3"
+                >
+                  {/* two equal columns, the same in the header and every place, so they line
+                      up: the date over the names, the buttons over the swap inputs */}
+                  <div className={`grid gap-x-3 gap-y-1.5 ${day.readOnly ? '' : 'sm:grid-cols-2'}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong>{day.date}</strong>
+                      {day.number !== null && (
+                        <span className="text-sm text-faded">Round {day.number}</span>
+                      )}
+                      {day.locked && <span className="font-bold">Locked</span>}
+                      {day.flagged && <span className="font-bold text-coral">Flagged</span>}
+                      {day.readOnly && <span className="text-sm text-faded">Read-only</span>}
+                    </div>
                     {!day.readOnly && (
-                      <EntryPicker
-                        label={`Swap place ${idx + 1} of ${day.date}`}
-                        onPick={(entryId) =>
-                          change(
-                            () => adminSwapEntry({ data: { date: day.date, idx, entryId } }),
-                            `${day.date} ${idx}`,
-                          )
-                        }
-                      />
+                      <div className="flex gap-2">
+                        <Button
+                          className="h-10 flex-1"
+                          onClick={() =>
+                            change(() =>
+                              adminLockRound({ data: { date: day.date, locked: !day.locked } }),
+                            )
+                          }
+                          aria-label={`${day.locked ? 'Unlock' : 'Lock'} ${day.date}`}
+                        >
+                          {day.locked ? 'Unlock' : 'Lock'}
+                        </Button>
+                        <Button
+                          className="h-10 flex-1"
+                          disabled={day.locked}
+                          onClick={() =>
+                            change(() => adminRegenerateRound({ data: { date: day.date } }))
+                          }
+                          aria-label={`Regenerate ${day.date}`}
+                        >
+                          Regenerate
+                        </Button>
+                      </div>
                     )}
-                    {problem?.place === `${day.date} ${idx}` && (
-                      <p role="alert" className="w-full font-bold text-coral">
-                        {problem.text}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-            {day.warnings.length > 0 && (
-              <ul className="mt-2 text-sm font-bold text-coral">
-                {day.warnings.map((warning) => (
-                  <li key={warning}>{warning}</li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ol>
+                  </div>
+                  {day.entries.length === 0 && day.readOnly && (
+                    <p className="mt-1 text-sm text-faded">No round yet</p>
+                  )}
+                  {(day.entries.length > 0 || !day.readOnly) && (
+                    <ol className="mt-2 grid gap-1.5">
+                      {(day.entries.length > 0 ? day.entries : PLACES).map((entry, idx) => (
+                        <li
+                          key={idx}
+                          className={`grid gap-x-3 gap-y-1 text-sm ${day.readOnly ? '' : 'sm:grid-cols-2'}`}
+                        >
+                          {/* the padding centres the name on its input */}
+                          <span className={day.readOnly ? '' : 'sm:pt-2.5'}>
+                            {entry
+                              ? `#${entry.id} ${entry.name} (tier ${entry.tier}, ${entry.kind}, ${entry.status})`
+                              : day.entries.length === 0
+                                ? `Place ${idx + 1}: empty`
+                                : 'Missing entry'}
+                          </span>
+                          {!day.readOnly && (
+                            <EntryPicker
+                              label={`Swap place ${idx + 1} of ${day.date}`}
+                              onPick={(entryId) =>
+                                change(
+                                  () => adminSwapEntry({ data: { date: day.date, idx, entryId } }),
+                                  `${day.date} ${idx}`,
+                                )
+                              }
+                            />
+                          )}
+                          {problem?.place === `${day.date} ${idx}` && (
+                            <p role="alert" className="font-bold text-coral sm:col-span-2">
+                              {problem.text}
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                  {day.warnings.length > 0 && (
+                    <ul className="mt-2 text-sm font-bold text-coral">
+                      {day.warnings.map((warning) => (
+                        <li key={warning}>{warning}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ),
+      )}
     </>
   )
 }

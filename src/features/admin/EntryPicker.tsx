@@ -24,7 +24,7 @@ export function EntryPicker({ label, onPick }: { label: string; onPick: (id: num
   }
 
   return (
-    <div className="w-full sm:w-80">
+    <div className="w-full min-w-0">
       <input
         type="search"
         value={typed}
