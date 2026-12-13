@@ -39,6 +39,7 @@ describe('the legal pages', () => {
     expect(texts(blocks)).toContain(CONTACT_PLACEHOLDER)
     expect(texts(blocks)).toContain('A refund is made in Stripe or Paystack')
     // the corrected credits line (card 8.2a)
+    expect(DEFAULT_LEGAL_TEXTS.terms).toContain('Map and city data credits are in the footer')
     expect(DEFAULT_LEGAL_TEXTS.terms).not.toContain('home screen')
   })
 
@@ -58,7 +59,12 @@ describe('the legal pages', () => {
     const [row] = await db.select().from(auditLog)
     expect(row).toMatchObject({
       action: 'settings.save',
-      after: { legal: { contact: 'hi@example.com' } },
+      after: {
+        legal: {
+          contact: 'hi@example.com',
+          privacy: '## Our promise\n\nWe keep little.\n\nWrite to {contact}.',
+        },
+      },
     })
   })
 

@@ -2,7 +2,7 @@
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 
-import { DEFAULT_LEGAL_TEXTS, LEGAL_PAGES } from '~/core/legal'
+import { DEFAULT_LEGAL_TEXTS, LEGAL_PAGES, type LegalPage } from '~/core/legal'
 import {
   CURRENCIES,
   PLANS,
@@ -50,7 +50,11 @@ const planNames: Record<Plan, string> = {
 const priceCurrencies = (plan: Plan) =>
   plan === 'pass30' || plan === 'pass365' ? (['KES'] as const) : PRICE_CURRENCIES
 
-const legalNames = { privacy: 'Privacy', terms: 'Terms', refunds: 'Refunds' } as const
+const legalNames: Record<LegalPage, string> = {
+  privacy: 'Privacy',
+  terms: 'Terms',
+  refunds: 'Refunds',
+}
 
 const labels: Record<string, string> = Object.fromEntries(numbers)
 

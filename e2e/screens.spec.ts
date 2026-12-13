@@ -227,6 +227,12 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
     await shoot(page, testInfo, shot)
   }
 
+  // the Legal pages fieldset is below the top of Settings: scroll to it and shoot it too
+  await nav.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByText('Legal pages', { exact: true }).scrollIntoViewIfNeeded()
+  await expect(page.getByLabel('Contact address')).toBeInViewport()
+  await shoot(page, testInfo, 'admin-settings-legal')
+
   // the entry editor: an existing entry, opened from an Entries row
   await nav.getByRole('link', { name: 'Entries', exact: true }).click()
   await page.getByRole('rowheader').getByRole('link').first().click()

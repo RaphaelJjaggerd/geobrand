@@ -41,17 +41,20 @@ test('a legal text and the contact address saved in Admin Settings show on the p
       await page.getByRole('button', { name: 'Save settings' }).click()
       await expect(page.getByRole('status')).toHaveText('Saved.', { timeout: 1000 })
     }).toPass()
-  await save(contact, '## Our promise\n\nWe keep little. <b>x</b>')
+  try {
+    await save(contact, '## Our promise\n\nWe keep little. <b>x</b>\n\nWrite to {contact}.')
 
-  await page.goto('/privacy')
-  await expect(page.getByRole('heading', { level: 2, name: 'Our promise' })).toBeVisible()
-  // markup is shown as characters, not drawn
-  await expect(page.getByTestId('legal-text')).toContainText('<b>x</b>')
-  for (const path of ['/terms', '/refunds']) {
-    await page.goto(path)
-    await expect(page.getByTestId('legal-text')).toContainText(contact)
+    await page.goto('/privacy')
+    await expect(page.getByRole('heading', { level: 2, name: 'Our promise' })).toBeVisible()
+    // markup is shown as characters, not drawn
+    await expect(page.getByTestId('legal-text')).toContainText('<b>x</b>')
+    for (const path of ['/privacy', '/terms', '/refunds']) {
+      await page.goto(path)
+      await expect(page.getByTestId('legal-text')).toContainText(contact)
+    }
+  } finally {
+    // back to the draft and the placeholder, so the other tests see what they expect
+    await page.goto('/admin/settings')
+    await save('', '')
   }
-  // back to the draft and the placeholder, so the other tests see what they expect
-  await page.goto('/admin/settings')
-  await save('', '')
 })

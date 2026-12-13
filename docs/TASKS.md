@@ -2968,7 +2968,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 8.2a Legal texts and contact address in the Admin Settings screen
 - Read: PRD §3.9, §3.12
 - Done when: the owner edits the Privacy, Terms and Refunds texts and the contact address on the Admin Settings screen (live, no deploy), each save in the audit log; the texts start as the current drafts in `src/features/legal/texts.tsx` with the Terms line that puts the map and city credits "on the home screen" corrected to the footer; the saved text is shown as text with paragraphs and headings, never as raw HTML; with no contact address saved the pages show the visible placeholder. Integration: a saved text and contact address are what the next legal page read returns, and the changes are in the audit log; a text holding a `<script>` tag renders it as plain characters. Runtime (end-to-end): a text changed in Admin Settings shows on `/privacy` without a restart, and the contact address shows in all three pages
-- Status: todo
+- Status: in-progress
 - Retries: 1
 - Log:
   2026-12-13: owner: the legal texts and contact address are to be editable in the Admin Settings screen, so they can be set or changed after the site is live; their approval moves to the launch checklist (8.7).

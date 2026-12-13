@@ -1,7 +1,7 @@
 // The settings the owner can change (PRD §3.9) and what each is until they do.
 import { z } from 'zod'
 
-import { LEGAL_PAGES } from './legal'
+import { LEGAL_PAGES, type LegalPage } from './legal'
 
 /** The currencies with an exchange rate to US dollars (§3.3): the Paystack countries' own. */
 export const CURRENCIES = ['KES', 'NGN', 'GHS', 'ZAR'] as const
@@ -35,7 +35,7 @@ const legalText = z.string().max(30_000, 'That is too long (30,000 characters at
 const legalSettings = z.object({
   contact: legalText.max(300, 'That is too long (300 characters at most)'),
   ...(Object.fromEntries(LEGAL_PAGES.map((page) => [page, legalText])) as Record<
-    (typeof LEGAL_PAGES)[number],
+    LegalPage,
     typeof legalText
   >),
 })
