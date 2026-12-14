@@ -3066,6 +3066,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-15: owner: signed off. The host account and server exist: one European VPS with Dokploy installed (OQ6). The code reaches Dokploy from a private GitHub repo connected through Dokploy's GitHub app; the owner pushes `main`. The Dokploy address and an API key are in `.env` as `DOKPLOY_URL` and `DOKPLOY_API_KEY` (never commit or print the key). The builder may create and deploy the services and the production database through that API. Until 8.5 brings the domain, the public URL is a Dokploy-generated domain on the server.
   2026-12-09: from 1A.2 review: decide what the `DATABASE_URL` fallback message should say to an operator.
   2026-12-11: from 4B.G (4.9 review): set `MAIL_FROM` to an address on the sending domain along with `RESEND_API_KEY`. Without it mail goes from `onboarding@resend.dev`, which Resend delivers only to the account owner, and a failed verification or reset mail shows only in the log.
   2026-12-13: owner: precondition cut to the host account and server. The Google OAuth production client, the live Stripe and Paystack webhooks and the Resend sending domain were moved to the launch checklist (8.7) earlier (owner, 2026-12-11), so they no longer gate the deploy.
