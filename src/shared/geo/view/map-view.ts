@@ -422,7 +422,10 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
     const r = el.getBoundingClientRect()
     if (!r.width || !r.height) return false
     const nd = window.devicePixelRatio || 1,
-      first = !bw
+      first = !bw,
+      // the zoom against the old fit, kept as the box changes: a globe left at its old size
+      // when a phone's box shrinks is wider than the box and cut off on four sides
+      zoomed = first || !s || !(sFit() > 0) ? 0 : s / sFit()
     if (r.width !== bw || r.height !== bh || nd !== dpr) {
       bw = r.width
       bh = r.height
@@ -433,7 +436,7 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
       cv.style.height = bh + 'px'
     }
     frame()
-    if (first || !s) s = sFit()
+    s = zoomed ? zoomed * sFit() : sFit()
     render()
     return true
   }

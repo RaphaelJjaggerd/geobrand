@@ -1,14 +1,14 @@
-// The map frame the play screens share (PRD §3.12): the map fills the window, the top cards and
-// the dock float over it, with the Globe/Flat switch and the zoom buttons between. A screen
-// gives the cards and reads the map through `map`.
+// The map frame the play screens share (PRD §3.12): the globe fills the window, the top cards and
+// the dock float over it, with the whole-world button between. The game is always on the globe;
+// pinch, wheel and double tap zoom it. A screen gives the cards and reads the map through `map`.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 import type { Feature, Geo } from '~/shared/geo/engine/geo'
-import type { MapMode, MapOptions, MapView } from '~/shared/geo/view/map-view'
+import type { MapOptions, MapView } from '~/shared/geo/view/map-view'
 import { mapStyle } from '~/shared/geo/view/skin'
 import { IconButton } from '~/shared/ui/Button'
 import { Globe } from '~/shared/ui/Globe'
-import { MinusIcon, PlusIcon, WholeWorldIcon } from '~/shared/ui/icons'
+import { WholeWorldIcon } from '~/shared/ui/icons'
 
 export type Pin = { lat: number; lon: number; under: Feature | null }
 export type MapRef = { view: MapView; geo: Geo }
@@ -21,9 +21,10 @@ export const pinLabel = (pin: Pin | null) => {
   return r && r !== c ? `${r}, ${c}` : c
 }
 
-// written once: the centred column of the web layout, and the line above the dock
+// written once: the centred column of the web layout, which on a wide screen moves to the left
+// so the globe has the full height beside it; and the line above the dock
 const WEB_COLUMN =
-  'web:inset-x-auto web:left-1/2 web:w-[min(460px,calc(100%-40px))] web:-translate-x-1/2'
+  'web:inset-x-auto web:left-1/2 web:w-[min(460px,calc(100%-40px))] web:-translate-x-1/2 wide:left-6 wide:w-[420px] wide:translate-x-0'
 const ABOVE_DOCK = 'bottom-[calc(var(--dock-h)+22px+env(safe-area-inset-bottom))]'
 
 export function MapShell({
@@ -57,23 +58,27 @@ export function MapShell({
   const root = useRef<HTMLElement>(null)
   const topBox = useRef<HTMLDivElement>(null)
   const dockBox = useRef<HTMLDivElement>(null)
-  const modes = useRef<HTMLDivElement>(null)
+  const tools = useRef<HTMLDivElement>(null)
   // the map's tap outlives a render, and must reach the screen's latest handlers
   const tapped = useRef({ canPin, onPin })
   tapped.current = { canPin, onPin }
   const [ready, setReady] = useState(false)
-  const [mode, setMode] = useState<MapMode>('globe')
 
   const [options] = useState<MapOptions>(() => ({
     style: mapStyle,
     zoomOut: 0.35,
     // the parts of the map the cards cover
     insets: () => {
-      if (!root.current || !topBox.current || !dockBox.current || !modes.current) return {}
+      if (!root.current || !topBox.current || !dockBox.current || !tools.current) return {}
       const box = root.current.getBoundingClientRect()
+      // the whole-world button covers the map only where it sits above the dock (the phone)
+      const button = tools.current.getBoundingClientRect()
+      const dock = dockBox.current.getBoundingClientRect()
+      // the cards in a column at the left (a wide screen): the globe takes the rest of the width
+      if (dock.right < box.left + box.width * 0.45) return { left: dock.right - box.left + 10 }
       const covered = Math.min(
-        dockBox.current.getBoundingClientRect().top,
-        modes.current.getBoundingClientRect().top,
+        dock.top,
+        button.top > box.top + box.height / 2 ? button.top : Infinity,
       )
       return {
         top: topBox.current.getBoundingClientRect().bottom - box.top + 10,
@@ -110,11 +115,6 @@ export function MapShell({
     return () => cancelAnimationFrame(frame)
   }, [fitWhen, fitKey, ready, map])
 
-  const switchTo = (next: MapMode) => {
-    map.current?.view.setMode(next)
-    setMode(next)
-  }
-
   return (
     <main ref={root} className="relative h-dvh overflow-hidden [--dock-h:150px]">
       <div className="absolute inset-0">
@@ -138,33 +138,9 @@ export function MapShell({
       </div>
 
       <div
-        ref={modes}
-        role="group"
-        aria-label="Map view"
-        className={`absolute ${ABOVE_DOCK} left-3 z-3 flex overflow-hidden rounded-xl border-3 border-ink bg-paper shadow-small web:bottom-5 web:left-5`}
-      >
-        {(['globe', 'flat'] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={mode === m}
-            onClick={() => switchTo(m)}
-            className="h-9.5 px-3.5 text-sm font-bold capitalize aria-pressed:bg-ink aria-pressed:text-lime"
-          >
-            {m}
-          </button>
-        ))}
-      </div>
-
-      <div
+        ref={tools}
         className={`absolute ${ABOVE_DOCK} right-3 z-3 flex gap-2 web:bottom-auto web:right-5 web:top-5 web:flex-col`}
       >
-        <IconButton label="Zoom in" onClick={() => map.current?.view.zoomBy(1.6)}>
-          <PlusIcon />
-        </IconButton>
-        <IconButton label="Zoom out" onClick={() => map.current?.view.zoomBy(1 / 1.6)}>
-          <MinusIcon />
-        </IconButton>
         <IconButton label="Show the whole world" onClick={() => map.current?.view.reset()}>
           <WholeWorldIcon />
         </IconButton>

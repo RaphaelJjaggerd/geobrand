@@ -25,6 +25,8 @@
 
   /* the web layout starts here */
   --breakpoint-web: 900px;
+  /* the play screens put their cards in a column at the left from here */
+  --breakpoint-wide: 1100px;
 
   --animate-pop: pop 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
   --animate-tag-in: tag-in 0.4s cubic-bezier(0.3, 1.7, 0.5, 1) both;

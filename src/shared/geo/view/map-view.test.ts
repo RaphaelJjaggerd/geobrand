@@ -72,8 +72,10 @@ class FakeElement extends FakeTarget {
   remove() {
     if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this)
   }
+  // the box's size; a test changes it to resize the box
+  rect = { width: 390, height: 600 }
   getBoundingClientRect() {
-    return { left: 0, top: 0, width: 390, height: 600 }
+    return { left: 0, top: 0, ...this.rect }
   }
   getContext = context
   setPointerCapture() {}
@@ -297,6 +299,32 @@ describe('zoom', () => {
     for (let i = 0; i < 10; i++) view.zoomBy(1 / 1.6)
 
     expect(view.zoom()).toBeCloseTo(0.35)
+  })
+
+  // a phone's box shrinks when the browser bar comes back or the screen turns: a globe kept at
+  // its old size is wider than the new box and is cut off on four sides
+  it('keeps the globe fitted when the box shrinks or grows', () => {
+    const { el, view } = mount()
+
+    el.rect = { width: 200, height: 600 }
+    view.measure()
+    expect(view.zoom()).toBeCloseTo(1)
+
+    el.rect = { width: 390, height: 600 }
+    view.measure()
+    expect(view.zoom()).toBeCloseTo(1)
+  })
+
+  it('keeps how far in the player has zoomed when the box changes', () => {
+    const { el, view } = mount()
+    view.zoomBy(2)
+    const zoomed = view.zoom()
+    expect(zoomed).toBeGreaterThan(1.5)
+
+    el.rect = { width: 200, height: 600 }
+    view.measure()
+
+    expect(view.zoom()).toBeCloseTo(zoomed)
   })
 })
 

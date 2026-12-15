@@ -46,7 +46,14 @@ test('the wheel zooms the map', async ({ page }) => {
   await page.mouse.move(middle.x, middle.y)
   await page.mouse.wheel(0, -300)
 
-  await expect.poll(async () => (await pin.boundingBox())!.x).toBeGreaterThan(before.x + 5)
+  // the pin moves away from the globe's centre, wherever the layout puts that centre (on a wide
+  // screen the cards sit at the left and the globe to the right of the window's middle)
+  await expect
+    .poll(async () => {
+      const after = (await pin.boundingBox())!
+      return Math.hypot(after.x - before.x, after.y - before.y)
+    })
+    .toBeGreaterThan(5)
 })
 
 test.describe('with the clocks moved', () => {
