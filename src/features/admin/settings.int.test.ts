@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_SETTINGS } from '~/core/settings'
 import { createDb } from '~/shared/db/client'
-import { auditLog, settings, user } from '~/shared/db/schema'
+import { auditLog, rounds, settings, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 import { databaseUrl } from '~/shared/db/url'
 
@@ -15,7 +15,7 @@ afterAll(() => db.$client.end())
 const owner: AdminCaller = { userId: 'owner', role: 'admin', now: new Date('2026-03-10T12:00:00Z') }
 
 beforeEach(async () => {
-  await db.execute(sql`truncate audit_log, settings restart identity cascade`)
+  await db.execute(sql`truncate audit_log, settings, rounds restart identity cascade`)
   await db.execute(sql`delete from "user"`)
   await db
     .insert(user)
@@ -25,11 +25,15 @@ beforeEach(async () => {
 
 const stored = async () => (await db.select().from(settings))[0]!.json
 const save = (change: object) =>
-  adminActions.saveSettings(db, owner, { ...DEFAULT_SETTINGS, ...change })
+  adminActions.saveSettings(db, owner, {
+    ...DEFAULT_SETTINGS,
+    round1Date: '2026-03-01',
+    ...change,
+  })
 
 describe('the settings', () => {
   it('reads the defaults for keys the row does not hold', async () => {
-    expect(await readSettings(db)).toEqual(DEFAULT_SETTINGS)
+    expect(await readSettings(db)).toEqual({ ...DEFAULT_SETTINGS, round1Date: '2026-03-01' })
     expect(DEFAULT_SETTINGS).toMatchObject({
       timerSeconds: 30,
       practicePerDay: 3,
@@ -56,13 +60,27 @@ describe('the settings', () => {
     expect((await readSettings(db)).practicePerDay).toBe(3)
   })
 
-  it('keeps the round 1 date, which the screen does not edit', async () => {
-    await save({ timerSeconds: 45, exchangeRates: { KES: 0.0077 } })
+  it('gives a saved round 1 date to the next read, numbers that day 1 and audits it', async () => {
+    await db.insert(rounds).values([
+      { date: '2026-03-09', number: 9, entryIds: [1, 2, 3, 4, 5], source: 'auto' },
+      { date: '2026-03-10', number: 10, entryIds: [1, 2, 3, 4, 5], source: 'auto' },
+      { date: '2026-03-11', number: 11, entryIds: [1, 2, 3, 4, 5], source: 'auto' },
+    ])
 
-    expect(await stored()).toMatchObject({
-      round1Date: '2026-03-01',
-      timerSeconds: 45,
-      exchangeRates: { KES: 0.0077 },
+    await save({ round1Date: '2026-03-10' })
+
+    expect((await readSettings(db)).round1Date).toBe('2026-03-10')
+    const numbers = await db.select({ date: rounds.date, number: rounds.number }).from(rounds)
+    expect(Object.fromEntries(numbers.map((r) => [r.date, r.number]))).toEqual({
+      '2026-03-09': 0,
+      '2026-03-10': 1,
+      '2026-03-11': 2,
+    })
+    const [row] = await db.select().from(auditLog)
+    expect(row).toMatchObject({
+      action: 'settings.save',
+      before: { round1Date: '2026-03-01' },
+      after: { round1Date: '2026-03-10' },
     })
   })
 
@@ -80,6 +98,7 @@ describe('the settings', () => {
   })
 
   it.each([
+    ['a round 1 date that is not a day', { round1Date: '2026-02-30' }],
     ['a timer of zero', { timerSeconds: 0 }],
     ['half a practice round', { practicePerDay: 1.5 }],
     ['a negative ad hint cap', { adHintsPerDay: -1 }],

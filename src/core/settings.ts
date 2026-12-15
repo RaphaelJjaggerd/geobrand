@@ -1,6 +1,7 @@
 // The settings the owner can change (PRD §3.9) and what each is until they do.
 import { z } from 'zod'
 
+import { isIsoDate } from './dates'
 import { LEGAL_PAGES, type LegalPage } from './legal'
 
 /** The currencies with an exchange rate to US dollars (§3.3): the Paystack countries' own. */
@@ -44,6 +45,8 @@ const rate = z.number('Enter a number above 0').positive('Enter a number above 0
 
 export const settingsValues = z
   .object({
+    /** The day that is Round 1: each day's round number counts from it (OQ14). */
+    round1Date: z.string().refine(isIsoDate, 'Enter a date'),
     timerSeconds: whole(10, 120),
     /** Rewarded ad hints a day (M8). */
     adHintsPerDay: whole(0, 100),
@@ -79,6 +82,8 @@ export const settingsValues = z
 export type Settings = z.infer<typeof settingsValues>
 
 export const DEFAULT_SETTINGS: Settings = {
+  // the seed always writes the real one; this only fills a row that lacks it
+  round1Date: '2026-01-01',
   timerSeconds: 30,
   adHintsPerDay: 3,
   practicePerDay: 3,
@@ -109,6 +114,7 @@ export function withDefaults(stored: StoredSettings = {}): Settings {
   const value = <K extends keyof Settings>(key: K) =>
     (stored[key] ?? DEFAULT_SETTINGS[key]) as Settings[K]
   return {
+    round1Date: value('round1Date'),
     timerSeconds: value('timerSeconds'),
     adHintsPerDay: value('adHintsPerDay'),
     practicePerDay: value('practicePerDay'),

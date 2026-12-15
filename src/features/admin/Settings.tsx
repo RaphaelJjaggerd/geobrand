@@ -56,7 +56,10 @@ const legalNames: Record<LegalPage, string> = {
   refunds: 'Refunds',
 }
 
-const labels: Record<string, string> = Object.fromEntries(numbers)
+const labels: Record<string, string> = {
+  round1Date: 'Round 1 date',
+  ...Object.fromEntries(numbers),
+}
 
 /** The form's fields as settings. An empty number is not a zero; an empty rate is not set. */
 function read(form: FormData) {
@@ -65,6 +68,7 @@ function read(form: FormData) {
     return text === '' ? undefined : Number(text)
   }
   return {
+    round1Date: String(form.get('round1Date') ?? ''),
     ...Object.fromEntries(numbers.map(([name]) => [name, value(name)])),
     legal: {
       contact: String(form.get('legal.contact') ?? '').trim(),
@@ -120,6 +124,15 @@ export function Settings() {
         <fieldset className={group}>
           <legend className="px-1 font-extrabold">Game and limits</legend>
           <div className={grid}>
+            <label className="grid gap-1 text-sm font-bold">
+              Round 1 date
+              <input
+                name="round1Date"
+                type="date"
+                defaultValue={settings.round1Date}
+                className={field}
+              />
+            </label>
             {numbers.map(([name, label]) => (
               <label key={name} className="grid gap-1 text-sm font-bold">
                 {label}
