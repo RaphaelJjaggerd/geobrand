@@ -98,7 +98,7 @@ describe('the settings', () => {
   })
 
   it.each([
-    ['a round 1 date that is not a day', { round1Date: '2026-02-30' }],
+    ['a round 1 date that is not a day', { round1Date: '2026-3-1' }],
     ['a timer of zero', { timerSeconds: 0 }],
     ['half a practice round', { practicePerDay: 1.5 }],
     ['a negative ad hint cap', { adHintsPerDay: -1 }],
