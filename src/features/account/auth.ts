@@ -125,6 +125,23 @@ const createAuth = () =>
           },
         },
       },
+      // An account made before its address was added to ADMIN_EMAILS (the owner signed in once
+      // first) becomes admin at its next sign-in, before the session that carries the role.
+      session: {
+        create: {
+          before: async (session) => {
+            const [owner] = await db()
+              .select({ email: schema.user.email, verified: schema.user.emailVerified })
+              .from(schema.user)
+              .where(eq(schema.user.id, session.userId))
+            if (!owner?.verified || roleFor(owner.email) !== 'admin') return
+            await db()
+              .update(schema.user)
+              .set({ role: 'admin' })
+              .where(eq(schema.user.id, session.userId))
+          },
+        },
+      },
     },
     // Guests need an address in the user table; .invalid can never receive mail.
     plugins: [

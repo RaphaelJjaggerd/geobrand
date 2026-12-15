@@ -67,6 +67,20 @@ describe('admin sign-in', () => {
     expect(row).toMatchObject({ role: 'admin', email_verified: true })
   }, 60000)
 
+  // the owner signed in once before their address was in ADMIN_EMAILS, so the account exists as
+  // a verified player; the next sign-in must make it admin (production, 2026-12-15). The address
+  // is listed by the server already: the account is made a player by hand, as it was then.
+  it('makes an existing player account admin at its next sign-in once the address is listed', async () => {
+    await signInWithLink('owner@example.com')
+    await db().execute(sql`update "user" set role = 'user'`)
+
+    const { session } = await signInWithLink('owner@example.com')
+
+    expect(session?.user.role).toBe('admin')
+    const [row] = await db().execute(sql`select role from "user"`)
+    expect(row).toMatchObject({ role: 'admin' })
+  }, 60000)
+
   it('gives any other address the user role', async () => {
     const { session } = await signInWithLink('player@example.com')
 
