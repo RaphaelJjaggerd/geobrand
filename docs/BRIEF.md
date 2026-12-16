@@ -79,5 +79,13 @@ friends, rewarded-ad hints and a super-admin.
 - Early access: anyone who creates an account gets in straight away (the waitlist is the sign-up); the owner opens the site to everyone with an Admin setting at launch.
 - Guests in the preview: before launch every player needs an account; after launch guest play returns as today.
 - Preview days: days before launch are labelled Preview, not numbered; their scores and contest results are kept; round numbers and the archive start at Round 1 on launch day (this replaces 8.7's "remove rounds made before Round 1").
+- Contest hints (round 3): on a contest board an entry that used a hint beyond the one free hint counts 0; the game warns a contest member before such a hint ("this entry won't count in <contest>"); the normal daily score is unchanged.
+- Selling in the preview: nothing is sold before launch, no Plus and no ads; both start at launch.
+- Contests after launch: they go on as a lasting feature.
+- Contest day: follows the contest country's clock (midnight to midnight there); a day's winners are settled when it ends.
+- Prize claim window: set per contest, 14 days by default, shown in its terms; an unclaimed prize is not passed on.
+- Seeing contest places: the result screen after the daily round shows the player's place in each contest they are in; a Contests page lists joined contests and open ones in their country, each with today's board.
+- Ban reason: a ban carries a short admin-only note; bans still have no end date.
+- Preview opens when: the contest features, the domain with Cloudflare (8.5, which also gives the IP country), sign-in email through Resend and Google sign-in are live; those two move forward from 8.7. Partner logos are uploads, so the R2 bucket (8.7) is needed by then too. Payments, ads and the rest of 8.7 wait for launch.
+
 ## Open
-- Sponsored contests, round 3: hints bought with Plus or ads on contest boards; selling Plus and ads during the preview; whether contests go on after launch; which date a contest day follows; a claim window for prizes; where players see their contest places; a reason on bans; what must be live before the preview opens.
