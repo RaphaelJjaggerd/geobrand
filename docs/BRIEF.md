@@ -71,5 +71,13 @@ friends, rewarded-ad hints and a super-admin.
 - Partner view: no partner login; each contest has a public page, a share link and a QR code; the owner sends the partner the results.
 - Contest legal line: entry is free with no purchase, skill decides, and each contest page has short terms (dates, prize, number of winners, country, how to collect). Owner step before the first prize: check with a lawyer in Kenya.
 
+- Contest shape (round 2): a contest is its own thing, not a room: a group joined by link, code or QR code (the room's way of joining, reused), saved in the database, whose board is that day's daily round among its members. Rooms stay as they are (live, small, in memory). A live scheduled sponsor room is a possible extra later.
+- Contest prize days: every day of a contest has its own winner(s), so a contest needs days x winners-per-day prizes; the owner sets dates and winners to fit the partner.
+- Contest join timing: a day counts for a player only if they joined the contest before starting that day's round.
+- Contest repeat wins: a person wins a contest at most once; if they top a later day's board, the prize goes to the next player.
+- Contest ties: equal scores go to whoever finished the round earlier.
+- Early access: anyone who creates an account gets in straight away (the waitlist is the sign-up); the owner opens the site to everyone with an Admin setting at launch.
+- Guests in the preview: before launch every player needs an account; after launch guest play returns as today.
+- Preview days: days before launch are labelled Preview, not numbered; their scores and contest results are kept; round numbers and the archive start at Round 1 on launch day (this replaces 8.7's "remove rounds made before Round 1").
 ## Open
-- Sponsored contests, round 2: is a contest a room or its own thing (owner asked why rooms cannot be reused); does every day of a contest have winners; when a day's round counts for a newly joined player; can one person win a contest more than once; ties; how a visitor gets early access; guest play before launch; how pre-launch days are numbered.
+- Sponsored contests, round 3: hints bought with Plus or ads on contest boards; selling Plus and ads during the preview; whether contests go on after launch; which date a contest day follows; a claim window for prizes; where players see their contest places; a reason on bans; what must be live before the preview opens.

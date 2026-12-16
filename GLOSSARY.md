@@ -18,3 +18,6 @@ conflicts with a line here.
 **Pass**: a 30 or 365 day Plus period bought once with M-Pesa; it does not renew.
 **Room**: friends playing the same five entries at the same time.
 **Guest**: a player without an account; playing never needs one.
+**Contest**: a partner's competition: players join it by link or QR code, and each day the best daily-round scores among its members win the partner's prize.
+**Partner**: a business that gives a contest's prizes, paid for by the owner.
+**Preview**: the time before launch, when an account is needed to play and days carry no round number.
