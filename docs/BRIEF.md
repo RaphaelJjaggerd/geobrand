@@ -61,6 +61,15 @@ friends, rewarded-ad hints and a super-admin.
 - The home globe's stickers need entry names and coordinates on the client; the spec says the client never gets coordinates.
 - The spec's leaderboard has a `scope`, but only "today" exists in the prototype.
 - Map size today: the packed prototype map is 254 KB gzipped (2,248 regions in 101 countries). `borders.topojson` with all 3,781 regions in 224 countries is 339 KB gzipped (1.3x), though topojson shares arcs and the packed format does not, so the packed all-region size has to be built to be known.
+- Pre-launch access (2026-12-16): before the public launch the site is in early access: an account is needed to play, and the landing page shows the running contests.
+- Contest scoring: each day stands alone. A contest's board is that day's daily round among the contest's members; nothing is added up across days, so a player who joins on day 50 competes on equal terms.
+- Contest winners: the top 1 or top 2 on a day's board, set per contest by the owner to match what the partner offers.
+- Several contests: a player can join any number; all of them use the daily round; a player can win in more than one.
+- Contest eligibility: one account per person with a verified email; one place per contest; the admin can disqualify a player from a contest with a reason; the owner checks a winner before the prize (e.g. the name matches their ID at collection); no SMS checks.
+- Contest location: each contest has a country and a city label; only players whose connection is in that country can join; prizes are collected in person.
+- Prize delivery: the admin enters a voucher code or instruction per winner; the winner sees it on the contest page and gets it by email; the partner honours it; nothing is integrated with the partner.
+- Partner view: no partner login; each contest has a public page, a share link and a QR code; the owner sends the partner the results.
+- Contest legal line: entry is free with no purchase, skill decides, and each contest page has short terms (dates, prize, number of winners, country, how to collect). Owner step before the first prize: check with a lawyer in Kenya.
 
 ## Open
-- Sponsored contests and pre-launch access (owner idea, 2026-12-16): before the public launch, visitors get early access instead of the open site; the owner sets up competitions for partner businesses (a cinema giving tickets for a film release, a restaurant giving a meal), pays the partner for the prizes, and players compete for them. Goal: real players before launch. Round 1 questions: the word for it, what a visitor sees before launch, what players compete on, who wins, joining several, eligibility, where a contest is open, how a prize reaches a winner, a partner view, the legal line.
+- Sponsored contests, round 2: is a contest a room or its own thing (owner asked why rooms cannot be reused); does every day of a contest have winners; when a day's round counts for a newly joined player; can one person win a contest more than once; ties; how a visitor gets early access; guest play before launch; how pre-launch days are numbered.
