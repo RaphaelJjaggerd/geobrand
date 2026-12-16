@@ -63,3 +63,4 @@ friends, rewarded-ad hints and a super-admin.
 - Map size today: the packed prototype map is 254 KB gzipped (2,248 regions in 101 countries). `borders.topojson` with all 3,781 regions in 224 countries is 339 KB gzipped (1.3x), though topojson shares arcs and the packed format does not, so the packed all-region size has to be built to be known.
 
 ## Open
+- Sponsored contests and pre-launch access (owner idea, 2026-12-16): before the public launch, visitors get early access instead of the open site; the owner sets up competitions for partner businesses (a cinema giving tickets for a film release, a restaurant giving a meal), pays the partner for the prizes, and players compete for them. Goal: real players before launch. Round 1 questions: the word for it, what a visitor sees before launch, what players compete on, who wins, joining several, eligibility, where a contest is open, how a prize reaches a winner, a partner view, the legal line.
