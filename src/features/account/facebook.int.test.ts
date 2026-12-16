@@ -27,6 +27,9 @@ beforeAll(async () => {
   process.env.FACEBOOK_CLIENT_ID = 'test-app-id'
   process.env.FACEBOOK_CLIENT_SECRET = 'test-app-secret'
   app = await startApp([stubProviders])
+  // The first request makes Vite compile the auth code, which on a busy machine takes
+  // longer than a flag wait. Asking for the session reads no setting, so nothing is cached.
+  await sessionUserId(app.browser())
 }, 60000)
 
 afterAll(async () => {
