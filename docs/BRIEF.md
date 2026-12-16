@@ -46,21 +46,6 @@ friends, rewarded-ad hints and a super-admin.
 - R2 (2026-12-13): no bucket or keys until launch; 8.3 builds the R2 side against a local S3-compatible stand-in, the real bucket goes on the launch checklist (8.7).
 - Legal texts (2026-12-13): approval and the contact address move to launch (8.7); the texts and contact address become editable on the Admin Settings screen (8.2a). The owner wants to see the core game in dev first.
 - Loose ends (2026-12-13): cancelling Leave keeps a running ad; ads turned off mid-ad still give the hint; Kenya stays automatic (KES once all three KES prices are set, else USD). Polish cards 8.3a to 8.3c before the deploy; 8.4 gated on the host only.
-
-## Facts found while reading (not decisions)
-- The prototype play-through passes on all three layouts (phone frame 46/46, web 46/46, phone 44/44). One step is timing-flaky in the test script itself (the ad-hint wait), not in the app.
-- `entries.json`: 1,326 entries, 100 countries, 96 with a founding place. Tiers: 320 world famous, 474 well known, 532 local heroes. Athletes 746, brands 580.
-- `entries.json` `kind` is a free-text descriptor ("Soft drinks", "Football"; 123 values) shown on the play card. The spec's `kind` is `brand|athlete`, and it has no column for the descriptor. `isPerson` duplicates `kind`.
-- The 180 day rule needs 360 world-famous entries (2 a day); there are 320.
-- `geo.js` builds its land-dot mask with a DOM canvas, so that part cannot run on the server as-is.
-- The map draws regions only for countries that had an entry when it was built; a country added later shows no regions. Entry regions were assigned with full-detail borders that are not in the repo, while pins are judged against the simplified ones.
-- The prototype pauses the 30 s clock while any sheet is open (hint/ad, quit). The spec's server clock (30 s + 3 s grace) cannot pause.
-- Leaving a daily round in the prototype lets you start it again; the spec's `startRound` refuses a second daily try.
-- The spec says pins score against "the closer" right answer; the prototype scores against whichever answer gives more points.
-- The spec's stack says "email + password"; its ops section says Resend sends "sign in links".
-- The home globe's stickers need entry names and coordinates on the client; the spec says the client never gets coordinates.
-- The spec's leaderboard has a `scope`, but only "today" exists in the prototype.
-- Map size today: the packed prototype map is 254 KB gzipped (2,248 regions in 101 countries). `borders.topojson` with all 3,781 regions in 224 countries is 339 KB gzipped (1.3x), though topojson shares arcs and the packed format does not, so the packed all-region size has to be built to be known.
 - Pre-launch access (2026-12-16): before the public launch the site is in early access: an account is needed to play, and the landing page shows the running contests.
 - Contest scoring: each day stands alone. A contest's board is that day's daily round among the contest's members; nothing is added up across days, so a player who joins on day 50 competes on equal terms.
 - Contest winners: the top 1 or top 2 on a day's board, set per contest by the owner to match what the partner offers.
@@ -87,5 +72,20 @@ friends, rewarded-ad hints and a super-admin.
 - Seeing contest places: the result screen after the daily round shows the player's place in each contest they are in; a Contests page lists joined contests and open ones in their country, each with today's board.
 - Ban reason: a ban carries a short admin-only note; bans still have no end date.
 - Preview opens when: the contest features, the domain with Cloudflare (8.5, which also gives the IP country), sign-in email through Resend and Google sign-in are live; those two move forward from 8.7. Partner logos are uploads, so the R2 bucket (8.7) is needed by then too. Payments, ads and the rest of 8.7 wait for launch.
+
+## Facts found while reading (not decisions)
+- The prototype play-through passes on all three layouts (phone frame 46/46, web 46/46, phone 44/44). One step is timing-flaky in the test script itself (the ad-hint wait), not in the app.
+- `entries.json`: 1,326 entries, 100 countries, 96 with a founding place. Tiers: 320 world famous, 474 well known, 532 local heroes. Athletes 746, brands 580.
+- `entries.json` `kind` is a free-text descriptor ("Soft drinks", "Football"; 123 values) shown on the play card. The spec's `kind` is `brand|athlete`, and it has no column for the descriptor. `isPerson` duplicates `kind`.
+- The 180 day rule needs 360 world-famous entries (2 a day); there are 320.
+- `geo.js` builds its land-dot mask with a DOM canvas, so that part cannot run on the server as-is.
+- The map draws regions only for countries that had an entry when it was built; a country added later shows no regions. Entry regions were assigned with full-detail borders that are not in the repo, while pins are judged against the simplified ones.
+- The prototype pauses the 30 s clock while any sheet is open (hint/ad, quit). The spec's server clock (30 s + 3 s grace) cannot pause.
+- Leaving a daily round in the prototype lets you start it again; the spec's `startRound` refuses a second daily try.
+- The spec says pins score against "the closer" right answer; the prototype scores against whichever answer gives more points.
+- The spec's stack says "email + password"; its ops section says Resend sends "sign in links".
+- The home globe's stickers need entry names and coordinates on the client; the spec says the client never gets coordinates.
+- The spec's leaderboard has a `scope`, but only "today" exists in the prototype.
+- Map size today: the packed prototype map is 254 KB gzipped (2,248 regions in 101 countries). `borders.topojson` with all 3,781 regions in 224 countries is 339 KB gzipped (1.3x), though topojson shares arcs and the packed format does not, so the packed all-region size has to be built to be known.
 
 ## Open
