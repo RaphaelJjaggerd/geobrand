@@ -96,6 +96,31 @@ export function ContestPage() {
               )}
               {error && <p role="alert">{error}</p>}
             </Panel>
+            {page.board && (
+              <Panel className="flex flex-col gap-2 p-4">
+                <h2 className="text-lg font-bold">
+                  {page.ended ? 'Final day' : 'Today'}'s board · {page.board.date}
+                </h2>
+                {page.board.top.length === 0 && !page.board.own ? (
+                  <p>No one has finished today's round yet.</p>
+                ) : (
+                  <ol aria-label="Contest board" className="flex flex-col gap-1">
+                    {[...page.board.top, ...(page.board.own ? [page.board.own] : [])].map((r) => (
+                      <li
+                        key={r.rank}
+                        className={`flex justify-between gap-2 ${r.you ? 'font-extrabold' : ''}`}
+                      >
+                        <span>
+                          {r.rank}. {r.nickname}
+                          {r.you ? ' (you)' : ''}
+                        </span>
+                        <span>{r.total.toLocaleString('en-US')}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Panel>
+            )}
             <Panel className="flex flex-col items-center gap-2 p-4">
               <Qr text={link} label={`QR code for the ${page.partnerName} contest page`} />
               <p className="break-all text-sm">{link}</p>

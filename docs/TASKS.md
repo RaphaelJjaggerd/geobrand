@@ -3264,9 +3264,15 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.5 The contest day board on the contest page
 - Read: PRD §3.15, §3.4
 - Done when: Integration: a play started before joining is left off; an entry with an extra hint counts 0 while the daily score is unchanged; equal totals go to the earlier finish; a disqualified player is left off; the day follows the contest country's midnight; Join's ended check and the landing page's running list follow the contest country's midnight too (9.4 uses `isPastEverywhere`). Runtime: the page shows today's board
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  - 2026-12-18: Built the contest day board. `core/country-zones.ts` holds each country's capital time zone (UTC when unlisted); `dateInZone` and `isPastIn` in `core/dates.ts`. Join's ended check, the landing list and the page's `ended` now follow the contest country's midnight (9.4's `isPastEverywhere` stub is gone from contests); `runningContests` also filters by `lastDay` in SQL. `contestBoard` in `contests.server.ts`: finished daily plays of the board date by members, started at or after joining, notBanned, not guests, not disqualified; total = guess points with an entry hinted beyond the free hint counted 0; ties to the earlier finish; top 50 plus the asker's own row. The page shows today's board (the last day once over; none before the first day) as a list. Migration 0019 adds `disqualifiedAt` and `disqualifiedReason` to `contest_members` so the board can leave disqualified players off; 9.7 writes them.
+  - Decisions the PRD left open: the free hint is taken as the lowest-index hinted entry of the play (the row does not record which hint was free); a board date is the round date, and today is the contest country's date. A hint bought by ad before the free one is not told apart (not handled).
+  - Stubs: none. Disqualify action is 9.7.
+  - Wishes: a per-hint record on `guesses` (free, Plus or ad) instead of inferring it; the zone table is hand-written and checked only for a sample of codes; an e2e sign-in for pages other than Today.
+  - Tests seen failing (each by hand-breaking the code, then restored): disqualified filter removed, extra-hint rule removed, joined-after filter removed, UTC used instead of the country's zone — each made its one integration case fail. `e2e/contest-board.spec.ts` (runtime: page lists Ann 1,000 and Bob 700; extra hint at 0, disqualified left off) was run passing on phone and web; not seen failing.
+  - Not taken from 9.4's open minors: shared ban rule, `Who.now`, nowrap on the dates line, partner logo in shots.
 
 ## 9.6 Player views: places on the result screen, the Contests page, the warning before a hint that counts 0
 - Read: PRD §3.15, §3.12

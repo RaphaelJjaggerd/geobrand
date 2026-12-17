@@ -1,7 +1,7 @@
 // The contests table (PRD §3.15). drizzle-kit reads this file, so no `~/` imports.
 import { date, integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core'
 
-import { createdAt, id } from '../../shared/db/columns.ts'
+import { at, createdAt, id } from '../../shared/db/columns.ts'
 import { user } from '../../shared/db/schema.ts'
 
 /** A partner's prize competition on the daily round. `code` is the join code, in capitals. */
@@ -41,6 +41,9 @@ export const contestMembers = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     joinedAt: createdAt(),
+    // set by an admin (9.7); a disqualified member is left off every board
+    disqualifiedAt: at('disqualified_at'),
+    disqualifiedReason: text('disqualified_reason'),
   },
   (table) => [uniqueIndex('contest_members_one_idx').on(table.contestId, table.userId)],
 )

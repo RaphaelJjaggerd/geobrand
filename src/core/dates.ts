@@ -25,3 +25,15 @@ export function isLocalDate(date: string, now: Date) {
 /** Whether `date` has ended everywhere on Earth, UTC−12 being the last place. */
 export const isPastEverywhere = (date: string, now: Date) =>
   date < utcDay(now.getTime() - 12 * HOUR_MS)
+
+/** The calendar date at `instant` in an IANA time zone. */
+export const dateInZone = (instant: Date, zone: string) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: zone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instant)
+
+/** Whether `date` is over in the zone: its midnight has passed there. */
+export const isPastIn = (date: string, zone: string, now: Date) => date < dateInZone(now, zone)
