@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { PREVIEW_NEEDS_ACCOUNT } from '~/core/preview'
 import { TIER, type Grade } from '~/core/scoring'
 import { ensureGuest } from '~/features/account'
+import { hintWarning, myContests } from '~/features/contests'
 import { ReportSheet } from '~/features/report'
 import { Button, IconButton } from '~/shared/ui/Button'
 import { Chip } from '~/shared/ui/Chip'
@@ -127,6 +128,10 @@ export function PlayScreen({
   // the entries reported this visit (a reload shows the next entry, never the same reveal)
   const [reported, setReported] = useState<number[]>([])
   const [reporting, setReporting] = useState(false)
+  // the contests where the next hint would count 0, asked before it is taken
+  const [warned, setWarned] = useState<string[] | null>(null)
+  // the player's places in their contests, shown on a daily round's results
+  const [places, setPlaces] = useState<{ partnerName: string; place: number }[]>([])
   const [toast, showToast] = useToast()
   const navigate = useNavigate()
   // where this round was started from
@@ -257,6 +262,16 @@ export function PlayScreen({
     step.catch(fail)
   }
 
+  // a contest member is told first when this hint will count 0 there; anyone else just gets it
+  const askHint = () => {
+    if (!entry) return
+    if (date || practice) return takeHint()
+    hintWarning({ data: { playId: entry.playId, idx: entry.idx } })
+      .then((answer) => (answer.contests.length ? setWarned(answer.contests) : takeHint()))
+      // the warning is a courtesy: a failed check does not stand in the way of the hint
+      .catch(() => takeHint())
+  }
+
   // the free hint: the country of every right answer, and the map goes to the first
   const takeHint = () => {
     if (!entry) return
@@ -316,6 +331,21 @@ export function PlayScreen({
       })
   }
 
+  // a daily round's results name the player's places in their contests
+  useEffect(() => {
+    if (!result || date || practice) return
+    myContests()
+      .then(({ mine }) =>
+        setPlaces(
+          mine.flatMap((c) =>
+            c.place !== null && !c.ended ? [{ partnerName: c.partnerName, place: c.place }] : [],
+          ),
+        ),
+      )
+      // a guest has no contests; the results stand without the line
+      .catch(() => setPlaces([]))
+  }, [result])
+
   const isReported = !!entry && reported.includes(entry.entryId)
   const seconds = Math.ceil(msLeft / 1000)
   const pips: Pip[] = Array.from(
@@ -324,7 +354,14 @@ export function PlayScreen({
   )
 
   if (result)
-    return <Results result={result} onHome={back} onAgain={practice ? onAgain : undefined} />
+    return (
+      <Results
+        result={result}
+        onHome={back}
+        onAgain={practice ? onAgain : undefined}
+        contests={places}
+      />
+    )
 
   return (
     <MapShell
@@ -413,7 +450,7 @@ export function PlayScreen({
                 </p>
               )}
               <div className="flex gap-2.5">
-                <Button disabled={!entry} onClick={takeHint}>
+                <Button disabled={!entry} onClick={askHint}>
                   Hint
                 </Button>
                 <Button className="flex-1" look="primary" disabled={!entry || !pin} onClick={lock}>
@@ -436,6 +473,24 @@ export function PlayScreen({
           Go Plus
         </Button>
         <Button onClick={() => setOutOfHints(false)}>Not now</Button>
+      </Sheet>
+      <Sheet open={warned !== null} title="This hint counts 0" onClose={() => setWarned(null)}>
+        {warned?.map((name) => (
+          <p key={name} data-testid="hint-warning">
+            This entry won't count in {name}.
+          </p>
+        ))}
+        <p>Your daily score is not changed.</p>
+        <Button
+          look="primary"
+          onClick={() => {
+            setWarned(null)
+            takeHint()
+          }}
+        >
+          Take the hint
+        </Button>
+        <Button onClick={() => setWarned(null)}>Not now</Button>
       </Sheet>
       {entry && ad && !reveal && (
         // keyed by the entry: moving on or a confirmed Leave ends the ad without a reward (F7)

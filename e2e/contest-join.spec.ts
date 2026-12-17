@@ -66,7 +66,7 @@ test('a player opens the link, signs in, joins, and is shown as a member; the QR
   await expect(page.getByText('You are in this contest')).toBeVisible()
 })
 
-// there is no contests list yet (9.6), so an over-long code goes home
+// an over-long code goes home
 longAddressGoesToList('/contest/$code', {
   url: /\/$/,
   shows: (page) => page.locator('.globe canvas'),

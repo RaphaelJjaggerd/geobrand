@@ -8,6 +8,7 @@ import { Button } from '~/shared/ui/Button'
 import { Panel } from '~/shared/ui/Panel'
 
 import { contestPage, joinContest } from './functions'
+import { ContestBoard } from './ContestBoard'
 import { Qr } from './Qr'
 
 const route = getRouteApi('/contest/$code')
@@ -108,20 +109,7 @@ export function ContestPage() {
                       : "No one has finished today's round yet."}
                   </p>
                 ) : (
-                  <ol aria-label="Contest board" className="flex flex-col gap-1">
-                    {[...page.board.top, ...(page.board.own ? [page.board.own] : [])].map((r) => (
-                      <li
-                        key={r.rank}
-                        className={`flex justify-between gap-2 ${r.you ? 'font-extrabold' : ''}`}
-                      >
-                        <span>
-                          {r.rank}. {r.nickname}
-                          {r.you ? ' (you)' : ''}
-                        </span>
-                        <span>{r.total.toLocaleString('en-US')}</span>
-                      </li>
-                    ))}
-                  </ol>
+                  <ContestBoard board={page.board} />
                 )}
               </Panel>
             )}

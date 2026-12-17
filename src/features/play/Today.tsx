@@ -156,13 +156,22 @@ export function Today() {
             <span>
               Next round in <span data-testid="countdown">{countdown}</span>
             </span>
-            <button
-              type="button"
-              className="py-1 font-extrabold underline"
-              onClick={() => void navigate({ to: '/plus' })}
-            >
-              Go Plus
-            </button>
+            <span className="flex gap-4">
+              <button
+                type="button"
+                className="py-1 font-extrabold underline"
+                onClick={() => void navigate({ to: '/contests' })}
+              >
+                Contests
+              </button>
+              <button
+                type="button"
+                className="py-1 font-extrabold underline"
+                onClick={() => void navigate({ to: '/plus' })}
+              >
+                Go Plus
+              </button>
+            </span>
           </div>
           <Footer logoDev={logoDev} />
         </div>

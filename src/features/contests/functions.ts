@@ -8,7 +8,7 @@ import { now } from '~/shared/platform/clock'
 import { ipCountry } from '~/shared/platform/ip-country'
 
 import * as contests from './contests.server'
-import { codeInput } from './inputs'
+import { codeInput, hintWarningInput } from './inputs'
 
 // the page is public: no session at all reads it as a guest who is in no contest
 export const contestPage = createServerFn({ method: 'GET' })
@@ -26,3 +26,13 @@ export const joinContest = createServerFn({ method: 'POST' })
   .handler(async ({ data }) =>
     contests.joinContest(db(), await caller(), data.code, ipCountry(getRequestHeaders())),
   )
+
+// the caller's contests and the open ones where the request comes from
+export const myContests = createServerFn({ method: 'GET' }).handler(async () =>
+  contests.myContests(db(), await caller(), ipCountry(getRequestHeaders())),
+)
+
+// before a hint: the contests in which this entry would then count 0
+export const hintWarning = createServerFn({ method: 'POST' })
+  .validator(hintWarningInput)
+  .handler(async ({ data }) => contests.hintWarning(db(), await caller(), data))

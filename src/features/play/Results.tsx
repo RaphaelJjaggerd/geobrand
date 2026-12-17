@@ -33,6 +33,7 @@ export function Results({
   onHome,
   onAgain,
   room,
+  contests,
 }: {
   result: RoundResult
   onHome: () => void
@@ -41,6 +42,8 @@ export function Results({
   // set for a room's game: tagged with the code, titled by place, the standings above the rows,
   // and Play again (the host's) in place of Practice
   room?: { code: string; title: string; standings: ReactNode; again?: () => void }
+  // the player's place on each contest board they are on (a daily round only)
+  contests?: { partnerName: string; place: number }[]
 }) {
   const again = room ? room.again : onAgain
   const text = shareText(
@@ -82,6 +85,11 @@ export function Results({
               Better than {result.betterThan}% of players.
             </p>
           )}
+          {contests?.map((c) => (
+            <p key={c.partnerName} data-testid="results-contest" className="text-sm font-bold">
+              {c.partnerName} contest: place {c.place}
+            </p>
+          ))}
         </Panel>
 
         {room?.standings}

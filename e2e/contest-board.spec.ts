@@ -55,5 +55,5 @@ test('the contest page shows today’s board: the extra hint counts 0, the disqu
 }) => {
   await page.goto(`/contest/${code}`)
   const board = page.getByRole('list', { name: 'Contest board' })
-  await expect(board.getByRole('listitem')).toHaveText(['1. Ann1,000', '2. Bob700'])
+  await expect(board.getByRole('listitem')).toHaveText(['1Ann1,000', '2Bob700'])
 })

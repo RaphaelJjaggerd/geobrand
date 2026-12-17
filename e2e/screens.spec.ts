@@ -526,3 +526,96 @@ test('A contest page', async ({ page }, testInfo) => {
   // screen: /contest/$code
   await shoot(page, testInfo, 'contest')
 })
+
+test.describe('as a contest member in Kenya', () => {
+  test.use({ baseURL: kenyaURL, timezoneId: 'Africa/Nairobi' })
+
+  test('The hint warning, the result with a place, and the Contests page', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const email = `screens-views-${testInfo.project.name}@example.com`
+    const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+    try {
+      await db`delete from contests where code in ('SHOTVIEW', 'SHOTOPEN')`
+      await db`delete from "user" where email = ${email} or id like 'shotview-%'`
+      for (const [code, name] of [
+        ['SHOTVIEW', 'Java House'],
+        ['SHOTOPEN', 'Kenya Cafe'],
+      ] as const) {
+        await db`insert into contests (code, partner_name, prize, country, city, first_day,
+          last_day, winners_per_day, claim_days, terms)
+          values (${code}, ${name}, 'A voucher for two', 'KE', 'Nairobi',
+          (now() at time zone 'Africa/Nairobi')::date - 1,
+          (now() at time zone 'Africa/Nairobi')::date + 30, 1, 14, 'Entry is free.')`
+      }
+      // two members ahead of the player, so the board and the place show
+      const [contest] = await db`select id from contests where code = 'SHOTVIEW'`
+      const [round] = await db`select id, entry_ids from rounds
+        where date = (now() at time zone 'Africa/Nairobi')::date`
+      for (const [id, nick, total] of [
+        ['shotview-1', 'Amina', 4200],
+        ['shotview-2', 'Wanjiru the Quick', 3100],
+      ] as const) {
+        await db`insert into "user" (id, name, nickname, email, email_verified)
+          values (${id}, ${nick}, ${nick}, ${id + '@example.com'}, true)`
+        await db`insert into contest_members (contest_id, user_id, created_at)
+          values (${contest!.id}, ${id}, now() - interval '2 days')`
+        const [play] = await db`insert into plays (user_id, round_id, mode, started_at,
+          finished_at, total, client_date)
+          values (${id}, ${round!.id}, 'daily', now() - interval '1 minute', now(), ${total},
+          (now() at time zone 'Africa/Nairobi')::date) returning id`
+        await db`insert into guesses (play_id, user_id, entry_id, idx, shown_at, guessed_at,
+          points, hinted)
+          values (${play!.id}, ${id}, ${round!.entry_ids[0]}, 0, now(), now(), ${total}, false)`
+      }
+    } finally {
+      await db.end()
+    }
+
+    await page.goto('/stats')
+    await page.getByRole('button', { name: 'Sign in to keep a streak' }).click()
+    await sheet(page).getByLabel('Email').fill(email)
+    await sheet(page).getByRole('button', { name: 'Send me a sign-in link' }).click()
+    await expect(sheet(page).getByRole('status')).toHaveText('Check your email for the link.')
+    const mail = await request.get(`/api/test/mail?to=${email}`)
+    const { text } = (await mail.json()) as { text: string }
+    await page.goto(text.match(/https?:\/\/\S+/)![0])
+    const joined = postgres(process.env.DATABASE_URL!, { max: 1 })
+    try {
+      await joined`insert into contest_members (contest_id, user_id, created_at)
+        select c.id, u.id, now() - interval '2 days' from contests c, "user" u
+        where c.code = 'SHOTVIEW' and u.email = ${email}`
+    } finally {
+      await joined.end()
+    }
+
+    const hint = page.getByRole('button', { name: 'Hint', exact: true })
+    await page.goto('/play')
+    await expect(page.getByTestId('entry-name')).not.toBeEmpty()
+    await hint.click()
+    await expect(page.getByTestId('hint')).toBeVisible()
+    await dropPin(page)
+    await lockButton(page).click()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('list', { name: 'Progress' })).toContainText('2: playing')
+    await hint.click()
+    await expect(page.getByRole('dialog', { name: 'This hint counts 0' })).toBeVisible()
+    await shoot(page, testInfo, 'hint-warning')
+    await page.getByRole('button', { name: 'Not now' }).click()
+    for (let i = 1; i < 5; i++) {
+      await dropPin(page)
+      await lockButton(page).click()
+      await page.getByRole('button', { name: i === 4 ? 'See results' : 'Next' }).click()
+    }
+    await expect(page.getByTestId('results-contest')).toHaveText('Java House contest: place 3')
+    await shoot(page, testInfo, 'results-contest-place')
+
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('button', { name: 'Contests' }).click()
+    await expect(page.getByRole('heading', { name: 'Kenya Cafe' })).toBeVisible()
+    await expect(page.getByText(/your place: 3/)).toBeVisible()
+    // screen: /contests
+    await shoot(page, testInfo, 'contests')
+  })
+})
