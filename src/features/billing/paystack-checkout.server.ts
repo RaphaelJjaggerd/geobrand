@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
+import { PREVIEW_NO_SALES } from '~/core/preview'
 import { hasPlus, runningSubscriptions } from '~/shared/db/plus'
 import { user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
@@ -36,7 +37,9 @@ export async function startPaystackCheckout(
     origin: string
   },
 ) {
-  if (!(await readSettings(db)).flags.paystack) throw new Error('Paystack is not on')
+  const { flags, preview } = await readSettings(db)
+  if (preview) throw new Error(PREVIEW_NO_SALES)
+  if (!flags.paystack) throw new Error('Paystack is not on')
   // the server function checks this too; a pass (M-Pesa is parked) is refused whoever calls
   if (!(PAYSTACK_CHECKOUT_PLANS as readonly string[]).includes(plan))
     throw new Error('That plan is not on sale')

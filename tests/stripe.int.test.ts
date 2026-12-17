@@ -49,7 +49,7 @@ beforeEach(async () => {
     { id: 'ann', name: 'Ann', email: 'ann@example.com' },
     { id: 'guest', name: 'Guest', email: 'guest@guest.invalid', isAnonymous: true },
   ])
-  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01' } })
+  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', preview: false } })
   clearSettingsCache()
 })
 
@@ -112,6 +112,7 @@ describe('starting a checkout', () => {
     await startCheckout(db, stripe, { userId: 'ann', now, plan: 'monthly', origin })
     await adminActions.saveSettings(db, owner, {
       ...DEFAULT_SETTINGS,
+      preview: false,
       prices: { ...DEFAULT_SETTINGS.prices, monthly: { USD: 399 } },
     })
     await startCheckout(db, stripe, { userId: 'ann', now, plan: 'monthly', origin })
@@ -150,6 +151,7 @@ describe('starting a checkout', () => {
     await db.delete(entitlements)
     await adminActions.saveSettings(db, owner, {
       ...DEFAULT_SETTINGS,
+      preview: false,
       prices: { ...DEFAULT_SETTINGS.prices, yearly: {} },
     })
     await expect(
@@ -233,7 +235,7 @@ describe('the nightly rollup of payments', () => {
   it('counts a day’s buys and adds up its revenue in US cents, a non-dollar payment at the rate in settings', async () => {
     await db
       .update(settings)
-      .set({ json: { round1Date: '2026-03-01', exchangeRates: { KES: 0.0077 } } })
+      .set({ json: { round1Date: '2026-03-01', preview: false, exchangeRates: { KES: 0.0077 } } })
     clearSettingsCache()
     const day = new Date('2026-03-09T10:00:00Z')
     await db.insert(payments).values([

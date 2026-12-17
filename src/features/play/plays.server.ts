@@ -8,9 +8,11 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { addDays, isLocalDate, isPastEverywhere } from '~/core/dates'
 import { pickRound } from '~/core/picking'
 import { needsPlus } from '~/core/plus'
+import { PREVIEW_NEEDS_ACCOUNT, PREVIEW_NO_ADS } from '~/core/preview'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import { notBanned } from '~/shared/db/not-banned'
 import { hasPlus } from '~/shared/db/plus'
+import { shutByPreview } from '~/shared/db/preview'
 import { entryStats, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
@@ -53,6 +55,7 @@ export async function startRound(
   input: unknown,
 ) {
   const start = startInput.parse(input)
+  if (await shutByPreview(db, userId)) throw new Error(PREVIEW_NEEDS_ACCOUNT)
   const { mode, tz } = start
   const today = start.mode === 'daily' ? start.date : start.today
   if (!isLocalDate(today, now)) throw new Error('That date is not today anywhere')
@@ -416,6 +419,7 @@ async function issueAdToken(
   date: string | undefined,
 ) {
   const settings = await readSettings(db)
+  if (settings.preview) throw new Error(PREVIEW_NO_ADS)
   if (!settings.flags.ads) throw new Error(ADS_OFF)
   // a Plus player is never offered an ad
   if (await hasPlus(db, userId, now)) throw new Error(ADS_OFF)

@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import type { Provider } from '~/core/plus'
+import { PREVIEW_NO_SALES } from '~/core/preview'
 import { ensureGuest, SignInSheet, useAccount } from '~/features/account'
 import { Button, IconButton } from '~/shared/ui/Button'
 import { CloseIcon } from '~/shared/ui/icons'
@@ -118,7 +119,7 @@ export function Plus() {
           ))}
         </Panel>
         {page === null && <p role="alert">The plans could not be loaded. Try again in a moment.</p>}
-        {page && !page.plus && !page.manage && (
+        {page && page.onSale && !page.plus && !page.manage && (
           <div role="group" aria-label="Plan" className="mt-2 grid grid-cols-3 gap-2">
             {plans.map((p) => (
               <button
@@ -147,9 +148,11 @@ export function Plus() {
         )}
         {page && (
           <>
-            <Button look="blue" disabled={page.plus || page.manage || !plan} onClick={buy}>
-              {page.plus ? 'Plus is on' : 'Get Plus'}
-            </Button>
+            {(page.onSale || page.plus) && (
+              <Button look="blue" disabled={page.plus || page.manage || !plan} onClick={buy}>
+                {page.plus ? 'Plus is on' : 'Get Plus'}
+              </Button>
+            )}
             {page.manage && (
               <Button look="plain" onClick={manage}>
                 Manage subscription
@@ -160,9 +163,11 @@ export function Plus() {
                 ? 'Thanks! Everything is unlocked.'
                 : page.manage
                   ? 'Your subscription has not ended. Open it to see its status or update your card.'
-                  : `You pay on ${providerNames[provider]}’s secure page.`}
+                  : page.onSale
+                    ? `You pay on ${providerNames[provider]}’s secure page.`
+                    : `${PREVIEW_NO_SALES}.`}
             </p>
-            {page.paystack && !page.plus && !page.manage && (
+            {page.onSale && page.paystack && !page.plus && !page.manage && (
               <Button
                 look="plain"
                 onClick={() => setSwitched(provider === 'stripe' ? 'paystack' : 'stripe')}

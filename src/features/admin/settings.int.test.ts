@@ -38,6 +38,7 @@ describe('the settings', () => {
       timerSeconds: 30,
       practicePerDay: 3,
       reportsPerDay: 10,
+      preview: true,
       roomSizeFree: 4,
       roomSizePlus: 12,
       flags: { logos: true, facebook: false },

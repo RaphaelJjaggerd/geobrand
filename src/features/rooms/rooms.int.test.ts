@@ -64,7 +64,7 @@ beforeEach(async () => {
   await db.insert(entitlements).values({ userId: 'plus', kind: 'lifetime', provider: 'admin' })
   await db
     .insert(settings)
-    .values({ id: 1, json: { round1Date: '2026-03-01', flags: { rooms: true } } })
+    .values({ id: 1, json: { round1Date: '2026-03-01', preview: false, flags: { rooms: true } } })
   clearSettingsCache()
 })
 
@@ -131,7 +131,7 @@ describe('create', () => {
   })
 
   it('is refused while the rooms flag is off', async () => {
-    await db.update(settings).set({ json: { round1Date: '2026-03-01' } })
+    await db.update(settings).set({ json: { round1Date: '2026-03-01', preview: false } })
     clearSettingsCache()
     await expect(createRoom(db, as('ann'), normal, link)).rejects.toThrow(ROOMS_OFF)
   })

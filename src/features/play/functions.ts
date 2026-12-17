@@ -2,8 +2,10 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 
-import { caller } from '~/features/account'
+import { adsRunning } from '~/core/settings'
+import { auth, caller } from '~/features/account'
 import { db } from '~/shared/db/client'
+import { shutByPreview } from '~/shared/db/preview'
 import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
 import { loadGeo } from '~/shared/geo/engine/load-file'
@@ -81,7 +83,13 @@ export const finishPlaces = createServerFn({ method: 'POST' })
   .validator(finishPlacesInput)
   .handler(async ({ data }) => places.finishPlaces(db(), await caller(), data))
 
-/** Whether the ads flag is on, which decides if the out-of-hints sheet offers an ad (PRD §3.4). */
-export const adsOn = createServerFn({ method: 'GET' }).handler(
-  async () => (await readSettings(db())).flags.ads,
+/** Whether `/` shows the landing page: the preview is on and the visitor has no account. */
+export const landingWanted = createServerFn({ method: 'GET' }).handler(async () => {
+  const session = await auth().api.getSession({ headers: getRequestHeaders() })
+  return shutByPreview(db(), session?.user.id ?? null)
+})
+
+/** Whether ad hints are running, which decides if the out-of-hints sheet offers an ad (PRD §3.4). */
+export const adsOn = createServerFn({ method: 'GET' }).handler(async () =>
+  adsRunning(await readSettings(db())),
 )

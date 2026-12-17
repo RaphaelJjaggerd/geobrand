@@ -3163,9 +3163,16 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.1 Preview mode: the `preview` setting; while on, playing needs an account, a guest gets the landing page, Plus checkout and ads are off
 - Read: PRD §3.15, §3.9, §3.7
 - Done when: Integration: preview on, a guest's `startRound` and a checkout are refused and a signed-in player's round starts; preview off, a guest plays; the change is audited. Runtime (end-to-end): a guest on `/` sees the landing page and the sign-up, and after signing in plays today's round. Screenshots of the landing page at both viewports named
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-17 (9.1): built the `preview` setting (a checkbox "Preview" on Admin Settings, audited by the existing save): while on, `startRound` (every mode) and `joinRoom` refuse a guest, a guest who asks for a round or a room seat is sent to `/`, `/` shows a landing page with sign-up, Stripe and Paystack checkout are refused, the Plus page says "Plus goes on sale at launch", and ads are off (`adsOn` false, no ad token).
+  Decisions the PRD left open: (a) the setting is on when the row says nothing ("on until launch"), so a deployed or local database shows the landing page until the owner unticks it; `scripts/smoke-preview-off.ts` turns it off for the end-to-end database. (b) It is a top-level setting, not a feature flag. (c) Only starting is gated: a guest's play begun before the preview was turned on can still be finished by a direct call, and a reward for an ad token already issued is still granted. (d) The landing page is decided on the server, has no tab bar, and reuses the sign-in sheet with its own reason line. (e) A guest refused a room seat lands on `/` and the join code is not carried over. (f) The billing portal stays open to a subscriber.
+  Stubs: the landing page's running contests (9.4); Preview day numbering (9.2).
+  Test changes: older integration tests that play or sell now set `preview: false`; `admin-players.int.test.ts` now writes its own settings row (it relied on one left by another file).
+  New tests, how seen failing. `tests/preview.int.test.ts` run before the implementation: 6 of 7 failed. The one that passed then ("lets a guest start a round and take a seat in a room") failed with the gate changed to ignore the setting. `e2e/preview.spec.ts` was written after the code: both viewports failed with the `/` loader forced to false. The new `screens.spec.ts` case was not seen failing; it takes screenshots.
+  Screenshots opened: `Logs/screens/phone-landing.png`, `web-landing.png`, `phone-plus-preview.png`, `web-plus-preview.png`. The Admin Settings checkbox was not viewed in a screenshot. Full `bash scripts/smoke.sh`: 297 passed, 1 skipped. `bash scripts/verify.sh`: passed.
+  Wish: one helper for the settings row in integration tests; each file writes its own.
 
 ## 9.2 Preview days: a day before the Round 1 date reads "Preview" instead of a number and is not in the archive; its plays are kept
 - Read: PRD §3.15, §3.10

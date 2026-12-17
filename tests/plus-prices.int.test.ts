@@ -38,9 +38,10 @@ beforeEach(async () => {
     { id: 'ann', name: 'Ann', email: 'ann@guest.invalid' },
   ])
   // the owner's Paystack flag is on, except in the tests that turn it off
-  await db
-    .insert(settings)
-    .values({ id: 1, json: { round1Date: '2026-03-01', flags: { paystack: true } } })
+  await db.insert(settings).values({
+    id: 1,
+    json: { round1Date: '2026-03-01', preview: false, flags: { paystack: true } },
+  })
   clearSettingsCache()
 })
 
@@ -48,6 +49,7 @@ beforeEach(async () => {
 const save = (paystack: boolean, prices = DEFAULT_SETTINGS.prices) =>
   adminActions.saveSettings(db, owner, {
     ...DEFAULT_SETTINGS,
+    preview: false,
     flags: { ...DEFAULT_SETTINGS.flags, paystack },
     prices,
   })
@@ -56,6 +58,7 @@ describe('the Plus page read', () => {
   it("offers the spec's three prices before anyone has set any", async () => {
     expect(await plusPage(db, ann)).toEqual({
       plus: false,
+      onSale: true,
       manage: false,
       practicePerDay: 3,
       archiveDays: 7,

@@ -58,15 +58,17 @@ beforeEach(async () => {
     { id: 'guest', name: 'Guest', email: 'guest@guest.invalid', isAnonymous: true },
   ])
   // the owner's Paystack flag is on, as it is once the keys are in
-  await db
-    .insert(settings)
-    .values({ id: 1, json: { round1Date: '2026-03-01', flags: { paystack: true } } })
+  await db.insert(settings).values({
+    id: 1,
+    json: { round1Date: '2026-03-01', preview: false, flags: { paystack: true } },
+  })
   clearSettingsCache()
 })
 
 const savePrices = (prices: typeof KES_PRICES) =>
   adminActions.saveSettings(db, owner, {
     ...DEFAULT_SETTINGS,
+    preview: false,
     flags: { ...DEFAULT_SETTINGS.flags, paystack: true },
     prices,
   })

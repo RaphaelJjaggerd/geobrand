@@ -3,6 +3,7 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
 
+import { PREVIEW_NEEDS_ACCOUNT } from '~/core/preview'
 import { ensureGuest, SignInSheet, useAccount } from '~/features/account'
 import { Results } from '~/features/play'
 import { Button, IconButton } from '~/shared/ui/Button'
@@ -58,6 +59,9 @@ export function Rooms() {
     try {
       setJoined(await make())
     } catch (failure) {
+      // the preview shuts a guest out: the landing page asks them to sign up
+      if (failure instanceof Error && failure.message === PREVIEW_NEEDS_ACCOUNT)
+        return void navigate({ to: '/', search: {} })
       setError(failure instanceof Error ? failure.message : 'That did not work. Try again.')
     } finally {
       setBusy(false)

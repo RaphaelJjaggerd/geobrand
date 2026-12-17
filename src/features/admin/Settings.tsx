@@ -80,6 +80,7 @@ function read(form: FormData) {
         }),
       ),
     },
+    preview: form.has('preview'),
     flags: Object.fromEntries(flags.map(([name]) => [name, form.has(name)])),
     exchangeRates: Object.fromEntries(CURRENCIES.map((code) => [code, value(code)])),
     prices: Object.fromEntries(
@@ -144,6 +145,15 @@ export function Settings() {
         <fieldset className={group}>
           <legend className="px-1 font-extrabold">Features</legend>
           <div className={grid}>
+            <label className="flex items-center gap-2 font-bold">
+              <input
+                name="preview"
+                type="checkbox"
+                defaultChecked={settings.preview}
+                className="size-5"
+              />
+              Preview
+            </label>
             {flags.map(([name, label]) => (
               <label key={name} className="flex items-center gap-2 font-bold">
                 <input

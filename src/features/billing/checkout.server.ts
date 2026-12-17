@@ -3,6 +3,7 @@
 import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
+import { PREVIEW_NO_SALES } from '~/core/preview'
 import { hasPlus, runningSubscriptions } from '~/shared/db/plus'
 import { user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
@@ -30,6 +31,7 @@ export async function startCheckout(
   // a pass (M-Pesa is parked) is refused whoever calls
   if (!(STRIPE_PLANS as readonly string[]).includes(plan))
     throw new Error('That plan is not on sale')
+  if ((await readSettings(db)).preview) throw new Error(PREVIEW_NO_SALES)
   const [who] = await db.select({ guest: user.isAnonymous }).from(user).where(eq(user.id, userId))
   // a purchase is never tied to a guest session that could be lost
   if (!who || who.guest) throw new Error('Create an account first')

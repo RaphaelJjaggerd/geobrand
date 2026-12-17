@@ -53,6 +53,8 @@ export const settingsValues = z
     /** Free practice rounds a day. */
     practicePerDay: whole(0, 100),
     reportsPerDay: whole(0, 100),
+    /** While on, playing needs an account, and Plus checkout and ads are off (PRD §3.15). */
+    preview: z.boolean(),
     roomSizeFree: whole(2, 50),
     roomSizePlus: whole(2, 50),
     /** The legal pages' texts and the contact address (PRD §3.12, card 8.2a). */
@@ -88,6 +90,8 @@ export const DEFAULT_SETTINGS: Settings = {
   adHintsPerDay: 3,
   practicePerDay: 3,
   reportsPerDay: 10,
+  // on until launch (PRD §3.15): a row that says nothing is in preview
+  preview: true,
   roomSizeFree: 4,
   roomSizePlus: 12,
   legal: { contact: '', privacy: '', terms: '', refunds: '' },
@@ -119,6 +123,7 @@ export function withDefaults(stored: StoredSettings = {}): Settings {
     adHintsPerDay: value('adHintsPerDay'),
     practicePerDay: value('practicePerDay'),
     reportsPerDay: value('reportsPerDay'),
+    preview: value('preview'),
     roomSizeFree: value('roomSizeFree'),
     roomSizePlus: value('roomSizePlus'),
     legal: { ...DEFAULT_SETTINGS.legal, ...stored.legal },
@@ -127,3 +132,6 @@ export function withDefaults(stored: StoredSettings = {}): Settings {
     prices: value('prices'),
   }
 }
+
+/** Whether ad hints are offered: the ads flag, and never during the preview. */
+export const adsRunning = (settings: Settings) => settings.flags.ads && !settings.preview

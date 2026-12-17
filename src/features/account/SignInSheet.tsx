@@ -15,6 +15,7 @@ const reasons = {
     'An account keeps your streak, puts you on the leaderboard and lets you host rooms. Playing never needs one.',
   plus: 'Create an account first, so your Plus is never lost.',
   room: 'Hosting a room needs a free account. Friends can join without one.',
+  preview: 'GeoBrand is in preview: playing needs a free account.',
 }
 
 export type SignInReason = keyof typeof reasons

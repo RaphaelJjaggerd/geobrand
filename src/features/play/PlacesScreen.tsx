@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { pickPlaces, placesTotal, scorePlace, type Place } from '~/core/places'
+import { PREVIEW_NEEDS_ACCOUNT } from '~/core/preview'
 import { grade, type Score } from '~/core/scoring'
 import { ensureGuest } from '~/features/account'
 import { Button } from '~/shared/ui/Button'
@@ -87,6 +88,9 @@ export function PlacesScreen() {
   const back = () => void navigate({ to: '/' })
 
   const fail = (error: unknown) => {
+    // the preview shuts a guest out: the landing page asks them to sign up
+    if (error instanceof Error && error.message === PREVIEW_NEEDS_ACCOUNT)
+      return void navigate({ to: '/', replace: true })
     // the free rounds are used: Plus is the way on
     if (error instanceof Error && error.message === PRACTICE_LIMIT)
       return void navigate({ to: '/plus', replace: true })

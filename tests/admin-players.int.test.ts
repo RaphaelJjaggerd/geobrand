@@ -7,7 +7,8 @@ import { adminActions } from '~/features/admin/admin.server'
 import { nextEntry, startRound } from '~/features/play/plays.server'
 import { leaderboard } from '~/features/stats/stats.server'
 import { db } from '~/shared/db/client'
-import { categories, entries, plays, rounds, user } from '~/shared/db/schema'
+import { clearSettingsCache } from '~/shared/db/settings'
+import { categories, entries, plays, rounds, settings, user } from '~/shared/db/schema'
 
 import { openMailedLink, post, sessionUserId, startApp, type Browser } from './setup/auth-app'
 
@@ -27,10 +28,15 @@ let roundId: number
 
 beforeEach(async () => {
   await db().execute(
-    sql`truncate audit_log, guesses, plays, reports, entry_stats, entries, categories, rounds restart identity cascade`,
+    sql`truncate audit_log, guesses, plays, reports, entry_stats, entries, categories, rounds, settings restart identity cascade`,
   )
   await db().execute(sql`delete from verification`)
   await db().execute(sql`delete from "user"`)
+  // the ban's last step plays as a guest, which the preview would refuse
+  await db()
+    .insert(settings)
+    .values({ id: 1, json: { round1Date: '2026-03-01', preview: false } })
+  clearSettingsCache()
 
   await db().insert(categories).values({ slug: 'tech', name: 'Tech', sortOrder: 1 })
   const made = await db()

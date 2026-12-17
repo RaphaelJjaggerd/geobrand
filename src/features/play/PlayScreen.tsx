@@ -3,6 +3,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { PREVIEW_NEEDS_ACCOUNT } from '~/core/preview'
 import { TIER, type Grade } from '~/core/scoring'
 import { ensureGuest } from '~/features/account'
 import { ReportSheet } from '~/features/report'
@@ -151,6 +152,9 @@ export function PlayScreen({
         setEntry(next)
       })
       .catch((error: unknown) => {
+        // the preview shuts a guest out: the landing page asks them to sign up
+        if (error instanceof Error && error.message === PREVIEW_NEEDS_ACCOUNT)
+          return void navigate({ to: '/', replace: true })
         // the free practice rounds are used: Plus is the way on
         if (practice && error instanceof Error && error.message === PRACTICE_LIMIT)
           return void navigate({ to: '/plus', replace: true })

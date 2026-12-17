@@ -35,7 +35,9 @@ const clean = async () => {
 }
 
 const useSettings = async (json: Record<string, unknown>) => {
-  await db.update(settings).set({ json: { round1Date: '2026-03-01', ...json } as never })
+  await db
+    .update(settings)
+    .set({ json: { round1Date: '2026-03-01', preview: false, ...json } as never })
   clearSettingsCache()
 }
 
@@ -44,7 +46,7 @@ beforeEach(async () => {
   await db
     .insert(user)
     .values(['ann', 'bob'].map((id) => ({ id, name: id, email: `${id}@guest.invalid` })))
-  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01' } })
+  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', preview: false } })
   await useSettings({ flags: { ads: true } })
   await db.insert(categories).values({ name: 'Cars', slug: 'cars', sortOrder: 0 })
   const made = await db

@@ -18,7 +18,7 @@ export async function plusPage(
   { userId, now }: { userId: string; now: Date },
   country: string | null = null,
 ) {
-  const { prices, practicePerDay, flags } = await readSettings(db)
+  const { prices, practicePerDay, flags, preview } = await readSettings(db)
   // a plan with no price in the currency is not on sale
   const offer = (currency: 'USD' | 'KES') =>
     PLUS_PLANS.flatMap((id) => {
@@ -30,6 +30,8 @@ export async function plusPage(
   const paystackKes = country === 'KE' && kes.length === PLUS_PLANS.length
   return {
     plus: await hasPlus(db, userId, now),
+    // nothing is sold during the preview (§3.15)
+    onSale: !preview,
     // a subscription to manage on its provider's page
     manage: (await subscriptionOf(db, userId)) !== null,
     // the free amounts the perks set Plus against

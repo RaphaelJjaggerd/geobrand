@@ -422,3 +422,19 @@ test('The refunds page', async ({ page }, testInfo) => {
   // screen: /refunds
   await legalShot(page, testInfo, 'refunds')
 })
+
+test('The preview: the landing page and the Plus page', async ({ page, browser }, testInfo) => {
+  await setFlagAsOwner(browser, testInfo, 'Preview', true)
+  try {
+    await open(page)
+    await expect(page.getByRole('button', { name: 'Sign up or sign in' })).toBeVisible()
+    // screen: /
+    await shoot(page, testInfo, 'landing')
+
+    await page.goto('/plus')
+    await expect(page.getByText('Plus goes on sale at launch.')).toBeVisible()
+    await shoot(page, testInfo, 'plus-preview')
+  } finally {
+    await setFlagAsOwner(browser, testInfo, 'Preview', false)
+  }
+})
