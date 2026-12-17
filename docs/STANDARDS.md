@@ -18,7 +18,7 @@ Two rules decide what goes in this file:
 <!-- Added by the phase gate from repeated review findings. One line each. -->
 
 - A PRD rule is loosened only as a logged deviation that names the sections and the real reason; check they really disagree before calling it an open question.
-- A test fails when the thing it is named for breaks: no assertion that would still pass if the named case were missing (a hint test checks the country the hint names, not only that a hint line is there). The card's log lists each new test with how it was broken, one line per test, so a test never seen failing shows up as a missing line; one that was not is checked that way at review.
+- A test fails when the thing it is named for breaks: no assertion that would still pass if the named case were missing (a hint test checks the country the hint names, not only that a hint line is there). The card's log lists each new test with how it was broken, one line per test, so a test never seen failing shows up as a missing line; one that was not is checked that way at review. A test for a done-criterion clause is broken and seen failing before the card closes: one logged as `not seen failing` is a `[must]` (8.3, 8.3a, 8.3b and 8.3c closed with such tests, and 8.3a's could not fail).
 
 - Before a log calls something an open decision, search the PRD for it (the section, the locked D-numbers and §9.3 Answered, where OQ4 and OQ6 sit; 7.1 called hosting undecided with OQ6 answered); a decision the PRD already made is followed, not retaken, and a field or rule that belongs to a later card is stubbed, not filled in early (5.3 restarted the 30 s against D17, logged "one hint per round" as open when §3.4 had set it, and 5.4 added KES fields ahead of 6.1).
 - A card that adds a feature-shaped thing reads PRD §4 and puts it where §4 lists it.
@@ -32,6 +32,9 @@ Two rules decide what goes in this file:
 - A connection the user does not control (a socket, a poll) is mended by the client when it drops without a reason, and the task has a test that cuts it; the service tests alone did not show that the browser never reconnected (found at 7.G).
 - An audit row names its target as `<thing> <id>`, the same for create and change.
 - A value from the address bar can be anything: a screen ignores it or goes back to a list, never to the bare error page. `verify.sh` wants an end-to-end case for each (`e2e/long-address.ts`, `e2e/invalid-search.ts`).
+- A test that something is absent first waits for the state where it would appear (8.3a's `toHaveCount(0)` passed because the sheet had not drawn yet).
+- A card closes only on a `verify.sh` run that passed as a whole. A test that fails in the full run and passes alone is a `[must]`: find the cause, do not rerun past it (8.4 was returned for this).
+- Text that tells a player what the app does (legal pages, How to play) is checked against the schema and PRD §8's parked list before it is written (8.2 promised a deletion the app does not do and offered parked M-Pesa passes; 3.9c stated a fixed timer).
 
 ## Smell baseline
 

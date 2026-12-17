@@ -62,7 +62,10 @@ export async function serveLogo(
 
   if (entry.logoKey) {
     // a bucket that fails or times out falls through to logo.dev, then to no logo
-    const file = await deps.storage.get(entry.logoKey).catch(() => null)
+    const file = await deps.storage.get(entry.logoKey).catch((error: unknown) => {
+      console.error(`logo: storage read failed for entry ${entryId}`, error)
+      return null
+    })
     if (file) return { status: 200, ...file }
   }
 

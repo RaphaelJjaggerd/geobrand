@@ -3111,7 +3111,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 8.G Phase 8 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -3137,6 +3137,22 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-17 (8.G):
+  1. Wishes in Phase 8's logs: a one-line way to regenerate the route tree without a full build (8.2; 8.2a then did not need it); a Compose-up step in verify.sh for the r2 profile (8.3); a hard rule that a done-criterion test is seen failing before close (8.3a); a way for a test to clear the dev server's settings cache (8.3d); an import path for the content tables that needs no database port (8.4); the Facebook flag test not timing out in the full suite (8.4, fixed by 8.3d). 8.0a, 8.1, 8.3b and 8.3c logged none.
+  2. Parked list (PRD §8): no logged wish matches a trigger. One trigger has fired without a wish: CI ("a remote repository exists"; the private GitHub repo has existed since 8.4). It stays parked: no player would hit its absence (limit 2). The owner may bring it back. Gaps: the seen-failing rule is now in STANDARDS (step 3); the route tree, r2 Compose step and settings cache wishes are tooling friction, dropped (limit 2; AGENTS.md already lists the r2 command); the content import is dropped, the load was one-off and later edits go through Admin. No new cards.
+  3. Retro. Returns: 8.1, 8.2, 8.2a, 8.3a, 8.3b once each, 8.4 twice (its card reads `Retries: 0` after the advisor's split; counted as 2). Blocks: 8.2 (owner sign-off, moved to launch), 8.4 (host precondition; then no route to load the database, settled by the owner's side). Repeated or retry-costing findings, all judgement, so no verify.sh check:
+  - A done-criterion test never seen failing (8.3, 8.3a, 8.3b, 8.3c): the STANDARDS line on broken tests is extended. A script cannot tell which test covers which clause.
+  - A named clause with no assertion, or one that could not fail (8.1, 8.2a, 8.3a, 8.3b): existing lines cover the clause; one new line for absence assertions.
+  - A closing verify run that had failed (8.4): one new STANDARDS line.
+  - Player-facing text that the app does not keep (8.2, earlier 3.9c): one new STANDARDS line.
+  - Screens not viewed or not named (8.2a, 8.3a) and an unlogged prototype departure (8.1): STANDARDS already says both; nothing added.
+  - Consent findings from memory (8.1) and an owner check reported short (8.2, 8.4): the first happened once, the second is already a potato-eng rule; nothing added.
+  Sweep of open findings. Fixed here, since a player or the owner could hit them: (a) 8.3a minor: a player who got Plus while an entry with a started ad was open was refused the hint; the ONE_AD check in `hint` now applies only without Plus. (b) 8.3c minor: a failing logo bucket left no trace; `serveLogo` now writes the entry id and the error to the server log (Sentry is going, 9.10). Tests: `ads.int.test.ts` "gives a player who got Plus mid-entry their hint, ad started or not", seen failing before the fix ("That entry has had its ad"); `logo.int.test.ts`, the silent-bucket case now expects the two log lines, seen failing before the fix (none logged).
+  Recorded as a PRD departure (8.4 minor): 9a9a88f (2026-12-15, the owner's git author) removed the Play screens' Globe/Flat switch and zoom buttons, which PRD §3.12 lists; pinch, wheel, double tap and the whole-world button remain. This line comes from the commit, not from a dated owner sign-off, and the PRD text is unchanged; the owner can confirm, or ask for the controls back. bf109cb (an existing listed account becomes admin at its next sign-in) falls under 3.1's role rule and has its own test.
+  Left open, not player-facing: 8.0a's gaps and double count in the secrets check; 8.1's ADS_OFF wording (the client does not show it), its input typing and its SQL-insert test; test-quality minors in 8.2a, 8.3b, 8.3c; the r2 stand-in's repeated key and location. Already carried: receipts and consent to 10.5, the Cloudflare line to 10.1, Sentry to 9.10.
+  AGENTS.md: nothing deleted and no pointer added (the logs show no file searched for repeatedly).
+  4. Limits: no cards proposed, so none to drop. Phase 9 stands at ten cards and its gate. Line counts (`git ls-files` and `wc -l`, as at 7.G): tooling (`scripts/`) 778; product (`src/` and `rooms/`, test files included) 29,964; `e2e/` and `tests/` 7,490.
+  5. Decisions: the above. Added to STANDARDS: three lines, one extended. Added to verify.sh, AGENTS.md, the PRD and the task list: nothing. No screen changed. `pnpm format`; `bash scripts/verify.sh`: the first run failed at lint on a broken scratch script this session had left in `Logs/`; the script is deleted and the whole run was repeated and passed.
 
 # Phase 9: Preview and contests
 

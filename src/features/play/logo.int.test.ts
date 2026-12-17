@@ -143,6 +143,7 @@ describe('serveLogo', () => {
   it('answers 404, not a hang or a throw, when the bucket never answers', async () => {
     const silent = createServer(() => {})
     await new Promise<void>((done) => silent.listen(0, '127.0.0.1', done))
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       const bucket = r2Storage(
         {
@@ -165,7 +166,13 @@ describe('serveLogo', () => {
       expect(await serveLogo(db, { ...deps(null), storage: bucket }, ids[0]!)).toEqual({
         status: 404,
       })
+      // both reads failed, and each left a line in the server log
+      expect(logged.mock.calls.map(([line]) => line)).toEqual([
+        `logo: storage read failed for entry ${ids[0]}`,
+        `logo: storage read failed for entry ${ids[0]}`,
+      ])
     } finally {
+      logged.mockRestore()
       silent.closeAllConnections()
       silent.close()
     }

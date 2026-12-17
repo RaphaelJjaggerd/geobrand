@@ -130,6 +130,16 @@ describe('asking for an ad hint', () => {
     expect((await db.select().from(plays))[0]).toMatchObject({ hintsUsed: 0 })
   })
 
+  it('gives a player who got Plus mid-entry their hint, ad started or not', async () => {
+    const playId = await shown()
+    await askAd(playId)
+    await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
+
+    expect(await hint(db, as('ann', later(5)), { playId, idx: 0 })).toMatchObject({
+      countries: ['Italy'],
+    })
+  })
+
   it('is refused for another player, a date that is not today anywhere and a closed entry', async () => {
     const playId = await shown()
 
