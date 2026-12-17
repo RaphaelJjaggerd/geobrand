@@ -57,7 +57,8 @@ export function Landing({ contests }: { contests: RunningContest[] }) {
                     >
                       {c.partnerName}
                       <span className="block text-sm font-normal">
-                        {c.prize} · {c.city}, {c.countryName} · to {c.lastDay}
+                        {c.prize} · {c.city}, {c.countryName} ·{' '}
+                        <span className="whitespace-nowrap">to {c.lastDay}</span>
                       </span>
                     </a>
                   </li>

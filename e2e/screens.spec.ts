@@ -457,10 +457,22 @@ test('The refunds page', async ({ page }, testInfo) => {
 })
 
 test('The preview: the landing page and the Plus page', async ({ page, browser }, testInfo) => {
+  // its own running contest, so the shot does not depend on rows other specs left behind
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    await db`delete from contests where code = 'SHOTLAND'`
+    await db`insert into contests (code, partner_name, prize, country, city, first_day, last_day,
+      winners_per_day, claim_days, terms)
+      values ('SHOTLAND', 'Java House', 'A coffee voucher for two', 'KE', 'Nairobi',
+      current_date - 1, current_date + 30, 1, 14, 'Entry is free, no purchase.')`
+  } finally {
+    await db.end()
+  }
   await setFlagAsOwner(browser, testInfo, 'Preview', true)
   try {
     await open(page)
     await expect(page.getByRole('button', { name: 'Sign up or sign in' })).toBeVisible()
+    await expect(page.locator('a[href="/contest/SHOTLAND"]')).toBeVisible()
     // screen: /
     await shoot(page, testInfo, 'landing')
 
