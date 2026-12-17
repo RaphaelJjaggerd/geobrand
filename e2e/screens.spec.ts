@@ -211,6 +211,7 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
   // screen: /admin/_panel/analytics
   // screen: /admin/_panel/settings
   // screen: /admin/_panel/audit
+  // screen: /admin/_panel/contests
   for (const [label, shot] of [
     ['Overview', 'admin-overview'],
     ['Entries', 'admin-entries'],
@@ -221,11 +222,43 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
     ['Analytics', 'admin-analytics'],
     ['Settings', 'admin-settings'],
     ['Audit log', 'admin-audit'],
+    ['Contests', 'admin-contests'],
   ] as const) {
     await nav.getByRole('link', { name: label, exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible()
     await shoot(page, testInfo, shot)
   }
+
+  // a contest made through the form, then its partner logo; the code is this project's own,
+  // since phone and web share the database
+  await nav.getByRole('link', { name: 'Contests', exact: true }).click()
+  await page.getByRole('button', { name: 'New contest' }).click()
+  const code = `SHOT${testInfo.project.name}${Date.now() % 100000}`.toUpperCase()
+  await page.getByLabel('Partner name').fill('Java House')
+  await page.getByLabel('Join code').fill(code.toLowerCase())
+  await page.getByLabel('Prize').fill('A coffee voucher for two')
+  await page.getByLabel('City').fill('Nairobi')
+  await page.getByLabel('First day').fill('2030-04-07')
+  await page.getByLabel('Last day').fill('2030-04-01')
+  await page.getByLabel('Terms').fill('Entry is free. Skill decides. Collect within 14 days.')
+  await page.getByRole('button', { name: 'Save contest' }).click()
+  await expect(page.getByRole('alert')).toHaveText('The last day is before the first day')
+  await page.getByLabel('Last day').fill('2030-04-14')
+  await page.getByRole('button', { name: 'Save contest' }).click()
+  const form = page.getByRole('form', { name: `Edit ${code}` })
+  await expect(form).toBeVisible()
+  await form.getByLabel(/^Partner logo/).setInputFiles({
+    name: 'logo.png',
+    mimeType: 'image/png',
+    buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 96, height: 96 } }),
+  })
+  const logo = form.getByRole('img', { name: 'Java House logo' })
+  await expect(logo).toBeVisible()
+  await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(96)
+  await form.getByRole('heading').scrollIntoViewIfNeeded()
+  await shoot(page, testInfo, 'admin-contest-edit')
+  await page.getByRole('button', { name: 'Save contest' }).scrollIntoViewIfNeeded()
+  await shoot(page, testInfo, 'admin-contest-edit-end')
 
   // the Legal pages fieldset is below the top of Settings: scroll to it and shoot it too
   await nav.getByRole('link', { name: 'Settings', exact: true }).click()

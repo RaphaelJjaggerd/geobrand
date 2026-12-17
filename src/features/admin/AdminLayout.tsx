@@ -14,6 +14,7 @@ const sections = [
     { to: '/admin/rounds', label: 'Rounds' },
     { to: '/admin/review', label: 'Review queue' },
     { to: '/admin/rooms', label: 'Rooms' },
+    { to: '/admin/contests', label: 'Contests' },
   ],
   [
     { to: '/admin/payments', label: 'Payments' },

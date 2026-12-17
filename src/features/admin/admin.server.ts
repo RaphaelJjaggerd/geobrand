@@ -6,6 +6,7 @@ import { auditLog, user } from '~/shared/db/schema'
 
 import { analyticsActions } from './analytics.server'
 import { catalogActions } from './catalog.server'
+import { contestActions } from './contests.server'
 import { csvActions } from './csv.server'
 import { logoActions } from './logos.server'
 import { overviewActions } from './overview.server'
@@ -22,6 +23,7 @@ export { audited, requireAdmin, type AdminCaller } from './guard.server'
 export const adminActions = {
   ...analyticsActions,
   ...catalogActions,
+  ...contestActions,
   ...csvActions,
   ...logoActions,
   ...overviewActions,

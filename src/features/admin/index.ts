@@ -24,6 +24,7 @@ export {
   adminPlayer,
   adminPlayerPlus,
   adminRevokePlus,
+  adminContests,
   adminPlayers,
   adminSettings,
 } from './functions'
@@ -32,6 +33,7 @@ export { Rooms as AdminRooms } from './Rooms'
 export { Analytics } from './Analytics'
 export { AuditLog } from './AuditLog'
 export { Categories } from './Categories'
+export { Contests } from './Contests'
 export { Entries } from './Entries'
 export { entriesFilter, paymentsFilter, playerId, playersFilter } from './inputs'
 export { Payments } from './Payments'

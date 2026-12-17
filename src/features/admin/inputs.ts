@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { countryName } from '~/core/countries'
+
 /** Entries per page of the Entries screen. */
 export const ENTRIES_PAGE_SIZE = 50
 
@@ -111,6 +113,30 @@ export const logoUpload = z.object({
     .string()
     .min(1)
     .max(Math.ceil((LOGO_MAX_BYTES * 4) / 3) + 8),
+})
+const line = (max: number) => z.string().trim().min(1).max(max)
+export const contestSave = z.object({
+  /** Absent for a new contest. */
+  id: z.int().positive().optional(),
+  /** The join code. Saved in capitals, so it is unique in any case. */
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{3,20}$/, 'A code is 3 to 20 letters and numbers'),
+  partnerName: line(80),
+  prize: line(500),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine((code) => countryName(code) !== null, 'Not a country code'),
+  city: line(60),
+  firstDay: z.iso.date(),
+  lastDay: z.iso.date(),
+  winnersPerDay: z.union([z.literal(1), z.literal(2)]),
+  claimDays: z.int().min(1).max(365),
+  terms: line(5000),
 })
 export const logoRemove = z.object({ id: z.int().positive() })
 export const logoHidden = z.object({ id: z.int().positive(), hidden: z.boolean() })

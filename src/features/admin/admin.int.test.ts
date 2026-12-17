@@ -10,6 +10,7 @@ import { createDb } from '~/shared/db/client'
 import {
   auditLog,
   categories,
+  contests,
   entitlements,
   entries,
   reports,
@@ -32,7 +33,7 @@ const as = (userId: string, role: string): AdminCaller => ({ userId, role, now }
 
 beforeEach(async () => {
   await db.execute(
-    sql`truncate audit_log, entitlements, settings, entries, categories, rounds, reports restart identity cascade`,
+    sql`truncate audit_log, contests, entitlements, settings, entries, categories, rounds, reports restart identity cascade`,
   )
   await db.execute(sql`delete from "user"`)
   await db.insert(user).values([
@@ -55,6 +56,19 @@ beforeEach(async () => {
     lon: 36.82,
     country: 'Kenya',
     region: 'Nairobi',
+  })
+  // contest 1, for uploadContestLogo
+  await db.insert(contests).values({
+    code: 'FIRST',
+    partnerName: 'Java House',
+    prize: 'A voucher',
+    country: 'KE',
+    city: 'Nairobi',
+    firstDay: '2026-04-01',
+    lastDay: '2026-04-07',
+    winnersPerDay: 1,
+    claimDays: 14,
+    terms: 'Free entry',
   })
   // a Plus given by hand, for revokePlus
   await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
@@ -97,6 +111,23 @@ const samples: Record<string, unknown> = {
   },
   setEntryStatus: { id: 1, status: 'hidden' },
   importEntries: { csv: 'name\n' },
+  saveContest: {
+    code: 'SECOND',
+    partnerName: 'Java House',
+    prize: 'A voucher',
+    country: 'KE',
+    city: 'Nairobi',
+    firstDay: '2026-04-01',
+    lastDay: '2026-04-07',
+    winnersPerDay: 2,
+    claimDays: 14,
+    terms: 'Free entry',
+  },
+  uploadContestLogo: {
+    id: 1,
+    contentType: 'image/png',
+    data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]).toString('base64'),
+  },
   uploadLogo: {
     id: 1,
     contentType: 'image/png',

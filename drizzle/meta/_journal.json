@@ -120,6 +120,13 @@
       "when": 1797104490289,
       "tag": "0016_white_lady_mastermind",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797541731810,
+      "tag": "0017_useful_mister_fear",
+      "breakpoints": true
     }
   ]
 }

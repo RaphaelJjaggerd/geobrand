@@ -31,6 +31,7 @@ import { Route as AdminPanelIndexRouteImport } from './routes/admin/_panel/index
 import { Route as AdminPanelAnalyticsRouteImport } from './routes/admin/_panel/analytics'
 import { Route as AdminPanelAuditRouteImport } from './routes/admin/_panel/audit'
 import { Route as AdminPanelCategoriesRouteImport } from './routes/admin/_panel/categories'
+import { Route as AdminPanelContestsRouteImport } from './routes/admin/_panel/contests'
 import { Route as AdminPanelEntriesRouteImport } from './routes/admin/_panel/entries'
 import { Route as AdminPanelPaymentsRouteImport } from './routes/admin/_panel/payments'
 import { Route as AdminPanelPlayersRouteImport } from './routes/admin/_panel/players'
@@ -40,6 +41,7 @@ import { Route as AdminPanelRoundsRouteImport } from './routes/admin/_panel/roun
 import { Route as AdminPanelSettingsRouteImport } from './routes/admin/_panel/settings'
 import { Route as ApiAdsRewardRouteImport } from './routes/api/ads/reward'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiContestLogoContestIdRouteImport } from './routes/api/contest-logo/$contestId'
 import { Route as ApiLogoEntryIdRouteImport } from './routes/api/logo/$entryId'
 import { Route as ApiPaystackReturnRouteImport } from './routes/api/paystack/return'
 import { Route as ApiPaystackWebhookRouteImport } from './routes/api/paystack/webhook'
@@ -164,6 +166,11 @@ const AdminPanelCategoriesRoute = AdminPanelCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => AdminPanelRoute,
 } as any)
+const AdminPanelContestsRoute = AdminPanelContestsRouteImport.update({
+  id: '/contests',
+  path: '/contests',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
 const AdminPanelEntriesRoute = AdminPanelEntriesRouteImport.update({
   id: '/entries',
   path: '/entries',
@@ -207,6 +214,11 @@ const ApiAdsRewardRoute = ApiAdsRewardRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiContestLogoContestIdRoute = ApiContestLogoContestIdRouteImport.update({
+  id: '/api/contest-logo/$contestId',
+  path: '/api/contest-logo/$contestId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLogoEntryIdRoute = ApiLogoEntryIdRouteImport.update({
@@ -297,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/admin/analytics': typeof AdminPanelAnalyticsRoute
   '/admin/audit': typeof AdminPanelAuditRoute
   '/admin/categories': typeof AdminPanelCategoriesRoute
+  '/admin/contests': typeof AdminPanelContestsRoute
   '/admin/entries': typeof AdminPanelEntriesRoute
   '/admin/payments': typeof AdminPanelPaymentsRoute
   '/admin/players': typeof AdminPanelPlayersRoute
@@ -306,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/ads/reward': typeof ApiAdsRewardRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/contest-logo/$contestId': typeof ApiContestLogoContestIdRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/paystack/return': typeof ApiPaystackReturnRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
@@ -342,6 +356,7 @@ export interface FileRoutesByTo {
   '/admin/analytics': typeof AdminPanelAnalyticsRoute
   '/admin/audit': typeof AdminPanelAuditRoute
   '/admin/categories': typeof AdminPanelCategoriesRoute
+  '/admin/contests': typeof AdminPanelContestsRoute
   '/admin/entries': typeof AdminPanelEntriesRoute
   '/admin/payments': typeof AdminPanelPaymentsRoute
   '/admin/players': typeof AdminPanelPlayersRoute
@@ -351,6 +366,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminPanelSettingsRoute
   '/api/ads/reward': typeof ApiAdsRewardRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/contest-logo/$contestId': typeof ApiContestLogoContestIdRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/paystack/return': typeof ApiPaystackReturnRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
@@ -389,6 +405,7 @@ export interface FileRoutesById {
   '/admin/_panel/analytics': typeof AdminPanelAnalyticsRoute
   '/admin/_panel/audit': typeof AdminPanelAuditRoute
   '/admin/_panel/categories': typeof AdminPanelCategoriesRoute
+  '/admin/_panel/contests': typeof AdminPanelContestsRoute
   '/admin/_panel/entries': typeof AdminPanelEntriesRoute
   '/admin/_panel/payments': typeof AdminPanelPaymentsRoute
   '/admin/_panel/players': typeof AdminPanelPlayersRoute
@@ -398,6 +415,7 @@ export interface FileRoutesById {
   '/admin/_panel/settings': typeof AdminPanelSettingsRoute
   '/api/ads/reward': typeof ApiAdsRewardRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/contest-logo/$contestId': typeof ApiContestLogoContestIdRoute
   '/api/logo/$entryId': typeof ApiLogoEntryIdRoute
   '/api/paystack/return': typeof ApiPaystackReturnRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
@@ -437,6 +455,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/categories'
+    | '/admin/contests'
     | '/admin/entries'
     | '/admin/payments'
     | '/admin/players'
@@ -446,6 +465,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/api/ads/reward'
     | '/api/auth/$'
+    | '/api/contest-logo/$contestId'
     | '/api/logo/$entryId'
     | '/api/paystack/return'
     | '/api/paystack/webhook'
@@ -482,6 +502,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/categories'
+    | '/admin/contests'
     | '/admin/entries'
     | '/admin/payments'
     | '/admin/players'
@@ -491,6 +512,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/api/ads/reward'
     | '/api/auth/$'
+    | '/api/contest-logo/$contestId'
     | '/api/logo/$entryId'
     | '/api/paystack/return'
     | '/api/paystack/webhook'
@@ -528,6 +550,7 @@ export interface FileRouteTypes {
     | '/admin/_panel/analytics'
     | '/admin/_panel/audit'
     | '/admin/_panel/categories'
+    | '/admin/_panel/contests'
     | '/admin/_panel/entries'
     | '/admin/_panel/payments'
     | '/admin/_panel/players'
@@ -537,6 +560,7 @@ export interface FileRouteTypes {
     | '/admin/_panel/settings'
     | '/api/ads/reward'
     | '/api/auth/$'
+    | '/api/contest-logo/$contestId'
     | '/api/logo/$entryId'
     | '/api/paystack/return'
     | '/api/paystack/webhook'
@@ -572,6 +596,7 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAdsRewardRoute: typeof ApiAdsRewardRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiContestLogoContestIdRoute: typeof ApiContestLogoContestIdRoute
   ApiLogoEntryIdRoute: typeof ApiLogoEntryIdRoute
   ApiPaystackReturnRoute: typeof ApiPaystackReturnRoute
   ApiPaystackWebhookRoute: typeof ApiPaystackWebhookRoute
@@ -741,6 +766,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPanelCategoriesRouteImport
       parentRoute: typeof AdminPanelRoute
     }
+    '/admin/_panel/contests': {
+      id: '/admin/_panel/contests'
+      path: '/contests'
+      fullPath: '/admin/contests'
+      preLoaderRoute: typeof AdminPanelContestsRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
     '/admin/_panel/entries': {
       id: '/admin/_panel/entries'
       path: '/entries'
@@ -802,6 +834,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/contest-logo/$contestId': {
+      id: '/api/contest-logo/$contestId'
+      path: '/api/contest-logo/$contestId'
+      fullPath: '/api/contest-logo/$contestId'
+      preLoaderRoute: typeof ApiContestLogoContestIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/logo/$entryId': {
@@ -914,6 +953,7 @@ interface AdminPanelRouteChildren {
   AdminPanelAnalyticsRoute: typeof AdminPanelAnalyticsRoute
   AdminPanelAuditRoute: typeof AdminPanelAuditRoute
   AdminPanelCategoriesRoute: typeof AdminPanelCategoriesRoute
+  AdminPanelContestsRoute: typeof AdminPanelContestsRoute
   AdminPanelEntriesRoute: typeof AdminPanelEntriesRoute
   AdminPanelPaymentsRoute: typeof AdminPanelPaymentsRoute
   AdminPanelPlayersRoute: typeof AdminPanelPlayersRoute
@@ -930,6 +970,7 @@ const AdminPanelRouteChildren: AdminPanelRouteChildren = {
   AdminPanelAnalyticsRoute: AdminPanelAnalyticsRoute,
   AdminPanelAuditRoute: AdminPanelAuditRoute,
   AdminPanelCategoriesRoute: AdminPanelCategoriesRoute,
+  AdminPanelContestsRoute: AdminPanelContestsRoute,
   AdminPanelEntriesRoute: AdminPanelEntriesRoute,
   AdminPanelPaymentsRoute: AdminPanelPaymentsRoute,
   AdminPanelPlayersRoute: AdminPanelPlayersRoute,
@@ -965,6 +1006,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiAdsRewardRoute: ApiAdsRewardRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiContestLogoContestIdRoute: ApiContestLogoContestIdRoute,
   ApiLogoEntryIdRoute: ApiLogoEntryIdRoute,
   ApiPaystackReturnRoute: ApiPaystackReturnRoute,
   ApiPaystackWebhookRoute: ApiPaystackWebhookRoute,

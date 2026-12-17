@@ -18,6 +18,15 @@ const SIGNATURES: Record<string, (b: Uint8Array) => boolean> = {
     [0x57, 0x45, 0x42, 0x50].every((v, i) => b[8 + i] === v),
 }
 
+/** The uploaded file's bytes and the extension to store it under; refuses a wrong file. */
+export function readLogo(contentType: string, data: string) {
+  const bytes = new Uint8Array(Buffer.from(data, 'base64'))
+  if (bytes.length === 0 || bytes.length > LOGO_MAX_BYTES)
+    throw new Error(`A logo must be at most ${LOGO_MAX_BYTES / 1000} KB`)
+  if (!SIGNATURES[contentType]!(bytes)) throw new Error(`That file is not a ${contentType}`)
+  return { bytes, extension: extensionOf(contentType)! }
+}
+
 // what the audit log keeps of a logo change
 const logoState = async (db: Db, id: number) => {
   const [row] = await db
@@ -49,12 +58,9 @@ export const logoActions = {
   ) {
     requireAdmin(caller)
     const { id, contentType, data } = logoUpload.parse(input)
-    const bytes = new Uint8Array(Buffer.from(data, 'base64'))
-    if (bytes.length === 0 || bytes.length > LOGO_MAX_BYTES)
-      throw new Error(`A logo must be at most ${LOGO_MAX_BYTES / 1000} KB`)
-    if (!SIGNATURES[contentType]!(bytes)) throw new Error(`That file is not a ${contentType}`)
+    const { bytes, extension } = readLogo(contentType, data)
 
-    const key = `logo-${id}-${randomUUID()}.${extensionOf(contentType)}`
+    const key = `logo-${id}-${randomUUID()}.${extension}`
     const old: { key: string | null } = { key: null }
     await brand(db, id)
     await store.put(key, { bytes, contentType })
