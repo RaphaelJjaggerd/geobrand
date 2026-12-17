@@ -2,6 +2,7 @@
 import { date, integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core'
 
 import { createdAt, id } from '../../shared/db/columns.ts'
+import { user } from '../../shared/db/schema.ts'
 
 /** A partner's prize competition on the daily round. `code` is the join code, in capitals. */
 export const contests = pgTable(
@@ -23,4 +24,23 @@ export const contests = pgTable(
     createdAt: createdAt(),
   },
   (table) => [uniqueIndex('contests_code_idx').on(table.code)],
+)
+
+/**
+ * A player's membership of a contest (PRD §3.15): one per person per contest. `joinedAt` is
+ * when a play started counting. A membership goes with its contest or its account.
+ */
+export const contestMembers = pgTable(
+  'contest_members',
+  {
+    id: id(),
+    contestId: integer('contest_id')
+      .notNull()
+      .references(() => contests.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    joinedAt: createdAt(),
+  },
+  (table) => [uniqueIndex('contest_members_one_idx').on(table.contestId, table.userId)],
 )

@@ -1,0 +1,112 @@
+// The public contest page (PRD §3.15): partner, logo, prize, dates, terms, claim window, Join,
+// the share link and its QR code.
+import { getRouteApi } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+
+import { ensureGuest, SignInSheet, useAccount } from '~/features/account'
+import { Button } from '~/shared/ui/Button'
+import { Panel } from '~/shared/ui/Panel'
+
+import { contestPage, joinContest } from './functions'
+import { Qr } from './Qr'
+
+const route = getRouteApi('/contest/$code')
+
+type Page = Awaited<ReturnType<typeof contestPage>>
+
+export function ContestPage() {
+  const { code } = route.useParams()
+  const [page, setPage] = useState<Page | undefined>()
+  const [account] = useAccount()
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    contestPage({ data: { code } })
+      .then(setPage)
+      .catch((failure) => {
+        console.error(failure)
+        setPage(null)
+      })
+  }, [code])
+
+  const join = async () => {
+    if (!account) {
+      await ensureGuest()
+      return setAsking(true)
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await joinContest({ data: { code } })
+      setPage(await contestPage({ data: { code } }))
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'That did not work. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const link = typeof window === 'undefined' ? '' : window.location.href
+
+  return (
+    <div className="h-dvh overflow-y-auto bg-lime">
+      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3.5 p-4 pt-[calc(16px+env(safe-area-inset-top))]">
+        {page === undefined ? (
+          <p>Loading…</p>
+        ) : page === null ? (
+          <Panel className="p-4">
+            <h1 className="text-2xl font-extrabold">No contest here</h1>
+            <p>There is no contest with that code.</p>
+          </Panel>
+        ) : (
+          <>
+            <div className="flex items-center gap-3">
+              {page.hasLogo && (
+                <img
+                  src={`/api/contest-logo/${page.id}`}
+                  alt={`${page.partnerName} logo`}
+                  className="h-16 w-16 rounded-xl border-3 border-ink bg-paper object-contain"
+                />
+              )}
+              <h1 className="text-3xl font-extrabold tracking-tight">{page.partnerName}</h1>
+            </div>
+            <Panel className="flex flex-col gap-2 p-4">
+              <p className="text-xl font-bold">Prize: {page.prize}</p>
+              <p>
+                {page.firstDay} to {page.lastDay} · {page.city}, {page.countryName}
+              </p>
+              <p>
+                {page.winnersPerDay === 1 ? '1 winner' : '2 winners'} a day · collect within{' '}
+                {page.claimDays} days
+              </p>
+              <p>Join code: {page.code}</p>
+            </Panel>
+            <Panel className="flex flex-col gap-2 p-4">
+              {page.member ? (
+                <p className="text-lg font-bold">You are in this contest</p>
+              ) : page.ended ? (
+                <p className="text-lg font-bold">This contest has ended</p>
+              ) : (
+                <Button look="primary" onClick={() => void join()} disabled={busy}>
+                  Join
+                </Button>
+              )}
+              {error && <p role="alert">{error}</p>}
+            </Panel>
+            <Panel className="flex flex-col items-center gap-2 p-4">
+              <Qr text={link} label={`QR code for the ${page.partnerName} contest page`} />
+              <p className="break-all text-sm">{link}</p>
+            </Panel>
+            <Panel className="p-4">
+              <h2 className="text-lg font-bold">Terms</h2>
+              <p className="whitespace-pre-line">{page.terms}</p>
+            </Panel>
+          </>
+        )}
+      </div>
+      <SignInSheet reason={asking ? 'account' : null} onClose={() => setAsking(false)} />
+    </div>
+  )
+}

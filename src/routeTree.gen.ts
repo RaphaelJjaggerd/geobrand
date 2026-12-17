@@ -25,6 +25,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminPanelRouteImport } from './routes/admin/_panel'
 import { Route as AdminSignInRouteImport } from './routes/admin/sign-in'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ContestCodeRouteImport } from './routes/contest/$code'
 import { Route as DevGlobeRouteImport } from './routes/dev/globe'
 import { Route as DevUiRouteImport } from './routes/dev/ui'
 import { Route as AdminPanelIndexRouteImport } from './routes/admin/_panel/index'
@@ -134,6 +135,11 @@ const AdminSignInRoute = AdminSignInRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContestCodeRoute = ContestCodeRouteImport.update({
+  id: '/contest/$code',
+  path: '/contest/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevGlobeRoute = DevGlobeRouteImport.update({
@@ -304,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminPanelRouteWithChildren
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
+  '/contest/$code': typeof ContestCodeRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
   '/admin/analytics': typeof AdminPanelAnalyticsRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
+  '/contest/$code': typeof ContestCodeRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
   '/admin/analytics': typeof AdminPanelAnalyticsRoute
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/admin/_panel': typeof AdminPanelRouteWithChildren
   '/admin/sign-in': typeof AdminSignInRoute
   '/api/health': typeof ApiHealthRoute
+  '/contest/$code': typeof ContestCodeRoute
   '/dev/globe': typeof DevGlobeRoute
   '/dev/ui': typeof DevUiRoute
   '/admin/_panel/analytics': typeof AdminPanelAnalyticsRoute
@@ -450,6 +459,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/sign-in'
     | '/api/health'
+    | '/contest/$code'
     | '/dev/globe'
     | '/dev/ui'
     | '/admin/analytics'
@@ -497,6 +507,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/sign-in'
     | '/api/health'
+    | '/contest/$code'
     | '/dev/globe'
     | '/dev/ui'
     | '/admin/analytics'
@@ -545,6 +556,7 @@ export interface FileRouteTypes {
     | '/admin/_panel'
     | '/admin/sign-in'
     | '/api/health'
+    | '/contest/$code'
     | '/dev/globe'
     | '/dev/ui'
     | '/admin/_panel/analytics'
@@ -594,6 +606,7 @@ export interface RootRouteChildren {
   AdminPanelRoute: typeof AdminPanelRouteWithChildren
   AdminSignInRoute: typeof AdminSignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ContestCodeRoute: typeof ContestCodeRoute
   ApiAdsRewardRoute: typeof ApiAdsRewardRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiContestLogoContestIdRoute: typeof ApiContestLogoContestIdRoute
@@ -722,6 +735,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contest/$code': {
+      id: '/contest/$code'
+      path: '/contest/$code'
+      fullPath: '/contest/$code'
+      preLoaderRoute: typeof ContestCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dev/globe': {
@@ -1004,6 +1024,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminPanelRoute: AdminPanelRouteWithChildren,
   AdminSignInRoute: AdminSignInRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ContestCodeRoute: ContestCodeRoute,
   ApiAdsRewardRoute: ApiAdsRewardRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiContestLogoContestIdRoute: ApiContestLogoContestIdRoute,

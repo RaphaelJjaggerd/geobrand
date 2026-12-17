@@ -471,3 +471,20 @@ test('The preview: the landing page and the Plus page', async ({ page, browser }
     await setFlagAsOwner(browser, testInfo, 'Preview', false)
   }
 })
+
+test('A contest page', async ({ page }, testInfo) => {
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    await db`delete from contests where code = 'SHOTJOIN'`
+    await db`insert into contests (code, partner_name, prize, country, city, first_day, last_day,
+      winners_per_day, claim_days, terms)
+      values ('SHOTJOIN', 'Java House', 'A coffee voucher for two', 'KE', 'Nairobi',
+      current_date - 1, current_date + 30, 2, 14, 'Entry is free, no purchase. Skill decides.')`
+  } finally {
+    await db.end()
+  }
+  await page.goto('/contest/SHOTJOIN')
+  await expect(page.getByRole('button', { name: 'Join', exact: true })).toBeVisible()
+  // screen: /contest/$code
+  await shoot(page, testInfo, 'contest')
+})

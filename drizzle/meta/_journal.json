@@ -127,6 +127,13 @@
       "when": 1797541731810,
       "tag": "0017_useful_mister_fear",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797543883512,
+      "tag": "0018_yummy_squirrel_girl",
+      "breakpoints": true
     }
   ]
 }
