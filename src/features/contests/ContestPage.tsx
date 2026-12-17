@@ -102,7 +102,11 @@ export function ContestPage() {
                   {page.ended ? 'Final day' : 'Today'}'s board · {page.board.date}
                 </h2>
                 {page.board.top.length === 0 && !page.board.own ? (
-                  <p>No one has finished today's round yet.</p>
+                  <p>
+                    {page.ended
+                      ? 'No one finished that day.'
+                      : "No one has finished today's round yet."}
+                  </p>
                 ) : (
                   <ol aria-label="Contest board" className="flex flex-col gap-1">
                     {[...page.board.top, ...(page.board.own ? [page.board.own] : [])].map((r) => (

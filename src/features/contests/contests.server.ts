@@ -167,7 +167,7 @@ export async function contestBoard(
         isNotNull(plays.finishedAt),
         gte(plays.startedAt, contestMembers.joinedAt),
         isNull(contestMembers.disqualifiedAt),
-        eq(user.isAnonymous, false),
+        sql`coalesce(${user.isAnonymous}, false) = false`,
         notBanned(now),
       ),
     )

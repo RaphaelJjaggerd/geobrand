@@ -492,11 +492,37 @@ test('A contest page', async ({ page }, testInfo) => {
       winners_per_day, claim_days, terms)
       values ('SHOTJOIN', 'Java House', 'A coffee voucher for two', 'KE', 'Nairobi',
       current_date - 1, current_date + 30, 2, 14, 'Entry is free, no purchase. Skill decides.')`
+    // three members with a finished daily play today, so the shot shows a filled board
+    const [contest] = await db`select id from contests where code = 'SHOTJOIN'`
+    const [round] = await db`select id, entry_ids from rounds
+      where date = (now() at time zone 'Africa/Nairobi')::date`
+    await db`delete from "user" where id like 'shotboard-%'`
+    const players = [
+      ['shotboard-1', 'Amina', 1480],
+      ['shotboard-2', 'Wanjiru the Quick', 1210],
+      ['shotboard-3', 'Otieno', 830],
+    ] as const
+    for (const [id, nick, total] of players) {
+      await db`insert into "user" (id, name, nickname, email, email_verified)
+        values (${id}, ${nick}, ${nick}, ${id + '@example.com'}, true)`
+      await db`insert into contest_members (contest_id, user_id, created_at)
+        values (${contest!.id}, ${id}, now() - interval '2 days')`
+      const [play] = await db`insert into plays (user_id, round_id, mode, started_at, finished_at,
+        total, client_date)
+        values (${id}, ${round!.id}, 'daily', now() - interval '1 minute', now(), ${total},
+        (now() at time zone 'Africa/Nairobi')::date) returning id`
+      await db`insert into guesses (play_id, user_id, entry_id, idx, shown_at, guessed_at, points,
+        hinted)
+        values (${play!.id}, ${id}, ${round!.entry_ids[0]}, 0, now(), now(), ${total}, false)`
+    }
   } finally {
     await db.end()
   }
   await page.goto('/contest/SHOTJOIN')
   await expect(page.getByRole('button', { name: 'Join', exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Contest board' }).getByRole('listitem')).toHaveCount(
+    3,
+  )
   // screen: /contest/$code
   await shoot(page, testInfo, 'contest')
 })
