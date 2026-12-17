@@ -2,7 +2,7 @@
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { contestPage, joinContest } from '~/features/contests/contests.server'
+import { contestPage, joinContest, runningContests } from '~/features/contests/contests.server'
 import { createDb } from '~/shared/db/client'
 import { contestMembers, contests, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
@@ -97,6 +97,26 @@ describe('joining a contest', () => {
 
   it('refuses a code with no contest', async () => {
     await expect(join('ann', 'KE', now, 'NOPE')).rejects.toThrow('no contest')
+  })
+})
+
+describe('the running contests', () => {
+  it('lists a contest until its last day has ended, and not after', async () => {
+    expect((await runningContests(db, now)).map((c) => c.code)).toEqual(['JAVA24'])
+    expect(await runningContests(db, new Date('2026-04-09T00:00:00Z'))).toEqual([])
+  })
+
+  it('names the partner, prize, place and last day', async () => {
+    expect(await runningContests(db, now)).toEqual([
+      {
+        code: 'JAVA24',
+        partnerName: 'Java House',
+        prize: 'A coffee voucher',
+        city: 'Nairobi',
+        countryName: 'Kenya',
+        lastDay: '2026-04-07',
+      },
+    ])
   })
 })
 

@@ -36,6 +36,21 @@ const memberOf = async (db: Db, contestId: number, userId: string) =>
 // ended when its last day is past everywhere.
 const ended = (lastDay: string, now: Date) => isPastEverywhere(lastDay, now)
 
+/** The contests whose last day has not ended, soonest ending first: what the landing page lists. */
+export async function runningContests(db: Db, now: Date) {
+  const rows = await db.select().from(contests).orderBy(contests.lastDay, contests.id)
+  return rows
+    .filter((row) => !ended(row.lastDay, now))
+    .map((row) => ({
+      code: row.code,
+      partnerName: row.partnerName,
+      prize: row.prize,
+      city: row.city,
+      countryName: countryName(row.country) ?? row.country,
+      lastDay: row.lastDay,
+    }))
+}
+
 /** What anyone may read about a contest, and whether the asker is in it. Null for no such code. */
 export async function contestPage(db: Db, who: Who, code: string, now: Date) {
   const row = await byCode(db, code)

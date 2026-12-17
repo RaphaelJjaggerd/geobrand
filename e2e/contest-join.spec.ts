@@ -35,7 +35,7 @@ test('a player opens the link, signs in, joins, and is shown as a member; the QR
   await expect(page.getByText('Entry is free. Skill decides.')).toBeVisible()
 
   // the QR code's squares are those of a code made for this page's address
-  const url = page.url()
+  const url = new URL(page.url()).origin + `/contest/${code}`
   const expected = qrcode(0, 'M')
   expected.addData(url)
   expected.make()
@@ -52,7 +52,6 @@ test('a player opens the link, signs in, joins, and is shown as a member; the QR
   // a guest who taps Join is asked to sign in
   await page.getByRole('button', { name: 'Join', exact: true }).click()
   await expect(sheet(page)).toBeVisible()
-  // the sheet's link comes back to the contest page, not the home page
   const email = 'contest-player@example.com'
   await sheet(page).getByLabel('Email').fill(email)
   await sheet(page).getByRole('button', { name: 'Send me a sign-in link' }).click()

@@ -1,5 +1,5 @@
 // What a visitor without an account sees at `/` during the preview (PRD §3.15): what the game
-// is and the way to sign up. The running contests join it with card 9.4.
+// is and the way to sign up. The running contests are listed under it.
 import { useState } from 'react'
 
 import { SignInSheet } from '~/features/account'
@@ -9,7 +9,16 @@ import { APP_NAME } from '~/shared/ui/app-name'
 import { Button } from '~/shared/ui/Button'
 import { Globe } from '~/shared/ui/Globe'
 
-export function Landing() {
+export type RunningContest = {
+  code: string
+  partnerName: string
+  prize: string
+  city: string
+  countryName: string
+  lastDay: string
+}
+
+export function Landing({ contests }: { contests: RunningContest[] }) {
   const [signingUp, setSigningUp] = useState(false)
 
   return (
@@ -36,6 +45,26 @@ export function Landing() {
           <Button look="primary" onClick={() => setSigningUp(true)}>
             Sign up or sign in
           </Button>
+          {contests.length > 0 && (
+            <section aria-label="Running contests" className="flex flex-col gap-2">
+              <h2 className="text-lg font-extrabold">Running contests</h2>
+              <ul className="flex flex-col gap-2">
+                {contests.map((c) => (
+                  <li key={c.code}>
+                    <a
+                      href={`/contest/${c.code}`}
+                      className="block rounded-xl border-3 border-ink px-3 py-2 font-bold"
+                    >
+                      {c.partnerName}
+                      <span className="block text-sm font-normal">
+                        {c.prize} · {c.city}, {c.countryName} · to {c.lastDay}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <Footer logoDev={false} />
         </div>
       </div>

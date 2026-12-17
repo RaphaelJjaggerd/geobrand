@@ -17,6 +17,10 @@ export const contestPage = createServerFn({ method: 'GET' })
     contests.contestPage(db(), await caller().catch(() => null), data.code, now()),
   )
 
+export const runningContests = createServerFn({ method: 'GET' }).handler(async () =>
+  contests.runningContests(db(), now()),
+)
+
 export const joinContest = createServerFn({ method: 'POST' })
   .validator(codeInput)
   .handler(async ({ data }) =>

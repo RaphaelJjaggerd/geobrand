@@ -48,7 +48,8 @@ export function ContestPage() {
     }
   }
 
-  const link = typeof window === 'undefined' ? '' : window.location.href
+  const link =
+    typeof window === 'undefined' ? '' : `${window.location.origin}/contest/${page?.code ?? code}`
 
   return (
     <div className="h-dvh overflow-y-auto bg-lime">
