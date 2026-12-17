@@ -78,7 +78,7 @@ Each is checked by a test or by the owner.
 | D7 | Email | Resend from M4. In development every auth email (magic link, verification, password reset) is printed to the server console | Brief Q4 |
 | D8 | Payments | Stripe (cards worldwide) and Paystack (M-Pesa and African cards) | Spec |
 | D9 | Styling | Tailwind v4; the Sticker map tokens come from the prototype's stylesheet | Spec + D2 |
-| D10 | Errors | Sentry from M1; with no DSN set it does nothing | Spec |
+| D10 | Errors | No Sentry (owner, 2026-12-17; it was wired in M1 with no DSN and is removed in 9.10). Errors go to the server log; uptime checks watch health and the rooms service | Spec, owner 2026-12-17 |
 | D11 | Hosting | Not decided here; OQ6 (§9.3) answered it: Dokploy on one European VPS. Local: Postgres and the rooms service in Docker Compose, the app with `pnpm dev`. A production Dockerfile in M1. All host, Cloudflare and backup work in M8 | Brief |
 | D12 | Layout | Feature first. Game rules in core with no framework imports. Each feature owns its UI, server functions and schema | Spec |
 | D13 | Globe | The prototype's geometry and map view become one typed, framework-free module plus a small React wrapper. Ported, not redesigned | Brief |
@@ -95,6 +95,7 @@ Each is checked by a test or by the owner.
 | D24 | Logos at launch | Brands show a logo from launch: the owner's upload first, else logo.dev looked up by the brand's website domain, else the initials. Athletes show initials, never photos (owner confirmed). The browser only ever gets a logo address on our own server, never the domain | OQ2 (owner: "logos at launch, whichever way possible") |
 | D25 | Prices | Every price the plans page shows and checkout charges is an admin setting, one value per plan and currency, read by both | OQ17 (owner) |
 | D26 | M-Pesa | M-Pesa passes are offered only to players in Kenya, priced in KES in settings. Parked until after launch (owner, 2026-12-12; §8) | OQ11 (owner) |
+| D27 | Preview and contests | Before launch the site runs as a Preview (an account to play, nothing sold, days not numbered); partners' Contests run on the daily round with winners every day (§3.15) | Brief, 2026-12-16 and 17 |
 
 ---
 
@@ -450,6 +451,24 @@ by the named task and proven by the named test.
 
 ---
 
+### 3.15 Preview and contests
+
+Settled in the brief on 2026-12-16 and 17. Terms: Contest, Partner, Preview (glossary).
+
+| Rule | Choice |
+|---|---|
+| Preview | A `preview` setting (Admin Settings, audited), on until launch. While on: every play needs an account, and a guest sees a landing page (sign up, the running contests); Plus checkout and ads are off; a day before the Round 1 date shows "Preview" instead of a number and is not in the archive. Turning it off at launch brings guest play back. Preview plays, scores and contest results are kept |
+| Contest | Made by the admin: partner name and logo (an upload through the storage interface), prize text, country and a city label, first and last day, winners per day (1 or 2), claim window in days (14 by default), terms text, a unique join code. Saved in Postgres. Not a room: rooms stay live, small and in memory (§3.8) |
+| Joining | By the contest page's link, its code or its QR code (drawn in the browser). Needs a signed-in, not banned account with a verified email, and a connection in the contest's country (the IP-country interface). One membership per person per contest; any number of contests; only while the contest has not ended |
+| Contest day | The contest country's local date (a country with several zones uses its capital's). A day's board holds the members' daily-round plays of that date, counting a play only if it started after the player joined. An entry that used a hint beyond the one free hint counts 0 on the board; the daily score is unchanged. Equal totals go to the earlier finish. Disqualified players are left off |
+| Winners | When a contest day has ended in its country, a job settles the top N (winners per day), skipping disqualified players and anyone who has already won this contest. A settled day does not change, except that disqualifying a settled winner passes the place to the next in line. A re-run settles nothing twice |
+| Prize | The admin enters a voucher code or instruction per winner; only that winner sees it, on the contest page, and it is emailed to them; the claim window is in the terms; an unclaimed prize is not passed on |
+| Disqualify | Admin, per contest, with a reason; audited |
+| Player views | The daily result screen shows the player's place in each contest they are in; a Contests page lists their contests and the open ones in their country, each with today's board; a contest member is warned before a hint that will count 0 ("this entry won't count in <contest>") |
+| Ban note | A ban carries a short reason only the admin sees |
+| Partner | No login. The contest page, its link and QR code are public; the owner sends the partner the results |
+| Legal | Entry free, no purchase, skill decides; short terms on each contest page (dates, prize, winners per day, country, how and by when to collect). The owner checks the terms with a lawyer in Kenya before the first prize (10.4) |
+
 ## 4. Layout
 
 ```
@@ -666,7 +685,7 @@ the log. Human-only steps are preconditions.
 | 7.6 | Admin Rooms (live rooms and close, through the signed calls to the service) and the nightly close step | §3.8, §3.9, §3.10 | Integration: closing a room disconnects its players |
 | 7.G | Phase 7 gate | | Gate steps logged |
 
-### Phase 8: M8 ads and launch
+### Phase 8: M8 ads and deploy
 
 | # | Task | Read | Done when |
 |---|---|---|---|
@@ -678,11 +697,34 @@ the log. Human-only steps are preconditions.
 | 8.3b | Admin Rooms names the current host after a hand-on; a failed join over the network says the connection was lost | §3.8, §3.9 | Integration: after a hand-on the Admin Rooms read returns the new host. Runtime: the closed-by-admin text is unchanged |
 | 8.3c | R2 storage: request timeout, pinned stand-in image, one config place | §2 D22, §3.13 | Integration: a bucket that never answers fails a read within the timeout and `/api/logo` answers |
 | 8.4 | Host and deploy: the services on the chosen host (OQ6), migrations on deploy; load the content tables (`entries`, `categories`, `rounds`, `settings`) from a dump of the owner's local database, replacing what is there | §3.13, §3.9, §9 | Launch is Round 1 (OQ14): a Round 1 date on the Admin Settings screen (audited) that the round numbers count from; the owner sets it to the launch day in production at 8.7. Precondition (human): host account and server (the Google, webhook and Resend items moved to 8.7 by the owner). Runtime: health answers on the public URL; the production entry count and one spot-checked edited entry match local. Integration: a saved Round 1 date numbers that day's round 1 |
-| 8.4b | Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface | §3.13, §3.9, §9 | Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Precondition (human): one restore tested and signed off |
-| 8.5 | Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface | §3.13 | Precondition (human): domain and Cloudflare account. Runtime: response headers show the cache rules; the IP-country interface reads the header |
-| 8.6 | Monitoring: Sentry in production, uptime checks on health and the rooms service | §3.13 | Precondition (human): Sentry project and uptime account. Runtime: a test error reaches Sentry |
-| 8.7 | Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe, Paystack and Resend (deferred from 4.9, 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6), and a magic link email sent through Resend arrives; then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, social sign-in decided and live (OQ18: Clerk or Better Auth; with Better Auth, the Google OAuth keys and, if the facebook flag is on, the Facebook app keys set in production and a real sign-in with each checked; deferred from 4.1a and 4.1c by the owner on 2026-12-11), an R2 bucket and keys set in production and one logo upload served from it (deferred from 8.3 by the owner on 2026-12-13), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, 20 people first | §9 | Precondition (human): each item signed off by the owner (S9) |
 | 8.G | Phase 8 gate | | Gate steps logged |
+
+### Phase 9: Preview and contests
+
+| # | Task | Read | Done when |
+|---|---|---|---|
+| 9.1 | Preview mode: the `preview` setting; while on, playing needs an account, a guest gets the landing page, Plus checkout and ads are off | §3.15, §3.9, §3.7 | Integration: preview on, a guest's `startRound` and a checkout are refused and a signed-in player's round starts; preview off, a guest plays; the change is audited. Runtime (end-to-end): a guest on `/` sees the landing page and the sign-up, and after signing in plays today's round |
+| 9.2 | Preview days: a day before the Round 1 date reads "Preview" instead of a number and is not in the archive; its plays are kept | §3.15, §3.10 | Integration: with the Round 1 date ahead, today's round has no number and the archive lists no Preview day; moving the date back numbers it and lists it. Runtime: the result screen shows "Preview" |
+| 9.3 | Contests in Admin: the contest data, an Admin Contests screen to create, edit and list them (audited), the partner logo through the storage interface | §3.15, §3.9, §3.3 | Integration: a saved contest reads back; a last day before the first, winners per day other than 1 or 2, or a used code is refused; saves are in the audit log. Runtime: the screen at both viewports, screenshots named |
+| 9.4 | The contest page and joining: a public page by code (partner, logo, prize, dates, terms, claim window), Join with its rules, the share link and the QR code | §3.15, §3.6 | Integration: an unverified, banned or other-country player is refused with a reason; a second join changes nothing; an ended contest refuses. Runtime (end-to-end): a player opens the link, joins, and the page shows them as a member; the QR code encodes the page's URL |
+| 9.5 | The contest day board on the contest page | §3.15, §3.4 | Integration: a play started before joining is left off; an entry with an extra hint counts 0 while the daily score is unchanged; equal totals go to the earlier finish; a disqualified player is left off; the day follows the contest country's midnight. Runtime: the page shows today's board |
+| 9.6 | Player views: places on the result screen, the Contests page, the warning before a hint that counts 0 | §3.15, §3.12 | Runtime (end-to-end): after the daily round the result screen shows the player's place in their contest; the Contests page lists it and an open one in their country; a member asking for a second hint sees the warning first. Screenshots at both viewports named |
+| 9.7 | Settling winners and disqualifying: the job after a contest day ends, the days and winners on the Admin contest screen, disqualify with a reason | §3.15, §3.10, §3.9 | Integration (test clock): after the country's midnight the top N are settled, a previous winner of the contest is skipped, a re-run settles nothing twice; disqualifying a settled winner (audited, with the reason) passes the place to the next in line |
+| 9.8 | Prizes: the admin enters a voucher or instruction per winner; the winner sees it on the contest page and gets it by email | §3.15, §2 D7 | Integration (mailer stubbed): saving a voucher sends one email to that winner; no other player's read of the contest contains it. Runtime (end-to-end): the winner sees the voucher and the claim window on the contest page |
+| 9.9 | A reason on bans, seen only by the admin | §3.15, §3.6 | Integration: a ban saved with a reason returns it in the Admin player read and in no player-facing read |
+| 9.10 | Remove Sentry (owner, 2026-12-17): the package, its setup on server and client, its settings, and its line in the privacy draft | §2 D10, §3.12 | `verify.sh` passes with no Sentry package or import left (a search of `src` and `package.json` finds none); the privacy draft names no error-report service. Runtime: the app boots and an error still reaches the server log |
+| 9.G | Phase 9 gate | | Gate steps logged |
+
+### Phase 10: Edge, preview opening and launch
+
+| # | Task | Read | Done when |
+|---|---|---|---|
+| 10.1 | Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface | §3.13 | Precondition (human): domain and Cloudflare account. Runtime: response headers show the cache rules; the IP-country interface reads the header |
+| 10.2 | Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface | §3.13, §3.9, §9 | Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Precondition (human): one restore tested and signed off |
+| 10.3 | Uptime checks on health and the rooms service (was 8.6; Sentry dropped by the owner 2026-12-17) | §3.13 | Precondition (human): an uptime-check account. Runtime: both checks report up, and a stopped rooms service is reported down |
+| 10.4 | Open the preview: sign-in email through Resend, Google sign-in, the R2 bucket for partner logos, the first contest (moved from 8.7 by the owner 2026-12-17) | §3.15, §3.13, §2 D7 | Precondition (human): a Resend sending domain and key with `MAIL_FROM`; OQ18 answered and, with Better Auth, a Google OAuth production client; an R2 bucket and keys; the first partner's prize agreed; the contest terms checked with a lawyer in Kenya. Runtime: a magic link sent through Resend arrives; a real Google sign-in works in production; a partner logo uploaded in production is served from R2; with the preview on, a guest sees the landing page. Owner sign-off (after the build): the first real contest's page checked |
+| 10.5 | Launch checklist (spec section 15; was 8.7): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe and Paystack (deferred from 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6); then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, the Facebook app keys set and a real sign-in checked if the facebook flag is on (deferred from 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, the Round 1 date set to the launch day on the production Admin Settings screen (days before it stay as Preview, owner 2026-12-17), the preview turned off, 20 people first. Resend, Google sign-in and the R2 bucket moved to 10.4 (owner 2026-12-17) | §9, §3.15 | Precondition (human): each item signed off by the owner (S9) |
+| 10.G | Phase 10 gate | | Gate steps logged |
 
 ---
 
@@ -735,7 +777,7 @@ Still open (answered by the card that researches them):
 ➡️ Owner's answer is the precondition for 6.4; log it in 6.4's card with a date.
 ✅ **Owner's answer (2026-12-12):** Kenya account, charging KES and USD only. Recommendation accepted: Paystack plans are offered only in a currency with a price set.
 
-❓ **OQ18 - Clerk or Better Auth** (needed by 8.7): the owner may move sign-in to Clerk. Until then everything is built on Better Auth (D6); real Google and Facebook keys wait for this answer.
+❓ **OQ18 - Clerk or Better Auth** (needed by 10.4): the owner may move sign-in to Clerk. Until then everything is built on Better Auth (D6). Owner, 2026-12-17: keep Better Auth for now; the Google production client for 10.4 is made for Better Auth.
 ➡️ Decided by the owner before launch. Choosing Clerk means new cards for the move (sign-in methods, guest linking from 4.2, the admin role guard from 3.1, sessions), placed before 8.7.
 
 ❓ **OQ4 - Rooms inside the app or a separate service** (needed by 7.2a): filled in by 7.1.

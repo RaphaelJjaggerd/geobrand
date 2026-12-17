@@ -2897,7 +2897,7 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Standards, possible: `gone` is now a message that doubles as a flag. Fine at two values; if a third reason comes, a small union (`'closed' | 'lost'`) with the text in `Lobby` would keep `useRoom` free of copy.
   Recurring: none new. The host hand-off family is held by 7.6b's invariant test.
 
-# Phase 8: M8 ads and launch
+# Phase 8: M8 ads and deploy
 
 ## 8.0a The secrets check also catches a destructured read and reads `rooms/` and `scripts/`
 - Read: PRD §3.7
@@ -3102,14 +3102,142 @@ sign-off line from the owner is in that card's Log, e.g.
   Hint: nothing is left to build here. After 8.3d, run `bash scripts/verify.sh` once, log that it passed, and close; if it fails, log which test and do not close on a rerun of the file alone. The production checks (health, rooms health, entry count, Suni Lee id 1326) are settled and need no repeat.
   Advised: 2026-12-16: split. The two returns were different things: the first (the entry comparison) is settled by the owner's line, and the second is a flaky Facebook test that this card did not write and that was already seen failing on 2026-12-12 (7.2b's review). That test is now 8.3d, ahead of this card; 8.4 keeps only its close. The second return's `[minor]` (dated lines for 9a9a88f and bf109cb) is the owner's to log and does not hold this card.
 
-## 8.4b Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface
-- Read: PRD §3.13, §3.9, §9
-- Done when: Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Owner sign-off (human, after the build; a dated line in Log): one restore tested and signed off.
+## 8.G Phase 8 gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 9: Preview and contests
+
+## 9.1 Preview mode: the `preview` setting; while on, playing needs an account, a guest gets the landing page, Plus checkout and ads are off
+- Read: PRD §3.15, §3.9, §3.7
+- Done when: Integration: preview on, a guest's `startRound` and a checkout are refused and a signed-in player's round starts; preview off, a guest plays; the change is audited. Runtime (end-to-end): a guest on `/` sees the landing page and the sign-up, and after signing in plays today's round. Screenshots of the landing page at both viewports named
 - Status: todo
 - Retries: 0
 - Log:
 
-## 8.5 Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface
+## 9.2 Preview days: a day before the Round 1 date reads "Preview" instead of a number and is not in the archive; its plays are kept
+- Read: PRD §3.15, §3.10
+- Done when: Integration: with the Round 1 date ahead, today's round has no number and the archive lists no Preview day; moving the date back numbers it and lists it. Runtime: the result screen shows "Preview"
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9.3 Contests in Admin: the contest data, an Admin Contests screen to create, edit and list them (audited), the partner logo through the storage interface
+- Read: PRD §3.15, §3.9, §3.3
+- Done when: Integration: a saved contest reads back; a last day before the first, winners per day other than 1 or 2, or a used code is refused; saves are in the audit log. Runtime: the screen at both viewports, screenshots named
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9.4 The contest page and joining: a public page by code (partner, logo, prize, dates, terms, claim window), Join with its rules, the share link and the QR code
+- Read: PRD §3.15, §3.6
+- Done when: Integration: an unverified, banned or other-country player is refused with a reason; a second join changes nothing; an ended contest refuses. Runtime (end-to-end): a player opens the link, joins, and the page shows them as a member; the QR code encodes the page's URL
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9.5 The contest day board on the contest page
+- Read: PRD §3.15, §3.4
+- Done when: Integration: a play started before joining is left off; an entry with an extra hint counts 0 while the daily score is unchanged; equal totals go to the earlier finish; a disqualified player is left off; the day follows the contest country's midnight. Runtime: the page shows today's board
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9.6 Player views: places on the result screen, the Contests page, the warning before a hint that counts 0
+- Read: PRD §3.15, §3.12
+- Done when: Runtime (end-to-end): after the daily round the result screen shows the player's place in their contest; the Contests page lists it and an open one in their country; a member asking for a second hint sees the warning first. Screenshots at both viewports named
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9.7 Settling winners and disqualifying: the job after a contest day ends, the days and winners on the Admin contest screen, disqualify with a reason
+- Read: PRD §3.15, §3.10, §3.9
+- Done when: Integration (test clock): after the country's midnight the top N are settled, a previous winner of the contest is skipped, a re-run settles nothing twice; disqualifying a settled winner (audited, with the reason) passes the place to the next in line
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9.8 Prizes: the admin enters a voucher or instruction per winner; the winner sees it on the contest page and gets it by email
+- Read: PRD §3.15, §2 D7
+- Done when: Integration (mailer stubbed): saving a voucher sends one email to that winner; no other player's read of the contest contains it. Runtime (end-to-end): the winner sees the voucher and the claim window on the contest page
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9.9 A reason on bans, seen only by the admin
+- Read: PRD §3.15, §3.6
+- Done when: Integration: a ban saved with a reason returns it in the Admin player read and in no player-facing read
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9.10 Remove Sentry (owner, 2026-12-17): the package, its setup on server and client, its settings, and its line in the privacy draft
+- Read: PRD §2 D10, §3.12
+- Done when: `verify.sh` passes with no Sentry package or import left (a search of `src` and `package.json` finds none); the privacy draft names no error-report service. Runtime: the app boots and an error still reaches the server log
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-17: owner: no Sentry, now or later. Errors go to the server log. If production's saved privacy text (Admin Settings) still names Sentry, log it for 10.5, where the owner approves the legal texts.
+
+## 9.G Phase 9 gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 10: Edge, preview opening and launch
+
+## 10.1 Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface (was 8.5)
 - Precondition (human): domain and Cloudflare account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.13
 - Done when: Runtime: response headers show the cache rules; the IP-country interface reads the header
@@ -3119,21 +3247,39 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-12: from 8.2: the Privacy text already says Cloudflare sits in front of the site and tells us the connection country; check it is true when this ships.
   2026-12-11: from 4B.G (4.8a review): Cloudflare sends `T1` for Tor and `XX` for unknown. On Analytics (`features/admin/Analytics.tsx`) `T1` reads "Not known", the same as no country, so two rows can share that label, and `XX` reads "Unknown Region".
 
-## 8.6 Monitoring: Sentry in production, uptime checks on health and the rooms service
-- Precondition (human): Sentry project and uptime account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
-- Read: PRD §3.13
-- Done when: Runtime: a test error reaches Sentry
+## 10.2 Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface (was 8.4b)
+- Read: PRD §3.13, §3.9, §9
+- Done when: Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Owner sign-off (human, after the build; a dated line in Log): one restore tested and signed off.
 - Status: todo
 - Retries: 0
 - Log:
+
+## 10.3 Uptime checks on health and the rooms service (was 8.6; Sentry dropped by the owner 2026-12-17)
+- Precondition (human): an uptime-check account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §3.13
+- Done when: Runtime: both checks report up, and a stopped rooms service is reported down
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-17: owner: no Sentry, now or later (9.10 removes it); this card keeps only the uptime checks. The 8.2 note below about Sentry is settled by 9.10.
   2026-12-12: from 8.2: the Privacy text already says Sentry receives error reports; check it is true, and that what Sentry gets matches the text, when this ships.
 
-## 8.7 Launch checklist (spec section 15): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe, Paystack and Resend (deferred from 4.9, 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6), and a magic link email sent through Resend arrives; then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, social sign-in decided and live (OQ18: Clerk or Better Auth; with Better Auth, the Google OAuth keys and, if the facebook flag is on, the Facebook app keys set in production and a real sign-in with each checked; deferred from 4.1a and 4.1c by the owner on 2026-12-11), an R2 bucket and keys set in production and one logo upload served from it (deferred from 8.3 by the owner on 2026-12-13), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, the Round 1 date set to the launch day on the production Admin Settings screen and any rounds made before it removed (moved from 8.4 by the owner 2026-12-15), 20 people first
-- Read: PRD §9
+## 10.4 Open the preview: sign-in email through Resend, Google sign-in, the R2 bucket for partner logos, the first contest (moved from 8.7 by the owner 2026-12-17)
+- Precondition (human): a Resend sending domain and key with `MAIL_FROM` set in production; OQ18 (Clerk or Better Auth) answered and, with Better Auth, a Google OAuth production client; an R2 bucket and keys; the first partner's prize agreed; the contest terms checked with a lawyer in Kenya. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §3.15, §3.13, §2 D7
+- Done when: Runtime: a magic link sent through Resend arrives; a real Google sign-in works in production; a partner logo uploaded in production is served from R2; with the preview on, a guest sees the landing page. Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-17: owner: keep Better Auth for now (OQ18); make the Google production client for Better Auth.
+
+## 10.5 Launch checklist (spec section 15; was 8.7): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe and Paystack (deferred from 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6); then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, the Facebook app keys set and a real sign-in checked if the facebook flag is on (deferred from 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, the Round 1 date set to the launch day on the production Admin Settings screen (days before it stay as Preview), the preview turned off, 20 people first
+- Read: PRD §9, §3.15
 - Done when: Owner sign-off (human, after the build; a dated line in Log): each item signed off by the owner (S9).
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-17: owner: Resend (with `MAIL_FROM`), Google sign-in and the R2 bucket moved to 10.4, because the preview needs them; the days before the Round 1 date are kept as Preview days, not removed (brief, 2026-12-17).
   2026-12-15: from 8.4: push `main` so production has the Round 1 date field, then set Round 1 date to the launch day on the production Admin Settings screen (saving renumbers the rounds). Set `MAIL_FROM` with the Resend sending domain.
   2026-12-13: owner: Kenya stays automatic: KES once all three KES prices are set, else USD; no currency choice (answers the 6.G question below). The ads questions from 8.1 are answered on 8.3a.
   2026-12-12: from 8.2: check whether Stripe sends receipt emails (a dashboard setting); the Refunds text says "Your payment provider may send a receipt".
@@ -3149,7 +3295,8 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-11: from 4.9: production needs `MAIL_FROM` (a sender on a domain verified in Resend) as well as `RESEND_API_KEY`. Without the key, sign-in links are printed to the server log instead of emailed.
   2026-12-09: from 1B.4 review: `src/routes/__root.tsx` has the page title as a literal; read it from `APP_NAME` when the final name is set.
   2026-12-09: from 2.8b review: rounds avoid the home sticker sets of yesterday and later, which keeps up to 120 easy (tier 1 and 2) entries out of the pick each night. The "540 that 180 days need" count should allow for those 120 as well.
-## 8.G Phase 8 gate
+
+## 10.G Phase 10 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
 - Status: todo
