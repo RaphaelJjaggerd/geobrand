@@ -3076,7 +3076,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Precondition (human): host account and server. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.13, §3.9, §9
 - Done when: Launch is Round 1 (OQ14): the Admin Settings screen gains a Round 1 date (a date field, saved like the other settings and recorded in the audit log), and the round number shown for a day counts from that date. Integration: a saved Round 1 date is what the next settings read returns and the round on that day is numbered 1; the change is in the audit log. Runtime: health answers on the public URL; the production entry count and one spot-checked edited entry match local. Setting the real launch day in production moves to 8.7 (owner, 2026-12-15). Every clause above was met at the 2026-12-16 review; what is left is one `bash scripts/verify.sh` that passes on its first run, after 8.3d
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-16: owner: signed in to the production Admin (sign-in fixed in bf109cb: an existing account is made admin at its next sign-in once listed) and compared Suni Lee (id 1326), one of the last entries edited locally (2026-12-11): athlete, sport, tier 3, Saint Paul, United States, about 44.944 / -93.093, the same as local. The production entry count (1326) matched local at the load. Production now runs `main` at bf109cb (pushed by the owner). This settles the review's `[must]`; finish the card.
@@ -3103,6 +3103,7 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-13: owner: precondition cut to the host account and server. The Google OAuth production client, the live Stripe and Paystack webhooks and the Resend sending domain were moved to the launch checklist (8.7) earlier (owner, 2026-12-11), so they no longer gate the deploy.
   Hint: nothing is left to build here. After 8.3d, run `bash scripts/verify.sh` once, log that it passed, and close; if it fails, log which test and do not close on a rerun of the file alone. The production checks (health, rooms health, entry count, Suni Lee id 1326) are settled and need no repeat.
   Advised: 2026-12-16: split. The two returns were different things: the first (the entry comparison) is settled by the owner's line, and the second is a flaky Facebook test that this card did not write and that was already seen failing on 2026-12-12 (7.2b's review). That test is now 8.3d, ahead of this card; 8.4 keeps only its close. The second return's `[minor]` (dated lines for 9a9a88f and bf109cb) is the owner's to log and does not hold this card.
+  2026-12-17: closed after 8.3d. No code change and no new test. `pnpm format` changed no file; `bash scripts/verify.sh` passed on its first run (postgres, typecheck, test, lint, routes, secrets, screens). The production checks (health, rooms health, entry count, Suni Lee id 1326) were not repeated, per the hint. No new decisions, stubs or wishes.
 
 ## 8.G Phase 8 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
