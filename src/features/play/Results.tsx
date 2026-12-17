@@ -1,6 +1,7 @@
 // The results of a finished round (PRD §3.4, §3.12): title, total, a row per entry, the share text.
 import { useState, type ReactNode } from 'react'
 
+import { roundTag } from '~/core/preview'
 import { shareText, title, type Grade } from '~/core/scoring'
 import { APP_NAME } from '~/shared/ui/app-name'
 import { Button } from '~/shared/ui/Button'
@@ -65,7 +66,7 @@ export function Results({
         <Panel className="flex flex-col items-center gap-1 p-5 text-center">
           <p className="text-sm font-bold">
             {APP_NAME}
-            {result.roundNumber === null ? '' : ` #${result.roundNumber}`}
+            {roundTag(result.roundNumber)}
             {room ? ` · Room ${room.code}` : onAgain && ' · Practice'}
           </p>
           <h1 data-testid="results-title" className="text-[34px] font-extrabold leading-tight">

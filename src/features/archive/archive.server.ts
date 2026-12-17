@@ -1,5 +1,5 @@
 // The past rounds and what the caller scored on them (PRD §3.5). Server only.
-import { and, desc, eq, inArray, isNotNull, lt } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { isLocalDate, isPastEverywhere } from '~/core/dates'
@@ -30,7 +30,8 @@ export async function listArchive(
   const found = await db
     .select({ id: rounds.id, date: rounds.date, number: rounds.number })
     .from(rounds)
-    .where(lt(rounds.date, end))
+    // numbered below 1 is a Preview day (§3.15)
+    .where(and(lt(rounds.date, end), gte(rounds.number, 1)))
     .orderBy(desc(rounds.date))
     .limit(PAGE + 1)
   const page = found.slice(0, PAGE)

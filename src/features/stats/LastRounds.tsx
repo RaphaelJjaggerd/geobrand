@@ -1,5 +1,6 @@
 // The last rounds as bars, as tall as the score out of 5,000. The number sits on each bar
 // and is text, so it does not rely on colour or sight.
+import { roundName } from '~/core/preview'
 import { Panel } from '~/shared/ui/Panel'
 
 type Props = { rounds: { roundNumber: number; total: number }[] }
@@ -11,7 +12,7 @@ export function LastRounds({ rounds }: Props) {
         {rounds.map(({ roundNumber, total }, i) => (
           <li key={roundNumber} className="flex h-full flex-1 flex-col items-center gap-1">
             <span className="text-[11px] font-extrabold tabular-nums">
-              <span className="sr-only">Round {roundNumber}: </span>
+              <span className="sr-only">{roundName(roundNumber)}: </span>
               {total.toLocaleString('en-US')}
             </span>
             {/* the room under the number, so a full bar does not push it out */}

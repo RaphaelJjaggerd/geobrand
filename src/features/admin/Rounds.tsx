@@ -2,6 +2,7 @@
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { roundName } from '~/core/preview'
 import { Button } from '~/shared/ui/Button'
 
 import { EntryPicker } from './EntryPicker'
@@ -66,7 +67,7 @@ export function Rounds() {
                     <div className="flex flex-wrap items-center gap-2">
                       <strong>{day.date}</strong>
                       {day.number !== null && (
-                        <span className="text-sm text-faded">Round {day.number}</span>
+                        <span className="text-sm text-faded">{roundName(day.number)}</span>
                       )}
                       {day.locked && <span className="font-bold">Locked</span>}
                       {day.flagged && <span className="font-bold text-coral">Flagged</span>}

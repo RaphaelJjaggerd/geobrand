@@ -2,6 +2,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { roundName, type RoundNumber } from '~/core/preview'
 import {
   AccountSheet,
   ensureGuest,
@@ -39,7 +40,7 @@ export function Today() {
   const [accountOpen, setAccountOpen] = useState(false)
   const navigate = useNavigate()
   const [finished, setFinished] = useState(false)
-  const [roundNumber, setRoundNumber] = useState<number | null>(null)
+  const [roundNumber, setRoundNumber] = useState<RoundNumber | null>(null)
   // the server does not know the player's clock, so these start empty
   const [date, setDate] = useState<string | null>(null)
   const [countdown, setCountdown] = useState('')
@@ -120,7 +121,7 @@ export function Today() {
         >
           <div className="flex items-center justify-between gap-2">
             <h1 className="whitespace-nowrap text-[clamp(24px,8vw,34px)] font-extrabold leading-none tracking-tight web:text-[44px]">
-              {roundNumber === null ? "Today's round" : `Round ${roundNumber}`}
+              {roundNumber === null ? "Today's round" : roundName(roundNumber)}
             </h1>
             <span
               data-testid="round-date"

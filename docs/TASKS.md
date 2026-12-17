@@ -3183,9 +3183,14 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.2 Preview days: a day before the Round 1 date reads "Preview" instead of a number and is not in the archive; its plays are kept
 - Read: PRD §3.15, §3.10
 - Done when: Integration: with the Round 1 date ahead, today's round has no number and the archive lists no Preview day; moving the date back numbers it and lists it. Runtime: the result screen shows "Preview"
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-17 (9.2): built Preview days. A round numbered below 1 (a day before the Round 1 date) is sent to the player as `'Preview'` instead of a number: Today's heading, the result tag and the share text read "Preview". The archive list leaves those days out. The admin calendar, analytics and player screens and the stats bars' screen-reader label say "Preview" too. Stored round numbers are unchanged, so moving the Round 1 date back renumbers them as before, and Preview plays still count in stats.
+  Decisions the PRD left open: (a) a Preview day is decided by the date alone, not by the `preview` setting: §3.15 lists it under "While on", but a day before Round 1 would otherwise read "Round 0" or a negative number once the preview is turned off. (b) "Not in the archive" also covers opening its replay by address (`startRound`, mode `archive`) and choosing it as a room's past daily round; both are refused with the existing "no round" messages.
+  New tests, how seen failing. `tests/preview-days.int.test.ts`, run before the implementation: 4 of 5 failed. "numbers the day and lists it" passed then, and failed with the archive's lower bound raised from 1 to 10. `e2e/preview-days.spec.ts`, written after the code: both viewports failed with `playResult` returning the stored number. The new `shareText` case in `scoring.test.ts` failed with the Preview tag made empty.
+  Screenshots opened: `Logs/screens/phone-results-preview.png`, `web-results-preview.png`. The admin screens were not looked at in a screenshot. Full `bash scripts/smoke.sh`: 299 passed, 1 skipped. `bash scripts/verify.sh`: passed.
+  Wish: a shared end-to-end helper that plays a whole round; `round.spec.ts` keeps its own and the new spec repeats the loop.
 
 ## 9.3 Contests in Admin: the contest data, an Admin Contests screen to create, edit and list them (audited), the partner logo through the storage interface
 - Read: PRD §3.15, §3.9, §3.3

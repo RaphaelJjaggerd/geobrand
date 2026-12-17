@@ -251,7 +251,8 @@ async function candidates(
   if (spec.kind === 'daily') {
     if (!isPastEverywhere(spec.date, now)) throw new Error(NOT_OVER)
     const [round] = await db.select().from(rounds).where(eq(rounds.date, spec.date))
-    if (!round) throw new Error(NO_PAST_ROUND)
+    // a Preview day is not in the archive, so no room plays it either (§3.15)
+    if (!round || round.number < 1) throw new Error(NO_PAST_ROUND)
     const own = await db.select().from(entries).where(inArray(entries.id, round.entryIds))
     const byId = new Map(own.map((entry) => [entry.id, entry]))
     return round.entryIds.flatMap((entryId) => byId.get(entryId) ?? [])

@@ -8,7 +8,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { addDays, isLocalDate, isPastEverywhere } from '~/core/dates'
 import { pickRound } from '~/core/picking'
 import { needsPlus } from '~/core/plus'
-import { PREVIEW_NEEDS_ACCOUNT, PREVIEW_NO_ADS } from '~/core/preview'
+import { PREVIEW_NEEDS_ACCOUNT, PREVIEW_NO_ADS, shownNumber } from '~/core/preview'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import { notBanned } from '~/shared/db/not-banned'
 import { hasPlus } from '~/shared/db/plus'
@@ -76,7 +76,8 @@ export async function startRound(
     if (needsPlus(date, today) && !(await hasPlus(db, userId, now))) throw new Error(NEEDS_PLUS)
   }
   const [round] = await db.select().from(rounds).where(eq(rounds.date, date))
-  if (!round) throw new Error(NO_ROUND)
+  // a Preview day is not in the archive (§3.15)
+  if (!round || (start.mode === 'archive' && round.number < 1)) throw new Error(NO_ROUND)
 
   const values = {
     userId,
@@ -536,7 +537,7 @@ export async function playResult(db: Db, caller: Caller & { map: Geo }, input: u
     ? await db.select().from(rounds).where(eq(rounds.id, play.roundId))
     : []
   return {
-    roundNumber: round?.number ?? null,
+    roundNumber: round ? shownNumber(round.number) : null,
     total: play.total,
     finished: play.finishedAt !== null,
     betterThan:
@@ -570,5 +571,5 @@ export async function todayStatus(db: Db, { userId, now }: Caller, input: unknow
     .select()
     .from(plays)
     .where(and(eq(plays.userId, userId), eq(plays.roundId, round.id), eq(plays.mode, 'daily')))
-  return { finished: !!play?.finishedAt, roundNumber: round.number }
+  return { finished: !!play?.finishedAt, roundNumber: shownNumber(round.number) }
 }

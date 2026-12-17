@@ -188,3 +188,7 @@ describe('shareText', () => {
     )
   })
 })
+
+it('says "Preview" in the share text of a round with no number', () => {
+  expect(shareText('GeoBrand', 'Preview', 4100, ['good'])).toBe('GeoBrand Preview  4,100/5,000\n🟩')
+})

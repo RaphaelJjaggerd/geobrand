@@ -2,6 +2,7 @@
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { roundName } from '~/core/preview'
 import { Button } from '~/shared/ui/Button'
 
 import { adminDeletePlayer, adminGrantPlus, adminRevokePlus, adminSetPlayerBan } from './functions'
@@ -138,8 +139,10 @@ export function Player() {
             {player.plays.map((play) => (
               <li key={play.id}>
                 {play.date}: {play.mode}
-                {play.roundNumber === null ? '' : `, round ${play.roundNumber}`}, {play.total}{' '}
-                points{play.finished ? '' : ', not finished'}
+                {play.roundNumber === null
+                  ? ''
+                  : `, ${roundName(play.roundNumber).replace('Round', 'round')}`}
+                , {play.total} points{play.finished ? '' : ', not finished'}
               </li>
             ))}
           </ul>

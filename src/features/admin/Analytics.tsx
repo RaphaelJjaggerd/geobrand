@@ -2,6 +2,8 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { roundTag, shownNumber } from '~/core/preview'
+
 const route = getRouteApi('/admin/_panel/analytics')
 const number = new Intl.NumberFormat('en-US')
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' })
@@ -80,7 +82,7 @@ export function Analytics() {
       heads={['Round', 'Date', 'Average score', 'Finished']}
       rows={list.map((r) => [
         r.number,
-        `#${r.number}`,
+        roundTag(shownNumber(r.number)).trim(),
         r.date,
         number.format(r.averageScore),
         number.format(r.finished),
