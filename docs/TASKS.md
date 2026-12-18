@@ -3428,10 +3428,15 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.10 Remove Sentry (owner, 2026-12-17): the package, its setup on server and client, its settings, and its line in the privacy draft
 - Read: PRD §2 D10, §3.12
 - Done when: `verify.sh` passes with no Sentry package or import left (a search of `src` and `package.json` finds none); the privacy draft names no error-report service. Runtime: the app boots and an error still reaches the server log
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-17: owner: no Sentry, now or later. Errors go to the server log. If production's saved privacy text (Admin Settings) still names Sentry, log it for 10.5, where the owner approves the legal texts.
+  2026-12-18: built. Removed `@sentry/tanstackstart-react` (package.json, lockfile), `src/shared/platform/sentry-server.ts`, and Sentry from `src/server.ts` (plain `createServerEntry`), `src/start.ts` (CSRF middleware kept, Sentry middleware gone), `src/router.tsx` (browser init), `Dockerfile` (`VITE_SENTRY_DSN` arg and comment), `.env.example` (both DSN lines), and the sentence "Sentry receives error reports." from the default privacy text in `src/core/legal.ts`. A case-insensitive search of `src`, `package.json`, Dockerfile, `.env.example` and the lockfile finds none; docs and the prototype spec still mention it (history).
+  Decisions: none open. Errors go to the server log through Start's own handling; I added no logging code.
+  For 10.5: if production's saved privacy text (Admin Settings) still holds the Sentry sentence, it needs editing there; I did not look at production.
+  Tests: none added (pure removal). `bash scripts/verify.sh` passed; `bash scripts/smoke.sh e2e/today.spec.ts` passed 31, 1 skipped, so the built app boots. I did not trigger an error and read the server log, so the "error still reaches the server log" clause is not shown by a run.
+  Wish: a verify check that fails when a package named in a PRD "removed" decision is back.
 
 ## 9.G Phase 9 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

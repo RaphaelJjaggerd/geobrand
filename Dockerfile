@@ -1,5 +1,5 @@
 # The production image of the app: migrates, then serves on port 3000.
-# Needs DATABASE_URL, BETTER_AUTH_SECRET and BETTER_AUTH_URL; SENTRY_DSN is optional.
+# Needs DATABASE_URL, BETTER_AUTH_SECRET and BETTER_AUTH_URL.
 # Without RESEND_API_KEY (and MAIL_FROM), sign-in links are printed to the log, not emailed.
 FROM node:26-slim AS build
 WORKDIR /app
@@ -7,7 +7,6 @@ RUN npm install --global pnpm@12.5.1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-ARG VITE_SENTRY_DSN
 RUN pnpm build
 
 # .output holds the server with its dependencies and the bundled migrate step.

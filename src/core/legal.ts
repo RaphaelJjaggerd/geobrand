@@ -17,7 +17,7 @@ Your rounds, guesses and scores, your results and nickname in rooms, any answer 
 
 ## Who else sees it
 
-Stripe and Paystack take card payments; they see what you give them at checkout and we keep a record of each payment, not your card. Resend sends our emails. Logo.dev serves some brand logos. Cloudflare sits in front of the site and passes on requests, and tells us the country of your connection. Sentry receives error reports. If ads are switched on, Google shows them and may use cookies; where the law asks for it you will be asked first.
+Stripe and Paystack take card payments; they see what you give them at checkout and we keep a record of each payment, not your card. Resend sends our emails. Logo.dev serves some brand logos. Cloudflare sits in front of the site and passes on requests, and tells us the country of your connection. If ads are switched on, Google shows them and may use cookies; where the law asks for it you will be asked first.
 
 ## Deleting your account
 
