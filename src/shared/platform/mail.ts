@@ -11,11 +11,20 @@ const last = new Map<string, Message>()
 /** The last message sent to this address, if any (local side only). */
 export const lastMessage = (to: string) => last.get(to.toLowerCase())
 
-export const forgetMessages = () => last.clear()
+const all: Message[] = []
+
+/** Every message sent to this address since the last `forgetMessages` (local side only). */
+export const messagesTo = (to: string) => all.filter((m) => m.to.toLowerCase() === to.toLowerCase())
+
+export const forgetMessages = () => {
+  last.clear()
+  all.length = 0
+}
 
 export const localMail: Mail = {
   send: async (message) => {
     last.set(message.to.toLowerCase(), message)
+    all.push(message)
     console.log(`[mail] to ${message.to}: ${message.subject}\n${message.text}`)
   },
 }

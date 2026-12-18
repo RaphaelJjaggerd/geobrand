@@ -6,6 +6,7 @@ import { and, asc, desc, eq, isNotNull, ne } from 'drizzle-orm'
 import { disqualifyMember } from '~/features/contests'
 import { contestDays, contestMembers, contestWinners, contests, user } from '~/shared/db/schema'
 import { mail } from '~/shared/platform/mail'
+import { appOrigin } from '~/shared/platform/origin'
 import { storage, type Storage } from '~/shared/platform/storage'
 
 import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
@@ -155,6 +156,10 @@ export const contestActions = {
   async setWinnerPrize(db: Db, caller: AdminCaller, input: unknown) {
     requireAdmin(caller)
     const data = contestPrize.parse(input)
+    const where = and(
+      eq(contestWinners.contestId, data.contestId),
+      eq(contestWinners.userId, data.userId),
+    )
     const winner = (tx: Db) =>
       tx
         .select({
@@ -169,9 +174,7 @@ export const contestActions = {
         .from(contestWinners)
         .innerJoin(user, eq(user.id, contestWinners.userId))
         .innerJoin(contests, eq(contests.id, contestWinners.contestId))
-        .where(
-          and(eq(contestWinners.contestId, data.contestId), eq(contestWinners.userId, data.userId)),
-        )
+        .where(where)
     await audited(db, caller, {
       action: 'contest.prize',
       target: `contest ${data.contestId}`,
@@ -182,15 +185,7 @@ export const contestActions = {
       write: async (tx) => {
         const [row] = await winner(tx)
         if (!row) throw new Error('That player is not a winner of this contest')
-        await tx
-          .update(contestWinners)
-          .set({ prize: data.prize })
-          .where(
-            and(
-              eq(contestWinners.contestId, data.contestId),
-              eq(contestWinners.userId, data.userId),
-            ),
-          )
+        await tx.update(contestWinners).set({ prize: data.prize }).where(where)
       },
     })
     const [row] = await winner(db)
@@ -198,7 +193,7 @@ export const contestActions = {
       await mail().send({
         to: row.email,
         subject: `Your prize from ${row.partnerName}`,
-        text: `You won place ${row.place} on ${row.day}.\n\nYour prize: ${data.prize}\n\nCollect it within ${row.claimDays} days. It is also on the contest page: /contest/${row.code}\n`,
+        text: `You won place ${row.place} on ${row.day}.\n\nYour prize: ${data.prize}\n\nCollect it within ${row.claimDays} days. It is also on the contest page: ${appOrigin()}/contest/${row.code}\n`,
       })
     }
   },

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { caller } from '~/features/account'
 import { db } from '~/shared/db/client'
 import { ipCountry } from '~/shared/platform/ip-country'
+import { appOrigin as origin } from '~/shared/platform/origin'
 import { paystackApi } from '~/shared/platform/paystack'
 import { stripeApi } from '~/shared/platform/stripe'
 
@@ -16,8 +17,6 @@ import {
   startPaystackCheckout as startPaystack,
 } from './paystack-checkout.server'
 import * as plus from './plus.server'
-
-const origin = () => process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
 
 export const plusPage = createServerFn({ method: 'GET' }).handler(async () =>
   plus.plusPage(db(), await caller(), ipCountry(getRequestHeaders())),

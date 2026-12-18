@@ -315,6 +315,8 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
     expect(mailed.status()).toBe(200)
     expect(((await mailed.json()) as { text: string }).text).toContain('Voucher SHOT-2030')
   }).toPass()
+  await results.scrollIntoViewIfNeeded()
+  await shoot(page, testInfo, 'admin-contest-results-prize')
 
   // disqualifying place 1 takes the row off the day and lists the player with the reason
   await winnerRow.getByLabel('Reason to disqualify Amina').fill('Used a second account')

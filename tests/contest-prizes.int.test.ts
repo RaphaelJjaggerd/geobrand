@@ -14,7 +14,7 @@ import {
   user,
 } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
-import { forgetMessages, lastMessage } from '~/shared/platform/mail'
+import { forgetMessages, messagesTo } from '~/shared/platform/mail'
 
 const db = createDb(databaseUrl())
 const now = new Date('2026-04-05T12:00:00Z')
@@ -71,18 +71,27 @@ const read = (userId: string | null) =>
   contestPage(db, userId ? { userId, now } : null, 'JAVA24', now)
 
 describe('a winner prize', () => {
-  it('emails the winner once and shows the prize to that winner only', async () => {
+  it('emails the winner once', async () => {
     await adminActions.setWinnerPrize(db, admin, {
       contestId: 1,
       userId: 'ann',
       prize: 'Code JAVA-7731',
     })
 
-    const mail = lastMessage('ann@example.com')
-    expect(mail?.text).toContain('Code JAVA-7731')
-    expect(mail?.text).toContain('14 days')
-    expect(lastMessage('bob@example.com')).toBeUndefined()
+    const sent = messagesTo('ann@example.com')
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.text).toContain('Code JAVA-7731')
+    expect(sent[0]?.text).toContain('14 days')
+    expect(sent[0]?.text).toMatch(/https?:\/\/\S+\/contest\/JAVA24/)
+    expect(messagesTo('bob@example.com')).toHaveLength(0)
+  })
 
+  it('shows the prize to that winner only', async () => {
+    await adminActions.setWinnerPrize(db, admin, {
+      contestId: 1,
+      userId: 'ann',
+      prize: 'Code JAVA-7731',
+    })
     expect((await read('ann'))?.myPrize).toMatchObject({ prize: 'Code JAVA-7731', place: 1 })
     expect((await read('bob'))?.myPrize).toBeNull()
     expect((await read(null))?.myPrize).toBeNull()
@@ -104,6 +113,6 @@ describe('a winner prize', () => {
     await expect(
       adminActions.setWinnerPrize(db, admin, { contestId: 1, userId: 'cat', prize: 'B' }),
     ).rejects.toThrow('not a winner')
-    expect(lastMessage('cat@example.com')).toBeUndefined()
+    expect(messagesTo('cat@example.com')).toHaveLength(0)
   })
 })
