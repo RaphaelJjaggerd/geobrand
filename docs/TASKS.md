@@ -3553,6 +3553,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: owner sign-off: domain geobrand.gg (bought at Porkbun) added to the owner's Cloudflare account, Free plan, zone status active; nameservers adelaide/rory.ns.cloudflare.com set at Porkbun (the .gg registry servers were still syncing on 2026-12-19, half showed Cloudflare). Porkbun's parking records are gone from Cloudflare's DNS. A Cloudflare API token scoped to geobrand.gg (Zone Read, DNS Edit, Zone Settings Edit, Cache Rules Edit) and the zone id are in `.env` as CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID (never print or commit them); the token verified active and reads the zone. The app is still on Dokploy at the sslip.io address: point geobrand.gg (and www) at 187.78.177.184, add the domain to the app in Dokploy, and keep the sslip.io address working until the domain serves.
   2026-12-12: from 8.2: the Privacy text already says Cloudflare sits in front of the site and tells us the connection country; check it is true when this ships.
   2026-12-11: from 4B.G (4.8a review): Cloudflare sends `T1` for Tor and `XX` for unknown. On Analytics (`features/admin/Analytics.tsx`) `T1` reads "Not known", the same as no country, so two rows can share that label, and `XX` reads "Unknown Region".
 
