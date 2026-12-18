@@ -47,3 +47,42 @@ export const contestMembers = pgTable(
   },
   (table) => [uniqueIndex('contest_members_one_idx').on(table.contestId, table.userId)],
 )
+
+/** A contest day the winners job has settled, so a re-run does not settle it again (PRD §3.15). */
+export const contestDays = pgTable(
+  'contest_days',
+  {
+    id: id(),
+    contestId: integer('contest_id')
+      .notNull()
+      .references(() => contests.id, { onDelete: 'cascade' }),
+    day: date('day').notNull(),
+    settledAt: createdAt(),
+  },
+  (table) => [uniqueIndex('contest_days_one_idx').on(table.contestId, table.day)],
+)
+
+/**
+ * A settled winner: one place on one contest day. A player wins a contest once, and a place
+ * holds one player. Disqualifying the winner removes the row and the next in line takes the place.
+ */
+export const contestWinners = pgTable(
+  'contest_winners',
+  {
+    id: id(),
+    contestId: integer('contest_id')
+      .notNull()
+      .references(() => contests.id, { onDelete: 'cascade' }),
+    day: date('day').notNull(),
+    place: integer('place').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    total: integer('total').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex('contest_winners_user_idx').on(table.contestId, table.userId),
+    uniqueIndex('contest_winners_place_idx').on(table.contestId, table.day, table.place),
+  ],
+)

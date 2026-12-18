@@ -11,6 +11,8 @@ import {
   categoryAdd,
   categoryOrder,
   categoryRename,
+  contestDisqualify,
+  contestRef,
   contestSave,
   entriesFilter,
   entriesImport,
@@ -94,6 +96,14 @@ export const adminContests = createServerFn({ method: 'GET' }).handler(async () 
 export const adminSaveContest = createServerFn({ method: 'POST' })
   .validator(contestSave)
   .handler(async ({ data }) => adminActions.saveContest(db(), await caller(), data))
+
+export const adminContestResults = createServerFn({ method: 'GET' })
+  .validator(contestRef)
+  .handler(async ({ data }) => adminActions.contestResults(db(), await caller(), data))
+
+export const adminDisqualifyMember = createServerFn({ method: 'POST' })
+  .validator(contestDisqualify)
+  .handler(async ({ data }) => adminActions.disqualifyMember(db(), await caller(), data))
 
 export const adminUploadContestLogo = createServerFn({ method: 'POST' })
   .validator(logoUpload)

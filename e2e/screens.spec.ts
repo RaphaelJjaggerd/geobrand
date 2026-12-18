@@ -260,6 +260,13 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
   await page.getByRole('button', { name: 'Save contest' }).scrollIntoViewIfNeeded()
   await shoot(page, testInfo, 'admin-contest-edit-end')
 
+  // the Results panel of that contest: no day has ended in 2030, so it shows the empty state
+  await page.getByRole('button', { name: `Results of ${code}` }).click()
+  const results = page.getByRole('region', { name: `Results of ${code}` })
+  await expect(results.getByText('No day is settled yet', { exact: false })).toBeVisible()
+  await results.scrollIntoViewIfNeeded()
+  await shoot(page, testInfo, 'admin-contest-results')
+
   // the Legal pages fieldset is below the top of Settings: scroll to it and shoot it too
   await nav.getByRole('link', { name: 'Settings', exact: true }).click()
   await page.getByText('Legal pages', { exact: true }).scrollIntoViewIfNeeded()

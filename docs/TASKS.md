@@ -3334,9 +3334,16 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.7 Settling winners and disqualifying: the job after a contest day ends, the days and winners on the Admin contest screen, disqualify with a reason
 - Read: PRD §3.15, §3.10, §3.9
 - Done when: Integration (test clock): after the country's midnight the top N are settled, a previous winner of the contest is skipped, a re-run settles nothing twice; disqualifying a settled winner (audited, with the reason) passes the place to the next in line
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-18: built. `contest_days` (a settled-day marker, unique per contest and day) and `contest_winners` (unique per contest and player, and per contest, day and place), migration 0020. `rankedDay` moved out of `contestBoard` into `ranking.server.ts` so the board and the job rank the same way (job files use relative imports; Nitro bundles them). `settleContests(db, now)` in `winners.server.ts` settles each unsettled day that has ended at the contest country's capital zone, oldest first; the marker insert is the re-run guard. It runs in the nightly-stats job in its own try. `disqualifyMember` marks the member, deletes the winner rows they held and fills those places from the same day's ranking, skipping earlier winners; admin actions `disqualifyMember` (audited `contest.disqualify`, before and after hold the winners and the mark) and `contestResults`; a Results panel on the Admin Contests screen with a reason field and Disqualify button per winner.
+  Decisions the PRD left open: a day with no players is still marked settled; a day settled with fewer than N winners does not take late plays; a disqualified winner's row is deleted (the audit log keeps it), and 9.8's prize for that place goes with it; the next in line takes the freed place number; disqualify is offered from a winner row only, though the action takes any member; the job passes `new Date()`, tests pass a fixed clock to the function.
+  Stubs: none. The place is not shown to players (not asked for).
+  Tests (tests/contest-winners.int.test.ts, 7): I broke the code to see them fail. With the already-won filter and the marker guard removed, the skip-previous-winner, settle-once and disqualify cases failed (3 of 7). With the day computed in UTC and not Nairobi, 6 of 7 failed, so the midnight case does. The "leaves off disqualified and banned" case, the non-member refusal and the admin results read I did not break by hand. admin.int.test.ts gained the two actions in its sample map, so the refusal test covers them.
+  Screenshots: `phone-admin-contest-results.png` and `web-admin-contest-results.png` opened after the last code change: the Results panel with "No day is settled yet. A day settles after it ends in Nairobi." between the list and the edit form, nothing clipped at 390 px or on web. The winner rows and the Disqualify form were not seen in a shot (no settled day in the e2e data). The Results button on each contest row is new on the admin screen; admin is not in the prototype, so no §3.12 departure.
+  `bash scripts/verify.sh` passed. The smoke ran only `e2e/screens.spec.ts -g admin` (6 passed); the full e2e suite was not run.
+  Wish: a shared contest fixture for the integration tests (contest-board, contest-winners and admin each build their own); a test seam for the job's clock.
 
 ## 9.8 Prizes: the admin enters a voucher or instruction per winner; the winner sees it on the contest page and gets it by email
 - Read: PRD §3.15, §2 D7

@@ -1,12 +1,11 @@
 // The public contest page and joining it (PRD §3.15). Server only.
-import { and, asc, desc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { countryName } from '~/core/countries'
 import { capitalZone } from '~/core/country-zones'
 import { dateInZone, isPastIn } from '~/core/dates'
 import { contestMembers, contests, guesses, plays, rounds, user } from '~/shared/db/schema'
-import { notBanned } from '~/shared/db/not-banned'
 
 import {
   CONTEST_ENDED,
@@ -17,6 +16,7 @@ import {
   JOIN_WRONG_COUNTRY,
   hintWarningInput,
 } from './inputs'
+import { rankedDay } from './ranking.server'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 /** Who is asking: null when there is no session at all. */
@@ -135,53 +135,7 @@ export async function contestBoard(
   const date = today > row.lastDay ? row.lastDay : today
   if (date < row.firstDay) return null
 
-  const counted = db
-    .select({
-      playId: guesses.playId,
-      // an ad hint always counts 0; the free hint is the lowest-index hint that is not an ad's
-      total: sql<number>`sum(case
-        when ${guesses.hinted} and (${guesses.adGrantedAt} is not null or ${guesses.idx} > (
-          select min(g2.idx) from guesses g2
-          where g2.play_id = ${guesses.playId} and g2.hinted and g2.ad_granted_at is null))
-        then 0 else coalesce(${guesses.points}, 0) end)`
-        .mapWith(Number)
-        .as('counted'),
-    })
-    .from(guesses)
-    .groupBy(guesses.playId)
-    .as('counted_plays')
-
-  const ranked = db
-    .select({
-      userId: plays.userId,
-      nickname: user.nickname,
-      total: counted.total,
-      rank: sql<number>`row_number() over (order by ${counted.total} desc, ${plays.finishedAt}, ${plays.id})`
-        .mapWith(Number)
-        .as('rank'),
-    })
-    .from(plays)
-    .innerJoin(rounds, eq(rounds.id, plays.roundId))
-    .innerJoin(
-      contestMembers,
-      and(eq(contestMembers.userId, plays.userId), eq(contestMembers.contestId, row.id)),
-    )
-    .innerJoin(user, eq(user.id, plays.userId))
-    .innerJoin(counted, eq(counted.playId, plays.id))
-    .where(
-      and(
-        eq(rounds.date, date),
-        eq(plays.mode, 'daily'),
-        isNotNull(plays.finishedAt),
-        gte(plays.startedAt, contestMembers.joinedAt),
-        isNull(contestMembers.disqualifiedAt),
-        sql`coalesce(${user.isAnonymous}, false) = false`,
-        notBanned(now),
-      ),
-    )
-    .as('ranked')
-
-  const found = await db.select().from(ranked).orderBy(asc(ranked.rank))
+  const found = await rankedDay(db, row, date, now)
   const rows = found.map((r) => ({
     rank: r.rank,
     nickname: r.nickname ?? 'Player',

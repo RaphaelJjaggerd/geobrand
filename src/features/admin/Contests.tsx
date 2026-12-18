@@ -1,12 +1,17 @@
 // The Contests screen (PRD §3.15, §3.9): list, create, edit, and the partner logo. A logo is
 // uploaded to a saved contest, so a new one is saved first and then stays open.
 import { getRouteApi, useRouter } from '@tanstack/react-router'
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import { countryName } from '~/core/countries'
 import { Button } from '~/shared/ui/Button'
 
-import { adminSaveContest, adminUploadContestLogo } from './functions'
+import {
+  adminContestResults,
+  adminDisqualifyMember,
+  adminSaveContest,
+  adminUploadContestLogo,
+} from './functions'
 import { LOGO_MAX_BYTES } from './inputs'
 
 const route = getRouteApi('/admin/_panel/contests')
@@ -30,6 +35,7 @@ export function Contests() {
   const list: Contest[] = route.useLoaderData()
   // the open form: a contest's id, 'new', or none
   const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [resultsOf, setResultsOf] = useState<number | null>(null)
   const open = list.find((c) => c.id === editing)
 
   return (
@@ -66,14 +72,112 @@ export function Contests() {
             >
               Edit
             </Button>
+            <Button
+              className="h-10"
+              aria-label={`Results of ${contest.code}`}
+              onClick={() => setResultsOf(contest.id)}
+            >
+              Results
+            </Button>
           </li>
         ))}
       </ul>
+      {resultsOf !== null && (
+        <Results key={resultsOf} contest={list.find((c) => c.id === resultsOf)} />
+      )}
       {editing !== null && (
         // keyed, so the fields are filled afresh for each contest
         <Editor key={editing} contest={open} onSaved={setEditing} />
       )}
     </>
+  )
+}
+
+type Results = Awaited<ReturnType<typeof adminContestResults>>
+
+/** The settled days of a contest with their winners, and a disqualify form for each winner. */
+function Results({ contest }: { contest?: Contest }) {
+  const [results, setResults] = useState<Results | null>(null)
+  const [problem, setProblem] = useState('')
+  const contestId = contest?.id
+  const load = useCallback(async () => {
+    if (contestId) setResults(await adminContestResults({ data: { contestId } }))
+  }, [contestId])
+  useEffect(() => {
+    load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : 'Failed'))
+  }, [load])
+
+  async function disqualify(event: FormEvent<HTMLFormElement>, userId: string) {
+    event.preventDefault()
+    if (!contestId) return
+    const reason = String(new FormData(event.currentTarget).get('reason') ?? '')
+    setProblem('')
+    try {
+      await adminDisqualifyMember({ data: { contestId, userId, reason } })
+      await load()
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'The change failed')
+    }
+  }
+
+  if (!contest) return null
+  return (
+    <section
+      aria-label={`Results of ${contest.code}`}
+      className="mt-6 grid gap-3 rounded-xl border-3 border-ink p-3"
+    >
+      <h2 className="text-xl font-extrabold">Results of {contest.code}</h2>
+      {problem && (
+        <p role="alert" className="font-bold">
+          {problem}
+        </p>
+      )}
+      {results?.days.length === 0 && (
+        <p className="text-faded">
+          No day is settled yet. A day settles after it ends in {contest.city}.
+        </p>
+      )}
+      {results?.days.map((day) => (
+        <div key={day.day} className="grid gap-2">
+          <h3 className="font-extrabold">{day.day}</h3>
+          {day.winners.length === 0 && <p className="text-sm text-faded">No winner.</p>}
+          {day.winners.map((w) => (
+            <form
+              key={w.userId}
+              onSubmit={(event) => disqualify(event, w.userId)}
+              className="flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]"
+            >
+              <span className="min-w-0 flex-1">
+                Place {w.place}: {w.nickname ?? 'Player'} ({w.email}) · {w.total}
+              </span>
+              <input
+                name="reason"
+                required
+                maxLength={300}
+                placeholder="Reason"
+                aria-label={`Reason to disqualify ${w.nickname ?? w.userId}`}
+                className={`${field} sm:w-64`}
+              />
+              <Button type="submit" className="h-10">
+                Disqualify
+              </Button>
+            </form>
+          ))}
+        </div>
+      ))}
+      {results && results.disqualified.length > 0 && (
+        <div>
+          <h3 className="font-extrabold">Disqualified</h3>
+          <ul className="text-sm [overflow-wrap:anywhere]">
+            {results.disqualified.map((d) => (
+              <li key={d.userId}>
+                {d.nickname ?? d.userId}: {d.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   )
 }
 

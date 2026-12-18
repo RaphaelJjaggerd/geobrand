@@ -1,13 +1,14 @@
 // Contests in Admin (PRD §3.15): create, edit, list, and the partner logo. Each change audited.
 import { randomUUID } from 'node:crypto'
 
-import { and, desc, eq, ne } from 'drizzle-orm'
+import { and, asc, desc, eq, isNotNull, ne } from 'drizzle-orm'
 
-import { contests } from '~/shared/db/schema'
+import { disqualifyMember } from '~/features/contests'
+import { contestDays, contestMembers, contestWinners, contests, user } from '~/shared/db/schema'
 import { storage, type Storage } from '~/shared/platform/storage'
 
 import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
-import { contestSave, logoUpload } from './inputs'
+import { contestDisqualify, contestRef, contestSave, logoUpload } from './inputs'
 import { readLogo } from './logos.server'
 
 const columns = {
@@ -71,6 +72,80 @@ export const contestActions = {
       },
     })
     return { id: saved }
+  },
+
+  /** The settled days of a contest, newest first, each with its winners; and who is disqualified. */
+  async contestResults(db: Db, caller: AdminCaller, input: unknown) {
+    requireAdmin(caller)
+    const { contestId } = contestRef.parse(input)
+    const days = await db
+      .select({ day: contestDays.day })
+      .from(contestDays)
+      .where(eq(contestDays.contestId, contestId))
+      .orderBy(desc(contestDays.day))
+    const winners = await db
+      .select({
+        day: contestWinners.day,
+        place: contestWinners.place,
+        userId: contestWinners.userId,
+        total: contestWinners.total,
+        nickname: user.nickname,
+        email: user.email,
+      })
+      .from(contestWinners)
+      .innerJoin(user, eq(user.id, contestWinners.userId))
+      .where(eq(contestWinners.contestId, contestId))
+      .orderBy(asc(contestWinners.place))
+    const disqualified = await db
+      .select({
+        userId: contestMembers.userId,
+        reason: contestMembers.disqualifiedReason,
+        nickname: user.nickname,
+      })
+      .from(contestMembers)
+      .innerJoin(user, eq(user.id, contestMembers.userId))
+      .where(and(eq(contestMembers.contestId, contestId), isNotNull(contestMembers.disqualifiedAt)))
+    return {
+      days: days.map((d) => ({ day: d.day, winners: winners.filter((w) => w.day === d.day) })),
+      disqualified,
+    }
+  },
+
+  /** Disqualifies a member with a reason; a settled place they held goes to the next in line. */
+  async disqualifyMember(db: Db, caller: AdminCaller, input: unknown) {
+    requireAdmin(caller)
+    const data = contestDisqualify.parse(input)
+    // the state read is the contest's winners and the member's mark, before and after
+    const state = async (tx: Db) => {
+      const winners = await tx
+        .select({
+          day: contestWinners.day,
+          place: contestWinners.place,
+          userId: contestWinners.userId,
+        })
+        .from(contestWinners)
+        .where(eq(contestWinners.contestId, data.contestId))
+        .orderBy(asc(contestWinners.day), asc(contestWinners.place))
+      const [member] = await tx
+        .select({ at: contestMembers.disqualifiedAt, reason: contestMembers.disqualifiedReason })
+        .from(contestMembers)
+        .where(
+          and(eq(contestMembers.contestId, data.contestId), eq(contestMembers.userId, data.userId)),
+        )
+      return {
+        winners,
+        disqualifiedAt: member?.at?.toISOString() ?? null,
+        reason: member?.reason ?? null,
+      }
+    }
+    await audited(db, caller, {
+      action: 'contest.disqualify',
+      target: `contest ${data.contestId} player ${data.userId}`,
+      read: state,
+      write: async (tx) => {
+        await disqualifyMember(tx, data, caller.now)
+      },
+    })
   },
 
   /** Stores the partner's logo; it replaces the one before. */

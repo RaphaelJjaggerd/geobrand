@@ -10,6 +10,7 @@ import { createDb } from '~/shared/db/client'
 import {
   auditLog,
   categories,
+  contestMembers,
   contests,
   entitlements,
   entries,
@@ -70,6 +71,7 @@ beforeEach(async () => {
     claimDays: 14,
     terms: 'Free entry',
   })
+  await db.insert(contestMembers).values({ contestId: 1, userId: 'ann' })
   // a Plus given by hand, for revokePlus
   await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
   await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', timerSeconds: 30 } })
@@ -123,6 +125,8 @@ const samples: Record<string, unknown> = {
     claimDays: 14,
     terms: 'Free entry',
   },
+  contestResults: { contestId: 1 },
+  disqualifyMember: { contestId: 1, userId: 'ann', reason: 'cheated' },
   uploadContestLogo: {
     id: 1,
     contentType: 'image/png',
