@@ -134,6 +134,19 @@ describe('a banned player', () => {
     await adminActions.setPlayerBan(db(), caller, { id, banned: false })
     expect(await signIn(app.browser(), 'cheat@example.com')).toBe(id)
   }, 60000)
+
+  it('does not hand the ban reason to the player in their own session', async () => {
+    const { caller } = await makeAdmin()
+    const id = await signIn(app.browser(), 'cheat@example.com')
+    await adminActions.setPlayerBan(db(), caller, { id, banned: true, reason: 'Leak-4242' })
+    await adminActions.setPlayerBan(db(), caller, { id, banned: false })
+
+    const request = app.browser()
+    expect(await signIn(request, 'cheat@example.com')).toBe(id)
+    const body = await (await request('/api/auth/get-session')).text()
+    expect(body).toContain('cheat@example.com')
+    expect(body).not.toContain('Leak-4242')
+  }, 60000)
 })
 
 describe("the auth library's own admin endpoints", () => {

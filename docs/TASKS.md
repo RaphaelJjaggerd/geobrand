@@ -3399,7 +3399,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.9 A reason on bans, seen only by the admin
 - Read: PRD §3.15, §3.6
 - Done when: Integration: a ban saved with a reason returns it in the Admin player read and in no player-facing read
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-18: built. `setPlayerBan` takes an optional `reason` (zod: trimmed, at most 200, no null byte, blank means none; the action trims again because tests call it directly). It writes `user.banReason` (column from Better Auth, no migration); an unban clears it. The Admin `players` and `player` reads return `banReason`, null once a ban has lapsed. Player screen: a reason field beside Ban, and "Banned: <reason>" on a banned player. The audit log still holds only `{ banned }`, so the reason is not copied there.
@@ -3416,6 +3416,10 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards: [minor] On phone the placeholder "Reason (only you see it)" is clipped by the `flex-1` field beside Ban and Delete (`Player.tsx:73-78`). On web the field stretches across the whole row. Use a shorter placeholder, or give the field its own line on phone.
   Standards: [minor] Possible duplicated code: the zod input already trims and turns a blank into null (`inputs.ts:58-65`), and the action trims again (`players.server.ts:144`). The log gives the reason (tests call the action directly). Typing the action's input as `z.output<typeof playerBan>` and having tests pass what the schema gives would let one place own the rule.
   Recurring: a test logged "I did not break by hand" again, after 9.8's review asked the 9.G gate to make `verify.sh` refuse such a log; one of this card's two such cases could not fail. A changed screen closed with no screenshot again (see line 1150). Both are for the 9.G gate.
+  2026-12-18 retry 2: fixed both [must]s. (1) New case in tests/admin-players.int.test.ts, 'does not hand the ban reason to the player in their own session': bans with a reason, unbans, signs the player in through the real app and asserts the get-session body holds the email and not the reason. Seen failing: with the unban leaving the reason column alone (banReason undefined on unban) it failed on 'not to contain Leak-4242' (the unban case in players.int.test.ts failed too). I did not try hiding the field from Better Auth's session. (2) Screens case: types a reason, clicks Ban, asserts 'Banned: Used a second account', shoots admin-player-banned. Opened phone- and web-admin-player-banned.png and phone-admin-player-plus.png after the last code change: the banned line shows at 390 px and on web, nothing clipped; the reason field is now on its own line on phone with the shorter placeholder 'Reason, only you see it', fully visible. The web unbanned shot I did not open.
+  Minors taken: shorter placeholder and its own line on phone (Player.tsx). Not taken: logging the missing audit reason as a §3.9 deviation and reconciling it with 9.7's disqualify reason (the ban reason stays out of the audit log; the card's earlier log stands, and this is a deviation from §3.9 that the 9.G gate or the owner should rule on); single-place trimming (tests call the action directly). Retries counter left at 1 for the reviewer.
+  bash scripts/verify.sh passed. bash scripts/smoke.sh e2e/screens.spec.ts -g Admin passed 6 of 6; the full e2e suite was not run.
+  Wish: verify.sh refusing a log line 'did not break by hand' (per review); a shared contest fixture.
 
 ## 9.10 Remove Sentry (owner, 2026-12-17): the package, its setup on server and client, its settings, and its line in the privacy draft
 - Read: PRD §2 D10, §3.12

@@ -437,6 +437,12 @@ test('Admin: the Payments log with a row, and a player page with a Plus row', as
   // screen: /admin/_panel/player/$id
   await shoot(page, testInfo, 'admin-player-plus')
 
+  await page.getByLabel('Reason for the ban (only you see it)').fill('Used a second account')
+  await page.getByRole('button', { name: 'Ban', exact: true }).click()
+  await expect(page.getByText('Banned: Used a second account')).toBeVisible()
+  // screen: /admin/_panel/player/$id, banned
+  await shoot(page, testInfo, 'admin-player-banned')
+
   await player.dispose()
   await owner.dispose()
 })

@@ -71,11 +71,11 @@ export function Player() {
           {!player.banned && (
             <input
               aria-label="Reason for the ban (only you see it)"
-              placeholder="Reason (only you see it)"
+              placeholder="Reason, only you see it"
               maxLength={BAN_REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="h-10 min-w-0 flex-1 rounded-xl border-2 border-ink bg-white px-3 text-sm"
+              className="h-10 min-w-0 basis-full rounded-xl border-2 border-ink bg-white px-3 text-sm sm:basis-0 sm:flex-1"
             />
           )}
           <Button className="h-10" onClick={() => setBan(!player.banned)}>
