@@ -35,4 +35,5 @@ run lint      pnpm run lint
 run routes    node scripts/check-route-cases.ts
 run secrets   node scripts/check-secrets.ts
 run screens   node scripts/check-screens.ts
+run closing-log node scripts/check-closing-log.ts
 echo "verify: all passed"
