@@ -35,6 +35,8 @@ Two rules decide what goes in this file:
 - A test that something is absent first waits for the state where it would appear (8.3a's `toHaveCount(0)` passed because the sheet had not drawn yet).
 - A card closes only on a `verify.sh` run that passed as a whole. A test that fails in the full run and passes alone is a `[must]`: find the cause, do not rerun past it (8.4 was returned for this).
 - Text that tells a player what the app does (legal pages, How to play) is checked against the schema and PRD §8's parked list before it is written (8.2 promised a deletion the app does not do and offered parked M-Pesa passes; 3.9c stated a fixed timer).
+- Before writing a rule or a flow another feature already has, grep for it and import it: a ban "still in force", a ranked board, a logo upload and a round's name were each copied and then drifted (9.2 `roundName`, 9.3 logo upload, 9.4 ban rule, 9.5 ranking); a copy that cannot be avoided is logged with the reason.
+- An end-to-end or screens case that seeds players, contests or plays removes them in a `finally` or before it runs, so later shots (Stats, Contests, the landing list) do not show another spec's fixtures (9.5, 9.6 and 9.7 left `shotboard-*`, `shotview-*` and `E2E*` rows behind).
 
 ## Smell baseline
 

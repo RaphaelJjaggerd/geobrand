@@ -77,7 +77,10 @@ export function ContestPage() {
             <Panel className="flex flex-col gap-2 p-4">
               <p className="text-xl font-bold">Prize: {page.prize}</p>
               <p>
-                {page.firstDay} to {page.lastDay} · {page.city}, {page.countryName}
+                <span className="whitespace-nowrap">
+                  {page.firstDay} to {page.lastDay}
+                </span>{' '}
+                · {page.city}, {page.countryName}
               </p>
               <p>
                 {page.winnersPerDay === 1 ? '1 winner' : '2 winners'} a day · collect within{' '}

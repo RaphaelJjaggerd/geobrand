@@ -1,30 +1,29 @@
 // Outgoing mail (PRD §2 D7, §3.13, §6). With `RESEND_API_KEY` set, a message goes to
-// Resend. Without it, it is printed to the console and the last one per address is kept
-// in memory, for the end-to-end run to read.
+// Resend. Without it, it is printed to the console and the newest are kept in
+// memory, for the end-to-end run to read.
 export type Message = { to: string; subject: string; text: string }
 
 import { secret } from './secrets'
 export type Mail = { send: (message: Message) => Promise<void> }
 
-const last = new Map<string, Message>()
-
-/** The last message sent to this address, if any (local side only). */
-export const lastMessage = (to: string) => last.get(to.toLowerCase())
-
+// The newest 500 messages only, so a server running on the local mailer does not grow forever.
+const KEPT = 500
 const all: Message[] = []
 
 /** Every message sent to this address since the last `forgetMessages` (local side only). */
 export const messagesTo = (to: string) => all.filter((m) => m.to.toLowerCase() === to.toLowerCase())
 
+/** The last message sent to this address, if any (local side only). */
+export const lastMessage = (to: string) => messagesTo(to).at(-1)
+
 export const forgetMessages = () => {
-  last.clear()
   all.length = 0
 }
 
 export const localMail: Mail = {
   send: async (message) => {
-    last.set(message.to.toLowerCase(), message)
     all.push(message)
+    if (all.length > KEPT) all.shift()
     console.log(`[mail] to ${message.to}: ${message.subject}\n${message.text}`)
   },
 }

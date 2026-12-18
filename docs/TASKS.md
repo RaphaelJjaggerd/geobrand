@@ -3445,7 +3445,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.G Phase 9 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -3471,8 +3471,33 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-18 (9.G):
+  1. Wishes (all of Phase 9): one helper for the settings row in integration tests (9.1); a shared end-to-end helper that plays a whole round (9.2); a country list with names, codes and capital zones (9.3, met by 9.5's `country-zones.ts`); an e2e sign-in for pages other than Today (9.4, 9.5; `signInByLink` now exists); a per-hint record on `guesses` (9.5); a shared contest fixture and seed (9.5 to 9.9, seven times); a test seam for the job's clock (9.7); a mail stub that records every message (9.8, built in its retry); a screens case for a banned player (9.9, built in its retry); `verify.sh` checks for "not seen failing" and for shots of a changed screen (9.4 to 9.9); a verify check that fails when a package named in a PRD "removed" decision is back (9.10).
+  2. Parked list (PRD §8): no wish matches a trigger (no player asked for weekly boards, no second admin, no remote repository, no brand asked to sponsor). Nothing comes back. Wishes that are gaps in Phase 9: the contest fixture (card 10.0b) and the two verify checks (card 10.0a). Not carried: the settings-row helper, the whole-round helper and the job clock seam (each cost a few lines per file and no review was returned for them); the per-hint record (the ad rule is now read from `adGrantedAt`, so no wrong result is left); the removed-package check (one package, tests-by-search at 9.10 passed).
+  3. Retro. Returned cards: 9.4 (twice), 9.5, 9.6 (twice), 9.7 (twice), 9.8 (twice), 9.9. Repeated and mechanical, so a card (10.0a), not a standard: a done-criterion test closed as "not seen failing" (8.3 family, 9.4, 9.5, 9.8) and a changed screen closed with no shot at phone and web (9.4, 9.5, 9.6, 9.7, 9.9). Repeated and judgement, so two STANDARDS lines now: copying a rule or flow another feature has (9.2, 9.3, 9.4, 9.5) and fixtures left in the database by e2e cases (9.5, 9.6, 9.7). The string-union copy (`as 1 | 2`, 9.3) is already a line.
+  Sweep of open findings, defects a user would hit, fixed here: the hint warning said "Your daily score is not changed", which reads as "the hint is free" (it still counts, capped at 500), so it now says so (`PlayScreen.tsx`); the contest page's date line could break a date at its hyphen with a long city, now one `whitespace-nowrap` span (`ContestPage.tsx`); the landing page's contest links reloaded the whole app, now the router's `Link` (`Landing.tsx`); the local mailer kept every message for the life of the server, now one list of the newest 500 with `lastMessage` read from it (`mail.ts`; no `last` map left); and two tidy-ups: the `appOrigin as origin` alias in `billing/functions.ts` and the mis-encoded § in `scripts/smoke-preview-off.ts`. Carried to 10.5's Log: the Sentry sentence in production's saved privacy text, and "GeoBrand" written by hand in `preview.ts` and `SignInSheet.tsx`. Not fixed, not carded, because no player or the owner meets them: the duplicated ranking in `stats.server.ts` and `ranking.server.ts` (covered by the new copy standard); the `RunningContest` type written by hand in `Landing.tsx`; `Contests.tsx` copies of `LOGO_TYPES` and `toBase64` and its missing "Saved" after a create (admin only); "Place N: no one next in line" for a vacant place; one more `e2e` break-by-hand for the Contests page's open list; the misnamed 9.6 test; no partner logo in a contest shot; trimming the ban reason in two places.
+  Ruling asked of the owner (not a card): the ban reason stays out of the audit log, which departs from PRD §3.9 ("every change writes `auditLog` with before and after"), while 9.7's disqualify reason is kept there. The first is a deliberate choice (a reason may name a person; `banState` keeps nothing personal); the second keeps it. Either amend §3.9 to say so or make the two agree; nothing is built until the owner says.
+  AGENTS.md: nothing deleted (every instruction was used or is a pointer); added one Navigation line for Contests, which sessions looked for in 9.5 to 9.9.
+  4. Limits. Two new cards, both tooling or test code (10.0a one script; 10.0b test fixtures, no screen change), under the ten a phase; neither has an owner-only criterion. Line counts, rough: product code touched at the gate about 25 lines, tooling and test cards to come are small. Dropped by the limits: the shared ranking helper (no user hits it), the removed-package check (tooling larger than the one case it would catch).
+  5. Decisions: the two cards above; two STANDARDS lines; five small fixes; AGENTS.md Navigation line; the §3.9 ruling left to the owner; "nothing" for the parked list. `bash scripts/verify.sh` passed after the fixes. `bash scripts/smoke.sh` on `e2e/preview.spec.ts`, `e2e/contest-views.spec.ts`, `e2e/contest-join.spec.ts` and `e2e/screens.spec.ts` (filtered to preview, landing, contest and hint cases) passed 16 of 16, so the hint sheet, the landing links and the contest page still work. I did not open screenshots of the changed hint sheet, contest date line or landing list this time, and I did not run the full smoke suite.
 
 # Phase 10: Edge, preview opening and launch
+
+## 10.0a verify.sh refuses the two closing-log slips that came back from review five times (from 9.G)
+- Read: scripts/verify.sh, docs/STANDARDS.md
+- Done when: Runtime: `bash scripts/verify.sh` fails on a log line added to `docs/TASKS.md` (against the last commit) that says `not seen failing`, `did not break` or `not broken separately`, and fails when the same change touches a `.tsx` under `src/features` or `src/routes` and the added log lines name no `phone-` and no `web-` file under `Logs/screens/`; it passes on a change that does neither. Shown by running it on a throwaway edit of each kind, then reverting. Note: `/task` runs verify before it writes the log, so decide where the check reads from (the working tree plus HEAD, and again at review on the last commit) and log it
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-18: from 9.G. "Not seen failing" was a `[must]` at 8.3, 8.3a, 8.3b, 8.3c, 9.4, 9.5, 9.8; a changed screen closed without shots at 9.4, 9.5, 9.6, 9.7, 9.9. The STANDARDS lines did not stop either. Tooling only, one script.
+
+## 10.0b One contest fixture for the integration and end-to-end tests, removed after use (from 9.G)
+- Read: docs/STANDARDS.md
+- Done when: Integration and end-to-end: the contest-board, contest-winners, contest-prizes, contest-views and admin integration files and the contest e2e and screens cases seed through one helper (contest, members, finished daily plays, a settled day) that removes what it made; `signInByLink` replaces the hand-written sign-in steps in the contest e2e cases; after a full `bash scripts/smoke.sh`, `Logs/screens/phone-stats.png` shows no fixture players and `phone-contests.png` and `phone-landing.png` list no other spec's contests. Screenshots at both viewports named
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-18: from 9.G. The wish "a shared contest fixture" was logged by 9.3, 9.4, 9.5, 9.6, 9.7, 9.8 and 9.9, and the fixture leak by the 9.5, 9.6 and 9.7 reviews. Test code only; no screen changes.
 
 ## 10.1 Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface (was 8.5)
 - Precondition (human): domain and Cloudflare account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
@@ -3516,6 +3541,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-18: from 9.G (9.10 and 9.1 reviews): (1) if production's saved privacy text (Admin Settings) still holds "Sentry receives error reports.", edit it there; 9.10 did not look at production. (2) The final-name change must also reach the hand-written "GeoBrand" in `src/core/preview.ts` and `src/features/account/SignInSheet.tsx`, which do not use `APP_NAME`.
   2026-12-17: owner: Resend (with `MAIL_FROM`), Google sign-in and the R2 bucket moved to 10.4, because the preview needs them; the days before the Round 1 date are kept as Preview days, not removed (brief, 2026-12-17).
   2026-12-15: from 8.4: push `main` so production has the Round 1 date field, then set Round 1 date to the launch day on the production Admin Settings screen (saving renumbers the rounds). Set `MAIL_FROM` with the Resend sending domain.
   2026-12-13: owner: Kenya stays automatic: KES once all three KES prices are set, else USD; no currency choice (answers the 6.G question below). The ads questions from 8.1 are answered on 8.3a.

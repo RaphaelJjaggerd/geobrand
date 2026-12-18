@@ -41,6 +41,7 @@ Models: `scripts/models.env`.
 - Accounts: `src/features/account/`; signing in from a test: `tests/setup/auth-app.ts` (integration), `e2e/sign-in-by-link.ts` and `e2e/sign-in-as-owner.ts`.
 - Plus, practice, archive: `src/features/billing/` (Plus page, `isPlus`); `src/features/play/` (brands and places practice share `startRound`, `countedPlay` and the `dailyUsage` row; `MapShell.tsx` is the play screens' map); `src/features/archive/`.
 - Rooms: the app side is `src/features/rooms/` (`Lobby.tsx` holds `useRoom`, the browser's connection); the live service is `rooms/` (`service.ts`, `game.ts`, `lobby.ts`); the messages between them are `src/core/rooms-wire.ts`.
+- Contests: player side `src/features/contests/` (page, board, `ranking.server.ts`, `winners.server.ts`); admin side `src/features/admin/contests.server.ts`; capital time zones `src/core/country-zones.ts`.
 - Background jobs and their schedules: `src/jobs.ts`; nightly stats: `src/features/stats/`.
 - UI kit and app shell: `src/shared/ui/` (gallery at `/dev/ui`); runtime tests: `e2e/`.
 

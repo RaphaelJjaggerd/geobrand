@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { caller } from '~/features/account'
 import { db } from '~/shared/db/client'
 import { ipCountry } from '~/shared/platform/ip-country'
-import { appOrigin as origin } from '~/shared/platform/origin'
+import { appOrigin } from '~/shared/platform/origin'
 import { paystackApi } from '~/shared/platform/paystack'
 import { stripeApi } from '~/shared/platform/stripe'
 
@@ -26,14 +26,14 @@ export const billingPortal = createServerFn({ method: 'POST' }).handler(async ()
   portal(
     db(),
     { stripe: stripeApi(), paystack: paystackApi() },
-    { ...(await caller()), origin: origin() },
+    { ...(await caller()), origin: appOrigin() },
   ),
 )
 
 export const startCheckout = createServerFn({ method: 'POST' })
   .validator(z.object({ plan: z.enum(STRIPE_PLANS) }))
   .handler(async ({ data }) =>
-    start(db(), stripeApi(), { ...(await caller()), plan: data.plan, origin: origin() }),
+    start(db(), stripeApi(), { ...(await caller()), plan: data.plan, origin: appOrigin() }),
   )
 
 export const startPaystackCheckout = createServerFn({ method: 'POST' })
@@ -41,5 +41,5 @@ export const startPaystackCheckout = createServerFn({ method: 'POST' })
     z.object({ plan: z.enum(PAYSTACK_CHECKOUT_PLANS), currency: z.enum(PAYSTACK_CURRENCIES) }),
   )
   .handler(async ({ data }) =>
-    startPaystack(db(), paystackApi(), { ...(await caller()), ...data, origin: origin() }),
+    startPaystack(db(), paystackApi(), { ...(await caller()), ...data, origin: appOrigin() }),
   )

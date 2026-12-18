@@ -1,5 +1,6 @@
 // What a visitor without an account sees at `/` during the preview (PRD §3.15): what the game
 // is and the way to sign up. The running contests are listed under it.
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { SignInSheet } from '~/features/account'
@@ -51,8 +52,9 @@ export function Landing({ contests }: { contests: RunningContest[] }) {
               <ul className="flex flex-col gap-2">
                 {contests.map((c) => (
                   <li key={c.code}>
-                    <a
-                      href={`/contest/${c.code}`}
+                    <Link
+                      to="/contest/$code"
+                      params={{ code: c.code }}
                       className="block rounded-xl border-3 border-ink px-3 py-2 font-bold"
                     >
                       {c.partnerName}
@@ -60,7 +62,7 @@ export function Landing({ contests }: { contests: RunningContest[] }) {
                         {c.prize} · {c.city}, {c.countryName} ·{' '}
                         <span className="whitespace-nowrap">to {c.lastDay}</span>
                       </span>
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>

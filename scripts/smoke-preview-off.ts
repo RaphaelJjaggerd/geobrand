@@ -1,5 +1,5 @@
 // The end-to-end specs play as guests, so the smoke database starts with the preview off
-// (PRD Â§3.15); e2e/preview.spec.ts turns it on for itself.
+// (PRD §3.15); e2e/preview.spec.ts turns it on for itself.
 import postgres from 'postgres'
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 })

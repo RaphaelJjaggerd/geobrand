@@ -480,7 +480,7 @@ export function PlayScreen({
             This entry won't count in {name}.
           </p>
         ))}
-        <p>Your daily score is not changed.</p>
+        <p>It still counts toward your daily score, capped at 500 as usual.</p>
         <Button
           look="primary"
           onClick={() => {
