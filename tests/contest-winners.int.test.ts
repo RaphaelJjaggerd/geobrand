@@ -1,32 +1,18 @@
 // Settling contest winners and disqualifying one (PRD §3.15, §3.10), at the job's function with
 // a fixed clock.
-import { eq, sql } from 'drizzle-orm'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { eq } from 'drizzle-orm'
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { adminActions } from '~/features/admin/admin.server'
 import { settleContests } from '~/features/contests/winners.server'
 import { createDb } from '~/shared/db/client'
-import {
-  auditLog,
-  categories,
-  contestMembers,
-  contestWinners,
-  contests,
-  entries,
-  guesses,
-  plays,
-  rounds,
-  user,
-} from '~/shared/db/schema'
+import { auditLog, contestMembers, contestWinners, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
+import { contestFixture } from './setup/contest-fixture'
+
 const db = createDb(databaseUrl())
-const clean = async () => {
-  await db.execute(
-    sql`truncate audit_log, contest_winners, contest_days, contest_members, contests, guesses, plays, rounds, entries, categories restart identity cascade`,
-  )
-  await db.execute(sql`delete from "user"`)
-}
+const fx = contestFixture(databaseUrl())
 
 // Nairobi is UTC+3: 21:30 UTC on 3 April is 00:30 on 4 April there
 const afterDay3 = new Date('2026-04-03T21:30:00Z')
@@ -34,95 +20,42 @@ const beforeMidnight = new Date('2026-04-03T20:30:00Z')
 const afterDay4 = new Date('2026-04-04T21:30:00Z')
 const admin = (now: Date) => ({ userId: 'owner', role: 'admin', now })
 
+let contestId: number
 let entryId: number
 const roundIds: Record<string, number> = {}
 
 beforeEach(async () => {
-  await clean()
-  await db.insert(contests).values({
-    code: 'JAVA24',
-    partnerName: 'Java House',
-    prize: 'A coffee voucher',
-    country: 'KE',
-    city: 'Nairobi',
-    firstDay: '2026-04-03',
-    lastDay: '2026-04-07',
-    winnersPerDay: 2,
-    claimDays: 14,
-    terms: 'Entry is free.',
-  })
-  await db.insert(user).values(
-    ['owner', 'ann', 'bob', 'cat', 'dan'].map((id) => ({
-      id,
-      name: id,
-      nickname: id,
-      email: `${id}@example.com`,
-      emailVerified: true,
-      ...(id === 'owner' ? { role: 'admin' } : {}),
-    })),
-  )
-  await db.insert(categories).values({ name: 'Cars', slug: 'cars', sortOrder: 0 })
-  const [entry] = await db
-    .insert(entries)
-    .values({
-      name: 'Fiat',
-      initials: 'F',
-      kind: 'brand',
-      label: 'Cars',
-      category: 'cars',
-      tier: 1,
-      year: 1899,
-      city: 'Turin',
-      lat: 45.07,
-      lon: 7.68,
-      country: 'Italy',
-      region: 'Turin',
-    })
-    .returning()
-  entryId = entry!.id
+  contestId = await fx.contest({ firstDay: '2026-04-03', lastDay: '2026-04-07' })
+  await fx.user('owner', { role: 'admin' })
+  for (const id of ['ann', 'bob', 'cat', 'dan']) await fx.user(id)
   for (const [i, date] of ['2026-04-03', '2026-04-04'].entries()) {
-    const [round] = await db
-      .insert(rounds)
-      .values({ date, number: i + 1, entryIds: [entryId], source: 'auto' })
-      .returning()
-    roundIds[date] = round!.id
+    const made = await fx.round(date, i + 1)
+    roundIds[date] = made.roundId
+    entryId = made.entryId
   }
   for (const id of ['ann', 'bob', 'cat', 'dan']) {
-    await db
-      .insert(contestMembers)
-      .values({ contestId: 1, userId: id, joinedAt: new Date('2026-04-01T00:00:00Z') })
+    await fx.join(contestId, id, { at: '2026-04-01T00:00:00Z' })
   }
 })
 
+afterEach(() => fx.remove())
+
 afterAll(async () => {
-  await clean()
+  await fx.end()
   await db.$client.end()
 })
 
 /** A finished daily play on `date` scoring `points`, for each user in the list. */
 async function played(date: string, scores: Record<string, number>) {
   for (const [userId, points] of Object.entries(scores)) {
-    const started = new Date(`${date}T08:00:00Z`)
-    const [play] = await db
-      .insert(plays)
-      .values({
-        userId,
-        roundId: roundIds[date]!,
-        mode: 'daily',
-        startedAt: started,
-        finishedAt: new Date(`${date}T08:05:00Z`),
-        total: points,
-        clientDate: date,
-      })
-      .returning()
-    await db.insert(guesses).values({
-      playId: play!.id,
+    await fx.play({
       userId,
+      roundId: roundIds[date]!,
       entryId,
-      idx: 0,
-      shownAt: started,
-      guessedAt: started,
-      points,
+      rows: [{ points }],
+      clientDate: date,
+      started: `${date}T08:00:00Z`,
+      finished: `${date}T08:05:00Z`,
     })
   }
 }
@@ -184,7 +117,7 @@ describe('disqualifying a settled winner', () => {
     await settleContests(db, afterDay3)
 
     await adminActions.disqualifyMember(db, admin(afterDay3), {
-      contestId: 1,
+      contestId,
       userId: 'ann',
       reason: 'Played on two accounts',
     })
@@ -192,14 +125,14 @@ describe('disqualifying a settled winner', () => {
     expect(await winners()).toEqual(['2026-04-03 1 cat', '2026-04-03 2 bob'].sort())
     const [log] = await db.select().from(auditLog).where(eq(auditLog.action, 'contest.disqualify'))
     expect(log?.after).toMatchObject({ reason: 'Played on two accounts' })
-    expect(log?.target).toBe('contest 1')
+    expect(log?.target).toBe(`contest ${contestId}`)
     expect(log?.after).toMatchObject({ userId: 'ann' })
   })
 
   it('keeps the first reason when the player is disqualified again', async () => {
     await played('2026-04-03', { ann: 900, bob: 800, cat: 700 })
     await settleContests(db, afterDay3)
-    const input = { contestId: 1, userId: 'ann', reason: 'Played on two accounts' }
+    const input = { contestId, userId: 'ann', reason: 'Played on two accounts' }
     await adminActions.disqualifyMember(db, admin(afterDay3), input)
 
     await expect(
@@ -213,10 +146,10 @@ describe('disqualifying a settled winner', () => {
   })
 
   it('refuses a player who is not in the contest', async () => {
-    await db.insert(user).values({ id: 'eve', name: 'eve', email: 'eve@example.com' })
+    await fx.user('eve')
     await expect(
       adminActions.disqualifyMember(db, admin(afterDay3), {
-        contestId: 1,
+        contestId,
         userId: 'eve',
         reason: 'x',
       }),
@@ -227,7 +160,7 @@ describe('disqualifying a settled winner', () => {
     await played('2026-04-03', { ann: 900, bob: 800 })
     await settleContests(db, afterDay3)
 
-    const results = await adminActions.contestResults(db, admin(afterDay3), { contestId: 1 })
+    const results = await adminActions.contestResults(db, admin(afterDay3), { contestId })
     expect(results.days.map((d) => [d.day, d.winners.map((w) => w.nickname)])).toEqual([
       ['2026-04-03', ['ann', 'bob']],
     ])

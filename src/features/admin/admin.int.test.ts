@@ -3,16 +3,13 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { eq, sql } from 'drizzle-orm'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_SETTINGS } from '~/core/settings'
 import { createDb } from '~/shared/db/client'
 import {
   auditLog,
   categories,
-  contestMembers,
-  contestWinners,
-  contests,
   entitlements,
   entries,
   reports,
@@ -22,20 +19,26 @@ import {
 } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
+import { contestFixture } from '../../../tests/setup/contest-fixture'
 import { adminActions, audited, type AdminCaller } from './admin.server'
 
 // uploads from these tests go to a folder of their own
 process.env.UPLOAD_DIR = mkdtempSync(path.join(tmpdir(), 'geobrand-admin-'))
 
 const db = createDb(databaseUrl())
-afterAll(() => db.$client.end())
+const fx = contestFixture(databaseUrl())
+afterEach(() => fx.remove())
+afterAll(async () => {
+  await fx.end()
+  await db.$client.end()
+})
 
 const now = new Date('2026-03-10T12:00:00Z')
 const as = (userId: string, role: string): AdminCaller => ({ userId, role, now })
 
 beforeEach(async () => {
   await db.execute(
-    sql`truncate audit_log, contests, entitlements, settings, entries, categories, rounds, reports restart identity cascade`,
+    sql`truncate audit_log, entitlements, settings, entries, categories, rounds, reports restart identity cascade`,
   )
   await db.execute(sql`delete from "user"`)
   await db.insert(user).values([
@@ -59,27 +62,23 @@ beforeEach(async () => {
     country: 'Kenya',
     region: 'Nairobi',
   })
-  // contest 1, for uploadContestLogo
-  await db.insert(contests).values({
+  // saveContest makes this one
+  fx.expectCode('SECOND')
+  // a contest with a member and a settled winner, for the contest actions
+  const contestId = await fx.contest({
     code: 'FIRST',
-    partnerName: 'Java House',
     prize: 'A voucher',
-    country: 'KE',
-    city: 'Nairobi',
     firstDay: '2026-04-01',
     lastDay: '2026-04-07',
     winnersPerDay: 1,
-    claimDays: 14,
     terms: 'Free entry',
   })
-  await db.insert(contestMembers).values({ contestId: 1, userId: 'ann' })
-  await db.insert(contestWinners).values({
-    contestId: 1,
-    day: '2026-04-03',
-    place: 1,
-    userId: 'ann',
-    total: 900,
-  })
+  await fx.join(contestId, 'ann', { at: now })
+  await fx.settle(contestId, '2026-04-03', [{ userId: 'ann', total: 900 }])
+  samples.contestResults = { contestId }
+  samples.disqualifyMember = { contestId, userId: 'ann', reason: 'cheated' }
+  samples.setWinnerPrize = { contestId, userId: 'ann', prize: 'A voucher' }
+  samples.uploadContestLogo = { ...(samples.uploadContestLogo as object), id: contestId }
   // a Plus given by hand, for revokePlus
   await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
   await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', timerSeconds: 30 } })

@@ -2,28 +2,32 @@
 // sign in, join, and the page shows them as a member. The QR code encodes the page's URL.
 import { expect, test } from '@playwright/test'
 import qrcode from 'qrcode-generator'
-import postgres from 'postgres'
 
 import { kenyaURL } from '../playwright.config'
 import { longAddressGoesToList } from './long-address'
-import { sheet } from './sign-in-by-link'
+import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
+import { sheet, signInByLink } from './sign-in-by-link'
 
 test.use({ baseURL: kenyaURL })
 
 const code = 'E2EJOIN'
 
+const fx = contestFixture(process.env.DATABASE_URL!)
+const email = 'contest-player@example.com'
+
 test.beforeEach(async () => {
-  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
-  try {
-    await db`delete from contests where code = ${code}`
-    await db`insert into contests (code, partner_name, prize, country, city, first_day, last_day,
-      winners_per_day, claim_days, terms)
-      values (${code}, 'Java House', 'A coffee voucher', 'KE', 'Nairobi', current_date - 1,
-      current_date + 30, 2, 14, 'Entry is free. Skill decides.')`
-  } finally {
-    await db.end()
-  }
+  await fx.signUpEmail(email)
+  await fx.contest({
+    code,
+    prize: 'A coffee voucher',
+    firstDay: nairobiDay(-1),
+    lastDay: nairobiDay(30),
+    terms: 'Entry is free. Skill decides.',
+  })
 })
+
+test.afterEach(() => fx.remove())
+test.afterAll(() => fx.end())
 
 test('a player opens the link, signs in, joins, and is shown as a member; the QR code is the page URL', async ({
   page,
@@ -52,13 +56,7 @@ test('a player opens the link, signs in, joins, and is shown as a member; the QR
   // a guest who taps Join is asked to sign in
   await page.getByRole('button', { name: 'Join', exact: true }).click()
   await expect(sheet(page)).toBeVisible()
-  const email = 'contest-player@example.com'
-  await sheet(page).getByLabel('Email').fill(email)
-  await sheet(page).getByRole('button', { name: 'Send me a sign-in link' }).click()
-  await expect(sheet(page).getByRole('status')).toHaveText('Check your email for the link.')
-  const mail = await request.get(`/api/test/mail?to=${email}`)
-  const { text } = (await mail.json()) as { text: string }
-  await page.goto(text.match(/https?:\/\/\S+/)![0])
+  await signInByLink(page, request, email, { globe: false })
   await page.goto(`/contest/${code}`)
   await page.getByRole('button', { name: 'Join', exact: true }).click()
   await expect(page.getByText('You are in this contest')).toBeVisible()

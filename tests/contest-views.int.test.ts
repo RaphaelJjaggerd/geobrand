@@ -1,134 +1,64 @@
 // The player's views of contests (PRD §3.15): their places, the Contests page lists, and the
 // warning before a hint that counts 0.
-import { sql } from 'drizzle-orm'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { contestPage, hintWarning, myContests } from '~/features/contests/contests.server'
 import { createDb } from '~/shared/db/client'
-import {
-  categories,
-  contestMembers,
-  contests,
-  entries,
-  guesses,
-  plays,
-  rounds,
-  user,
-} from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
+import { contestFixture, type Row } from './setup/contest-fixture'
+
 const db = createDb(databaseUrl())
+const fx = contestFixture(databaseUrl())
 const now = new Date('2026-04-03T12:00:00Z')
 const DAY = '2026-04-03'
 
-const clean = async () => {
-  await db.execute(
-    sql`truncate contest_members, contests, guesses, plays, rounds, entries, categories restart identity cascade`,
-  )
-  await db.execute(sql`delete from "user"`)
-}
-
 let entryId: number
 let roundId: number
-
-const contest = (code: string, country: string, partnerName: string) =>
-  db.insert(contests).values({
-    code,
-    partnerName,
-    prize: 'A voucher',
-    country,
-    city: 'Nairobi',
-    firstDay: '2026-04-01',
-    lastDay: '2026-04-07',
-    winnersPerDay: 1,
-    claimDays: 14,
-    terms: 'Entry is free.',
-  })
+// the contests made, so a test reads them as 1, 2 and 3
+let made: number[] = []
 
 beforeEach(async () => {
-  await clean()
-  await contest('JAVA24', 'KE', 'Java House')
-  await contest('KENYA2', 'KE', 'Kenya Cafe')
-  await contest('UGANDA', 'UG', 'Kampala Cafe')
-  await db.insert(user).values(
-    ['ann', 'bob', 'cat'].map((id) => ({
-      id,
-      name: id,
-      nickname: id,
-      email: `${id}@example.com`,
-      emailVerified: true,
-    })),
-  )
-  await db.insert(categories).values({ name: 'Cars', slug: 'cars', sortOrder: 0 })
-  const [entry] = await db
-    .insert(entries)
-    .values({
-      name: 'Fiat',
-      initials: 'F',
-      kind: 'brand',
-      label: 'Cars',
-      category: 'cars',
-      tier: 1,
-      year: 1899,
-      city: 'Turin',
-      lat: 45.07,
-      lon: 7.68,
-      country: 'Italy',
-      region: 'Turin',
+  const one = (code: string, country: string, partnerName: string) =>
+    fx.contest({
+      code,
+      country,
+      partnerName,
+      prize: 'A voucher',
+      firstDay: '2026-04-01',
+      lastDay: '2026-04-07',
+      winnersPerDay: 1,
     })
-    .returning()
-  entryId = entry!.id
-  const [round] = await db
-    .insert(rounds)
-    .values({ date: DAY, number: 1, entryIds: [entryId], source: 'auto' })
-    .returning()
-  roundId = round!.id
+  made = [
+    await one('JAVA24', 'KE', 'Java House'),
+    await one('KENYA2', 'KE', 'Kenya Cafe'),
+    await one('UGANDA', 'UG', 'Kampala Cafe'),
+  ]
+  for (const id of ['ann', 'bob', 'cat']) await fx.user(id)
+  ;({ roundId, entryId } = await fx.round(DAY))
 })
 
+afterEach(() => fx.remove())
+
 afterAll(async () => {
-  await clean()
+  await fx.end()
   await db.$client.end()
 })
 
-const join = (contestId: number, userId: string, at = '2026-04-03T06:00:00Z') =>
-  db.insert(contestMembers).values({ contestId, userId, joinedAt: new Date(at) })
-
-type Row = { points: number; hinted?: boolean; ad?: boolean }
+const join = (n: number, userId: string, at = '2026-04-03T06:00:00Z') =>
+  fx.join(made[n - 1]!, userId, { at })
 
 /** A daily play of the round, one guess row each; `finished` plays are ranked. */
-async function play(
-  userId: string,
-  rows: Row[],
-  finished = true,
-  started = '2026-04-03T08:00:00Z',
-) {
-  const [made] = await db
-    .insert(plays)
-    .values({
-      userId,
-      roundId,
-      mode: 'daily',
-      startedAt: new Date(started),
-      finishedAt: finished ? new Date('2026-04-03T08:05:00Z') : null,
-      total: rows.reduce((a, r) => a + r.points, 0),
-      clientDate: DAY,
-    })
-    .returning()
-  await db.insert(guesses).values(
-    rows.map((r, idx) => ({
-      playId: made!.id,
-      userId,
-      entryId,
-      idx,
-      shownAt: new Date(started),
-      guessedAt: finished ? new Date(started) : null,
-      points: finished ? r.points : null,
-      hinted: !!r.hinted,
-      adGrantedAt: r.ad ? new Date(started) : null,
-    })),
-  )
-  return made!.id
-}
+const play = (userId: string, rows: Row[], finished = true, started = '2026-04-03T08:00:00Z') =>
+  fx.play({
+    userId,
+    roundId,
+    entryId,
+    rows,
+    clientDate: DAY,
+    started,
+    finished: finished ? '2026-04-03T08:05:00Z' : false,
+  })
 
 describe('the places and the Contests page lists', () => {
   it('gives the asker their place on each contest board they are on', async () => {
@@ -219,11 +149,7 @@ describe('the warning before a hint that counts 0', () => {
 
   it('leaves out a contest joined after the play started, or where the player is disqualified', async () => {
     await join(1, 'ann', '2026-04-03T09:00:00Z')
-    await join(2, 'ann')
-    await db
-      .update(contestMembers)
-      .set({ disqualifiedAt: now, disqualifiedReason: 'cheated' })
-      .where(sql`contest_id = 2`)
+    await fx.join(made[1]!, 'ann', { out: { at: now, reason: 'cheated' } })
     const playId = await open('ann', [{ points: 0, hinted: true }, { points: 0 }])
 
     expect(await hintWarning(db, { userId: 'ann' }, { playId, idx: 1 })).toEqual({ contests: [] })

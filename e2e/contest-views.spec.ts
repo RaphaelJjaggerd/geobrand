@@ -1,36 +1,40 @@
 // The player's views of contests (PRD §3.15), end to end, as a member in Kenya: the warning before
 // a hint that counts 0, the place on the daily result, and the Contests page.
 import { expect, test } from '@playwright/test'
-import postgres from 'postgres'
 
 import { kenyaURL } from '../playwright.config'
 import { dropPin, lockButton } from './pin'
-import { sheet } from './sign-in-by-link'
+import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
+import { sheet, signInByLink } from './sign-in-by-link'
 
 // the browser's day is the contest country's day, so the round played is the one the board reads
 test.use({ baseURL: kenyaURL, timezoneId: 'Africa/Nairobi' })
 
 const email = 'contest-views@example.com'
 
+const fx = contestFixture(process.env.DATABASE_URL!)
+let view: number
+
 test.beforeEach(async () => {
-  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
-  try {
-    await db`delete from contests where code in ('E2EVIEW', 'E2EOPEN')`
-    await db`delete from "user" where email = ${email}`
-    for (const [code, name] of [
-      ['E2EVIEW', 'E2E View'],
-      ['E2EOPEN', 'E2E Open'],
-    ] as const) {
-      await db`insert into contests (code, partner_name, prize, country, city, first_day, last_day,
-        winners_per_day, claim_days, terms)
-        values (${code}, ${name}, 'A voucher', 'KE', 'Nairobi',
-        (now() at time zone 'Africa/Nairobi')::date - 1,
-        (now() at time zone 'Africa/Nairobi')::date + 30, 1, 14, 'Entry is free.')`
-    }
-  } finally {
-    await db.end()
+  await fx.signUpEmail(email)
+  for (const [code, name] of [
+    ['E2EVIEW', 'E2E View'],
+    ['E2EOPEN', 'E2E Open'],
+  ] as const) {
+    const id = await fx.contest({
+      code,
+      partnerName: name,
+      prize: 'A voucher',
+      firstDay: nairobiDay(-1),
+      lastDay: nairobiDay(30),
+      winnersPerDay: 1,
+    })
+    if (code === 'E2EVIEW') view = id
   }
 })
+
+test.afterEach(() => fx.remove())
+test.afterAll(() => fx.end())
 
 test('a member is warned before a hint that counts 0, sees their place, and finds it on the Contests page', async ({
   page,
@@ -38,20 +42,8 @@ test('a member is warned before a hint that counts 0, sees their place, and find
 }) => {
   await page.goto('/stats')
   await page.getByRole('button', { name: 'Sign in to keep a streak' }).click()
-  await sheet(page).getByLabel('Email').fill(email)
-  await sheet(page).getByRole('button', { name: 'Send me a sign-in link' }).click()
-  await expect(sheet(page).getByRole('status')).toHaveText('Check your email for the link.')
-  const mail = await request.get(`/api/test/mail?to=${email}`)
-  const { text } = (await mail.json()) as { text: string }
-  await page.goto(text.match(/https?:\/\/\S+/)![0])
-  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
-  try {
-    await db`insert into contest_members (contest_id, user_id, created_at)
-      select c.id, u.id, now() - interval '2 days' from contests c, "user" u
-      where c.code = 'E2EVIEW' and u.email = ${email}`
-  } finally {
-    await db.end()
-  }
+  await signInByLink(page, request, email, { globe: false })
+  await fx.join(view, (await fx.userIdOf(email))!, { at: new Date(Date.now() - 2 * 86_400_000) })
 
   const hint = page.getByRole('button', { name: 'Hint', exact: true })
   await page.goto('/play')

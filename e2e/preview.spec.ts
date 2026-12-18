@@ -1,27 +1,31 @@
 // Preview mode in the running app (PRD §3.15). The smoke database starts with the preview off;
 // this spec turns it on and off again.
 import { expect, test } from '@playwright/test'
-import postgres from 'postgres'
 
+import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { lockButton } from './pin'
 import { setFlagAsOwner } from './set-flag'
 import { open, signInByLink } from './sign-in-by-link'
+
+const fx = contestFixture(process.env.DATABASE_URL!)
+
+test.afterEach(() => fx.remove())
+test.afterAll(() => fx.end())
 
 test('a guest gets the landing page, and plays after signing up', async ({
   page,
   browser,
   request,
 }, testInfo) => {
-  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
-  try {
-    await db`delete from contests where code = 'E2ELAND'`
-    await db`insert into contests (code, partner_name, prize, country, city, first_day, last_day,
-      winners_per_day, claim_days, terms)
-      values ('E2ELAND', 'Landing Cafe', 'A cake', 'KE', 'Nairobi', current_date - 1,
-      current_date + 30, 1, 14, 'Free.')`
-  } finally {
-    await db.end()
-  }
+  await fx.contest({
+    code: 'E2ELAND',
+    partnerName: 'Landing Cafe',
+    prize: 'A cake',
+    firstDay: nairobiDay(-1),
+    lastDay: nairobiDay(30),
+    winnersPerDay: 1,
+    terms: 'Free.',
+  })
   await setFlagAsOwner(browser, testInfo, 'Preview', true)
   try {
     await open(page)

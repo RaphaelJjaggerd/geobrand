@@ -1,56 +1,40 @@
 // The contest page and joining it (PRD §3.15): who may join, and that joining twice changes nothing.
-import { sql } from 'drizzle-orm'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { eq } from 'drizzle-orm'
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { contestPage, joinContest, runningContests } from '~/features/contests/contests.server'
 import { createDb } from '~/shared/db/client'
-import { contestMembers, contests, user } from '~/shared/db/schema'
+import { contestMembers } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
+import { contestFixture } from './setup/contest-fixture'
+
 const db = createDb(databaseUrl())
+const fx = contestFixture(databaseUrl())
 const now = new Date('2026-04-03T12:00:00Z')
 
-const clean = async () => {
-  await db.execute(sql`truncate contest_members, contests restart identity cascade`)
-  await db.execute(sql`delete from "user"`)
-}
+let contestId: number
+
 beforeEach(async () => {
-  await clean()
-  await db.insert(contests).values({
-    code: 'JAVA24',
-    partnerName: 'Java House',
-    prize: 'A coffee voucher',
-    country: 'KE',
-    city: 'Nairobi',
-    firstDay: '2026-04-01',
-    lastDay: '2026-04-07',
-    winnersPerDay: 2,
-    claimDays: 14,
-    terms: 'Entry is free.',
-  })
-  await db.insert(user).values([
-    { id: 'ann', name: 'Ann', email: 'ann@example.com', emailVerified: true },
-    { id: 'unverified', name: 'U', email: 'u@example.com', emailVerified: false },
-    { id: 'guest', name: 'G', email: 'g@example.com', emailVerified: true, isAnonymous: true },
-    { id: 'banned', name: 'B', email: 'b@example.com', emailVerified: true, banned: true },
-    {
-      id: 'expired',
-      name: 'E',
-      email: 'e@example.com',
-      emailVerified: true,
-      banned: true,
-      banExpires: new Date('2026-04-02T00:00:00Z'),
-    },
-  ])
+  contestId = await fx.contest({ firstDay: '2026-04-01', lastDay: '2026-04-07' })
+  await fx.user('ann')
+  await fx.user('unverified', { verified: false })
+  await fx.user('guest', { guest: true })
+  await fx.user('banned', { banned: true })
+  await fx.user('expired', { banned: true, banExpires: new Date('2026-04-02T00:00:00Z') })
 })
+
+afterEach(() => fx.remove())
+
 afterAll(async () => {
-  await clean()
+  await fx.end()
   await db.$client.end()
 })
 
 const join = (userId: string, country: string | null = 'KE', at = now, code = 'JAVA24') =>
   joinContest(db, { userId, now: at }, code, country)
-const members = () => db.select().from(contestMembers)
+const members = () =>
+  db.select().from(contestMembers).where(eq(contestMembers.contestId, contestId))
 
 describe('joining a contest', () => {
   it('makes a member, and a second join changes nothing', async () => {

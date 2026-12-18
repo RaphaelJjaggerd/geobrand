@@ -1,69 +1,41 @@
 // A winner's prize (PRD §3.15): saving it emails that winner once, and only that winner reads it.
-import { eq, sql } from 'drizzle-orm'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { eq } from 'drizzle-orm'
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { adminActions } from '~/features/admin/admin.server'
 import { contestPage } from '~/features/contests/contests.server'
 import { createDb } from '~/shared/db/client'
-import {
-  auditLog,
-  contestDays,
-  contestMembers,
-  contestWinners,
-  contests,
-  user,
-} from '~/shared/db/schema'
+import { auditLog } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 import { forgetMessages, messagesTo } from '~/shared/platform/mail'
 
+import { contestFixture } from './setup/contest-fixture'
+
 const db = createDb(databaseUrl())
+const fx = contestFixture(databaseUrl())
 const now = new Date('2026-04-05T12:00:00Z')
 const admin = { userId: 'owner', role: 'admin', now }
 
+let contestId: number
+
 beforeEach(async () => {
-  await db.execute(
-    sql`truncate audit_log, contest_winners, contest_days, contest_members, contests restart identity cascade`,
-  )
-  await db.execute(sql`delete from "user"`)
   forgetMessages()
-  await db.insert(contests).values({
-    code: 'JAVA24',
-    partnerName: 'Java House',
-    prize: 'A coffee voucher',
-    country: 'KE',
-    city: 'Nairobi',
-    firstDay: '2026-04-03',
-    lastDay: '2026-04-07',
-    winnersPerDay: 2,
-    claimDays: 14,
-    terms: 'Entry is free.',
-  })
-  await db.insert(user).values(
-    ['owner', 'ann', 'bob'].map((id) => ({
-      id,
-      name: id,
-      nickname: id,
-      email: `${id}@example.com`,
-      emailVerified: true,
-      ...(id === 'owner' ? { role: 'admin' } : {}),
-    })),
-  )
-  await db.insert(contestDays).values({ contestId: 1, day: '2026-04-03' })
-  for (const [i, userId] of ['ann', 'bob'].entries()) {
-    await db
-      .insert(contestMembers)
-      .values({ contestId: 1, userId, joinedAt: new Date('2026-04-01T00:00:00Z') })
-    await db
-      .insert(contestWinners)
-      .values({ contestId: 1, day: '2026-04-03', place: i + 1, userId, total: 900 - i })
+  contestId = await fx.contest({ firstDay: '2026-04-03', lastDay: '2026-04-07' })
+  await fx.user('owner', { role: 'admin' })
+  for (const id of ['ann', 'bob']) {
+    await fx.user(id)
+    await fx.join(contestId, id, { at: '2026-04-01T00:00:00Z' })
   }
+  await fx.settle(contestId, '2026-04-03', [
+    { userId: 'ann', total: 900 },
+    { userId: 'bob', total: 899 },
+  ])
 })
 
+afterEach(() => fx.remove())
+
 afterAll(async () => {
-  await db.execute(
-    sql`truncate audit_log, contest_winners, contest_days, contest_members, contests restart identity cascade`,
-  )
-  await db.execute(sql`delete from "user"`)
+  await fx.end()
   await db.$client.end()
 })
 
@@ -73,7 +45,7 @@ const read = (userId: string | null) =>
 describe('a winner prize', () => {
   it('emails the winner once', async () => {
     await adminActions.setWinnerPrize(db, admin, {
-      contestId: 1,
+      contestId,
       userId: 'ann',
       prize: 'Code JAVA-7731',
     })
@@ -88,7 +60,7 @@ describe('a winner prize', () => {
 
   it('shows the prize to that winner only', async () => {
     await adminActions.setWinnerPrize(db, admin, {
-      contestId: 1,
+      contestId,
       userId: 'ann',
       prize: 'Code JAVA-7731',
     })
@@ -100,18 +72,13 @@ describe('a winner prize', () => {
   })
 
   it('audits the save, and refuses a player who has not won', async () => {
-    await adminActions.setWinnerPrize(db, admin, { contestId: 1, userId: 'ann', prize: 'A' })
+    await adminActions.setWinnerPrize(db, admin, { contestId, userId: 'ann', prize: 'A' })
     const [log] = await db.select().from(auditLog).where(eq(auditLog.action, 'contest.prize'))
-    expect(log?.target).toBe('contest 1')
+    expect(log?.target).toBe(`contest ${contestId}`)
 
-    await db.insert(user).values({
-      id: 'cat',
-      name: 'cat',
-      email: 'cat@example.com',
-      emailVerified: true,
-    })
+    await fx.user('cat')
     await expect(
-      adminActions.setWinnerPrize(db, admin, { contestId: 1, userId: 'cat', prize: 'B' }),
+      adminActions.setWinnerPrize(db, admin, { contestId, userId: 'cat', prize: 'B' }),
     ).rejects.toThrow('not a winner')
     expect(messagesTo('cat@example.com')).toHaveLength(0)
   })

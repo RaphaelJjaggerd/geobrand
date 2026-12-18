@@ -5,6 +5,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import postgres from 'postgres'
 
 import { kenyaURL } from '../playwright.config'
+import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { makeAccount } from './make-account'
 import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
@@ -12,6 +13,12 @@ import { playRoomGame, roomOfTwo } from './room-of-two'
 import { setFlag, setFlagAsOwner } from './set-flag'
 import { signInAsOwner } from './sign-in-as-owner'
 import { open, sheet, signInByLink } from './sign-in-by-link'
+
+const fx = contestFixture(process.env.DATABASE_URL!)
+
+// each test deletes the contests, players and plays it seeded, so the next shot does not show them
+test.afterEach(() => fx.remove())
+test.afterAll(() => fx.end())
 
 async function shoot(page: Page, testInfo: TestInfo, name: string) {
   // a sheet slides in and the globe turns: let the page settle before the picture
@@ -270,34 +277,30 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
   // a settled day with two winners (one with a long email) and a disqualified member, seeded
   const ids = [`shotwin-${testInfo.project.name}-1`, `shotwin-${testInfo.project.name}-2`]
   const lost = `shotwin-${testInfo.project.name}-3`
-  const seed = postgres(process.env.DATABASE_URL!, { max: 1 })
-  try {
-    const [contest] = await seed`select id from contests where code = ${code}`
-    await seed`delete from "user" where id like ${`shotwin-${testInfo.project.name}-%`}`
-    const people = [
-      [
-        ids[0]!,
-        'Amina',
-        `amina.wanjiru.kamau.longname.${testInfo.project.name}@a-rather-long-company-domain.example.com`,
-      ],
-      [ids[1]!, 'Otieno', `${ids[1]}@example.com`],
-      [lost, 'Brian', `${lost}@example.com`],
-    ] as const
-    for (const [id, nick, email] of people) {
-      await seed`insert into "user" (id, name, nickname, email, email_verified)
-        values (${id}, ${nick}, ${nick}, ${email}, true)`
-      await seed`insert into contest_members (contest_id, user_id, created_at)
-        values (${contest!.id}, ${id}, now() - interval '2 days')`
-    }
-    await seed`update contest_members set disqualified_at = now(),
-      disqualified_reason = 'Played on two accounts, found by comparing devices'
-      where contest_id = ${contest!.id} and user_id = ${lost}`
-    await seed`insert into contest_days (contest_id, day) values (${contest!.id}, '2030-04-07')`
-    await seed`insert into contest_winners (contest_id, day, place, user_id, total) values
-      (${contest!.id}, '2030-04-07', 1, ${ids[0]!}, 1480), (${contest!.id}, '2030-04-07', 2, ${ids[1]!}, 1210)`
-  } finally {
-    await seed.end()
+  const contest = await fx.adopt(code)
+  const people = [
+    [
+      ids[0]!,
+      'Amina',
+      `amina.wanjiru.kamau.longname.${testInfo.project.name}@a-rather-long-company-domain.example.com`,
+    ],
+    [ids[1]!, 'Otieno', `${ids[1]}@example.com`],
+    [lost, 'Brian', `${lost}@example.com`],
+  ] as const
+  for (const [id, nickname, email] of people) {
+    await fx.user(id, { nickname, email })
+    await fx.join(contest, id, {
+      at: new Date(Date.now() - 2 * 86_400_000),
+      out:
+        id === lost
+          ? { at: new Date(), reason: 'Played on two accounts, found by comparing devices' }
+          : undefined,
+    })
   }
+  await fx.settle(contest, '2030-04-07', [
+    { userId: ids[0]!, total: 1480 },
+    { userId: ids[1]!, total: 1210 },
+  ])
   await page.reload()
   await page.getByRole('button', { name: `Results of ${code}` }).click()
   const winnerRow = results.locator('form').first()
@@ -530,16 +533,14 @@ test('The refunds page', async ({ page }, testInfo) => {
 
 test('The preview: the landing page and the Plus page', async ({ page, browser }, testInfo) => {
   // its own running contest, so the shot does not depend on rows other specs left behind
-  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
-  try {
-    await db`delete from contests where code = 'SHOTLAND'`
-    await db`insert into contests (code, partner_name, prize, country, city, first_day, last_day,
-      winners_per_day, claim_days, terms)
-      values ('SHOTLAND', 'Java House', 'A coffee voucher for two', 'KE', 'Nairobi',
-      current_date - 1, current_date + 30, 1, 14, 'Entry is free, no purchase.')`
-  } finally {
-    await db.end()
-  }
+  await fx.contest({
+    code: 'SHOTLAND',
+    prize: 'A coffee voucher for two',
+    firstDay: nairobiDay(-1),
+    lastDay: nairobiDay(30),
+    winnersPerDay: 1,
+    terms: 'Entry is free, no purchase.',
+  })
   await setFlagAsOwner(browser, testInfo, 'Preview', true)
   try {
     await open(page)
@@ -557,38 +558,31 @@ test('The preview: the landing page and the Plus page', async ({ page, browser }
 })
 
 test('A contest page', async ({ page }, testInfo) => {
-  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
-  try {
-    await db`delete from contests where code = 'SHOTJOIN'`
-    await db`insert into contests (code, partner_name, prize, country, city, first_day, last_day,
-      winners_per_day, claim_days, terms)
-      values ('SHOTJOIN', 'Java House', 'A coffee voucher for two', 'KE', 'Nairobi',
-      current_date - 1, current_date + 30, 2, 14, 'Entry is free, no purchase. Skill decides.')`
-    // three members with a finished daily play today, so the shot shows a filled board
-    const [contest] = await db`select id from contests where code = 'SHOTJOIN'`
-    const [round] = await db`select id, entry_ids from rounds
-      where date = (now() at time zone 'Africa/Nairobi')::date`
-    await db`delete from "user" where id like 'shotboard-%'`
-    const players = [
-      ['shotboard-1', 'Amina', 1480],
-      ['shotboard-2', 'Wanjiru the Quick', 1210],
-      ['shotboard-3', 'Otieno', 830],
-    ] as const
-    for (const [id, nick, total] of players) {
-      await db`insert into "user" (id, name, nickname, email, email_verified)
-        values (${id}, ${nick}, ${nick}, ${id + '@example.com'}, true)`
-      await db`insert into contest_members (contest_id, user_id, created_at)
-        values (${contest!.id}, ${id}, now() - interval '2 days')`
-      const [play] = await db`insert into plays (user_id, round_id, mode, started_at, finished_at,
-        total, client_date)
-        values (${id}, ${round!.id}, 'daily', now() - interval '1 minute', now(), ${total},
-        (now() at time zone 'Africa/Nairobi')::date) returning id`
-      await db`insert into guesses (play_id, user_id, entry_id, idx, shown_at, guessed_at, points,
-        hinted)
-        values (${play!.id}, ${id}, ${round!.entry_ids[0]}, 0, now(), now(), ${total}, false)`
-    }
-  } finally {
-    await db.end()
+  const contest = await fx.contest({
+    code: 'SHOTJOIN',
+    prize: 'A coffee voucher for two',
+    firstDay: nairobiDay(-1),
+    lastDay: nairobiDay(30),
+    terms: 'Entry is free, no purchase. Skill decides.',
+  })
+  // three members with a finished daily play today, so the shot shows a filled board
+  const { roundId, entryId } = await fx.roundOn(nairobiDay())
+  for (const [id, nickname, total] of [
+    ['shotboard-1', 'Amina', 1480],
+    ['shotboard-2', 'Wanjiru the Quick', 1210],
+    ['shotboard-3', 'Otieno', 830],
+  ] as const) {
+    await fx.user(id, { nickname })
+    await fx.join(contest, id, { at: new Date(Date.now() - 2 * 86_400_000) })
+    await fx.play({
+      userId: id,
+      roundId,
+      entryId,
+      clientDate: nairobiDay(),
+      started: new Date(Date.now() - 60_000),
+      finished: new Date(),
+      rows: [{ points: total }],
+    })
   }
   await page.goto('/contest/SHOTJOIN')
   await expect(page.getByRole('button', { name: 'Join', exact: true })).toBeVisible()
@@ -607,60 +601,45 @@ test.describe('as a contest member in Kenya', () => {
     request,
   }, testInfo) => {
     const email = `screens-views-${testInfo.project.name}@example.com`
-    const db = postgres(process.env.DATABASE_URL!, { max: 1 })
-    try {
-      await db`delete from contests where code in ('SHOTVIEW', 'SHOTOPEN')`
-      await db`delete from "user" where email = ${email} or id like 'shotview-%'`
-      for (const [code, name] of [
-        ['SHOTVIEW', 'Java House'],
-        ['SHOTOPEN', 'Kenya Cafe'],
-      ] as const) {
-        await db`insert into contests (code, partner_name, prize, country, city, first_day,
-          last_day, winners_per_day, claim_days, terms)
-          values (${code}, ${name}, 'A voucher for two', 'KE', 'Nairobi',
-          (now() at time zone 'Africa/Nairobi')::date - 1,
-          (now() at time zone 'Africa/Nairobi')::date + 30, 1, 14, 'Entry is free.')`
-      }
-      // two members ahead of the player, so the board and the place show
-      const [contest] = await db`select id from contests where code = 'SHOTVIEW'`
-      const [round] = await db`select id, entry_ids from rounds
-        where date = (now() at time zone 'Africa/Nairobi')::date`
-      for (const [id, nick, total] of [
-        ['shotview-1', 'Amina', 4200],
-        ['shotview-2', 'Wanjiru the Quick', 3100],
-      ] as const) {
-        await db`insert into "user" (id, name, nickname, email, email_verified)
-          values (${id}, ${nick}, ${nick}, ${id + '@example.com'}, true)`
-        await db`insert into contest_members (contest_id, user_id, created_at)
-          values (${contest!.id}, ${id}, now() - interval '2 days')`
-        const [play] = await db`insert into plays (user_id, round_id, mode, started_at,
-          finished_at, total, client_date)
-          values (${id}, ${round!.id}, 'daily', now() - interval '1 minute', now(), ${total},
-          (now() at time zone 'Africa/Nairobi')::date) returning id`
-        await db`insert into guesses (play_id, user_id, entry_id, idx, shown_at, guessed_at,
-          points, hinted)
-          values (${play!.id}, ${id}, ${round!.entry_ids[0]}, 0, now(), now(), ${total}, false)`
-      }
-    } finally {
-      await db.end()
+    await fx.signUpEmail(email)
+    let view = 0
+    for (const [code, name] of [
+      ['SHOTVIEW', 'Java House'],
+      ['SHOTOPEN', 'Kenya Cafe'],
+    ] as const) {
+      const id = await fx.contest({
+        code,
+        partnerName: name,
+        prize: 'A voucher for two',
+        firstDay: nairobiDay(-1),
+        lastDay: nairobiDay(30),
+        winnersPerDay: 1,
+      })
+      if (code === 'SHOTVIEW') view = id
+    }
+    // two members ahead of the player, so the board and the place show
+    const { roundId, entryId } = await fx.roundOn(nairobiDay())
+    for (const [id, nickname, total] of [
+      ['shotview-1', 'Amina', 4200],
+      ['shotview-2', 'Wanjiru the Quick', 3100],
+    ] as const) {
+      await fx.user(id, { nickname })
+      await fx.join(view, id, { at: new Date(Date.now() - 2 * 86_400_000) })
+      await fx.play({
+        userId: id,
+        roundId,
+        entryId,
+        clientDate: nairobiDay(),
+        started: new Date(Date.now() - 60_000),
+        finished: new Date(),
+        rows: [{ points: total }],
+      })
     }
 
     await page.goto('/stats')
     await page.getByRole('button', { name: 'Sign in to keep a streak' }).click()
-    await sheet(page).getByLabel('Email').fill(email)
-    await sheet(page).getByRole('button', { name: 'Send me a sign-in link' }).click()
-    await expect(sheet(page).getByRole('status')).toHaveText('Check your email for the link.')
-    const mail = await request.get(`/api/test/mail?to=${email}`)
-    const { text } = (await mail.json()) as { text: string }
-    await page.goto(text.match(/https?:\/\/\S+/)![0])
-    const joined = postgres(process.env.DATABASE_URL!, { max: 1 })
-    try {
-      await joined`insert into contest_members (contest_id, user_id, created_at)
-        select c.id, u.id, now() - interval '2 days' from contests c, "user" u
-        where c.code = 'SHOTVIEW' and u.email = ${email}`
-    } finally {
-      await joined.end()
-    }
+    await signInByLink(page, request, email, { globe: false })
+    await fx.join(view, (await fx.userIdOf(email))!, { at: new Date(Date.now() - 2 * 86_400_000) })
 
     const hint = page.getByRole('button', { name: 'Hint', exact: true })
     await page.goto('/play')
