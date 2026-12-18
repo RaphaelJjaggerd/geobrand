@@ -1,6 +1,5 @@
 // The public contest page and joining it (PRD §3.15). Server only.
 import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm'
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { countryName } from '~/core/countries'
 import { capitalZone } from '~/core/country-zones'
@@ -16,9 +15,8 @@ import {
   JOIN_WRONG_COUNTRY,
   hintWarningInput,
 } from './inputs'
-import { rankedDay } from './ranking.server'
+import { rankedDay, type Db } from './ranking.server'
 
-type Db = PostgresJsDatabase<Record<string, unknown>>
 /** Who is asking: null when there is no session at all. */
 type Who = { userId: string; now: Date } | null
 

@@ -265,7 +265,55 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
   const results = page.getByRole('region', { name: `Results of ${code}` })
   await expect(results.getByText('No day is settled yet', { exact: false })).toBeVisible()
   await results.scrollIntoViewIfNeeded()
+  await shoot(page, testInfo, 'admin-contest-results-empty')
+
+  // a settled day with two winners (one with a long email) and a disqualified member, seeded
+  const ids = [`shotwin-${testInfo.project.name}-1`, `shotwin-${testInfo.project.name}-2`]
+  const lost = `shotwin-${testInfo.project.name}-3`
+  const seed = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    const [contest] = await seed`select id from contests where code = ${code}`
+    await seed`delete from "user" where id like ${`shotwin-${testInfo.project.name}-%`}`
+    const people = [
+      [
+        ids[0]!,
+        'Amina',
+        `amina.wanjiru.kamau.longname.${testInfo.project.name}@a-rather-long-company-domain.example.com`,
+      ],
+      [ids[1]!, 'Otieno', `${ids[1]}@example.com`],
+      [lost, 'Brian', `${lost}@example.com`],
+    ] as const
+    for (const [id, nick, email] of people) {
+      await seed`insert into "user" (id, name, nickname, email, email_verified)
+        values (${id}, ${nick}, ${nick}, ${email}, true)`
+      await seed`insert into contest_members (contest_id, user_id, created_at)
+        values (${contest!.id}, ${id}, now() - interval '2 days')`
+    }
+    await seed`update contest_members set disqualified_at = now(),
+      disqualified_reason = 'Played on two accounts, found by comparing devices'
+      where contest_id = ${contest!.id} and user_id = ${lost}`
+    await seed`insert into contest_days (contest_id, day) values (${contest!.id}, '2030-04-07')`
+    await seed`insert into contest_winners (contest_id, day, place, user_id, total) values
+      (${contest!.id}, '2030-04-07', 1, ${ids[0]!}, 1480), (${contest!.id}, '2030-04-07', 2, ${ids[1]!}, 1210)`
+  } finally {
+    await seed.end()
+  }
+  await page.reload()
+  await page.getByRole('button', { name: `Results of ${code}` }).click()
+  const winnerRow = results.locator('form').first()
+  await expect(winnerRow).toContainText('Place 1: Amina')
+  await expect(results.getByRole('button', { name: 'Disqualify' })).toHaveCount(2)
+  await expect(results.getByText('Brian: Played on two accounts', { exact: false })).toBeVisible()
+  await results.scrollIntoViewIfNeeded()
   await shoot(page, testInfo, 'admin-contest-results')
+
+  // disqualifying place 1 takes the row off the day and lists the player with the reason
+  await winnerRow.getByLabel('Reason to disqualify Amina').fill('Used a second account')
+  await winnerRow.getByRole('button', { name: 'Disqualify' }).click()
+  await expect(results.getByText('Amina: Used a second account')).toBeVisible()
+  await expect(results.getByText('Place 1: Amina')).toHaveCount(0)
+  await results.scrollIntoViewIfNeeded()
+  await shoot(page, testInfo, 'admin-contest-results-after')
 
   // the Legal pages fieldset is below the top of Settings: scroll to it and shoot it too
   await nav.getByRole('link', { name: 'Settings', exact: true }).click()

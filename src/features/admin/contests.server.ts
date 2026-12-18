@@ -133,6 +133,7 @@ export const contestActions = {
           and(eq(contestMembers.contestId, data.contestId), eq(contestMembers.userId, data.userId)),
         )
       return {
+        userId: data.userId,
         winners,
         disqualifiedAt: member?.at?.toISOString() ?? null,
         reason: member?.reason ?? null,
@@ -140,7 +141,7 @@ export const contestActions = {
     }
     await audited(db, caller, {
       action: 'contest.disqualify',
-      target: `contest ${data.contestId} player ${data.userId}`,
+      target: `contest ${data.contestId}`,
       read: state,
       write: async (tx) => {
         await disqualifyMember(tx, data, caller.now)

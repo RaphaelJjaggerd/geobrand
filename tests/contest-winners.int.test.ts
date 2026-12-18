@@ -192,7 +192,24 @@ describe('disqualifying a settled winner', () => {
     expect(await winners()).toEqual(['2026-04-03 1 cat', '2026-04-03 2 bob'].sort())
     const [log] = await db.select().from(auditLog).where(eq(auditLog.action, 'contest.disqualify'))
     expect(log?.after).toMatchObject({ reason: 'Played on two accounts' })
-    expect(log?.target).toBe('contest 1 player ann')
+    expect(log?.target).toBe('contest 1')
+    expect(log?.after).toMatchObject({ userId: 'ann' })
+  })
+
+  it('keeps the first reason when the player is disqualified again', async () => {
+    await played('2026-04-03', { ann: 900, bob: 800, cat: 700 })
+    await settleContests(db, afterDay3)
+    const input = { contestId: 1, userId: 'ann', reason: 'Played on two accounts' }
+    await adminActions.disqualifyMember(db, admin(afterDay3), input)
+
+    await expect(
+      adminActions.disqualifyMember(db, admin(afterDay3), { ...input, reason: 'Another reason' }),
+    ).rejects.toThrow('already disqualified')
+    const [member] = await db
+      .select({ reason: contestMembers.disqualifiedReason })
+      .from(contestMembers)
+      .where(eq(contestMembers.userId, 'ann'))
+    expect(member?.reason).toBe('Played on two accounts')
   })
 
   it('refuses a player who is not in the contest', async () => {

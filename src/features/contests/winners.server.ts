@@ -1,6 +1,6 @@
 // Settling contest winners (PRD §3.15, §3.10) and passing a place on when a winner is
 // disqualified. The job is bundled by Nitro, so no `~/` imports. Server only.
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 
 import { addDays, dateInZone } from '../../core/dates.ts'
 import { capitalZone } from '../../core/country-zones.ts'
@@ -61,7 +61,7 @@ export async function settleContests(db: Db, now: Date) {
           .onConflictDoNothing()
           .returning({ id: contestDays.id })
         if (!marked) return
-        await fillDay(tx as unknown as Db, row, day, now)
+        await fillDay(tx, row, day, now)
         settled += 1
       })
     }
@@ -84,10 +84,14 @@ export async function disqualifyMember(
     .update(contestMembers)
     .set({ disqualifiedAt: now, disqualifiedReason: input.reason })
     .where(
-      and(eq(contestMembers.contestId, input.contestId), eq(contestMembers.userId, input.userId)),
+      and(
+        eq(contestMembers.contestId, input.contestId),
+        eq(contestMembers.userId, input.userId),
+        isNull(contestMembers.disqualifiedAt),
+      ),
     )
     .returning({ id: contestMembers.id })
-  if (!member) throw new Error('That player is not in this contest')
+  if (!member) throw new Error('That player is not in this contest, or is already disqualified')
 
   const lost = await db
     .delete(contestWinners)

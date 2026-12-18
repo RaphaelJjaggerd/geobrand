@@ -93,11 +93,11 @@ export function Contests() {
   )
 }
 
-type Results = Awaited<ReturnType<typeof adminContestResults>>
+type ContestResults = Awaited<ReturnType<typeof adminContestResults>>
 
 /** The settled days of a contest with their winners, and a disqualify form for each winner. */
 function Results({ contest }: { contest?: Contest }) {
-  const [results, setResults] = useState<Results | null>(null)
+  const [results, setResults] = useState<ContestResults | null>(null)
   const [problem, setProblem] = useState('')
   const contestId = contest?.id
   const load = useCallback(async () => {
@@ -134,7 +134,8 @@ function Results({ contest }: { contest?: Contest }) {
       )}
       {results?.days.length === 0 && (
         <p className="text-faded">
-          No day is settled yet. A day settles after it ends in {contest.city}.
+          No day is settled yet. A day settles after it ends in{' '}
+          {countryName(contest.country) ?? contest.country}.
         </p>
       )}
       {results?.days.map((day) => (

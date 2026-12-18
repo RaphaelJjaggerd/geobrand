@@ -1,12 +1,14 @@
 // One contest day's ranking (PRD §3.15), shared by the board and the winners job. The job is
 // bundled by Nitro, so this file has no `~/` imports. Server only.
-import { and, asc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm'
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import type { PgDatabase } from 'drizzle-orm/pg-core'
+import type { PostgresJsQueryResultHKT } from 'drizzle-orm/postgres-js'
 
 import { notBanned } from '../../shared/db/not-banned.ts'
 import { contestMembers, guesses, plays, rounds, user } from '../../shared/db/schema.ts'
 
-export type Db = PostgresJsDatabase<Record<string, unknown>>
+/** A database or a transaction of it. */
+export type Db = PgDatabase<PostgresJsQueryResultHKT, Record<string, unknown>>
 
 /** Every ranked row of one contest day, best first; the rules are `contestBoard`'s. */
 export async function rankedDay(db: Db, row: { id: number }, date: string, now: Date) {
@@ -23,6 +25,17 @@ export async function rankedDay(db: Db, row: { id: number }, date: string, now: 
         .as('counted'),
     })
     .from(guesses)
+    // only the plays of this day's round
+    .where(
+      inArray(
+        guesses.playId,
+        db
+          .select({ id: plays.id })
+          .from(plays)
+          .innerJoin(rounds, eq(rounds.id, plays.roundId))
+          .where(eq(rounds.date, date)),
+      ),
+    )
     .groupBy(guesses.playId)
     .as('counted_plays')
 
