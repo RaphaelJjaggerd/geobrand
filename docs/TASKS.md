@@ -3399,9 +3399,16 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.9 A reason on bans, seen only by the admin
 - Read: PRD §3.15, §3.6
 - Done when: Integration: a ban saved with a reason returns it in the Admin player read and in no player-facing read
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-18: built. `setPlayerBan` takes an optional `reason` (zod: trimmed, at most 200, no null byte, blank means none; the action trims again because tests call it directly). It writes `user.banReason` (column from Better Auth, no migration); an unban clears it. The Admin `players` and `player` reads return `banReason`, null once a ban has lapsed. Player screen: a reason field beside Ban, and "Banned: <reason>" on a banned player. The audit log still holds only `{ banned }`, so the reason is not copied there.
+  Decisions the PRD left open: reason is optional; max 200 characters; the reason is not in the audit log (it may name a person and the log keeps no personal text); a lapsed ban shows no reason.
+  Stubs: none. Boundary rule stopped the admin test importing the stats feature, so the "no player-facing read" case is in `stats/stats.int.test.ts` (leaderboard and myStats, for the banned user and another) and the audit case in the admin test.
+  Tests (3 in `admin/players.int.test.ts`, 1 in `stats/stats.int.test.ts`), each seen failing: with `setPlayerBan` writing no reason, "keeps the reason for the admin read" failed. With the leaderboard nickname replaced by `banReason`, "shows no ban reason in the leaderboard or the stats" failed (so did six neighbours). The audit-log case and the "unban clears the reason, lapsed ban shows none" case I did not break by hand. The player-facing case covers leaderboard and myStats only, not every read a player can reach (contest page and rooms select explicit columns; I read them, did not test them).
+  Screenshots: none taken; the reason field and the "Banned: reason" line on the player screen were not seen in a shot, and `e2e/screens.spec.ts` was not changed or run.
+  `bash scripts/verify.sh` passed. The full e2e suite was not run.
+  Wish: a shared contest fixture; a screens case for the Admin player page with a banned player.
 
 ## 9.10 Remove Sentry (owner, 2026-12-17): the package, its setup on server and client, its settings, and its line in the privacy draft
 - Read: PRD §2 D10, §3.12

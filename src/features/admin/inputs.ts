@@ -52,7 +52,18 @@ export type PaymentsFilter = z.input<typeof paymentsFilter>
 
 // the auth library makes the ids, so they are text
 export const playerId = z.object({ id: z.string().min(1).max(100).refine(noNullByte) })
-export const playerBan = playerId.extend({ banned: z.boolean() })
+/** A ban may carry a short reason only the admin reads; empty counts as none. */
+export const BAN_REASON_MAX = 200
+export const playerBan = playerId.extend({
+  banned: z.boolean(),
+  reason: z
+    .string()
+    .trim()
+    .max(BAN_REASON_MAX)
+    .refine(noNullByte)
+    .transform((text) => text || null)
+    .optional(),
+})
 
 const place = {
   lat: z.number().min(-90).max(90),

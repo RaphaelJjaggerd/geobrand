@@ -17,19 +17,24 @@ const columns = {
   nickname: user.nickname,
   role: user.role,
   banned: user.banned,
+  banReason: user.banReason,
   banExpires: user.banExpires,
   createdAt: user.createdAt,
 }
 
 type Row = Awaited<ReturnType<typeof find>>
 
-const shown = ({ role, banned, banExpires, createdAt, ...row }: Row, now: Date) => ({
-  ...row,
-  admin: role === 'admin',
+const shown = ({ role, banned, banReason, banExpires, createdAt, ...row }: Row, now: Date) => {
   // a ban with an end date is over once that has passed
-  banned: !!banned && (!banExpires || banExpires > now),
-  joinedAt: createdAt.toISOString(),
-})
+  const inForce = !!banned && (!banExpires || banExpires > now)
+  return {
+    ...row,
+    admin: role === 'admin',
+    banned: inForce,
+    banReason: inForce ? banReason : null,
+    joinedAt: createdAt.toISOString(),
+  }
+}
 
 async function find(db: Db, id: string) {
   const [row] = await db.select(columns).from(user).where(eq(user.id, id))
@@ -120,7 +125,11 @@ export const playerActions = {
   },
 
   /** A ban signs the player out everywhere; they can still play as a guest (PRD §3.6). */
-  async setPlayerBan(db: Db, caller: AdminCaller, input: { id: string; banned: boolean }) {
+  async setPlayerBan(
+    db: Db,
+    caller: AdminCaller,
+    input: { id: string; banned: boolean; reason?: string | null },
+  ) {
     requireAdmin(caller)
     await mustBePlayer(db, input.id)
     await audited(db, caller, {
@@ -130,7 +139,11 @@ export const playerActions = {
       write: async (tx) => {
         await tx
           .update(user)
-          .set({ banned: input.banned, banReason: null, banExpires: null })
+          .set({
+            banned: input.banned,
+            banReason: input.banned ? input.reason?.trim() || null : null,
+            banExpires: null,
+          })
           .where(eq(user.id, input.id))
         if (input.banned) await tx.delete(session).where(eq(session.userId, input.id))
       },

@@ -208,6 +208,38 @@ describe('ban and unban', () => {
     ])
   })
 
+  it('keeps the reason for the admin read, trimmed, and blank means none', async () => {
+    await adminActions.setPlayerBan(db, owner, { id: 'ann', banned: true, reason: ' Abuse ' })
+    await adminActions.setPlayerBan(db, owner, { id: 'bea', banned: true, reason: '   ' })
+
+    expect((await adminActions.player(db, owner, { id: 'ann' })).banReason).toBe('Abuse')
+    expect((await adminActions.player(db, owner, { id: 'bea' })).banReason).toBeNull()
+    const { rows } = await adminActions.players(db, owner, {})
+    expect(rows.map((row) => [row.id, row.banReason])).toEqual([
+      ['bea', null],
+      ['ann', 'Abuse'],
+      ['owner', null],
+    ])
+  })
+
+  it('keeps the reason out of the audit log', async () => {
+    await adminActions.setPlayerBan(db, owner, { id: 'ann', banned: true, reason: 'Abuse-7731' })
+
+    expect(JSON.stringify(await logged())).not.toContain('Abuse-7731')
+  })
+
+  it('an unban clears the reason, and a lapsed ban shows none', async () => {
+    await adminActions.setPlayerBan(db, owner, { id: 'ann', banned: true, reason: 'Abuse' })
+    await adminActions.setPlayerBan(db, owner, { id: 'ann', banned: false, reason: 'ignored' })
+    await db
+      .update(user)
+      .set({ banned: true, banReason: 'Old', banExpires: at(9) })
+      .where(eq(user.id, 'bea'))
+
+    expect((await adminActions.player(db, owner, { id: 'ann' })).banReason).toBeNull()
+    expect((await adminActions.player(db, owner, { id: 'bea' })).banReason).toBeNull()
+  })
+
   it('unban lifts it, with no end date left over, and is logged', async () => {
     await db
       .update(user)

@@ -6,7 +6,7 @@ import { roundName } from '~/core/preview'
 import { Button } from '~/shared/ui/Button'
 
 import { adminDeletePlayer, adminGrantPlus, adminRevokePlus, adminSetPlayerBan } from './functions'
-import type { PlusGrant } from './inputs'
+import { BAN_REASON_MAX, type PlusGrant } from './inputs'
 
 const route = getRouteApi('/admin/_panel/player/$id')
 
@@ -16,6 +16,7 @@ export function Player() {
   const navigate = route.useNavigate()
   const [problem, setProblem] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [reason, setReason] = useState('')
 
   // runs a change; a refusal is shown, not thrown
   async function change(run: () => Promise<unknown>) {
@@ -29,7 +30,8 @@ export function Player() {
 
   const setBan = (banned: boolean) =>
     change(async () => {
-      await adminSetPlayerBan({ data: { id: player.id, banned } })
+      await adminSetPlayerBan({ data: { id: player.id, banned, reason } })
+      setReason('')
       await router.invalidate()
     })
 
@@ -54,7 +56,11 @@ export function Player() {
       <p className="mt-1 text-sm text-faded">
         {player.nickname ?? 'No nickname'}, joined {player.joinedAt.slice(0, 10)}
       </p>
-      {player.banned && <p className="mt-2 font-bold text-coral">Banned</p>}
+      {player.banned && (
+        <p className="mt-2 font-bold text-coral">
+          Banned{player.banReason ? `: ${player.banReason}` : ''}
+        </p>
+      )}
       {problem && (
         <p role="alert" className="mt-2 font-bold text-coral">
           {problem}
@@ -62,6 +68,16 @@ export function Player() {
       )}
       {!player.admin && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          {!player.banned && (
+            <input
+              aria-label="Reason for the ban (only you see it)"
+              placeholder="Reason (only you see it)"
+              maxLength={BAN_REASON_MAX}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              className="h-10 min-w-0 flex-1 rounded-xl border-2 border-ink bg-white px-3 text-sm"
+            />
+          )}
           <Button className="h-10" onClick={() => setBan(!player.banned)}>
             {player.banned ? 'Unban' : 'Ban'}
           </Button>

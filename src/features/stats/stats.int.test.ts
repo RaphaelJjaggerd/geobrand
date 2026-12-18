@@ -216,7 +216,10 @@ describe('the other numbers', () => {
 })
 
 /** An account with a nickname, `ban` being its ban columns. */
-const account = (id: string, ban: { banned?: boolean; banExpires?: Date } = {}) =>
+const account = (
+  id: string,
+  ban: { banned?: boolean; banReason?: string; banExpires?: Date } = {},
+) =>
   db
     .insert(user)
     .values({ id, name: id, nickname: id, email: `${id}@example.com`, isAnonymous: false, ...ban })
@@ -262,6 +265,19 @@ describe("today's leaderboard", () => {
 
     expect(await names()).toEqual(['over', 'Ann'])
     expect(await board('forever')).toMatchObject({ own: null, toPlay: false })
+  })
+
+  it('shows no ban reason in the leaderboard or the stats, to the banned or to others', async () => {
+    await account('bad', { banned: true, banReason: 'Abuse-7731' })
+    await account('bea')
+    await played('bad', today, { total: 5000 })
+    await played('bea', today)
+    await played('ann', today)
+
+    const reads = [await board('bad'), await board('bea'), await stats('bad'), await stats('bea')]
+
+    expect(JSON.stringify(reads)).not.toContain('Abuse-7731')
+    expect(JSON.stringify(reads)).toContain('bea')
   })
 
   it('ranks equal totals by the earlier finish', async () => {
