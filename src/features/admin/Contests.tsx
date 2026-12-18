@@ -9,6 +9,7 @@ import { Button } from '~/shared/ui/Button'
 import {
   adminContestResults,
   adminDisqualifyMember,
+  adminSetWinnerPrize,
   adminSaveContest,
   adminUploadContestLogo,
 } from './functions'
@@ -107,6 +108,19 @@ function Results({ contest }: { contest?: Contest }) {
     load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : 'Failed'))
   }, [load])
 
+  async function savePrize(event: FormEvent<HTMLFormElement>, userId: string) {
+    event.preventDefault()
+    if (!contestId) return
+    const prize = String(new FormData(event.currentTarget).get('prize') ?? '')
+    setProblem('')
+    try {
+      await adminSetWinnerPrize({ data: { contestId, userId, prize } })
+      await load()
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'The change failed')
+    }
+  }
+
   async function disqualify(event: FormEvent<HTMLFormElement>, userId: string) {
     event.preventDefault()
     if (!contestId) return
@@ -143,26 +157,44 @@ function Results({ contest }: { contest?: Contest }) {
           <h3 className="font-extrabold">{day.day}</h3>
           {day.winners.length === 0 && <p className="text-sm text-faded">No winner.</p>}
           {day.winners.map((w) => (
-            <form
-              key={w.userId}
-              onSubmit={(event) => disqualify(event, w.userId)}
-              className="flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]"
-            >
-              <span className="min-w-0 flex-1">
-                Place {w.place}: {w.nickname ?? 'Player'} ({w.email}) · {w.total}
-              </span>
-              <input
-                name="reason"
-                required
-                maxLength={300}
-                placeholder="Reason"
-                aria-label={`Reason to disqualify ${w.nickname ?? w.userId}`}
-                className={`${field} sm:w-64`}
-              />
-              <Button type="submit" className="h-10">
-                Disqualify
-              </Button>
-            </form>
+            <div key={w.userId} className="grid gap-2">
+              <form
+                onSubmit={(event) => disqualify(event, w.userId)}
+                className="flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]"
+              >
+                <span className="min-w-0 flex-1">
+                  Place {w.place}: {w.nickname ?? 'Player'} ({w.email}) · {w.total}
+                </span>
+                <input
+                  name="reason"
+                  required
+                  maxLength={300}
+                  placeholder="Reason"
+                  aria-label={`Reason to disqualify ${w.nickname ?? w.userId}`}
+                  className={`${field} sm:w-64`}
+                />
+                <Button type="submit" className="h-10">
+                  Disqualify
+                </Button>
+              </form>
+              <form
+                onSubmit={(event) => savePrize(event, w.userId)}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <input
+                  name="prize"
+                  required
+                  maxLength={500}
+                  defaultValue={w.prize ?? ''}
+                  placeholder="Voucher or instruction"
+                  aria-label={`Prize for ${w.nickname ?? w.userId}`}
+                  className={`${field} min-w-0 flex-1`}
+                />
+                <Button type="submit" className="h-10">
+                  Save prize
+                </Button>
+              </form>
+            </div>
           ))}
         </div>
       ))}

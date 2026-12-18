@@ -178,6 +178,11 @@ export type PlusRevoke = z.infer<typeof plusRevoke>
 export const roomId = z.object({ id: z.int().positive() })
 
 export const contestRef = z.object({ contestId: z.int().positive() })
+export const contestPrize = z.object({
+  contestId: z.int().positive(),
+  userId: z.string().min(1),
+  prize: line(500),
+})
 export const contestDisqualify = z.object({
   contestId: z.int().positive(),
   userId: z.string().min(1),

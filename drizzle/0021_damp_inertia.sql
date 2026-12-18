@@ -1,0 +1,1 @@
+ALTER TABLE "contest_winners" ADD COLUMN "prize" text;

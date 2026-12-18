@@ -3366,9 +3366,16 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.8 Prizes: the admin enters a voucher or instruction per winner; the winner sees it on the contest page and gets it by email
 - Read: PRD §3.15, §2 D7
 - Done when: Integration (mailer stubbed): saving a voucher sends one email to that winner; no other player's read of the contest contains it. Runtime (end-to-end): the winner sees the voucher and the claim window on the contest page
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-18: built. `contest_winners.prize` (nullable text, migration 0021). Admin action `setWinnerPrize` (audited `contest.prize`, target `contest <id>`, before and after hold the player and the prize) saves the prize and then sends one email to that winner through `mail()` (place, day, prize, claim window, the contest page path). `contestResults` returns each winner's prize. `contestPage` returns `myPrize` (prize, day, place) only for the asker's own winner row, null for a guest or any other player. Admin Results panel: a prize field and Save prize under each winner, grouped with the Disqualify form. Contest page: a "You won place N" panel with the prize and "Collect it within N days".
+  Decisions the PRD left open: the claim window is shown as the contest's `claimDays` counted from the day won, not a computed date; saving again replaces the prize and sends another email (one per save); the email is sent after the audited save commits, so a mail failure leaves the prize saved and the admin sees the error; a prize can be set only for a current winner; a disqualified winner's prize goes with the deleted row (as 9.7 logged), and the next in line starts with none; the mail text carries a path, not a full URL (no base URL setting exists).
+  Stubs: none. The mailer is the existing local mail (no stub layer exists); tests read `lastMessage`.
+  Tests (tests/contest-prizes.int.test.ts, 2; e2e/contest-prize.spec.ts, 1 on phone and web; a prize step in the admin screens case): I broke the code to see them fail. With the winner filter removed from `prizeOf` and the `mail().send` call skipped at the same time, the first integration case failed; the two breaks were not tried one at a time. The audit and not-a-winner case I did not break by hand. The e2e cases I did not break by hand.
+  Screenshots: opened `phone-` and `web-admin-contest-results.png` and `phone-` and `web-contest-prize.png` after the last code change. Admin: each winner has its Reason and Disqualify, then the prize field and Save prize, nothing clipped at 390 px or on web; the prize field is empty (no prize seeded). Contest page: the "You won place 1" panel with the voucher and "Collect it within 21 days." at both sizes, nothing clipped. A filled prize field in the admin panel was not seen in a shot.
+  `bash scripts/verify.sh` passed. `e2e/contest-prize.spec.ts` passed 2 of 2 and `e2e/screens.spec.ts -g Admin` 6 of 6; the full e2e suite was not run.
+  Wish: a shared contest fixture for the integration tests and the e2e specs (this card made a fourth); a mail stub that records every message, not only the last one per address (the "once" check reads one message and cannot see a second).
 
 ## 9.9 A reason on bans, seen only by the admin
 - Read: PRD §3.15, §3.6

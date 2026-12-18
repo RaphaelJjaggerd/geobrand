@@ -11,6 +11,7 @@ import {
   auditLog,
   categories,
   contestMembers,
+  contestWinners,
   contests,
   entitlements,
   entries,
@@ -72,6 +73,13 @@ beforeEach(async () => {
     terms: 'Free entry',
   })
   await db.insert(contestMembers).values({ contestId: 1, userId: 'ann' })
+  await db.insert(contestWinners).values({
+    contestId: 1,
+    day: '2026-04-03',
+    place: 1,
+    userId: 'ann',
+    total: 900,
+  })
   // a Plus given by hand, for revokePlus
   await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
   await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', timerSeconds: 30 } })
@@ -127,6 +135,7 @@ const samples: Record<string, unknown> = {
   },
   contestResults: { contestId: 1 },
   disqualifyMember: { contestId: 1, userId: 'ann', reason: 'cheated' },
+  setWinnerPrize: { contestId: 1, userId: 'ann', prize: 'A voucher' },
   uploadContestLogo: {
     id: 1,
     contentType: 'image/png',

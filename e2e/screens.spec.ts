@@ -236,7 +236,7 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
   const code = `SHOT${testInfo.project.name}${Date.now() % 100000}`.toUpperCase()
   await page.getByLabel('Partner name').fill('Java House')
   await page.getByLabel('Join code').fill(code.toLowerCase())
-  await page.getByLabel('Prize').fill('A coffee voucher for two')
+  await page.getByLabel('Prize', { exact: true }).fill('A coffee voucher for two')
   await page.getByLabel('City').fill('Nairobi')
   await page.getByLabel('First day').fill('2030-04-07')
   await page.getByLabel('Last day').fill('2030-04-01')
@@ -306,6 +306,15 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
   await expect(results.getByText('Brian: Played on two accounts', { exact: false })).toBeVisible()
   await results.scrollIntoViewIfNeeded()
   await shoot(page, testInfo, 'admin-contest-results')
+
+  // a prize saved for place 2 is emailed to that winner
+  await results.getByLabel('Prize for Otieno').fill('Voucher SHOT-2030')
+  await results.getByRole('button', { name: 'Save prize' }).nth(1).click()
+  await expect(async () => {
+    const mailed = await page.request.get(`/api/test/mail?to=${ids[1]}@example.com`)
+    expect(mailed.status()).toBe(200)
+    expect(((await mailed.json()) as { text: string }).text).toContain('Voucher SHOT-2030')
+  }).toPass()
 
   // disqualifying place 1 takes the row off the day and lists the player with the reason
   await winnerRow.getByLabel('Reason to disqualify Amina').fill('Used a second account')

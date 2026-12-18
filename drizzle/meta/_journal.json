@@ -148,6 +148,13 @@
       "when": 1797552652299,
       "tag": "0020_good_gambit",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797554391020,
+      "tag": "0021_damp_inertia",
+      "breakpoints": true
     }
   ]
 }

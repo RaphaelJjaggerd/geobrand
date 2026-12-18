@@ -79,6 +79,8 @@ export const contestWinners = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     total: integer('total').notNull(),
+    /** The voucher or instruction the admin entered; only this winner reads it. */
+    prize: text('prize'),
     createdAt: createdAt(),
   },
   (table) => [

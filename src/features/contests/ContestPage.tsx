@@ -85,6 +85,17 @@ export function ContestPage() {
               </p>
               <p>Join code: {page.code}</p>
             </Panel>
+            {page.myPrize && (
+              <Panel className="flex flex-col gap-2 p-4">
+                <h2 className="text-lg font-bold">You won place {page.myPrize.place}</h2>
+                <p className="whitespace-pre-line [overflow-wrap:anywhere]">
+                  Your prize: {page.myPrize.prize}
+                </p>
+                <p>
+                  Won on {page.myPrize.day}. Collect it within {page.claimDays} days.
+                </p>
+              </Panel>
+            )}
             <Panel className="flex flex-col gap-2 p-4">
               {page.member ? (
                 <p className="text-lg font-bold">You are in this contest</p>

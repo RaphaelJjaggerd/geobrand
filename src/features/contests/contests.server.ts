@@ -4,7 +4,15 @@ import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm'
 import { countryName } from '~/core/countries'
 import { capitalZone } from '~/core/country-zones'
 import { dateInZone, isPastIn } from '~/core/dates'
-import { contestMembers, contests, guesses, plays, rounds, user } from '~/shared/db/schema'
+import {
+  contestMembers,
+  contestWinners,
+  contests,
+  guesses,
+  plays,
+  rounds,
+  user,
+} from '~/shared/db/schema'
 
 import {
   CONTEST_ENDED,
@@ -84,7 +92,17 @@ export async function contestPage(db: Db, who: Who, code: string, now: Date) {
     ended: ended(row, now),
     member: who ? await memberOf(db, row.id, who.userId) : false,
     board: await contestBoard(db, row, who?.userId ?? null, now),
+    myPrize: who ? await prizeOf(db, row.id, who.userId) : null,
   }
+}
+
+/** The prize the admin entered for this player, read for no one else. Null when none. */
+async function prizeOf(db: Db, contestId: number, userId: string) {
+  const [row] = await db
+    .select({ prize: contestWinners.prize, day: contestWinners.day, place: contestWinners.place })
+    .from(contestWinners)
+    .where(and(eq(contestWinners.contestId, contestId), eq(contestWinners.userId, userId)))
+  return row?.prize ? { prize: row.prize, day: row.day, place: row.place } : null
 }
 
 /** Joins the caller to the contest; a second join changes nothing. Refusals are thrown. */
