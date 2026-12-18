@@ -10,7 +10,7 @@ export type Mail = { send: (message: Message) => Promise<void> }
 const KEPT = 500
 const all: Message[] = []
 
-/** Every message sent to this address since the last `forgetMessages` (local side only). */
+/** The newest 500 messages sent to this address since the last `forgetMessages` (local side only). */
 export const messagesTo = (to: string) => all.filter((m) => m.to.toLowerCase() === to.toLowerCase())
 
 /** The last message sent to this address, if any (local side only). */

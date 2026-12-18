@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { forgetMessages, lastMessage, mail } from './mail'
+import { forgetMessages, lastMessage, mail, messagesTo } from './mail'
 
 beforeEach(() => {
   forgetMessages()
@@ -19,6 +19,16 @@ describe('local mail', () => {
 
   it('has nothing for an address that was sent none', () => {
     expect(lastMessage('nobody@example.com')).toBeUndefined()
+  })
+
+  it('keeps only the newest 500 messages', async () => {
+    for (let i = 0; i < 501; i++) {
+      await mail().send({ to: 'ann@example.com', subject: `m${i}`, text: 'x' })
+    }
+
+    expect(messagesTo('ann@example.com')).toHaveLength(500)
+    expect(messagesTo('ann@example.com')[0]?.subject).toBe('m1')
+    expect(lastMessage('ann@example.com')?.subject).toBe('m500')
   })
 
   it('prints the message to the console', async () => {

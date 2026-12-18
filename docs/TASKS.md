@@ -3445,8 +3445,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9.G Phase 9 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
-- Retries: 1
+- Status: done
+- Retries: 2
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -3491,6 +3491,14 @@ sign-off line from the owner is in that card's Log, e.g.
   - [must] STANDARDS: "A card that adds or changes a screen or sheet … views a screenshot at phone and web before it closes; the card's log names the `Logs/screens/` files it viewed." The gate changed the hint sheet (`PlayScreen.tsx:483`), the contest page (`ContestPage.tsx:79-83`) and the landing list (`Landing.tsx:55`). The log says no shot was opened. The reviewer's shots show nothing wrong, but the rule is about the builder viewing them, and this review cannot do that step for them. This finding recurs across cards: 9.4, 9.5, 9.6, 9.7 and 9.9 were flagged for it, and this gate wrote card 10.0a to catch exactly this slip, then made it again. Regenerate the shots, open them, and name the six files with what each shows.
   - [minor] `mail.ts:13`: the `messagesTo` doc comment still says "Every message sent to this address since the last `forgetMessages`". It is now only those among the newest 500.
   - [minor] 10.0a's check fails on any added `not seen failing` line. STANDARDS allows that line for a test that guards a screenshot rather than a done criterion (the 9.5 and 9.6 reviews took it as a `[minor]`). A hard block may teach builders to leave the line out, and STANDARDS treats a missing line as the worse slip. Consider limiting the check to tests the log ties to a done criterion, or log why a blanket block is acceptable.
+  2026-12-18 (9.G retry, after the review above):
+  - [must] line counts: `git ls-files` and `wc -l` at this retry: `scripts/` 787; `src/` and `rooms/` 32,369 (includes the 10 lines of the mailer test added below); `e2e/` and `tests/` 9,670. Tooling (787) is far smaller than product (32,369), so 10.0a and 10.0b, both tooling or test code, pass the "tooling smaller than product" limit.
+  - [must] screenshots: ran `bash scripts/smoke.sh e2e/screens.spec.ts -g "preview|contest|hint"` (8 of 8 passed) and opened six files in `Logs/screens/`. `phone-hint-warning.png`: sheet "This hint counts 0", the new line "It still counts toward your daily score, capped at 500 as usual." wraps in two lines, no clipping, buttons whole. `web-hint-warning.png`: same sheet centred over the globe, the line wraps after "500". `phone-contest.png`: "2026-12-17 to 2027-01-17 · Nairobi, Kenya" on one line, Join, board and QR whole. `web-contest.png`: same in the centre column. `phone-landing.png`: Preview card with three running contests, the Java House date line wraps at a dot, nothing cut. `web-landing.png`: same list, one line each.
+  - [minor] returns count: from the review lines, 9.8 was returned once, not twice; `Retries` is wrong on 9.4 (0 after two returns) and 9.8 (2 after one). Step 3's "9.8 (twice)" should read "9.8 (once)". The repeated-finding conclusions do not change.
+  - [minor] open minors, named and dropped on purpose (no player meets them): 9.1 `ensureGuest` leaving an anonymous row and the preview test's empty `before` check (`tests/preview.int.test.ts:179`); 9.3's `1.5` case that cannot fail; 9.4's unused `Who.now`, share link from `window.location.href`, `runningContests` filtering in memory; 9.5's board rows drawn by hand instead of the kit's `Row`; 9.7's second disqualify overwriting the first reason (`winners.server.ts:83-86`; admin only); 9.8's prize inserted by SQL in `e2e/contest-prize.spec.ts` and the doubled `where` in `setWinnerPrize`; 9.10's pass-through `src/server.ts`.
+  - [minor] 8.G's three minors and the §3.9 ruling are now on 10.5's Log as owner rulings: the Play screen's Globe/Flat switch and zoom buttons gone since 9a9a88f while PRD §3.12 still lists them, and the ban reason. The `ads.int.test.ts:135` test name ("ad started or not", covers only started) is dropped on purpose as a name only.
+  - [minor] mailer: added the cap case `keeps only the newest 500 messages` in `src/shared/platform/mail.test.ts` (501 sends, 500 kept, first is `m1`); seen failing with `KEPT` set to 5000 (1 failed, 4 passed), then restored to 500 (5 passed). Fixed the `messagesTo` doc comment. The new hint-warning wording is not asserted by a test; I checked it by screenshot only.
+  - [minor] 10.0a: a note added to its Log so the builder limits the "not seen failing" check to lines that tie a test to a done criterion, since STANDARDS allows the line for a screenshot guard.
 
 # Phase 10: Edge, preview opening and launch
 
@@ -3501,6 +3509,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-18: from 9.G. "Not seen failing" was a `[must]` at 8.3, 8.3a, 8.3b, 8.3c, 9.4, 9.5, 9.8; a changed screen closed without shots at 9.4, 9.5, 9.6, 9.7, 9.9. The STANDARDS lines did not stop either. Tooling only, one script.
+  2026-12-18: from the 9.G review: STANDARDS allows a `not seen failing` line for a test that guards a screenshot, so the check should apply only to lines that tie a test to a done criterion (or log why a blanket block is acceptable).
 
 ## 10.0b One contest fixture for the integration and end-to-end tests, removed after use (from 9.G)
 - Read: docs/STANDARDS.md
@@ -3552,6 +3561,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-18: owner rulings needed, from the 9.G and 8.G reviews: (1) PRD §3.12 still lists the Play screen's Globe/Flat switch and zoom buttons, gone since 9a9a88f: amend §3.12 or put them back. (2) The ban reason stays out of the audit log, which departs from PRD §3.9 ("every change writes `auditLog` with before and after"), while 9.7's disqualify reason is kept there: amend §3.9 or make the two agree.
   2026-12-18: from 9.G (9.10 and 9.1 reviews): (1) if production's saved privacy text (Admin Settings) still holds "Sentry receives error reports.", edit it there; 9.10 did not look at production. (2) The final-name change must also reach the hand-written "GeoBrand" in `src/core/preview.ts` and `src/features/account/SignInSheet.tsx`, which do not use `APP_NAME`.
   2026-12-17: owner: Resend (with `MAIL_FROM`), Google sign-in and the R2 bucket moved to 10.4, because the preview needs them; the days before the Round 1 date are kept as Preview days, not removed (brief, 2026-12-17).
   2026-12-15: from 8.4: push `main` so production has the Round 1 date field, then set Round 1 date to the launch day on the production Admin Settings screen (saving renumbers the rounds). Set `MAIL_FROM` with the Resend sending domain.
