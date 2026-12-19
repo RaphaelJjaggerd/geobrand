@@ -45,6 +45,8 @@ export function Today() {
   const [date, setDate] = useState<string | null>(null)
   const [countdown, setCountdown] = useState('')
   const [view, setView] = useState<MapView | null>(null)
+  // the card waits for the globe: nothing but the header shows until the map is drawn
+  const [drawn, setDrawn] = useState(false)
   const [logoDev, setLogoDev] = useState(false)
   const [seconds, setSeconds] = useState<number>()
 
@@ -103,12 +105,21 @@ export function Today() {
               an absolute layer: on the hero itself they come out as 0 in the phone column. */}
           <div className="absolute inset-x-0 inset-y-1.5 flex items-center justify-center [container-type:size]">
             <Globe
-              className="size-[min(92cqw,100cqh,380px)] web:size-[min(92cqw,100cqh,64vh,560px)]"
+              className={`size-[min(92cqw,100cqh,380px)] web:size-[min(92cqw,100cqh,64vh,560px)] ${drawn ? 'animate-grow' : ''}`}
               options={homeGlobe}
               onReady={(ready) => {
                 ready.spin(true)
                 setView(ready)
+                // two frames: the first draw is made when the box is measured, after this one
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() => {
+                    performance.mark('globe-drawn')
+                    setDrawn(true)
+                  }),
+                )
               }}
+              // without a map the card still offers the round
+              onFailed={() => setDrawn(true)}
             >
               <HomeStickers view={view} />
             </Globe>
@@ -117,7 +128,7 @@ export function Today() {
 
         <div
           data-testid="today-card"
-          className="mx-auto mb-4 flex w-[calc(100%-32px)] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:gap-[18px] web:self-center web:p-7"
+          className={`${drawn ? 'animate-grow' : 'invisible'} mx-auto mb-4 flex w-[calc(100%-32px)] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:gap-[18px] web:self-center web:p-7`}
         >
           <div className="flex items-center justify-between gap-2">
             <h1 className="whitespace-nowrap text-[clamp(24px,8vw,34px)] font-extrabold leading-none tracking-tight web:text-[44px]">

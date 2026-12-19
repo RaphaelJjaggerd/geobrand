@@ -1,9 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { runningContests } from '~/features/contests'
-import { Landing, landingWanted, Today } from '~/features/play'
+import { Landing, landingWanted, mapPreload, Today } from '~/features/play'
 
 export const Route = createFileRoute('/')({
+  // the globe's map starts downloading with the page, not when the globe is mounted
+  head: () => ({
+    links: [mapPreload],
+  }),
   // asked on the server, so a visitor without an account never sees Today flash by
   loader: async () => {
     const { landing, goLiveAt } = await landingWanted().catch((error: unknown) => {

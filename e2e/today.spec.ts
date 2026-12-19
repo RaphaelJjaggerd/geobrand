@@ -4,6 +4,9 @@ async function open(page: Page) {
   await page.goto('/')
   // the canvas is drawn by an effect, so React has taken over the page
   await expect(page.locator('.globe canvas')).toBeVisible()
+  // the globe and the card pop in (card 9B.2); boxes are measured once they have settled
+  await expect(page.getByTestId('today-card')).toBeVisible()
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
 }
 
 const box = async (locator: Locator) => (await locator.boundingBox())!

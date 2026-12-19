@@ -3557,10 +3557,16 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.2 Start screen: the globe shows fast and never after the cards; globe and cards pop in with a playful grow-past-then-settle animation (owner, 2026-12-19)
 - Read: PRD §3.12
 - Done when: Runtime (end-to-end, phone and web, screenshots): with the network slowed and the CPU throttled 4x, no start-screen card is visible before the globe is drawn; the time from navigation to the globe drawn is logged before and after the change; the globe and the cards play a scale pop (up past full size, then back to it, under about 400 ms) and play none with `prefers-reduced-motion: reduce`.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
-
+  2026-12-19:
+  - Built: Today keeps the card `invisible` (still takes its space, so nothing shifts) until the globe is drawn. "Drawn" is two animation frames after `createMap` returns in `onReady` (the first draw is made when the box is measured, after that call); it sets `performance.mark('globe-drawn')` and flips `drawn`. `Globe` got an `onFailed` prop so a map that fails to load still reveals the card. The globe and the card get `animate-grow` (`styles.css`): 0.36 s, 0.6 to 1.08 to 1, `backwards` fill; the existing reduced-motion rule removes it. The map file is preloaded from the `/` route head (`mapPreload` in `features/play/map-preload.ts`, exported from the play index because routes may not import `shared/geo/engine`). `e2e/today.spec.ts` `open()` now waits for the entrance to finish before boxes are measured (without it 4 to 7 Today layout tests failed on a mid-pop scaled box).
+  - Time from navigation to globe drawn, slow network (1.6 Mbit/s, 150 ms) and 4x CPU, `e2e/start-pop.spec.ts`, canvas first seen by a frame watcher: before 9224 ms (phone) / 9226 ms (web), with the card already shown at 694 / 707 ms; after 8423 to 8437 ms (phone) / 8437 to 8460 ms (web), card at 8494 to 8533 ms. The preload saves about 0.8 s only. Most of the rest is the 845 KB map download plus parse and hydration under the throttle; I did not measure which part. The server response was not checked for compression, so I do not know if the file is sent compressed in production.
+  - Decisions the PRD left open: "cards" is the one Today card (the header is not a card and stays); the card and globe pop together (no stagger); a failed map reveals the card at once.
+  - Seen failing: the slow-phone test on the old code failed on both profiles ('a card showed before the globe was drawn', card 694 ms vs globe 9224 ms). The pop test failed with `animate-grow` renamed away in Today.tsx. The reduced-motion test failed with the `animation: none` line deleted from the reduce rule. Each break reverted from a copy. The `open()` wait in `today.spec.ts` is not a new test; it was seen failing as the 4 to 7 layout failures above before it was added.
+  - Screenshots opened: Logs/screens/phone-today.png and Logs/screens/web-today.png (card and globe in place, nothing cut, card below the globe on the phone and right of it on the web).
+  - Not done: no real-phone run; the CPU throttle is the stand-in. Wishes: a check that the production map response is compressed (or a way to see it without a deploy); a split of the map file so the first draw needs less than 845 KB.
 ## 9B.3 Desktop: the Play screen's cards sit centred at the top and the bottom of the screen, not on the left (owner, 2026-12-19)
 - Read: PRD §3.12
 - Done when: Runtime (end-to-end, screenshots): at the web viewport the top card's and the bottom card's horizontal centres are within 2 px of the viewport's centre, on the start screen, during a round and on the result; the phone layout is unchanged (its screenshots match).

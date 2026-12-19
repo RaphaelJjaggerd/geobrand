@@ -20,14 +20,16 @@ type Props = {
   // read once, when the map is created
   options: MapOptions
   onReady?: (view: MapView, geo: Geo) => void
+  // the map could not be loaded or drawn
+  onFailed?: () => void
   className?: string
   // drawn over the map, in its pixels
   children?: ReactNode
 }
 
-export function Globe({ options, onReady, className = '', children }: Props) {
+export function Globe({ options, onReady, onFailed, className = '', children }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const first = useRef({ options, onReady })
+  const first = useRef({ options, onReady, onFailed })
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
@@ -43,7 +45,10 @@ export function Globe({ options, onReady, className = '', children }: Props) {
       })
       .catch((error: unknown) => {
         console.error(error)
-        if (!gone) setFailed(true)
+        if (!gone) {
+          setFailed(true)
+          first.current.onFailed?.()
+        }
       })
     return () => {
       gone = true

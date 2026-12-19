@@ -29,6 +29,7 @@
   --breakpoint-wide: 1100px;
 
   --animate-pop: pop 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+  --animate-grow: grow 0.36s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
   --animate-tag-in: tag-in 0.4s cubic-bezier(0.3, 1.7, 0.5, 1) both;
   --animate-tag-out: tag-out 0.25s ease-in both;
 
@@ -40,6 +41,21 @@
     to {
       transform: none;
       opacity: 1;
+    }
+  }
+
+  /* the start screen's globe and card: up past full size, then back to it */
+  @keyframes grow {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    65% {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+    to {
+      transform: none;
     }
   }
 
