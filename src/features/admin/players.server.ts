@@ -47,13 +47,13 @@ async function mustBePlayer(db: Db, id: string) {
   if ((await find(db, id)).role === 'admin') throw new Error('An admin cannot be banned or deleted')
 }
 
-// what the audit log keeps: no email or nickname, so that deleting an account leaves none
+// what the audit log keeps for a delete: no email, nickname or ban reason, so that deleting an account leaves none
 const banState = async (tx: Db, id: string) => {
   const [row] = await tx.select({ banned: user.banned }).from(user).where(eq(user.id, id))
   return row ? { banned: !!row.banned } : null
 }
 
-// a ban and an unban also keep the reason (owner, 2026-12-19); still no email or nickname
+// a ban and an unban also keep the reason (owner, 2026-12-19); still no email or nickname. Kept apart from banState on purpose: delete must not log the reason. The reason outlives a player.delete in these rows.
 const banStateWithReason = async (tx: Db, id: string) => {
   const [row] = await tx
     .select({ banned: user.banned, banReason: user.banReason })

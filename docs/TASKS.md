@@ -3549,7 +3549,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10.0c A ban writes its reason to the audit log (owner, 2026-12-19, option a)
 - Read: PRD §3.9, §3.15
 - Done when: Integration test: banning a player with a reason writes one audit row holding the reason, and unbanning writes one row; the reason still shows only in Admin.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-19 (closed): `bash scripts/verify.sh` passed as a whole (postgres, typecheck, test, lint, routes, secrets, screens, closing-log) on the change below; `pnpm format` changed nothing. Built: see the blocked entry's "Built" (`banStateWithReason` in `players.server.ts`; ban and unban audit rows hold the trimmed reason; test "a ban writes one audit row holding the reason, and an unban one row" replaces the old "keeps the reason out of the audit log", plus two updated expectations). Seen failing: the new test's assertions on `banReason` could not hold against the old `{ banned }` rows (the earlier run before the change asserted none; I did not re-run it against the old code this session). Stubs: none. Not checked: the Audit log screen's rendering of the new `banReason` field. Wish: none new.
@@ -3561,6 +3561,7 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - [minor] Possible duplicated code: `banState` and `banStateWithReason` (`players.server.ts:51-63`) are the same query with one more column, and `deletePlayer` is now their only difference. One helper that takes the column set would do. Or keep both, if the split on delete is deliberate, and say why in the comment.
   - [minor] The comment at `players.server.ts:50` ("no email or nickname, so that deleting an account leaves none") is now only partly true. An admin-typed reason in the ban rows outlives a `player.delete`, and it may name the player. The owner chose option (a), so this is not a deviation. Note in the log that the reason survives deletion, so 11.2's legal-text check can see it.
+  2026-12-19 (retry, after the review above): fixed the `[must]` and both minors. Break and failure: I put `read: (tx) => banState(tx, input.id)` back at `players.server.ts:147` and ran `pnpm vitest run src/features/admin/players.int.test.ts`: 3 of 17 failed ("a ban writes one audit row holding the reason, and an unban one row", "ban ends that player's sessions only, and is logged", "unban lifts it, with no end date left over, and is logged"; the last two are the updated expectations at `:205-206` and `:275-276`). Restored the file, `git diff` showed only this log. Minors: kept `banState` and `banStateWithReason` apart on purpose (delete must not log the reason) and said so in the comments. The reason survives `player.delete` in the ban and unban rows, and it may name the player: 11.2's legal-text check should cover it. Not checked: the Audit log screen's rendering of `banReason`. `pnpm format` changed nothing else; `bash scripts/verify.sh` passed as a whole. Stubs: none. Wish: none.
 
 ## 10.0d Go-live: Admin conditions (a date and time in Kenya time, a sign-up count), a "Go live now" button with a confirm step, and a job that takes the site live when the first condition is met: the preview turns off, that Kenya date becomes Round 1, the owner is emailed, audited
 - Read: PRD §3.15, §3.10, §3.9
