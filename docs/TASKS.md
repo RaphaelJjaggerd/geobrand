@@ -3534,6 +3534,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: owner: yellow everywhere. The rooms pages take the Play with friends button's yellow (main action and accent); no green left on those pages.
 
 ## 9B.5 Brand logos missing on a friend's phone: reproduce on phone browsers, find the cause, fix it (owner, 2026-12-19)
 - Read: PRD §3.12, §3.4
@@ -3541,6 +3542,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: owner: the friend's phone is a Samsung with Chrome. The page was the preview landing page (the sign-up page): it showed only the globe, and the brand logos that pop up on it did not show. So reproduce on the landing page first, with the Chromium Android profile; check what the landing page loads its logos from (logo.dev with no `LOGO_DEV_TOKEN` in production? a guest with no session?).
 
 ## 9B.6 Analytics tells practice from real rounds: every figure can be read for daily, archive, practice and places plays, daily by default (owner, 2026-12-19)
 - Read: PRD §3.9
@@ -3555,6 +3557,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: owner: inspiration is https://datafa.st/ ; its dashboard draws only in a browser (a fetch got the marketing text only). The owner will put screenshots of it in `Screenshots/` (names starting `datafast`): use them when they are there; otherwise follow the card's list.
 
 ## 9B.G Phase 9B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
@@ -3741,9 +3744,10 @@ sign-off line from the owner is in that card's Log, e.g.
 - Precondition (human): the owner widens the Cloudflare token (Transform Rules Edit, Cache Purge) and sets `EDGE_SECRET` in Dokploy for the app. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.13, §3.7
 - Done when: Runtime: through `https://geobrand.gg` the Plus page or Analytics sees the player's country, and a request sent to the sslip.io origin with a forged `CF-IPCountry` sees none. Also: SSL mode strict once the origin certificate is issued (check whether `always_use_https` stops Let's Encrypt's HTTP-01 challenge), `APP_URL`, `BETTER_AUTH_URL` and `ROOMS_WS_URL` moved to the domain, the sslip.io domains taken off, the stale map copy purged.
-- Status: blocked
+- Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: owner sign-off: the owner signed in to Admin at https://geobrand.gg/admin/sign-in (works on the domain), played a round through https://geobrand.gg, and Admin Analytics showed the play's country as Kenya (the country comes through the edge with the secret). This answers the 8.2 Privacy question too: Cloudflare is in front and gives the connection country. Close the card.
   2026-12-19: blocked, waiting for: the owner to read Analytics (players by country) after one real play through https://geobrand.gg, and see their country. Runtime checks run this session (curl, from a machine Cloudflare places in KE: `/cdn-cgi/trace` says loc=KE): `https://geobrand.gg/api/health` 200, `/api/auth/get-session` 200, `www` 200, `http://` answers 301; the old sslip.io address answers 404; a WebSocket upgrade on `wss://rooms.geobrand.gg/` answers 101. A request sent straight to the origin IP with a forged `CF-IPCountry: KE` and no secret answers 200 (the page works; whether the country was read as none is not visible from outside). NOT checked: that the app reads the player's country through the edge, and that the forged request reads none. Production's `/plus` shows only the sign-in form (preview mode, no provider text), so the Plus page cannot show it, and Analytics needs the owner login; I did not make a play on production to write a country row without the owner's say. NOT checked: a sign-in on the domain end to end (the magic link needs a mailbox); only `get-session` answers. The 10.1 review's question (is the Privacy text about Cloudflare telling us the connection country true) stays open until the owner sees Kenya in Analytics. Nothing was built this session; no code change, so verify was not run. Wish: a read-only admin status route (or log line) that shows the country the app read for the current request, so the edge secret can be checked without writing a play.
   2026-12-19: live steps done in the owner's session, on the owner's approval: Cloudflare `always_use_https` turned off; both services redeployed, then Traefik reloaded (it had not retried the failed ACME orders), after which Let's Encrypt certificates issued for geobrand.gg, www.geobrand.gg and rooms.geobrand.gg (checked with openssl s_client against 187.78.177.184); `always_use_https` back on; SSL mode `strict`; `https://geobrand.gg` and `www` answer 200 and `http://` redirects 301 to https. The cached map purged by prefix `geobrand.gg/map/`. The app's env: `BETTER_AUTH_URL=https://geobrand.gg`, `ROOMS_WS_URL=wss://rooms.geobrand.gg` (there is no `APP_URL` in the app; the app's origin is `BETTER_AUTH_URL`, `src/shared/platform/origin.ts`; the rooms service's `APP_URL` is the internal container address and stays); app redeployed (done, health 200, `/api/auth/get-session` 200). The sslip.io domains are removed from the app and the rooms service (the old app address now answers 404). The owner pushed main (0160519) first. Left for this card: the runtime checks (country through the edge, none from a forged header at the origin, rooms WebSocket through rooms.geobrand.gg, a sign-in on the domain) and closing.
   2026-12-19: owner sign-off: the owner widened the Cloudflare token with Transform Rules Edit and Cache Purge (checked: a purge call succeeds; the transform-rule phases answer 10003, no ruleset yet, not a permission error). On the owner's instruction, `EDGE_SECRET` (64 random URL-safe characters) was generated into `.env` and added to the app's environment in Dokploy, and the app was redeployed (status done, `https://geobrand.gg/api/health` 200). Read it from `.env`; never print or commit it.
@@ -3773,6 +3777,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: Resend done: the owner verified geobrand.gg in Resend (the `resend._domainkey.geobrand.gg` record is published); on the owner's instruction `RESEND_API_KEY` (a send-only key) and `MAIL_FROM=GeoBrand <support@geobrand.gg>` are set on the app in Dokploy and the app was redeployed (done, health 200). Not yet checked: a magic link actually arriving. Still to come for this card: the Google OAuth production client, the partner's prize, the lawyer check.
   2026-12-19: owner (brief): the lawyer check also covers the privacy text and consent under Kenya's Data Protection Act.
   2026-12-17: owner: keep Better Auth for now (OQ18); make the Google production client for Better Auth.
 
