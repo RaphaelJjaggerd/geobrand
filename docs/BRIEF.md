@@ -72,6 +72,7 @@ friends, rewarded-ad hints and a super-admin.
 - Seeing contest places: the result screen after the daily round shows the player's place in each contest they are in; a Contests page lists joined contests and open ones in their country, each with today's board.
 - Ban reason: a ban carries a short admin-only note; bans still have no end date.
 - Preview opens when: the contest features, the domain with Cloudflare (8.5, which also gives the IP country), sign-in email through Resend and Google sign-in are live; those two move forward from 8.7. Partner logos are uploads, so the R2 bucket (8.7) is needed by then too. Payments, ads and the rest of 8.7 wait for launch.
+- Ban reason in the audit log (owner, 2026-12-19): yes, option (a): a ban writes its reason to the audit log like a disqualify does (PRD §3.9 every change writes auditLog).
 
 ## Facts found while reading (not decisions)
 - The prototype play-through passes on all three layouts (phone frame 46/46, web 46/46, phone 44/44). One step is timing-flaky in the test script itself (the ad-hint wait), not in the app.
@@ -89,3 +90,5 @@ friends, rewarded-ad hints and a super-admin.
 - Map size today: the packed prototype map is 254 KB gzipped (2,248 regions in 101 countries). `borders.topojson` with all 3,781 regions in 224 countries is 339 KB gzipped (1.3x), though topojson shares arcs and the packed format does not, so the packed all-region size has to be built to be known.
 
 ## Open
+- Go-live (owner idea, 2026-12-19): an Admin setting for when the site goes live, flexible: a date with a countdown, a waitlist threshold (e.g. 100), or a manual "Go live" button; it goes live by itself when a condition is met. See questions Q26–Q31.
+- Consent banner and GDPR (owner, 2026-12-19): is a consent banner needed, and when?
