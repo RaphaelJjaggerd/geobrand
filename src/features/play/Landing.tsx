@@ -1,7 +1,7 @@
 // What a visitor without an account sees at `/` during the preview (PRD §3.15): what the game
 // is and the way to sign up. The running contests are listed under it.
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { SignInSheet } from '~/features/account'
 import { Footer } from '~/features/legal'
@@ -9,6 +9,8 @@ import { homeGlobe } from '~/shared/geo/view/skin'
 import { APP_NAME } from '~/shared/ui/app-name'
 import { Button } from '~/shared/ui/Button'
 import { Globe } from '~/shared/ui/Globe'
+
+import { untilGoLive } from './countdown'
 
 export type RunningContest = {
   code: string
@@ -19,8 +21,28 @@ export type RunningContest = {
   lastDay: string
 }
 
-export function Landing({ contests }: { contests: RunningContest[] }) {
+/** Time to the go-live date, once the browser has the clock (nothing on the server render). */
+function useGoLiveCountdown(goLiveAt: string | null) {
+  const [left, setLeft] = useState<string | null>(null)
+  useEffect(() => {
+    if (!goLiveAt) return setLeft(null)
+    const tick = () => setLeft(untilGoLive(goLiveAt))
+    tick()
+    const timer = setInterval(tick, 10_000)
+    return () => clearInterval(timer)
+  }, [goLiveAt])
+  return left
+}
+
+export function Landing({
+  contests,
+  goLiveAt,
+}: {
+  contests: RunningContest[]
+  goLiveAt: string | null
+}) {
   const [signingUp, setSigningUp] = useState(false)
+  const left = useGoLiveCountdown(goLiveAt)
 
   return (
     <div className="h-dvh overflow-y-auto">
@@ -43,6 +65,11 @@ export function Landing({ contests }: { contests: RunningContest[] }) {
           <h1 className="text-[34px] font-extrabold leading-none tracking-tight">Preview</h1>
           <p>Five brands and athletes a day. Drop a pin where each one is from.</p>
           <p>We are not open to everyone yet: playing needs a free account.</p>
+          {left && (
+            <p className="font-bold">
+              Opens to everyone in <span data-testid="go-live-countdown">{left}</span>
+            </p>
+          )}
           <Button look="primary" onClick={() => setSigningUp(true)}>
             Sign up or sign in
           </Button>

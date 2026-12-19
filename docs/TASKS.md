@@ -3601,9 +3601,17 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10.0e Landing page countdown to the go-live date
 - Read: PRD §3.15, §3.12
 - Done when: Runtime (end-to-end, phone and web, screenshots): with a go-live date set the landing page counts down to it, and without one there is no countdown; the sign-up count never shows on the landing page. Unit test: under a minute and past the date (no countdown).
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-19: built. `landingWanted` now returns `{ landing, goLiveAt }`; the date is sent only when the landing page shows, and the sign-up count is never read there. `untilGoLive` in `features/play/countdown.ts` gives "3 days 4 h 12 min", or null under a minute or past the date. `Landing` takes `goLiveAt` and ticks every 10 s after mount (nothing on the server render, so no hydration mismatch). The test route `/api/test/preview` and `setPreview` take `goLiveAt` and `goLiveSignups` (a value sets, null clears); `scripts/smoke-preview-off.ts` also clears both, so a left-over condition cannot take the site live mid-run. Decisions the PRD left open: the wording "Opens to everyone in ...", days, hours and minutes only (no seconds), shown under the "not open yet" line.
+  Tests seen failing:
+  - `countdown.test.ts` "shows nothing under a minute, at the instant, or past it": failed with the guard changed to `minutes < 0`; restored.
+  - `e2e/preview.spec.ts` "the landing page counts down ..." (phone and web): both failed at the countdown text with `landingWanted` always returning `goLiveAt: null`; restored.
+  - "counts days, hours and minutes to the instant" (unit): failed with the singular dropped, so "1 day" read "1 days"; restored.
+  - e2e, no countdown without a date: failed on phone and web with the hook setting a countdown text when no date is set (first `toHaveCount(0)`); restored.
+  - e2e, the sign-up count never shows: failed on phone and web (Expected 0, Received 1) with a hidden "987,654" paragraph added to `Landing`; restored.
+  Screens opened: phone-landing-countdown.png and web-landing-countdown.png (the line sits between the "not open" text and the sign-up button; nothing clipped at 390 px). Stubs: none. Wish: none.
 
 ## 10.1 Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface (was 8.5)
 - Precondition (human): domain and Cloudflare account. `/task` blocks here until a dated sign-off line from the owner appears in Log.

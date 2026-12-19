@@ -83,10 +83,15 @@ export const finishPlaces = createServerFn({ method: 'POST' })
   .validator(finishPlacesInput)
   .handler(async ({ data }) => places.finishPlaces(db(), await caller(), data))
 
-/** Whether `/` shows the landing page: the preview is on and the visitor has no account. */
+/**
+ * Whether `/` shows the landing page: the preview is on and the visitor has no account. Then also
+ * the go-live instant, if one is set, for the countdown; the sign-up count is never sent (PRD §3.15).
+ */
 export const landingWanted = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await auth().api.getSession({ headers: getRequestHeaders() })
-  return shutByPreview(db(), session?.user.id ?? null)
+  const landing = await shutByPreview(db(), session?.user.id ?? null)
+  const goLiveAt = landing ? ((await readSettings(db())).goLiveAt ?? null) : null
+  return { landing, goLiveAt }
 })
 
 /** Whether ad hints are running, which decides if the out-of-hints sheet offers an ad (PRD §3.4). */

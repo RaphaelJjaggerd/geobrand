@@ -6,23 +6,23 @@ import { Landing, landingWanted, Today } from '~/features/play'
 export const Route = createFileRoute('/')({
   // asked on the server, so a visitor without an account never sees Today flash by
   loader: async () => {
-    const landing = await landingWanted().catch((error: unknown) => {
+    const { landing, goLiveAt } = await landingWanted().catch((error: unknown) => {
       // Today still loads; the server refuses the play itself
       console.error(error)
-      return false
+      return { landing: false, goLiveAt: null }
     })
-    if (!landing) return { landing, contests: [] }
+    if (!landing) return { landing, goLiveAt, contests: [] }
     // the landing page lists the running contests; without them it still shows
     const contests = await runningContests().catch((error: unknown) => {
       console.error(error)
       return []
     })
-    return { landing, contests }
+    return { landing, goLiveAt, contests }
   },
   component: Home,
 })
 
 function Home() {
-  const { landing, contests } = Route.useLoaderData()
-  return landing ? <Landing contests={contests} /> : <Today />
+  const { landing, goLiveAt, contests } = Route.useLoaderData()
+  return landing ? <Landing contests={contests} goLiveAt={goLiveAt} /> : <Today />
 }

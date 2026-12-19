@@ -12,6 +12,32 @@ const fx = contestFixture(process.env.DATABASE_URL!)
 test.afterEach(() => fx.remove())
 test.afterAll(() => fx.end())
 
+test('the landing page counts down to a go-live date, and shows no sign-up count', async ({
+  page,
+  request,
+}, testInfo) => {
+  // a sign-up count is set too: it takes the site live at that many accounts, and never shows
+  const days = 3
+  const at = new Date(Date.now() + days * 86_400_000 + 3_600_000).toISOString()
+  try {
+    await setPreview(request, true, { goLiveAt: null, goLiveSignups: 987_654 })
+    await open(page)
+    await expect(page.getByRole('heading', { level: 1, name: 'Preview' })).toBeVisible()
+    // without a date there is no countdown
+    await expect(page.getByTestId('go-live-countdown')).toHaveCount(0)
+    await expect(page.getByText('987,654')).toHaveCount(0)
+
+    await setPreview(request, true, { goLiveAt: at })
+    await open(page)
+    await expect(page.getByTestId('go-live-countdown')).toHaveText(/^3 days \d+ h \d+ min$/)
+    await expect(page.locator('body')).not.toContainText('987654')
+    await expect(page.locator('body')).not.toContainText('987,654')
+    await page.screenshot({ path: `Logs/screens/${testInfo.project.name}-landing-countdown.png` })
+  } finally {
+    await setPreview(request, false, { goLiveAt: null, goLiveSignups: null })
+  }
+})
+
 test('a guest gets the landing page, and plays after signing up', async ({
   page,
   request,
