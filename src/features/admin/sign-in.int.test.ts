@@ -11,6 +11,7 @@ let origin: string
 
 beforeAll(async () => {
   process.env.TEST_MODE = '1'
+  process.env.RESEND_API_KEY = '' // mail stays local, whatever key a .env holds
   process.env.ADMIN_EMAILS = ' Owner@Example.com '
   server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
   await server.listen()

@@ -7,7 +7,7 @@ async function frameTimes(page: Page, throttle: number) {
   const cdp = await page.context().newCDPSession(page)
   await page.goto('/')
   await expect(page.locator('.globe canvas')).toBeVisible()
-  await page.waitForTimeout(1500) // let the first draws and the entrance settle
+  await page.waitForTimeout(1500 * throttle) // let the first draws and the entrance settle (slower when throttled)
   if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
   await page.evaluate(() => {
     const w = window as unknown as { __frames: number[] }
@@ -20,17 +20,26 @@ async function frameTimes(page: Page, throttle: number) {
     }
     requestAnimationFrame(tick)
   })
+  const pixels = () =>
+    page.evaluate(() => document.querySelector<HTMLCanvasElement>('.globe canvas')!.toDataURL())
+  const atStart = await pixels()
   await page.waitForTimeout(2500) // auto-spin
+  const afterSpin = await pixels()
+  // a perf figure from a globe that is not drawing means nothing: the spin must have turned it
+  expect(afterSpin === atStart, 'the globe did not turn while auto-spinning').toBe(false)
   const box = (await page.locator('.globe canvas').boundingBox())!
   const cx = box.x + box.width / 2,
     cy = box.y + box.height / 2
   await page.mouse.move(cx, cy)
   await page.mouse.down()
+  const held = await pixels() // the spin pauses while held, so only the drag can change it from here
   const started = Date.now()
   for (let i = 0; Date.now() - started < 2500; i++) {
     await page.mouse.move(cx + Math.sin(i / 8) * 90, cy + Math.cos(i / 11) * 40)
   }
+  const dragged = await pixels()
   await page.mouse.up()
+  expect(dragged === held, 'the drag did not move the globe').toBe(false)
   const frames = await page.evaluate(() => (window as unknown as { __frames: number[] }).__frames)
   if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
   const sorted = [...frames].sort((a, b) => a - b)
