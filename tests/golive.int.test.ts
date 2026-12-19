@@ -61,6 +61,7 @@ describe('the go-live job', () => {
     expect(log[0]).toMatchObject({
       action: 'settings.golive',
       adminId: null,
+      before: { preview: true, round1Date: '2026-03-01' },
       after: { preview: false, round1Date: '2026-04-04', why: 'time' },
     })
     expect(messagesTo('owner@example.com')).toHaveLength(1)

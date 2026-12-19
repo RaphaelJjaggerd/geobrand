@@ -34,6 +34,8 @@ test('Go live now asks to confirm, and after it a guest can play', async ({
     await owner.screenshot({ path: `Logs/screens/${testInfo.project.name}-admin-go-live.png` })
     // Cancel changes nothing
     await owner.getByRole('button', { name: 'Cancel' }).click()
+    // the button is back before the absence means anything
+    await expect(owner.getByRole('button', { name: 'Go live now' })).toBeVisible()
     await expect(owner.getByText('The site is live.')).toHaveCount(0)
     await owner.getByRole('button', { name: 'Go live now' }).click()
     await owner.getByRole('button', { name: 'Yes, go live' }).click()
@@ -45,16 +47,8 @@ test('Go live now asks to confirm, and after it a guest can play', async ({
     await page.getByRole('button', { name: 'Play today' }).click()
     await expect(lockButton(page)).toBeVisible()
   } finally {
-    // the other specs count rounds from the date they started with
-    if (round1) {
-      await owner.goto('/admin/settings')
-      const field = owner.getByLabel('Round 1 date')
-      await expect(async () => {
-        await field.fill(round1)
-        await owner.getByRole('button', { name: 'Save settings' }).click()
-        await expect(owner.getByRole('status')).toHaveText('Saved.', { timeout: 1000 })
-      }).toPass()
-    }
+    // the other specs count rounds from the date they started with, with the preview off
+    await setPreview(request, false, round1 || undefined)
     await context.close()
   }
 })

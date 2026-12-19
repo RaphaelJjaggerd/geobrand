@@ -3,18 +3,18 @@
 // enough: a second call finds the preview already off and changes nothing.
 import { and, count, eq, sql } from 'drizzle-orm'
 
+import { capitalZone } from '~/core/country-zones'
 import { dateInZone } from '~/core/dates'
 import { withDefaults } from '~/core/settings'
 import { adminEmails } from '~/shared/platform/admin-emails'
-import { auditLog, rounds, settings, user } from '~/shared/db/schema'
+import { auditLog, settings, user } from '~/shared/db/schema'
 import { notBanned } from '~/shared/db/not-banned'
 import { clearSettingsCache } from '~/shared/db/settings'
 import { appOrigin } from '~/shared/platform/origin'
 import { mail } from '~/shared/platform/mail'
 
 import { requireAdmin, type AdminCaller, type Db } from './guard.server'
-
-export const KENYA_ZONE = 'Africa/Nairobi'
+import { lockRounds, renumberRounds } from './round1.server'
 
 type Why = 'time' | 'signups' | 'button'
 
@@ -35,14 +35,13 @@ async function takeLive(db: Db, now: Date, adminId: string | null, why: Why) {
     if (!found) throw new Error('There is no settings row: run the seed')
     const before = withDefaults(found.json)
     if (!before.preview) return null
-    // one lock with the nightly rounds step, so a fill never numbers from the old date
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('rounds'))`)
-    const round1Date = dateInZone(now, KENYA_ZONE)
+    await lockRounds(tx)
+    const round1Date = dateInZone(now, capitalZone('KE'))
     await tx
       .update(settings)
       .set({ json: { ...found.json, preview: false, round1Date } })
       .where(eq(settings.id, 1))
-    await tx.update(rounds).set({ number: sql`(${rounds.date} - ${round1Date}::date) + 1` })
+    await renumberRounds(tx, round1Date)
     await tx.insert(auditLog).values({
       adminId,
       action: 'settings.golive',

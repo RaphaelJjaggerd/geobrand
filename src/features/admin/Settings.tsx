@@ -63,7 +63,8 @@ const labels: Record<string, string> = {
   ...Object.fromEntries(numbers),
 }
 
-// Kenya is UTC+3 all year, so a Kenya wall-clock time is the instant three hours earlier
+// Kenya is UTC+3 all year (the zone the server reads Round 1's date in, capitalZone('KE')), so a
+// Kenya wall-clock time is the instant three hours earlier
 const KENYA_MS = 3 * 3_600_000
 const toKenyaInput = (iso?: string) =>
   iso ? new Date(Date.parse(iso) + KENYA_MS).toISOString().slice(0, 16) : ''
