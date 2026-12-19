@@ -3510,9 +3510,20 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.1 Globe spin is smooth: profile the spinning globe and fix the lag the owner saw (2026-12-19)
 - Read: PRD §3.11, §3.12
 - Done when: Runtime (end-to-end perf test, kept in the suite): the globe auto-spins and is dragged for 5 s while frame times are recorded with `requestAnimationFrame`; on the web profile the median frame is at most 17 ms, and with Chrome's CPU throttled 4x (the phone stand-in) the median is at most 33 ms and the 95th percentile at most 50 ms. The log gives the before and after numbers and what was slow (use `/debug`'s measuring loop: measure, change one thing, measure).
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-19:
+  - Built: `e2e/globe-perf.spec.ts` (start screen `/`, globe auto-spins 2.5 s then is dragged 2.5 s; rAF frame deltas; Chromium only, the 4x test runs on both profiles). Changes in `src/shared/geo/view/map-view.ts`: (1) the base land pass (globe mode) skips rings under 2.5 px across (reach computed once per ring); (2) globe rings drop points under 1.5 px from the last one; (3) the non-deep border width is capped at 1 px (was 1.08), which Skia strokes as a hairline; (4) while the spin loop runs, a drag or fling only moves the view and the loop draws (before: 2 renders per frame while dragging, 3 in a fling).
+  - Measured (headless Chromium, 60 Hz rAF, median / p95 in ms), before then after:
+    - web, no throttle: 16.7 / 16.7, then 16.7 / 16.7 (already met).
+    - phone, 4x CPU: 66.7 / 99.9, then 16.7 / 16.7.
+    - web, 4x CPU: 83.2 / 100.1, then 16.7 / 33.4.
+  - What was slow: not the JS alone. At 4x, `render()` took about 19 ms and the canvas flush in Commit about 40 ms per frame. Skipping only the country-outline stroke halved Commit; a 1.08 px stroke goes through Skia's slow stroker and 1.0 px is a hairline (Commit 2029 ms to 1285 ms over 3 s). Lines recorded with lineTo were 85% of render()'s JS time and did not fall with fewer points, but did with fewer rings (479 visible rings, most of them tiny islands). Dots and lineJoin were tried and made no difference (dots are not in the home style anyway); light-ring stride made no difference.
+  - Visual: the 2.5 px cull drops the tiniest islands from the home globe and the 1 px border is 0.08 px thinner. Opened `Logs/screens/phone-today.png` and `Logs/screens/web-today.png`: the globe, Africa and Europe borders look the same as before; nothing missing that I could see.
+  - Decisions left open: threshold values chosen by measuring (cull 2.5 px, point step 1.5 px). Not measured: a real phone with a GPU canvas, or dpr 2 (the hairline cap only helps at dpr 1; at dpr 2 a 1 px line is 2 device px). The sticker layer's per-frame `clientWidth` read was not touched.
+  - Test seen failing: both 4x tests failed on the unchanged code (phone median 66.7, web median 83.2, the numbers above). The unthrottled test passed on the unchanged code, so it was not seen failing; it guards the web figure only.
+  - Stubs: none. Wishes: a way to run the verify with the Resend key in my environment ignored: with `RESEND_API_KEY` set, 4 tests in `src/features/admin/sign-in.int.test.ts` fail (Resend returns 422 for example.com addresses), so verify failed until I ran it as `RESEND_API_KEY= bash scripts/verify.sh`, which passed all checks. Not caused by this card; a test setup that unsets the key would fix it.
 
 ## 9B.2 Start screen: the globe shows fast and never after the cards; globe and cards pop in with a playful grow-past-then-settle animation (owner, 2026-12-19)
 - Read: PRD §3.12

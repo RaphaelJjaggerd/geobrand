@@ -202,6 +202,27 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
       ctx.closePath()
     }
   }
+  const MIN_STEP2 = 2.25
+  // how far a ring reaches from its first point (a chord on the unit sphere), found once
+  const reach = new WeakMap<object, number>()
+  function ringReach(rg: { v: Float32Array; n: number }) {
+    let r = reach.get(rg)
+    if (r === undefined) {
+      r = 0
+      for (let i = 1; i < rg.n; i++)
+        r = Math.max(
+          r,
+          Math.hypot(
+            rg.v[3 * i]! - rg.v[0]!,
+            rg.v[3 * i + 1]! - rg.v[1]!,
+            rg.v[3 * i + 2]! - rg.v[2]!,
+          ),
+        )
+      reach.set(rg, r)
+    }
+    return r
+  }
+  let cull = false // the base land pass leaves out rings under 2.5 px across; marks never do
   function traceGlobe(f: Feature) {
     const c = f.cv,
       ang = Math.acos(Math.max(-1, Math.min(1, m20 * c[0] + m21 * c[1] + m22 * c[2])))
@@ -210,6 +231,7 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
       ox = CX,
       oy = CY
     for (const rg of f.rings) {
+      if (cull && 2 * GR * ringReach(rg) < 5) continue
       const v = light ? rg.vL : rg.v,
         n = light ? rg.nL : rg.n
       let vis = safe
@@ -231,8 +253,18 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
         buf[2 * i + 1] = oy - GR * y
       }
       if (!vis) continue
-      ctx.moveTo(buf[0]!, buf[1]!)
-      for (let i = 1; i < n; i++) ctx.lineTo(buf[2 * i]!, buf[2 * i + 1]!)
+      let lx = buf[0]!,
+        ly = buf[1]!
+      ctx.moveTo(lx, ly)
+      for (let i = 1; i < n; i++) {
+        const x = buf[2 * i]!,
+          y = buf[2 * i + 1]!
+        // a point under 1.5 px from the last one draws almost nothing and costs raster time
+        if (i < n - 1 && (x - lx) * (x - lx) + (y - ly) * (y - ly) < MIN_STEP2) continue
+        ctx.lineTo(x, y)
+        lx = x
+        ly = y
+      }
       ctx.closePath()
     }
   }
@@ -317,21 +349,23 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
       lineA = DOTS ? 0.3 + 0.7 * t : 1
     // land: countries without regions, then countries with regions (one outline from afar, every region up close)
     ctx.beginPath()
+    cull = true
     FC.forEach(trace)
     ctx.fillStyle = st.land
     ctx.globalAlpha = fillA
     ctx.fill('evenodd')
     ctx.globalAlpha = lineA
     ctx.strokeStyle = st.border
-    ctx.lineWidth = deep ? st.borderW : st.borderW * 0.6
+    ctx.lineWidth = deep ? st.borderW : Math.min(1, st.borderW * 0.6)
     ctx.stroke()
     ctx.beginPath()
     ;(deep ? FR : FO).forEach(trace)
+    cull = false
     ctx.globalAlpha = fillA
     ctx.fill('evenodd')
     ctx.globalAlpha = lineA
     ctx.strokeStyle = deep ? st.region : st.border
-    ctx.lineWidth = deep ? st.regionW : st.borderW * 0.6
+    ctx.lineWidth = deep ? st.regionW : Math.min(1, st.borderW * 0.6)
     ctx.stroke()
     ctx.globalAlpha = 1
     if (!globe && st.sea) {
@@ -543,9 +577,16 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
     s = sFit()
     render()
   }
+  // while the spin loop runs it draws every frame, so a drag or fling only moves the view
+  let spinning = false
+  const draw = () => {
+    if (!spinning) render()
+  }
   function spin(on: boolean) {
     cancelAnimationFrame(spinId)
+    spinning = false
     if (!on || reduce || destroyed) return
+    spinning = true
     let last = performance.now()
     ;(function step(now: number) {
       const dt = Math.min(40, now - last)
@@ -582,7 +623,7 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
       const k = Math.exp(-dt / tau)
       vx *= k
       vy *= k
-      render()
+      draw()
       flingId = Math.hypot(vx, vy) > 0.03 ? requestAnimationFrame(step) : 0 // below this the slow default spin takes over
     })
   }
@@ -676,7 +717,7 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
         vx = 0.6 * vx + (0.4 * dx) / dt
         vy = 0.6 * vy + (0.4 * dy) / dt
         nudge(dx, dy)
-        render()
+        draw()
       }
     })
     const lift = (e: PointerEvent) => {

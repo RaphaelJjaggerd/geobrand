@@ -1,0 +1,54 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Frame times of the start screen's globe while it auto-spins and is dragged (card 9B.1).
+// Needs Chromium: the 4x CPU slow-down is the phone stand-in and goes through the DevTools protocol.
+
+async function frameTimes(page: Page, throttle: number) {
+  const cdp = await page.context().newCDPSession(page)
+  await page.goto('/')
+  await expect(page.locator('.globe canvas')).toBeVisible()
+  await page.waitForTimeout(1500) // let the first draws and the entrance settle
+  if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
+  await page.evaluate(() => {
+    const w = window as unknown as { __frames: number[] }
+    w.__frames = []
+    let last = performance.now()
+    const tick = (now: number) => {
+      w.__frames.push(now - last)
+      last = now
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await page.waitForTimeout(2500) // auto-spin
+  const box = (await page.locator('.globe canvas').boundingBox())!
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2
+  await page.mouse.move(cx, cy)
+  await page.mouse.down()
+  const started = Date.now()
+  for (let i = 0; Date.now() - started < 2500; i++) {
+    await page.mouse.move(cx + Math.sin(i / 8) * 90, cy + Math.cos(i / 11) * 40)
+  }
+  await page.mouse.up()
+  const frames = await page.evaluate(() => (window as unknown as { __frames: number[] }).__frames)
+  if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  const sorted = [...frames].sort((a, b) => a - b)
+  const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]!
+  const stats = { n: sorted.length, median: at(0.5), p95: at(0.95) }
+  console.log(`globe frames x${throttle}: ${JSON.stringify(stats)}`)
+  return stats
+}
+
+test('the globe spins and drags at a smooth frame rate', async ({ page, browserName }, info) => {
+  test.skip(browserName !== 'chromium' || info.project.name !== 'web', 'web profile only')
+  const s = await frameTimes(page, 1)
+  expect(s.median).toBeLessThanOrEqual(17)
+})
+
+test('the globe stays smooth with the CPU slowed 4x', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'CPU throttling needs Chromium')
+  const s = await frameTimes(page, 4)
+  expect(s.median).toBeLessThanOrEqual(33)
+  expect(s.p95).toBeLessThanOrEqual(50)
+})
