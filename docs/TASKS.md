@@ -3678,10 +3678,18 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.5a Landing page: stickers on the preview globe? (owner to decide, 2026-12-19)
 - Read: PRD §3.15, §3.12
 - Done when: the owner has said whether a guest's landing page shows the home stickers (name tags, as on Today) and, separately, whether the stickers should carry logos; then a card is written for it.
-- Status: blocked
+- Status: done
 - Retries: 0
 - Log:
   2026-12-19: waiting for: the owner's answer. Found by 9B.5: the landing page has no stickers, and stickers are text tags, not logos.
+  2026-12-20: owner: yes, the landing page shows the home stickers (name tags, as on Today); no logos on stickers for now. Card 9B.5b written.
+
+## 9B.5b Landing page: the home stickers pop up on the preview globe, as on Today (owner, 2026-12-20)
+- Read: PRD §3.15, §3.5
+- Done when: Runtime (end-to-end, signed out, on the landing page): stickers appear on the globe with the same name tags as Today's home globe, and none appear under reduced motion; the same sticker layer and server function as Today are reused, not copied. Stickers stay name tags (no logos, owner 2026-12-20).
+- Status: todo
+- Retries: 0
+- Log:
 
 ## 9B.6 Analytics tells practice from real rounds: every figure can be read for daily, archive, practice and places plays, daily by default (owner, 2026-12-19)
 - Read: PRD §3.9
