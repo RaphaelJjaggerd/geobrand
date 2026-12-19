@@ -53,6 +53,15 @@ const banState = async (tx: Db, id: string) => {
   return row ? { banned: !!row.banned } : null
 }
 
+// a ban and an unban also keep the reason (owner, 2026-12-19); still no email or nickname
+const banStateWithReason = async (tx: Db, id: string) => {
+  const [row] = await tx
+    .select({ banned: user.banned, banReason: user.banReason })
+    .from(user)
+    .where(eq(user.id, id))
+  return row ? { banned: !!row.banned, banReason: row.banReason } : null
+}
+
 export const playerActions = {
   /** One page of accounts, newest first. Guests have no email or nickname to search by. */
   async players(db: Db, caller: AdminCaller, input: PlayersFilter = {}) {
@@ -135,7 +144,7 @@ export const playerActions = {
     await audited(db, caller, {
       action: input.banned ? 'player.ban' : 'player.unban',
       target: `user ${input.id}`,
-      read: (tx) => banState(tx, input.id),
+      read: (tx) => banStateWithReason(tx, input.id),
       write: async (tx) => {
         await tx
           .update(user)

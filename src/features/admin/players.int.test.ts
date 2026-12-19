@@ -202,8 +202,8 @@ describe('ban and unban', () => {
       {
         action: 'player.ban',
         target: 'user ann',
-        before: { banned: false },
-        after: { banned: true },
+        before: { banned: false, banReason: null },
+        after: { banned: true, banReason: null },
       },
     ])
   })
@@ -222,10 +222,28 @@ describe('ban and unban', () => {
     ])
   })
 
-  it('keeps the reason out of the audit log', async () => {
-    await adminActions.setPlayerBan(db, owner, { id: 'ann', banned: true, reason: 'Abuse-7731' })
+  it('a ban writes one audit row holding the reason, and an unban one row', async () => {
+    await adminActions.setPlayerBan(db, owner, { id: 'ann', banned: true, reason: ' Abuse-7731 ' })
 
-    expect(JSON.stringify(await logged())).not.toContain('Abuse-7731')
+    expect(await logged()).toEqual([
+      {
+        action: 'player.ban',
+        target: 'user ann',
+        before: { banned: false, banReason: null },
+        after: { banned: true, banReason: 'Abuse-7731' },
+      },
+    ])
+
+    await adminActions.setPlayerBan(db, owner, { id: 'ann', banned: false })
+
+    const rows = await logged()
+    expect(rows).toHaveLength(2)
+    expect(rows[1]).toEqual({
+      action: 'player.unban',
+      target: 'user ann',
+      before: { banned: true, banReason: 'Abuse-7731' },
+      after: { banned: false, banReason: null },
+    })
   })
 
   it('an unban clears the reason, and a lapsed ban shows none', async () => {
@@ -254,8 +272,8 @@ describe('ban and unban', () => {
       {
         action: 'player.unban',
         target: 'user ann',
-        before: { banned: true },
-        after: { banned: false },
+        before: { banned: true, banReason: 'No reason' },
+        after: { banned: false, banReason: null },
       },
     ])
   })
