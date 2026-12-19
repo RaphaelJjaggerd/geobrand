@@ -3505,7 +3505,7 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Spec: step 3 still reads "9.8 (twice)". The correction sits only in the retry entry.
   - [minor] Standards: the new hint-warning wording ("It still counts toward your daily score, capped at 500 as usual.", `PlayScreen.tsx:483`) has no test. The log says so. The screenshot shows it, but no test would catch the wording reverting.
 
-# Phase 10: Edge, preview opening and launch
+# Phase 10: Edge and preview opening
 
 ## 10.0a verify.sh refuses the two closing-log slips that came back from review five times (from 9.G)
 - Read: scripts/verify.sh, docs/STANDARDS.md
@@ -3546,13 +3546,36 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Standards: `src/features/admin/admin.int.test.ts:135-137` still writes `contestId: 1` into `samples`, and `beforeEach` overwrites it (`:77-80`). Drop the literals so the table does not suggest a fixed id.
   - [minor] Standards: `remove()` deletes the `contest <id>` audit rows only for contests in `contestIds`. A contest made by the code under test and tracked with `expectCode` leaves its audit rows behind. Today only `admin.int` uses `expectCode`, and it truncates `audit_log`.
 
+## 10.0c A ban writes its reason to the audit log (owner, 2026-12-19, option a)
+- Read: PRD §3.9, §3.15
+- Done when: Integration test: banning a player with a reason writes one audit row holding the reason, and unbanning writes one row; the reason still shows only in Admin.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 10.0d Go-live: Admin conditions (a date and time in Kenya time, a sign-up count), a "Go live now" button with a confirm step, and a job that takes the site live when the first condition is met: the preview turns off, that Kenya date becomes Round 1, the owner is emailed, audited
+- Read: PRD §3.15, §3.10, §3.9
+- Done when: Integration tests: with a past go-live time the job takes the site live once and a second run changes nothing; with a sign-up count of 3 it goes live at 3 accounts and not at 2, and guests and banned accounts are not counted; going live turns the preview off, sets the Round 1 date to that day's Kenya date, writes one audit row and sends one email to the admin addresses; the Plus and ad flags are unchanged; Admin offers no way back into the preview. Runtime (end-to-end, phone and web): "Go live now" asks to confirm, and after it a guest can play.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-19: owner (brief): day one is the day the site goes live; Plus and ads stay their own switches; going live cannot be undone from Admin. Replaces the 8.4 step of setting the Round 1 date by hand at launch.
+
+## 10.0e Landing page countdown to the go-live date
+- Read: PRD §3.15, §3.12
+- Done when: Runtime (end-to-end, phone and web, screenshots): with a go-live date set the landing page counts down to it, and without one there is no countdown; the sign-up count never shows on the landing page. Unit test: under a minute and past the date (no countdown).
+- Status: todo
+- Retries: 0
+- Log:
+
 ## 10.1 Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface (was 8.5)
 - Precondition (human): domain and Cloudflare account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.13
 - Done when: Runtime: response headers show the cache rules; the IP-country interface reads the header
-- Status: blocked
+- Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: set back to todo with the owner's new cards 10.0c to 10.0e placed before it; the push and the edge certificate below may still be missing when this card comes round: check, and block again if they are.
   2026-12-19: blocked, waiting for: the owner to push `main` (production still runs the old build, whose assets and map carry no cache header) and for Cloudflare to issue the edge certificate once the .gg registry shows Cloudflare's name servers (public DNS still answers Porkbun's; https to the Cloudflare edge fails the handshake, checked with curl --resolve). Built: `ipCountry` reads `CF-IPCountry` after the DEV_IP_COUNTRY override, and XX, T1 and anything not two letters give null (unit tests, seen failing before the change: the header cases returned null). `vite.config.ts` routeRules send `public, max-age=31536000, immutable` for `/assets/**` and `/map/**`; pages and the API send no cache header. `e2e/edge.spec.ts` asserts both against the built server (passes at phone and web; before the change the sslip.io origin's map answered without the header, seen with curl). `src/shared/platform/cloudflare.ts` and `pnpm cloudflare:setup <domain> <ip>` (idempotent; unit-tested rules and record upsert, record test seen failing is NOT claimed, only written to pass): proxied A records for geobrand.gg, www and rooms.geobrand.gg to 187.78.177.184; zone settings WebSockets on, always HTTPS on, SSL full; two cache rules (assets and map cached and obey the origin, everything else never cached, so HTML, server functions, API and admin stay uncached). Run against the real zone and succeeded. In Dokploy I added domains geobrand.gg and www.geobrand.gg to the app (port 3000) and rooms.geobrand.gg to the rooms service (port 3200), Let's Encrypt; the origin answers geobrand.gg with 200 on /api/health (curl --resolve to the server). The sslip.io addresses still work. Decisions: the rooms subdomain is mine (the WebSocket criterion needs a host); SSL mode full, not strict, until the edge works; the cache rules are two (cache the two prefixes, bypass the rest). NOT done: the live header check through Cloudflare (cf-cache-status, the map header), the IP-country header seen live, a WebSocket through the edge, and not changed: APP_URL, BETTER_AUTH_URL and ROOMS_WS_URL in production still name the sslip.io hosts (changing them breaks sign-in on sslip.io; the owner picks the day). No e2e reads the header end to end through a page (the Plus page needs the Paystack flag); only the unit test does. Next steps once unblocked: after the push and the cert, curl https://geobrand.gg/map/<file> twice for cf-cache-status HIT, then switch SSL to strict, then the three env URLs. Wish: a Dokploy and Cloudflare status command that says what is still waiting.
   2026-12-19: owner sign-off: domain geobrand.gg (bought at Porkbun) added to the owner's Cloudflare account, Free plan, zone status active; nameservers adelaide/rory.ns.cloudflare.com set at Porkbun (the .gg registry servers were still syncing on 2026-12-19, half showed Cloudflare). Porkbun's parking records are gone from Cloudflare's DNS. A Cloudflare API token scoped to geobrand.gg (Zone Read, DNS Edit, Zone Settings Edit, Cache Rules Edit) and the zone id are in `.env` as CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID (never print or commit them); the token verified active and reads the zone. The app is still on Dokploy at the sslip.io address: point geobrand.gg (and www) at 187.78.177.184, add the domain to the app in Dokploy, and keep the sslip.io address working until the domain serves.
   2026-12-12: from 8.2: the Privacy text already says Cloudflare sits in front of the site and tells us the connection country; check it is true when this ships.
@@ -3582,14 +3605,57 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: owner (brief): the lawyer check also covers the privacy text and consent under Kenya's Data Protection Act.
   2026-12-17: owner: keep Better Auth for now (OQ18); make the Google production client for Better Auth.
 
-## 10.5 Launch checklist (spec section 15; was 8.7): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe and Paystack (deferred from 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6); then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, the Facebook app keys set and a real sign-in checked if the facebook flag is on (deferred from 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, the Round 1 date set to the launch day on the production Admin Settings screen (days before it stay as Preview), the preview turned off, 20 people first
+## 10.G Phase 10 gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
+# Phase 11: Launch
+
+## 11.1 Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (AdSense or Ad Manager "Privacy & messaging", IAB TCF) loads before any ad request there, the live ad provider passes the answer on, and the privacy text names it (from 8.1)
+- Precondition (human): the Google ad account approved (OQ5) and its GDPR message published in Privacy & messaging. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §3.5, §3.15, §2 D17
+- Done when: Runtime (end-to-end, test ad provider with a stand-in consent tool): with the connection country set to Germany no ad is requested before the consent answer, and after a refusal the ad hint still works with non-personalised ads; with Kenya no consent message shows. Owner sign-off (human, after the build; a dated line in Log): the live consent message shows to a European visitor in production.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-19: owner (brief): no banner during the preview; the sign-in cookie is strictly necessary. See 11.2's 2026-12-12 line from 8.1 for what Google requires.
+
+## 11.2 Launch checklist (was 10.5; spec section 15; was 8.7): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe and Paystack (deferred from 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6); then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, the Facebook app keys set and a real sign-in checked if the facebook flag is on (deferred from 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, the Round 1 date set to the launch day on the production Admin Settings screen (days before it stay as Preview), the preview turned off, 20 people first
 - Read: PRD §9, §3.15
 - Done when: Owner sign-off (human, after the build; a dated line in Log): each item signed off by the owner (S9).
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: owner: ruling (2) below is answered (a), built in 10.0c; the Round 1 date is now set by going live (10.0d); the consent item from 8.1 is its own card, 11.1. Ruling (1) is still open.
   2026-12-18: owner rulings needed, from the 9.G and 8.G reviews: (1) PRD §3.12 still lists the Play screen's Globe/Flat switch and zoom buttons, gone since 9a9a88f: amend §3.12 or put them back. (2) The ban reason stays out of the audit log, which departs from PRD §3.9 ("every change writes `auditLog` with before and after"), while 9.7's disqualify reason is kept there: amend §3.9 or make the two agree.
   2026-12-18: from 9.G (9.10 and 9.1 reviews): (1) if production's saved privacy text (Admin Settings) still holds "Sentry receives error reports.", edit it there; 9.10 did not look at production. (2) The final-name change must also reach the hand-written "GeoBrand" in `src/core/preview.ts` and `src/features/account/SignInSheet.tsx`, which do not use `APP_NAME`.
   2026-12-17: owner: Resend (with `MAIL_FROM`), Google sign-in and the R2 bucket moved to 10.4, because the preview needs them; the days before the Round 1 date are kept as Preview days, not removed (brief, 2026-12-17).
@@ -3609,7 +3675,7 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-09: from 1B.4 review: `src/routes/__root.tsx` has the page title as a literal; read it from `APP_NAME` when the final name is set.
   2026-12-09: from 2.8b review: rounds avoid the home sticker sets of yesterday and later, which keeps up to 120 easy (tier 1 and 2) entries out of the pick each night. The "540 that 180 days need" count should allow for those 120 as well.
 
-## 10.G Phase 10 gate
+## 11.G Phase 11 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
 - Status: todo

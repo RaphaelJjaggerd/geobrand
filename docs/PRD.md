@@ -465,7 +465,10 @@ Settled in the brief on 2026-12-16 and 17. Terms: Contest, Partner, Preview (glo
 | Prize | The admin enters a voucher code or instruction per winner; only that winner sees it, on the contest page, and it is emailed to them; the claim window is in the terms; an unclaimed prize is not passed on |
 | Disqualify | Admin, per contest, with a reason; audited |
 | Player views | The daily result screen shows the player's place in each contest they are in; a Contests page lists their contests and the open ones in their country, each with today's board; a contest member is warned before a hint that will count 0 ("this entry won't count in <contest>") |
-| Ban note | A ban carries a short reason only the admin sees |
+| Ban note | A ban carries a short reason only the admin sees; the ban and its reason are written to the audit log (owner, 2026-12-19) |
+| Go-live | Admin Settings hold a go-live date and time (Kenya time) and a sign-up count (accounts, not guests, not banned), either or both, and a "Go live now" button with a confirm step. A job takes the site live when the first condition is met: the preview turns off, that Kenya date becomes Round 1, the owner is emailed, and it is audited. Plus and ads stay their own switches. Going live cannot be undone from Admin (owner, 2026-12-19) |
+| Countdown | With a go-live date set, the landing page counts down to it; the sign-up count shows only in Admin |
+| Consent | None in the preview (only the strictly necessary sign-in cookie). Before ads show to players in the EEA, the UK and Switzerland, Google's certified consent message (IAB TCF) loads before any ad request there (11.1) |
 | Partner | No login. The contest page, its link and QR code are public; the owner sends the partner the results |
 | Legal | Entry free, no purchase, skill decides; short terms on each contest page (dates, prize, winners per day, country, how and by when to collect). The owner checks the terms with a lawyer in Kenya before the first prize (10.4) |
 
@@ -715,16 +718,26 @@ the log. Human-only steps are preconditions.
 | 9.10 | Remove Sentry (owner, 2026-12-17): the package, its setup on server and client, its settings, and its line in the privacy draft | §2 D10, §3.12 | `verify.sh` passes with no Sentry package or import left (a search of `src` and `package.json` finds none); the privacy draft names no error-report service. Runtime: the app boots and an error still reaches the server log |
 | 9.G | Phase 9 gate | | Gate steps logged |
 
-### Phase 10: Edge, preview opening and launch
+### Phase 10: Edge and preview opening
 
 | # | Task | Read | Done when |
 |---|---|---|---|
+| 10.0c | A ban writes its reason to the audit log (owner, 2026-12-19) | §3.9, §3.15 | Integration: a ban writes one audit row with its reason |
+| 10.0d | Go-live: Admin conditions (date and time, sign-up count), "Go live now", a job that takes the site live (preview off, Round 1 that day, owner emailed, audited) | §3.15, §3.10, §3.9 | Integration: each condition takes the site live once; Runtime: the button confirms, then a guest can play |
+| 10.0e | Landing page countdown to the go-live date | §3.15, §3.12 | Runtime: the countdown shows with a date and not without, phone and web |
 | 10.1 | Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface | §3.13 | Precondition (human): domain and Cloudflare account. Runtime: response headers show the cache rules; the IP-country interface reads the header |
 | 10.2 | Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface | §3.13, §3.9, §9 | Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Precondition (human): one restore tested and signed off |
 | 10.3 | Uptime checks on health and the rooms service (was 8.6; Sentry dropped by the owner 2026-12-17) | §3.13 | Precondition (human): an uptime-check account. Runtime: both checks report up, and a stopped rooms service is reported down |
 | 10.4 | Open the preview: sign-in email through Resend, Google sign-in, the R2 bucket for partner logos, the first contest (moved from 8.7 by the owner 2026-12-17) | §3.15, §3.13, §2 D7 | Precondition (human): a Resend sending domain and key with `MAIL_FROM`; OQ18 answered and, with Better Auth, a Google OAuth production client; an R2 bucket and keys; the first partner's prize agreed; the contest terms checked with a lawyer in Kenya. Runtime: a magic link sent through Resend arrives; a real Google sign-in works in production; a partner logo uploaded in production is served from R2; with the preview on, a guest sees the landing page. Owner sign-off (after the build): the first real contest's page checked |
-| 10.5 | Launch checklist (spec section 15; was 8.7): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe and Paystack (deferred from 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6); then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, the Facebook app keys set and a real sign-in checked if the facebook flag is on (deferred from 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, the Round 1 date set to the launch day on the production Admin Settings screen (days before it stay as Preview, owner 2026-12-17), the preview turned off, 20 people first. Resend, Google sign-in and the R2 bucket moved to 10.4 (owner 2026-12-17) | §9, §3.15 | Precondition (human): each item signed off by the owner (S9) |
 | 10.G | Phase 10 gate | | Gate steps logged |
+
+### Phase 11: Launch
+
+| # | Task | Read | Done when |
+|---|---|---|---|
+| 11.1 | Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (IAB TCF) before any ad request there (from 8.1) | §3.5, §3.15, §2 D17 | Precondition: the Google ad account approved (OQ5) and its GDPR message published. Runtime: no ad request before the consent answer from Germany; no message from Kenya |
+| 11.2 | Launch checklist (was 10.5; spec section 15; was 8.7): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe and Paystack (deferred from 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6); then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, the Facebook app keys set and a real sign-in checked if the facebook flag is on (deferred from 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, the Round 1 date set to the launch day on the production Admin Settings screen (days before it stay as Preview, owner 2026-12-17), the preview turned off, 20 people first. Resend, Google sign-in and the R2 bucket moved to 10.4 (owner 2026-12-17) | §9, §3.15 | Precondition (human): each item signed off by the owner (S9) |
+| 11.G | Phase 11 gate | | Gate steps logged |
 
 ---
 
