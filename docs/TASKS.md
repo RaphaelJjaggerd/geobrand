@@ -3613,7 +3613,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §3.12
 - Done when: Runtime (end-to-end, screenshots): the Play with friends button's background and the rooms page's main action and accent read the same computed colour on phone and web; the log names the colour chosen and why (the prototype first; else the owner's answer on this card).
 - Status: todo
-- Retries: 2
+- Retries: 0
 - Log:
   2026-12-19: owner: yellow everywhere. The rooms pages take the Play with friends button's yellow (main action and accent); no green left on those pages.
   2026-12-19 (built):
@@ -3647,6 +3647,8 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - [minor] `own.locator('div').first()` (`rooms.spec.ts:95`) reads the row through `Row`'s inner `div`. If `Row` is ever drawn as its button form, the locator moves to the wrong element. The first return made the same point about the page's Tailwind locator. A test id on `Row`, or reading the `listitem`'s first child, would hold up better. `getByRole('listitem').first()` also counts on the host being listed first, which holds today because the host joins first.
   - [minor] `PillTone` is exported from `Tile.tsx`, a component file, and used by `Row` and `Badge`. That is acceptable at this size. If a third tone user comes, move `tones` to its own small module.
+  Hint: The code and the tests are right as committed at 819b86d; the only thing owed is evidence, so this attempt ships no source change. Break each of the three lobby assertions alone, as the reviewer did (Start the game back to `look="primary"`, the players' `Row` to `tone="lime"`, the `PillTag` to `tone="lime"`), run `smoke.sh e2e/rooms.spec.ts -g "starts a room and a second"` on phone and web, restore, and log one line per assertion with the colour it received. In the same log line correct "amend list under 9B.G" to 11.2's log; leave the two Standards minors (the `Row` locator, where `tones` lives) alone unless they cost one line, because both returns came from widening the retry past what was seen failing.
+  Advised: 2026-12-19: hint. The card and the PRD are sound and the two returns are different findings (a flaky wait, then lobby assertions closed without being seen failing), so no split or block; the builder's repeated slip is adding test lines in a retry and closing without breaking them, and the hint narrows the next attempt to the three breaks and their log lines. Retries set back to 0 on purpose (two returns stand: a9f8c17, 05646e0; the gate's retro should count them from the review lines).
 
 ## 9B.5 Brand logos missing on a friend's phone: reproduce on phone browsers, find the cause, fix it (owner, 2026-12-19)
 - Read: PRD §3.12, §3.4
