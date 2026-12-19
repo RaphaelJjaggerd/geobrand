@@ -2,6 +2,8 @@
 // settings the edge needs. `scripts/cloudflare-setup.ts` applies them. Run it again freely, but it
 // replaces the whole cache-rule list and the whole transform-rule list: a rule added by hand in
 // the dashboard is deleted on the next run.
+import { EDGE_SECRET_HEADER } from './ip-country'
+
 export const CACHED_PREFIXES = ['/assets/', '/map/']
 
 const cachedPath = CACHED_PREFIXES.map((p) => `starts_with(http.request.uri.path, "${p}")`).join(
@@ -38,7 +40,7 @@ export const edgeSecretRules = (edgeSecret: string) => [
     expression: 'true',
     action: 'rewrite',
     action_parameters: {
-      headers: { 'x-edge-secret': { operation: 'set', value: edgeSecret } },
+      headers: { [EDGE_SECRET_HEADER]: { operation: 'set', value: edgeSecret } },
     },
   },
 ]
