@@ -3612,8 +3612,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.4 One colour for Play with friends: the button and the rooms pages it leads to use the same colour (owner, 2026-12-19)
 - Read: PRD §3.12
 - Done when: Runtime (end-to-end, screenshots): the Play with friends button's background and the rooms page's main action and accent read the same computed colour on phone and web; the log names the colour chosen and why (the prototype first; else the owner's answer on this card).
-- Status: done
-- Retries: 1
+- Status: todo
+- Retries: 2
 - Log:
   2026-12-19: owner: yellow everywhere. The rooms pages take the Play with friends button's yellow (main action and accent); no green left on those pages.
   2026-12-19 (built):
@@ -3640,6 +3640,13 @@ sign-off line from the owner is in that card's Log, e.g.
   - Timer bar: stays green because it is the shared `TimerBar` (also on the play map, whose land is lime), not because it is grading; the grade dots on results are grading.
   - Owner question left as is (yellow main action on a yellow page) per the owner's ruling.
   - Ran: `smoke.sh` on `e2e/screens.spec.ts`: 42 passed. Screenshots opened: Logs/screens/phone-rooms.png and Logs/screens/web-rooms-lobby.png (both yellow throughout; the markup change on Rooms.tsx is only the test id).
+  Review: returned 2026-12-19 (819b86d). `bash scripts/verify.sh` passed as a whole on the reviewer's first run (postgres, typecheck, test, lint, routes, secrets, screens, closing-log), with the r2 stand-in up. Runtime: `bash scripts/smoke.sh e2e/rooms.spec.ts --repeat-each=5` passed 130 of 130, so the flaky case from the first return is fixed: `toHaveCSS` retries past the disabled mist. The reviewer broke each new lobby assertion alone, ran `-g "starts a room and a second"`, and restored the file each time (`git status` clean). (A) With Start the game as `look="primary"`, phone and web failed at `rooms.spec.ts:90` (received rgb(255, 95, 162)). (B) With the players' `Row` as `tone="lime"`, both failed at `:95` (received rgb(200, 245, 96)). (C) With the `PillTag` as `tone="lime"`, both failed at `:96`. So the assertions can fail. The builder never saw them fail (below). The deviation from §3.12 and the prototype is logged with the classes and the owner's ruling, and it is on the owner's amend list as (3). The shared `tones` record maps to the same classes as before, so other screens are unchanged.
+  Spec:
+  - [must] The lobby colour checks were closed unbroken. The retry log says "I did not re-break the colours for the lobby assertions", and the strict-mode error it lists was a locator fault, not a colour. These assertions cover the criterion's "main action and accent" on the lobby, the rooms page the first return named. STANDARDS: "A test for a done-criterion clause is broken and seen failing before the card closes: one logged as `not seen failing` is a `[must]`". The reviewer's breaks (A), (B) and (C) above show each can fail. Repeat them, or breaks like them, and log one line per assertion with what it received. Change nothing else. Recurring: this is the 8.3, 8.3a, 8.3b, 8.3c, 10.0c and 10.0d slip again. The phase gate could make `closing-log` refuse "did not re-break", "not seen failing" and similar phrases on a test line, the way 10.0a refused the earlier closing-log phrases.
+  - [minor] The retry log says the ruling went to "the owner's amend list under 9B.G". It went into 11.2's log (the 2026-12-18 entry, now at line 3944), next to rulings (1) and (2), which is the right place. Fix the card name in the next log line.
+  Standards:
+  - [minor] `own.locator('div').first()` (`rooms.spec.ts:95`) reads the row through `Row`'s inner `div`. If `Row` is ever drawn as its button form, the locator moves to the wrong element. The first return made the same point about the page's Tailwind locator. A test id on `Row`, or reading the `listitem`'s first child, would hold up better. `getByRole('listitem').first()` also counts on the host being listed first, which holds today because the host joins first.
+  - [minor] `PillTone` is exported from `Tile.tsx`, a component file, and used by `Row` and `Badge`. That is acceptable at this size. If a third tone user comes, move `tones` to its own small module.
 
 ## 9B.5 Brand logos missing on a friend's phone: reproduce on phone browsers, find the cause, fix it (owner, 2026-12-19)
 - Read: PRD §3.12, §3.4
