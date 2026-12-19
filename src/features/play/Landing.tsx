@@ -43,6 +43,8 @@ export function Landing({
 }) {
   const [signingUp, setSigningUp] = useState(false)
   const left = useGoLiveCountdown(goLiveAt)
+  // the card waits for the globe, as on Today: nothing but the name shows until the map is drawn
+  const [drawn, setDrawn] = useState(false)
 
   return (
     <div className="h-dvh overflow-y-auto">
@@ -55,13 +57,27 @@ export function Landing({
         <div className="relative min-h-[220px] flex-1">
           <div className="absolute inset-0 flex items-center justify-center [container-type:size]">
             <Globe
-              className="size-[min(92cqw,100cqh,380px)]"
+              className={`size-[min(92cqw,100cqh,380px)] ${drawn ? 'animate-grow' : 'invisible'}`}
               options={homeGlobe}
-              onReady={(view) => view.spin(true)}
+              onReady={(view) => {
+                view.spin(true)
+                // two frames: the first draw is made when the box is measured, after this one
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() => {
+                    performance.mark('globe-drawn')
+                    setDrawn(true)
+                  }),
+                )
+              }}
+              // without a map the card still shows
+              onFailed={() => setDrawn(true)}
             />
           </div>
         </div>
-        <div className="flex flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet">
+        <div
+          data-testid="landing-card"
+          className={`${drawn ? 'animate-grow' : 'invisible'} flex flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet`}
+        >
           <h1 className="text-[34px] font-extrabold leading-none tracking-tight">Preview</h1>
           <p>Five brands and athletes a day. Drop a pin where each one is from.</p>
           <p>We are not open to everyone yet: playing needs a free account.</p>

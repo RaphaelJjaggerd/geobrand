@@ -105,7 +105,7 @@ export function Today() {
               an absolute layer: on the hero itself they come out as 0 in the phone column. */}
           <div className="absolute inset-x-0 inset-y-1.5 flex items-center justify-center [container-type:size]">
             <Globe
-              className={`size-[min(92cqw,100cqh,380px)] web:size-[min(92cqw,100cqh,64vh,560px)] ${drawn ? 'animate-grow' : ''}`}
+              className={`size-[min(92cqw,100cqh,380px)] web:size-[min(92cqw,100cqh,64vh,560px)] ${drawn ? 'animate-grow' : 'invisible'}`}
               options={homeGlobe}
               onReady={(ready) => {
                 ready.spin(true)
