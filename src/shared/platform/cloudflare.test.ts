@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { cacheRules, setRecord } from './cloudflare'
+import { cacheRules, edgeSecretRules, setRecord } from './cloudflare'
 
 it('caches only the hashed assets and the map, and nothing else', () => {
   const [cached, rest] = cacheRules()
@@ -31,4 +31,13 @@ it('makes a missing record, corrects a wrong one and leaves a right one', async 
     'PUT /dns_records/r1',
     'GET /dns_records',
   ])
+})
+
+it("sets the edge secret header on every request, replacing the client's", () => {
+  const [rule] = edgeSecretRules('s3cret')
+  expect(rule!.expression).toBe('true')
+  expect(rule!.action_parameters.headers['x-edge-secret']).toEqual({
+    operation: 'set',
+    value: 's3cret',
+  })
 })

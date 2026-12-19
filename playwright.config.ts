@@ -16,6 +16,8 @@ const r2Port = 3103
 export const r2URL = `http://localhost:${r2Port}`
 export const r2Settings = standInSettings()
 
+export const edgeSecret = 'edge_smoke_only'
+
 const env = (at: number) => ({
   PORT: String(at),
   DATABASE_URL: process.env.DATABASE_URL!,
@@ -43,6 +45,8 @@ const env = (at: number) => ({
   R2_BUCKET: '',
   R2_ACCESS_KEY_ID: '',
   R2_SECRET_ACCESS_KEY: '',
+  // the secret the edge puts on requests; the edge spec sends it with a made-up country header
+  EDGE_SECRET: edgeSecret,
   ROOMS_SECRET: 'rooms_smoke_only',
   ROOMS_WS_URL: 'ws://localhost:3200',
   ROOMS_URL: 'http://localhost:3200',

@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig, loadEnv } from 'vite'
 
+import { CACHED_PREFIXES } from './src/shared/platform/cloudflare'
+
 const LONG = 'public, max-age=31536000, immutable'
 
 export default defineConfig(({ command, mode }) => {
@@ -20,10 +22,9 @@ export default defineConfig(({ command, mode }) => {
         preset: 'node-server',
         plugins: ['./src/jobs-plugin.ts'],
         // built files carry a hash in their name, so they never change (PRD §3.13)
-        routeRules: {
-          '/assets/**': { headers: { 'cache-control': LONG } },
-          '/map/**': { headers: { 'cache-control': LONG } },
-        },
+        routeRules: Object.fromEntries(
+          CACHED_PREFIXES.map((p) => [`${p}**`, { headers: { 'cache-control': LONG } }]),
+        ),
       }),
       react(),
     ],
