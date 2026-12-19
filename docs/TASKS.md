@@ -3505,6 +3505,87 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Spec: step 3 still reads "9.8 (twice)". The correction sits only in the retry entry.
   - [minor] Standards: the new hint-warning wording ("It still counts toward your daily score, capped at 500 as usual.", `PlayScreen.tsx:483`) has no test. The log says so. The screenshot shows it, but no test would catch the wording reverting.
 
+# Phase 9B: Polish from the owner's testing (2026-12-19)
+
+## 9B.1 Globe spin is smooth: profile the spinning globe and fix the lag the owner saw (2026-12-19)
+- Read: PRD §3.11, §3.12
+- Done when: Runtime (end-to-end perf test, kept in the suite): the globe auto-spins and is dragged for 5 s while frame times are recorded with `requestAnimationFrame`; on the web profile the median frame is at most 17 ms, and with Chrome's CPU throttled 4x (the phone stand-in) the median is at most 33 ms and the 95th percentile at most 50 ms. The log gives the before and after numbers and what was slow (use `/debug`'s measuring loop: measure, change one thing, measure).
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9B.2 Start screen: the globe shows fast and never after the cards; globe and cards pop in with a playful grow-past-then-settle animation (owner, 2026-12-19)
+- Read: PRD §3.12
+- Done when: Runtime (end-to-end, phone and web, screenshots): with the network slowed and the CPU throttled 4x, no start-screen card is visible before the globe is drawn; the time from navigation to the globe drawn is logged before and after the change; the globe and the cards play a scale pop (up past full size, then back to it, under about 400 ms) and play none with `prefers-reduced-motion: reduce`.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9B.3 Desktop: the Play screen's cards sit centred at the top and the bottom of the screen, not on the left (owner, 2026-12-19)
+- Read: PRD §3.12
+- Done when: Runtime (end-to-end, screenshots): at the web viewport the top card's and the bottom card's horizontal centres are within 2 px of the viewport's centre, on the start screen, during a round and on the result; the phone layout is unchanged (its screenshots match).
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9B.4 One colour for Play with friends: the button and the rooms pages it leads to use the same colour (owner, 2026-12-19)
+- Read: PRD §3.12
+- Done when: Runtime (end-to-end, screenshots): the Play with friends button's background and the rooms page's main action and accent read the same computed colour on phone and web; the log names the colour chosen and why (the prototype first; else the owner's answer on this card).
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9B.5 Brand logos missing on a friend's phone: reproduce on phone browsers, find the cause, fix it (owner, 2026-12-19)
+- Read: PRD §3.12, §3.4
+- Done when: Runtime (end-to-end on Playwright's WebKit iPhone and Chromium Android profiles, against a local production build): every entry of a round shows its logo (the image loaded with a natural width above 0, or the designed fallback when an entry has no logo), and the log names the cause found and the device details from the owner's answer on this card.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9B.6 Analytics tells practice from real rounds: every figure can be read for daily, archive, practice and places plays, daily by default (owner, 2026-12-19)
+- Read: PRD §3.9
+- Done when: Integration: each analytics query, given plays of all four modes, counts only the chosen mode, and with no mode chosen counts daily only. Runtime (end-to-end): the Analytics screen has a mode switch and its numbers change with it.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9B.7 Analytics redesign in the spirit of DataFast's dashboard: headline numbers with change against the previous period, one main chart, breakdown panels (owner, 2026-12-19)
+- Read: PRD §3.9, §3.12
+- Done when: Runtime (end-to-end, phone and web, screenshots): a range picker (7, 30, 90 days); a top row of headline numbers (players, plays, new players, returning share, Plus starts), each with its change against the previous range; a main chart of daily players with plays; breakdown panels drawn as rows with a bar behind the label (countries with flags, devices, modes, contests); a live count of players in a round now. Integration: the headline numbers and their changes match a fixture.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 9B.G Phase 9B gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
 # Phase 10: Edge and preview opening
 
 ## 10.0a verify.sh refuses the two closing-log slips that came back from review five times (from 9.G)

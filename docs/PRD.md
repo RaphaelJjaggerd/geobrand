@@ -718,6 +718,19 @@ the log. Human-only steps are preconditions.
 | 9.10 | Remove Sentry (owner, 2026-12-17): the package, its setup on server and client, its settings, and its line in the privacy draft | §2 D10, §3.12 | `verify.sh` passes with no Sentry package or import left (a search of `src` and `package.json` finds none); the privacy draft names no error-report service. Runtime: the app boots and an error still reaches the server log |
 | 9.G | Phase 9 gate | | Gate steps logged |
 
+### Phase 9B: Polish from the owner's testing
+
+| # | Task | Read | Done when |
+|---|---|---|---|
+| 9B.1 | Globe spin is smooth: profile the spinning globe and fix the lag the owner saw (2026-12-19) | §3.11, §3.12 | Runtime (end-to-end perf test, kept in the suite): the globe auto-spins and is dragged for 5 s while frame times are recorded with `requestAnimationFrame`; on the web profile the median frame is at most 17 ms, and with Chrome's CPU throttled 4x (the phone stand-in) the median is at most 33 ms and the 95th percentile at most 50 ms |
+| 9B.2 | Start screen: the globe shows fast and never after the cards; globe and cards pop in with a playful grow-past-then-settle animation (owner, 2026-12-19) | §3.12 | Runtime (end-to-end, phone and web, screenshots): with the network slowed and the CPU throttled 4x, no start-screen card is visible before the globe is drawn; the time from navigation to the globe drawn is logged before and after the change; the globe and the cards play a scale pop (up past full size, then back to it, under about 400 ms) and play none with `prefers-reduced-motion: reduce`. |
+| 9B.3 | Desktop: the Play screen's cards sit centred at the top and the bottom of the screen, not on the left (owner, 2026-12-19) | §3.12 | Runtime (end-to-end, screenshots): at the web viewport the top card's and the bottom card's horizontal centres are within 2 px of the viewport's centre, on the start screen, during a round and on the result; the phone layout is unchanged (its screenshots match). |
+| 9B.4 | One colour for Play with friends: the button and the rooms pages it leads to use the same colour (owner, 2026-12-19) | §3.12 | Runtime (end-to-end, screenshots): the Play with friends button's background and the rooms page's main action and accent read the same computed colour on phone and web; the log names the colour chosen and why (the prototype first; else the owner's answer on this card). |
+| 9B.5 | Brand logos missing on a friend's phone: reproduce on phone browsers, find the cause, fix it (owner, 2026-12-19) | §3.12, §3.4 | Runtime (end-to-end on Playwright's WebKit iPhone and Chromium Android profiles, against a local production build): every entry of a round shows its logo (the image loaded with a natural width above 0, or the designed fallback when an entry has no logo), and the log names the cause found and the device details from the owner's answer on this card. |
+| 9B.6 | Analytics tells practice from real rounds: every figure can be read for daily, archive, practice and places plays, daily by default (owner, 2026-12-19) | §3.9 | Integration: each analytics query, given plays of all four modes, counts only the chosen mode, and with no mode chosen counts daily only |
+| 9B.7 | Analytics redesign in the spirit of DataFast's dashboard: headline numbers with change against the previous period, one main chart, breakdown panels (owner, 2026-12-19) | §3.9, §3.12 | Runtime (end-to-end, phone and web, screenshots): a range picker (7, 30, 90 days); a top row of headline numbers (players, plays, new players, returning share, Plus starts), each with its change against the previous range; a main chart of daily players with plays; breakdown panels drawn as rows with a bar behind the label (countries with flags, devices, modes, contests); a live count of players in a round now |
+| 9B.G | Phase 9B gate | | Gate steps logged |
+
 ### Phase 10: Edge and preview opening
 
 | # | Task | Read | Done when |
