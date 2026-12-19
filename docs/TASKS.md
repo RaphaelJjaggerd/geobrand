@@ -3664,10 +3664,24 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.5 Brand logos missing on a friend's phone: reproduce on phone browsers, find the cause, fix it (owner, 2026-12-19)
 - Read: PRD §3.12, §3.4
 - Done when: Runtime (end-to-end on Playwright's WebKit iPhone and Chromium Android profiles, against a local production build): every entry of a round shows its logo (the image loaded with a natural width above 0, or the designed fallback when an entry has no logo), and the log names the cause found and the device details from the owner's answer on this card.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-19: owner: the friend's phone is a Samsung with Chrome. The page was the preview landing page (the sign-up page): it showed only the globe, and the brand logos that pop up on it did not show. So reproduce on the landing page first, with the Chromium Android profile; check what the landing page loads its logos from (logo.dev with no `LOGO_DEV_TOKEN` in production? a guest with no session?).
+  2026-12-19: built `e2e/logos-phones.spec.ts` and two projects in `playwright.config.ts` (`iphone` = Playwright's iPhone 13 profile on WebKit 27.2, `android` = Galaxy S9+ on Chromium; the `phone` and `web` projects skip this spec). The spec uploads a logo for every brand of today's round, plays the round as a guest, and checks each brand shows `entry-logo` with a natural width above 0 and each athlete shows the initials. Run against the local production build: it passes on both profiles.
+  - Cause: not found in the browsers. Logos load on an iPhone WebKit and a Galaxy Chromium. I could not reproduce on the friend's actual phone, and I did not look at production (its `LOGO_DEV_TOKEN` and uploads are unchecked). What the code says about the owner's report: the preview landing page (`Landing.tsx`) mounts the globe only, no `HomeStickers`, and the home stickers are text name tags ("Safaricom?"), never logos (PRD D21, `sticker-layer.ts`). So the landing page cannot show pop-up logos, on any phone. The only logos in the game are the round's entry badges, which a guest cannot reach in the preview, and which fall back to initials when a brand has neither an upload nor (with a `LOGO_DEV_TOKEN`) a domain.
+  - Not changed: the landing page. Whether it should get the stickers is the owner's call (new card 9B.5a); the PRD for the preview landing page (§3.15) lists a sign-up and the running contests only.
+  - Also found, fixed in the shared helper: on WebKit a field filled right after `goto` was emptied again by hydration (the magic-link post went out with an invalid email). `e2e/sign-in-as-owner.ts` now waits for `networkidle` after the `goto`; the new spec does the same before the logo upload.
+  - Seen failing: with `logo-route.ts` answering 404 for every logo, the spec failed on both projects (at the admin upload check, "Received: No logo: players see the initials"); the file was restored. Not seen failing at the guest's play card itself: the first break tried (`content-type: text/plain`) did not fail it, since the browsers still drew the image.
+  - Stubs: none. Wishes: a way to see production's logo state (is `LOGO_DEV_TOKEN` set, how many brands have a logo) without asking the owner; `scripts/smoke.sh` does not install WebKit, so a fresh machine needs `pnpm exec playwright install webkit` first.
+
+## 9B.5a Landing page: stickers on the preview globe? (owner to decide, 2026-12-19)
+- Read: PRD §3.15, §3.12
+- Done when: the owner has said whether a guest's landing page shows the home stickers (name tags, as on Today) and, separately, whether the stickers should carry logos; then a card is written for it.
+- Status: blocked
+- Retries: 0
+- Log:
+  2026-12-19: waiting for: the owner's answer. Found by 9B.5: the landing page has no stickers, and stickers are text tags, not logos.
 
 ## 9B.6 Analytics tells practice from real rounds: every figure can be read for daily, archive, practice and places plays, daily by default (owner, 2026-12-19)
 - Read: PRD §3.9

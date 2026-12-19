@@ -1,5 +1,5 @@
 // Run through scripts/smoke.sh, which creates the database first.
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
 import { standInSettings } from './src/shared/platform/r2-stand-in'
 
@@ -57,8 +57,15 @@ export default defineConfig({
   workers: 1, // one server and one database
   use: { baseURL },
   projects: [
-    { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
-    { name: 'web', use: { viewport: { width: 1366, height: 800 } } },
+    {
+      name: 'phone',
+      use: { viewport: { width: 390, height: 844 }, hasTouch: true },
+      testIgnore: /logos-phones/,
+    },
+    { name: 'web', use: { viewport: { width: 1366, height: 800 } }, testIgnore: /logos-phones/ },
+    // real phone browsers (9B.5): WebKit as on an iPhone, Chromium as on a Samsung with Chrome
+    { name: 'iphone', use: devices['iPhone 13'], testMatch: /logos-phones/ },
+    { name: 'android', use: devices['Galaxy S9+'], testMatch: /logos-phones/ },
   ],
   // started in this order: the second server runs what the first one built
   webServer: [
