@@ -1,3 +1,4 @@
+import { tones, type PillTone } from '~/shared/ui/Tile'
 import type { ReactNode } from 'react'
 
 export type Grade = 'good' | 'close' | 'bad'
@@ -24,7 +25,7 @@ type Props = {
   // the player's own row
   you?: boolean
   // the colour of the player's own row
-  tone?: 'lime' | 'sun'
+  tone?: PillTone
   // given, the row is a button
   onClick?: () => void
   // what stands at the end of the row
@@ -32,7 +33,7 @@ type Props = {
 }
 
 export function Row({ lead, title, sub, you, tone = 'lime', onClick, children }: Props) {
-  const look = `flex w-full items-center gap-3 rounded-2xl border-3 border-ink px-3.5 py-2 text-left ${you ? (tone === 'sun' ? 'bg-sun' : 'bg-lime') : 'bg-paper'}`
+  const look = `flex w-full items-center gap-3 rounded-2xl border-3 border-ink px-3.5 py-2 text-left ${you ? tones[tone] : 'bg-paper'}`
   const inside = (
     <>
       {lead}

@@ -3612,7 +3612,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.4 One colour for Play with friends: the button and the rooms pages it leads to use the same colour (owner, 2026-12-19)
 - Read: PRD §3.12
 - Done when: Runtime (end-to-end, screenshots): the Play with friends button's background and the rooms page's main action and accent read the same computed colour on phone and web; the log names the colour chosen and why (the prototype first; else the owner's answer on this card).
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-19: owner: yellow everywhere. The rooms pages take the Play with friends button's yellow (main action and accent); no green left on those pages.
@@ -3632,6 +3632,14 @@ sign-off line from the owner is in that card's Log, e.g.
   - [must] The log does not name the PRD rule this card departs from. PRD §3.12 says "Background colour changes per view (… lime on rooms)". The prototype has the room page lime (`sticker.css:10`, `.app[data-at="room"]`) and Start a room and Start the game as pink `btn primary` (`index.html:170,188`). STANDARDS: "A PRD rule is loosened only as a logged deviation that names the sections and the real reason". The criterion also says "the prototype first", and the log says the prototype was not consulted. Had it been consulted, it gives no single colour (Play friends and Join are `btn sun`, `index.html:44,176`), so the owner's answer decides. Add a deviation line that names §3.12's "lime on rooms" and the prototype classes above, with the owner's ruling as the reason. Put §3.12 on the owner's amend list beside ruling (1) (the 2026-12-18 entry under the phase gate), so a later card that reads §3.12 does not turn the rooms back to lime. Recurring: §3.12 drifting from the code was already raised at 9.G and 8.G.
   - [minor] Possible duplicated code: `tone?: 'lime' | 'sun'` and its `tone === 'sun' ? 'bg-sun' : 'bg-lime'` mapping are written twice (`Row.tsx:27,35`, `Badge.tsx:31,35`). `Tile.tsx:1` already has a `tones` record with `sun` and `lime`. Share one record and derive the type from it (`keyof typeof tones`), per the STANDARDS line on importing a type that already names the values.
   - [minor] `Badge.tsx:25` still says "a lime pill"; it now has a tone. The test's `div.h-dvh.overflow-y-auto` locator (`rooms.spec.ts:45`) ties the test to Tailwind classes; a test id would hold up better.
+  2026-12-19 (retry 1, after the return above):
+  - [must] flaky test fixed: the rooms-page case now waits with `toHaveCSS` on Start a room (retries until the button leaves its disabled mist). Stable: the whole `rooms.spec.ts` with `--repeat-each=5` passed 130 of 130 (the earlier failing rate was 3 in 30).
+  - [must] deviation logged: PRD §3.12 ("Background colour changes per view (… lime on rooms)") and the prototype (`sticker.css:10` `.app[data-at="room"]` lime; Start a room and Start the game pink `btn primary`, `index.html:170,188`; Play friends and Join `btn sun`, `index.html:44,176`) are departed from on the owner's ruling of 2026-12-19, yellow everywhere. Added to the owner's amend list under 9B.G as (3).
+  - [minor] Lobby colours: the lobby case now checks Start the game, the own row and the Host pill against the Play friends yellow. Tests changed: `rooms.spec.ts` (both cases). Seen failing: the Host-pill locator first matched two elements and failed (strict mode); fixed to exact. I did not re-break the colours for the lobby assertions.
+  - [minor] `tone` shared: `tones` exported from `Tile.tsx`; `Row` and `PillTag` take `PillTone` (lime or sun of that record). `Badge.tsx` comment corrected; the page got `data-testid="rooms-page"` and the test uses it.
+  - Timer bar: stays green because it is the shared `TimerBar` (also on the play map, whose land is lime), not because it is grading; the grade dots on results are grading.
+  - Owner question left as is (yellow main action on a yellow page) per the owner's ruling.
+  - Ran: `smoke.sh` on `e2e/screens.spec.ts`: 42 passed. Screenshots opened: Logs/screens/phone-rooms.png and Logs/screens/web-rooms-lobby.png (both yellow throughout; the markup change on Rooms.tsx is only the test id).
 
 ## 9B.5 Brand logos missing on a friend's phone: reproduce on phone browsers, find the cause, fix it (owner, 2026-12-19)
 - Read: PRD §3.12, §3.4
@@ -3926,7 +3934,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-19: owner: ruling (2) below is answered (a), built in 10.0c; the Round 1 date is now set by going live (10.0d); the consent item from 8.1 is its own card, 11.1. Ruling (1) is still open.
-  2026-12-18: owner rulings needed, from the 9.G and 8.G reviews: (1) PRD §3.12 still lists the Play screen's Globe/Flat switch and zoom buttons, gone since 9a9a88f: amend §3.12 or put them back. (2) The ban reason stays out of the audit log, which departs from PRD §3.9 ("every change writes `auditLog` with before and after"), while 9.7's disqualify reason is kept there: amend §3.9 or make the two agree.
+  2026-12-18: owner rulings needed, from the 9.G and 8.G reviews: (1) PRD §3.12 still lists the Play screen's Globe/Flat switch and zoom buttons, gone since 9a9a88f: amend §3.12 or put them back. (2) The ban reason stays out of the audit log, which departs from PRD §3.9 ("every change writes `auditLog` with before and after"), while 9.7's disqualify reason is kept there: amend §3.9 or make the two agree. (3) PRD §3.12 says "lime on rooms"; the owner ruled yellow everywhere on 2026-12-19 (9B.4), so amend §3.12 to say the rooms pages are yellow, or a later card reading §3.12 will turn them lime again.
   2026-12-18: from 9.G (9.10 and 9.1 reviews): (1) if production's saved privacy text (Admin Settings) still holds "Sentry receives error reports.", edit it there; 9.10 did not look at production. (2) The final-name change must also reach the hand-written "GeoBrand" in `src/core/preview.ts` and `src/features/account/SignInSheet.tsx`, which do not use `APP_NAME`.
   2026-12-17: owner: Resend (with `MAIL_FROM`), Google sign-in and the R2 bucket moved to 10.4, because the preview needs them; the days before the Round 1 date are kept as Preview days, not removed (brief, 2026-12-17).
   2026-12-15: from 8.4: push `main` so production has the Round 1 date field, then set Round 1 date to the launch day on the production Admin Settings screen (saving renumbers the rounds). Set `MAIL_FROM` with the Resend sending domain.

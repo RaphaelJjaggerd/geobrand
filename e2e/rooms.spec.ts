@@ -40,9 +40,13 @@ test.describe('with rooms on', () => {
     const yellow = await colour(friends)
     await friends.click()
     await expect(page).toHaveURL(/\/rooms$/)
-    expect(await colour(page.getByRole('button', { name: 'Start a room' }))).toBe(yellow)
+    // Start a room is mist until the room info loads: wait for the yellow, which retries
+    await expect(page.getByRole('button', { name: 'Start a room' })).toHaveCSS(
+      'background-color',
+      yellow,
+    )
     expect(await colour(page.getByRole('button', { name: 'Join' }))).toBe(yellow)
-    expect(await colour(page.locator('div.h-dvh.overflow-y-auto'))).toBe(yellow)
+    expect(await colour(page.getByTestId('rooms-page'))).toBe(yellow)
   })
 
   test('a signed-in player starts a room and a second browser joins it by code', async ({
@@ -54,6 +58,9 @@ test.describe('with rooms on', () => {
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await signInByLink(page, request, `host-${testInfo.project.name}@example.com`)
 
+    const yellow = await page
+      .getByRole('button', { name: 'Play friends' })
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
     await page.getByRole('button', { name: 'Play friends' }).click()
     await expect(page).toHaveURL(/\/rooms$/)
     await page.getByRole('button', { name: 'Start a room' }).click()
@@ -78,6 +85,15 @@ test.describe('with rooms on', () => {
         await expect(players.nth(1)).toContainText('Bea')
         await expect(players.nth(1)).toContainText('Ready')
       }
+
+      // the lobby wears the same yellow: the host's Start the game, own row and pill
+      await expect(page.getByRole('button', { name: 'Start the game' })).toHaveCSS(
+        'background-color',
+        yellow,
+      )
+      const own = page.getByTestId('players').getByRole('listitem').first()
+      await expect(own.locator('div').first()).toHaveCSS('background-color', yellow)
+      await expect(own.getByText('Host', { exact: true })).toHaveCSS('background-color', yellow)
 
       // the invite link opens the join with the code filled in
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])

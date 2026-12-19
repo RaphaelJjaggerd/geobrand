@@ -122,7 +122,7 @@ export function Rooms() {
   }
 
   return (
-    <div className="h-dvh overflow-y-auto bg-sun">
+    <div data-testid="rooms-page" className="h-dvh overflow-y-auto bg-sun">
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3.5 p-4 pt-[calc(16px+env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-3xl font-extrabold tracking-tight">Play friends</h1>

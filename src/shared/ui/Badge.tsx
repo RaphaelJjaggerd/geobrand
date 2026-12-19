@@ -1,3 +1,4 @@
+import { tones, type PillTone } from '~/shared/ui/Tile'
 import type { ReactNode } from 'react'
 
 // The prototype's `.daynum` (sticker.css:127): a rounded square in sun yellow that leads a row.
@@ -22,17 +23,11 @@ export function DayBadge({
   )
 }
 
-// The prototype's `.tag.pill` (sticker.css:129): a lime pill with a 2 px edge.
-export function PillTag({
-  children,
-  tone = 'lime',
-}: {
-  children: ReactNode
-  tone?: 'lime' | 'sun'
-}) {
+// The prototype's `.tag.pill` (sticker.css:129): a pill (lime, or sun by tone) with a 2 px edge.
+export function PillTag({ children, tone = 'lime' }: { children: ReactNode; tone?: PillTone }) {
   return (
     <span
-      className={`rounded-full border-2 border-ink ${tone === 'sun' ? 'bg-sun' : 'bg-lime'} px-2.5 py-0.5 text-xs font-extrabold`}
+      className={`rounded-full border-2 border-ink ${tones[tone]} px-2.5 py-0.5 text-xs font-extrabold`}
     >
       {children}
     </span>
