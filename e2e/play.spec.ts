@@ -35,6 +35,26 @@ test('a guest pins entry 1 and sees its reveal', async ({ page }) => {
   }).toPass()
 })
 
+test('the top card and the bottom card are centred on the screen, before and after the pin', async ({
+  page,
+}) => {
+  const centred = async () => {
+    const view = page.viewportSize()!
+    const top = (await page.getByTestId('cards-top').boundingBox())!
+    const bottom = (await page.getByTestId('cards-bottom').boundingBox())!
+    for (const card of [top, bottom]) {
+      expect(Math.abs(card.x + card.width / 2 - view.width / 2)).toBeLessThanOrEqual(2)
+    }
+  }
+  await page.goto('/play')
+  await expect(page.getByTestId('entry-name')).not.toBeEmpty()
+  await centred()
+  await dropPin(page)
+  await lockButton(page).click()
+  await expect(page.getByTestId('status')).toBeVisible()
+  await centred()
+})
+
 test('the wheel zooms the map', async ({ page }) => {
   await page.goto('/play')
   const box = (await page.locator('.globe').boundingBox())!
@@ -46,8 +66,7 @@ test('the wheel zooms the map', async ({ page }) => {
   await page.mouse.move(middle.x, middle.y)
   await page.mouse.wheel(0, -300)
 
-  // the pin moves away from the globe's centre, wherever the layout puts that centre (on a wide
-  // screen the cards sit at the left and the globe to the right of the window's middle)
+  // the pin moves away from the globe's centre
   await expect
     .poll(async () => {
       const after = (await pin.boundingBox())!

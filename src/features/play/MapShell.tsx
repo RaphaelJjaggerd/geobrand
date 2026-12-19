@@ -21,10 +21,10 @@ export const pinLabel = (pin: Pin | null) => {
   return r && r !== c ? `${r}, ${c}` : c
 }
 
-// written once: the centred column of the web layout, which on a wide screen moves to the left
-// so the globe has the full height beside it; and the line above the dock
+// written once: the centred column of the web layout (the top card and the dock share it); and
+// the line above the dock
 const WEB_COLUMN =
-  'web:inset-x-auto web:left-1/2 web:w-[min(460px,calc(100%-40px))] web:-translate-x-1/2 wide:left-6 wide:w-[420px] wide:translate-x-0'
+  'web:inset-x-auto web:left-1/2 web:w-[min(460px,calc(100%-40px))] web:-translate-x-1/2'
 const ABOVE_DOCK = 'bottom-[calc(var(--dock-h)+22px+env(safe-area-inset-bottom))]'
 
 export function MapShell({
@@ -74,8 +74,6 @@ export function MapShell({
       // the whole-world button covers the map only where it sits above the dock (the phone)
       const button = tools.current.getBoundingClientRect()
       const dock = dockBox.current.getBoundingClientRect()
-      // the cards in a column at the left (a wide screen): the globe takes the rest of the width
-      if (dock.right < box.left + box.width * 0.45) return { left: dock.right - box.left + 10 }
       const covered = Math.min(
         dock.top,
         button.top > box.top + box.height / 2 ? button.top : Infinity,
@@ -132,6 +130,7 @@ export function MapShell({
       {/* taps on the cards at the top go through to the map */}
       <div
         ref={topBox}
+        data-testid="cards-top"
         className={`pointer-events-none absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-3 flex flex-col gap-2.5 web:top-5 ${WEB_COLUMN}`}
       >
         {top}
@@ -148,6 +147,7 @@ export function MapShell({
 
       <div
         ref={dockBox}
+        data-testid="cards-bottom"
         className={`absolute inset-x-2.5 bottom-[calc(12px+env(safe-area-inset-bottom))] z-4 rounded-[26px] border-3 border-ink bg-paper p-[18px] shadow-sheet web:bottom-5 ${WEB_COLUMN}`}
       >
         {dock}

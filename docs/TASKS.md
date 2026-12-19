@@ -3596,9 +3596,15 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.3 Desktop: the Play screen's cards sit centred at the top and the bottom of the screen, not on the left (owner, 2026-12-19)
 - Read: PRD §3.12
 - Done when: Runtime (end-to-end, screenshots): at the web viewport the top card's and the bottom card's horizontal centres are within 2 px of the viewport's centre, on the start screen, during a round and on the result; the phone layout is unchanged (its screenshots match).
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-19:
+  - Built: `MapShell.tsx` no longer moves the top card and the dock to a left column from 1100 px; both stay in the centred web column (`WEB_COLUMN`). Removed the `wide` breakpoint from `styles.css`, the left-inset branch of the map's `insets` (nothing can reach it now), and the stale comment in `e2e/play.spec.ts`. The two card boxes got `data-testid` `cards-top` and `cards-bottom`. Results (`Results.tsx`) was already a centred column; Today was not touched.
+  - Decision the PRD left open: "the start screen" is read as the play screen before a pin; during a round and the reveal are the same two boxes, so the new case measures before the pin and after the reveal. Places and rooms play use the same shell and so move too; I did not add cases for them.
+  - Test: `play.spec.ts` 'the top card and the bottom card are centred on the screen, before and after the pin' (within 2 px of the viewport's centre). Seen failing: with the old left-column classes put back (as `min-[1100px]:` variants), it failed on the web profile at the first measure; the phone case passed. Then restored.
+  - Ran: `smoke.sh` on play, places, rooms, screens and round specs: 100 passed. Screenshots opened: Logs/screens/web-play-entry.png, Logs/screens/web-play-reveal.png, Logs/screens/phone-play-entry.png (web: both cards centred, globe between them; phone: as before). The phone reveal shot (phone-play-reveal.png) and the places and rooms shots were not opened.
+  - Stubs: none. Wishes: none.
 
 ## 9B.4 One colour for Play with friends: the button and the rooms pages it leads to use the same colour (owner, 2026-12-19)
 - Read: PRD §3.12
