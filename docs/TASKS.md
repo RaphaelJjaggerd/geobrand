@@ -3663,6 +3663,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-19: owner sign-off: the owner widened the Cloudflare token with Transform Rules Edit and Cache Purge (checked: a purge call succeeds; the transform-rule phases answer 10003, no ruleset yet, not a permission error). On the owner's instruction, `EDGE_SECRET` (64 random URL-safe characters) was generated into `.env` and added to the app's environment in Dokploy, and the app was redeployed (status done, `https://geobrand.gg/api/health` 200). Read it from `.env`; never print or commit it.
 
 ## 10.2 Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface (was 8.4b)
 - Read: PRD §3.13, §3.9, §9
