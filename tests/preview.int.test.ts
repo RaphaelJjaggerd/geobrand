@@ -5,7 +5,6 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { PREVIEW_NEEDS_ACCOUNT, PREVIEW_NO_ADS, PREVIEW_NO_SALES } from '~/core/preview'
 import { adsRunning, DEFAULT_SETTINGS } from '~/core/settings'
-import { adminActions, type AdminCaller } from '~/features/admin/admin.server'
 import { startCheckout } from '~/features/billing/checkout.server'
 import { startPaystackCheckout } from '~/features/billing/paystack-checkout.server'
 import { plusPage } from '~/features/billing/plus.server'
@@ -13,7 +12,7 @@ import { hint, nextEntry, startRound } from '~/features/play/plays.server'
 import { joinRoom } from '~/features/rooms/rooms.server'
 import { categories, entries, rounds } from '~/features/play/schema'
 import { createDb } from '~/shared/db/client'
-import { auditLog, rooms, settings, user } from '~/shared/db/schema'
+import { rooms, settings, user } from '~/shared/db/schema'
 import { clearSettingsCache, readSettings } from '~/shared/db/settings'
 import { databaseUrl } from '~/shared/db/url'
 import { stubPaystack } from '~/shared/platform/paystack'
@@ -23,7 +22,6 @@ const db = createDb(databaseUrl())
 
 const now = new Date('2026-03-10T12:00:00Z')
 const today = '2026-03-10'
-const owner: AdminCaller = { userId: 'owner', role: 'admin', now }
 const origin = 'https://geobrand.test'
 const link = { secret: 'preview_test_only', wsUrl: 'ws://rooms.test' }
 
@@ -77,13 +75,18 @@ afterAll(async () => {
   await db.$client.end()
 })
 
-const save = (preview: boolean) =>
-  adminActions.saveSettings(db, owner, {
-    ...DEFAULT_SETTINGS,
-    round1Date: '2026-03-01',
-    flags: { ...DEFAULT_SETTINGS.flags, ads: true, rooms: true, paystack: true },
-    preview,
+// Admin cannot turn the preview on or off (only going live ends it, golive.int.test.ts), so the
+// row is written directly
+const save = async (preview: boolean) => {
+  await db.update(settings).set({
+    json: {
+      round1Date: '2026-03-01',
+      flags: { ...DEFAULT_SETTINGS.flags, ads: true, rooms: true, paystack: true },
+      preview,
+    },
   })
+  clearSettingsCache()
+}
 
 const start = (userId: string) =>
   startRound(db, { userId, now, ipCountry: null }, { mode: 'daily', date: today })
@@ -166,16 +169,5 @@ describe('once preview is off', () => {
     expect(await plusPage(db, { userId: 'ann', now })).toMatchObject({ onSale: true })
     expect(adsRunning(await readSettings(db))).toBe(true)
     expect(await askForAd()).toMatchObject({ token: expect.any(String) })
-  })
-
-  it('was audited, from on to off', async () => {
-    const [row] = await db.select().from(auditLog)
-
-    expect(row).toMatchObject({
-      action: 'settings.save',
-      adminId: 'owner',
-      after: { preview: false },
-    })
-    expect(row!.before).not.toHaveProperty('preview', false)
   })
 })

@@ -55,6 +55,13 @@ export const settingsValues = z
     reportsPerDay: whole(0, 100),
     /** While on, playing needs an account, and Plus checkout and ads are off (PRD §3.15). */
     preview: z.boolean(),
+    /** When the site goes live: an instant (ISO, UTC), set in Kenya time. Either this or the count. */
+    goLiveAt: z
+      .string()
+      .refine((s) => !Number.isNaN(Date.parse(s)), 'Enter a date and time')
+      .optional(),
+    /** Accounts (not guests, not banned) at which the site goes live. */
+    goLiveSignups: whole(1, 1_000_000).optional(),
     roomSizeFree: whole(2, 50),
     roomSizePlus: whole(2, 50),
     /** The legal pages' texts and the contact address (PRD §3.12, card 8.2a). */
@@ -124,6 +131,8 @@ export function withDefaults(stored: StoredSettings = {}): Settings {
     practicePerDay: value('practicePerDay'),
     reportsPerDay: value('reportsPerDay'),
     preview: value('preview'),
+    goLiveAt: stored.goLiveAt,
+    goLiveSignups: stored.goLiveSignups,
     roomSizeFree: value('roomSizeFree'),
     roomSizePlus: value('roomSizePlus'),
     legal: { ...DEFAULT_SETTINGS.legal, ...stored.legal },

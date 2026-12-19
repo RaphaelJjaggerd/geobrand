@@ -1,0 +1,7 @@
+import { expect, type APIRequestContext } from '@playwright/test'
+
+/** Puts the preview on or off through the test-only route: Admin has no way to do it. */
+export async function setPreview(request: APIRequestContext, on: boolean) {
+  const response = await request.post('/api/test/preview', { data: { on } })
+  expect(response.status()).toBe(204)
+}

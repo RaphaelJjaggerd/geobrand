@@ -162,6 +162,7 @@ const samples: Record<string, unknown> = {
   grantPlus: { userId: 'ann', kind: 'lifetime' },
   revokePlus: { id: 1 },
   closeRoom: { id: 1 },
+  goLiveNow: {},
 }
 const logRows = () => db.select().from(auditLog)
 

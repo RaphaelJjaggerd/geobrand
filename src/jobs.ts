@@ -6,6 +6,7 @@ import { deleteStaleGuests } from './features/account/stale-guests.server.ts'
 import { runFactcheck } from './features/factcheck/check.server.ts'
 import { FACTCHECK_QUEUE, type FactcheckJob } from './features/factcheck/queue.server.ts'
 import { settleContests } from './features/contests/winners.server.ts'
+import { goLiveIfDue } from './features/admin/golive.server.ts'
 import { serviceCalls } from './features/rooms/service-calls.server.ts'
 import { closeStaleRooms } from './features/rooms/stale-rooms.server.ts'
 import { fillRounds } from './features/play/rounds.ts'
@@ -16,6 +17,7 @@ import { databaseUrl } from './shared/db/url.ts'
 const NIGHTLY = 'nightly'
 // its own queue: the rounds step also runs at app start, this only at night
 const NIGHTLY_STATS = 'nightly-stats'
+const GO_LIVE = 'go-live'
 
 export async function startJobs(url = databaseUrl()) {
   const boss = new PgBoss(url)
@@ -60,6 +62,18 @@ export async function startJobs(url = databaseUrl()) {
     }
   })
   await boss.schedule(NIGHTLY_STATS, '0 3 * * *', null, { tz: 'UTC' })
+
+  // every minute: the site goes live within a minute of its time or its sign-up count
+  await boss.createQueue(GO_LIVE)
+  await boss.work(GO_LIVE, async () => {
+    try {
+      await goLiveIfDue(db, new Date())
+    } catch (error) {
+      console.error('jobs: go-live failed', error)
+      throw error
+    }
+  })
+  await boss.schedule(GO_LIVE, '* * * * *', null, { tz: 'UTC' })
 
   await boss.createQueue(FACTCHECK_QUEUE)
   // the end-to-end servers turn the worker off: it would call the real Wikidata

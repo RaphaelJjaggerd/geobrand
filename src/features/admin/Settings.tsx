@@ -13,7 +13,7 @@ import {
 } from '~/core/settings'
 import { Button } from '~/shared/ui/Button'
 
-import { adminSaveSettings } from './functions'
+import { adminGoLiveNow, adminSaveSettings } from './functions'
 
 const route = getRouteApi('/admin/_panel/settings')
 const field = 'h-10 w-full rounded-xl border-3 border-ink bg-paper px-2'
@@ -58,11 +58,20 @@ const legalNames: Record<LegalPage, string> = {
 
 const labels: Record<string, string> = {
   round1Date: 'Round 1 date',
+  goLiveAt: 'Go-live time',
+  goLiveSignups: 'Go-live sign-ups',
   ...Object.fromEntries(numbers),
 }
 
+// Kenya is UTC+3 all year, so a Kenya wall-clock time is the instant three hours earlier
+const KENYA_MS = 3 * 3_600_000
+const toKenyaInput = (iso?: string) =>
+  iso ? new Date(Date.parse(iso) + KENYA_MS).toISOString().slice(0, 16) : ''
+const fromKenyaInput = (text: string) =>
+  text === '' ? undefined : new Date(Date.parse(`${text}:00Z`) - KENYA_MS).toISOString()
+
 /** The form's fields as settings. An empty number is not a zero; an empty rate is not set. */
-function read(form: FormData) {
+function read(form: FormData, preview: boolean) {
   const value = (name: string) => {
     const text = String(form.get(name) ?? '').trim()
     return text === '' ? undefined : Number(text)
@@ -80,7 +89,10 @@ function read(form: FormData) {
         }),
       ),
     },
-    preview: form.has('preview'),
+    // not on the form: Admin cannot turn the preview on or off, only go live
+    preview,
+    goLiveAt: fromKenyaInput(String(form.get('goLiveAt') ?? '')),
+    goLiveSignups: value('goLiveSignups'),
     flags: Object.fromEntries(flags.map(([name]) => [name, form.has(name)])),
     exchangeRates: Object.fromEntries(CURRENCIES.map((code) => [code, value(code)])),
     prices: Object.fromEntries(
@@ -97,12 +109,26 @@ export function Settings() {
   const router = useRouter()
   const [saved, setSaved] = useState(false)
   const [problem, setProblem] = useState('')
+  const [confirming, setConfirming] = useState(false)
+
+  async function goLive() {
+    setProblem('')
+    try {
+      await adminGoLiveNow()
+      await router.invalidate()
+      setConfirming(false)
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'The change failed')
+    }
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaved(false)
     setProblem('')
-    const parsed = settingsValues.safeParse(read(new FormData(event.currentTarget)))
+    const parsed = settingsValues.safeParse(
+      read(new FormData(event.currentTarget), settings.preview),
+    )
     if (!parsed.success) {
       const { path, message } = parsed.error.issues[0]!
       const at = String(path.at(-1))
@@ -145,15 +171,6 @@ export function Settings() {
         <fieldset className={group}>
           <legend className="px-1 font-extrabold">Features</legend>
           <div className={grid}>
-            <label className="flex items-center gap-2 font-bold">
-              <input
-                name="preview"
-                type="checkbox"
-                defaultChecked={settings.preview}
-                className="size-5"
-              />
-              Preview
-            </label>
             {flags.map(([name, label]) => (
               <label key={name} className="flex items-center gap-2 font-bold">
                 <input
@@ -166,6 +183,57 @@ export function Settings() {
               </label>
             ))}
           </div>
+        </fieldset>
+        <fieldset className={group}>
+          <legend className="px-1 font-extrabold">Go live</legend>
+          {settings.preview ? (
+            <>
+              <p className="mb-2 text-sm">
+                The site is in preview. It goes live at the first condition met, and that Kenya date
+                becomes Round 1. Going live cannot be undone from here. Plus and ads stay their own
+                switches.
+              </p>
+              <div className={grid}>
+                <label className="grid gap-1 text-sm font-bold">
+                  Go-live time (Kenya time)
+                  <input
+                    name="goLiveAt"
+                    type="datetime-local"
+                    defaultValue={toKenyaInput(settings.goLiveAt)}
+                    className={field}
+                  />
+                </label>
+                <label className="grid gap-1 text-sm font-bold">
+                  Go live at this many sign-ups
+                  <input
+                    name="goLiveSignups"
+                    type="number"
+                    defaultValue={settings.goLiveSignups ?? ''}
+                    className={field}
+                  />
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {confirming ? (
+                  <>
+                    <span className="font-bold">Take the site live now?</span>
+                    <Button look="lime" type="button" className="h-10" onClick={goLive}>
+                      Yes, go live
+                    </Button>
+                    <Button type="button" className="h-10" onClick={() => setConfirming(false)}>
+                      Cancel
+                    </Button>
+                  </>
+                ) : (
+                  <Button type="button" className="h-10" onClick={() => setConfirming(true)}>
+                    Go live now
+                  </Button>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="text-sm font-bold">The site is live.</p>
+          )}
         </fieldset>
         <fieldset className={group}>
           <legend className="px-1 font-extrabold">Exchange rates</legend>

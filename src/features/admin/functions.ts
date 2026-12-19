@@ -170,6 +170,10 @@ export const adminSaveSettings = createServerFn({ method: 'POST' })
   .validator(settingsValues)
   .handler(async ({ data }) => adminActions.saveSettings(db(), await caller(), data))
 
+export const adminGoLiveNow = createServerFn({ method: 'POST' }).handler(async () =>
+  adminActions.goLiveNow(db(), await caller()),
+)
+
 export const adminPlayers = createServerFn({ method: 'GET' })
   .validator(playersFilter)
   .handler(async ({ data }) => adminActions.players(db(), await caller(), data))

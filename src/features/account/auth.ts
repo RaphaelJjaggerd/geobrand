@@ -9,7 +9,7 @@ import { db } from '~/shared/db/client'
 import * as schema from '~/shared/db/schema'
 import { mail } from '~/shared/platform/mail'
 
-import { roleFor } from './admin-emails'
+import { roleFor } from '~/shared/platform/admin-emails'
 import { cancelSubscription } from './cancel-subscription.server'
 import { linkGuest } from './link-guest.server'
 import { defaultNickname, nicknameInput } from './nickname'

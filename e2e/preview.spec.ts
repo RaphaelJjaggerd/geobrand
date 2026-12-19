@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 
 import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { lockButton } from './pin'
-import { setFlagAsOwner } from './set-flag'
+import { setPreview } from './set-preview'
 import { open, signInByLink } from './sign-in-by-link'
 
 const fx = contestFixture(process.env.DATABASE_URL!)
@@ -14,7 +14,6 @@ test.afterAll(() => fx.end())
 
 test('a guest gets the landing page, and plays after signing up', async ({
   page,
-  browser,
   request,
 }, testInfo) => {
   await fx.contest({
@@ -26,7 +25,7 @@ test('a guest gets the landing page, and plays after signing up', async ({
     winnersPerDay: 1,
     terms: 'Free.',
   })
-  await setFlagAsOwner(browser, testInfo, 'Preview', true)
+  await setPreview(request, true)
   try {
     await open(page)
     await expect(page.getByRole('heading', { level: 1, name: 'Preview' })).toBeVisible()
@@ -49,6 +48,6 @@ test('a guest gets the landing page, and plays after signing up', async ({
     await page.getByRole('button', { name: 'Play today' }).click()
     await expect(lockButton(page)).toBeVisible()
   } finally {
-    await setFlagAsOwner(browser, testInfo, 'Preview', false)
+    await setPreview(request, false)
   }
 })

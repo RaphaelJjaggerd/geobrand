@@ -11,6 +11,7 @@ import { makePlus } from './make-plus'
 import { dropPin, lockButton } from './pin'
 import { playRoomGame, roomOfTwo } from './room-of-two'
 import { setFlag, setFlagAsOwner } from './set-flag'
+import { setPreview } from './set-preview'
 import { signInAsOwner } from './sign-in-as-owner'
 import { open, sheet, signInByLink } from './sign-in-by-link'
 
@@ -531,7 +532,7 @@ test('The refunds page', async ({ page }, testInfo) => {
   await legalShot(page, testInfo, 'refunds')
 })
 
-test('The preview: the landing page and the Plus page', async ({ page, browser }, testInfo) => {
+test('The preview: the landing page and the Plus page', async ({ page, request }, testInfo) => {
   // its own running contest, so the shot does not depend on rows other specs left behind
   await fx.contest({
     code: 'SHOTLAND',
@@ -541,7 +542,7 @@ test('The preview: the landing page and the Plus page', async ({ page, browser }
     winnersPerDay: 1,
     terms: 'Entry is free, no purchase.',
   })
-  await setFlagAsOwner(browser, testInfo, 'Preview', true)
+  await setPreview(request, true)
   try {
     await open(page)
     await expect(page.getByRole('button', { name: 'Sign up or sign in' })).toBeVisible()
@@ -553,7 +554,7 @@ test('The preview: the landing page and the Plus page', async ({ page, browser }
     await expect(page.getByText('Plus goes on sale at launch.')).toBeVisible()
     await shoot(page, testInfo, 'plus-preview')
   } finally {
-    await setFlagAsOwner(browser, testInfo, 'Preview', false)
+    await setPreview(request, false)
   }
 })
 

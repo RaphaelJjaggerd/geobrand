@@ -55,6 +55,7 @@ import { Route as ApiRoomsRoundRouteImport } from './routes/api/rooms/round'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiTestClockRouteImport } from './routes/api/test/clock'
 import { Route as ApiTestMailRouteImport } from './routes/api/test/mail'
+import { Route as ApiTestPreviewRouteImport } from './routes/api/test/preview'
 import { Route as AdminPanelEntryIdRouteImport } from './routes/admin/_panel/entry.$id'
 import { Route as AdminPanelPlayerIdRouteImport } from './routes/admin/_panel/player.$id'
 
@@ -288,6 +289,11 @@ const ApiTestMailRoute = ApiTestMailRouteImport.update({
   path: '/api/test/mail',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTestPreviewRoute = ApiTestPreviewRouteImport.update({
+  id: '/api/test/preview',
+  path: '/api/test/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminPanelEntryIdRoute = AdminPanelEntryIdRouteImport.update({
   id: '/entry/$id',
   path: '/entry/$id',
@@ -345,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
+  '/api/test/preview': typeof ApiTestPreviewRoute
   '/admin/': typeof AdminPanelIndexRoute
   '/admin/entry/$id': typeof AdminPanelEntryIdRoute
   '/admin/player/$id': typeof AdminPanelPlayerIdRoute
@@ -394,6 +401,7 @@ export interface FileRoutesByTo {
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
+  '/api/test/preview': typeof ApiTestPreviewRoute
   '/admin': typeof AdminPanelIndexRoute
   '/admin/entry/$id': typeof AdminPanelEntryIdRoute
   '/admin/player/$id': typeof AdminPanelPlayerIdRoute
@@ -445,6 +453,7 @@ export interface FileRoutesById {
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/test/clock': typeof ApiTestClockRoute
   '/api/test/mail': typeof ApiTestMailRoute
+  '/api/test/preview': typeof ApiTestPreviewRoute
   '/admin/_panel/': typeof AdminPanelIndexRoute
   '/admin/_panel/entry/$id': typeof AdminPanelEntryIdRoute
   '/admin/_panel/player/$id': typeof AdminPanelPlayerIdRoute
@@ -497,6 +506,7 @@ export interface FileRouteTypes {
     | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
+    | '/api/test/preview'
     | '/admin/'
     | '/admin/entry/$id'
     | '/admin/player/$id'
@@ -546,6 +556,7 @@ export interface FileRouteTypes {
     | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
+    | '/api/test/preview'
     | '/admin'
     | '/admin/entry/$id'
     | '/admin/player/$id'
@@ -596,6 +607,7 @@ export interface FileRouteTypes {
     | '/api/stripe/webhook'
     | '/api/test/clock'
     | '/api/test/mail'
+    | '/api/test/preview'
     | '/admin/_panel/'
     | '/admin/_panel/entry/$id'
     | '/admin/_panel/player/$id'
@@ -634,6 +646,7 @@ export interface RootRouteChildren {
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiTestClockRoute: typeof ApiTestClockRoute
   ApiTestMailRoute: typeof ApiTestMailRoute
+  ApiTestPreviewRoute: typeof ApiTestPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -960,6 +973,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTestMailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/test/preview': {
+      id: '/api/test/preview'
+      path: '/api/test/preview'
+      fullPath: '/api/test/preview'
+      preLoaderRoute: typeof ApiTestPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/_panel/entry/$id': {
       id: '/admin/_panel/entry/$id'
       path: '/entry/$id'
@@ -1060,6 +1080,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiTestClockRoute: ApiTestClockRoute,
   ApiTestMailRoute: ApiTestMailRoute,
+  ApiTestPreviewRoute: ApiTestPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
