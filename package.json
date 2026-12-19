@@ -21,6 +21,7 @@
     "factcheck": "node --env-file-if-exists=.env scripts/factcheck.ts",
     "stripe:setup": "node --env-file-if-exists=.env scripts/stripe-setup.ts",
     "paystack:setup": "node --env-file-if-exists=.env scripts/paystack-setup.ts",
+    "cloudflare:setup": "node --env-file-if-exists=.env scripts/cloudflare-setup.ts",
     "map:build": "node scripts/build-map.ts"
   },
   "dependencies": {

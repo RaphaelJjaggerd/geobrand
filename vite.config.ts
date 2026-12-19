@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig, loadEnv } from 'vite'
 
+const LONG = 'public, max-age=31536000, immutable'
+
 export default defineConfig(({ command, mode }) => {
   // Server code reads process.env, which Vite does not fill from .env by itself.
   // Variables already set in the shell win.
@@ -14,7 +16,15 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       tailwindcss(),
       tanstackStart(),
-      nitro({ preset: 'node-server', plugins: ['./src/jobs-plugin.ts'] }),
+      nitro({
+        preset: 'node-server',
+        plugins: ['./src/jobs-plugin.ts'],
+        // built files carry a hash in their name, so they never change (PRD §3.13)
+        routeRules: {
+          '/assets/**': { headers: { 'cache-control': LONG } },
+          '/map/**': { headers: { 'cache-control': LONG } },
+        },
+      }),
       react(),
     ],
   }
