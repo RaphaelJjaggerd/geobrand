@@ -29,7 +29,7 @@ export function Standings({
           <li
             key={row.id}
             data-you={row.id === you || undefined}
-            className={`flex items-center gap-3 rounded-2xl border-3 border-ink px-3.5 py-2 ${row.id === you ? 'bg-lime' : 'bg-paper'}`}
+            className={`flex items-center gap-3 rounded-2xl border-3 border-ink px-3.5 py-2 ${row.id === you ? 'bg-sun' : 'bg-paper'}`}
           >
             <DayBadge>{row.place}</DayBadge>
             {/* a long nickname wraps, so "(you)" is never cut off */}

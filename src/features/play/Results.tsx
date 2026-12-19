@@ -134,7 +134,7 @@ export function Results({
           </Button>
           {again ? (
             <div className="grid grid-cols-2 gap-2.5">
-              <Button look="lime" onClick={again}>
+              <Button look={room ? 'sun' : 'lime'} onClick={again}>
                 {room ? 'Play again' : 'Practice'}
               </Button>
               <Button onClick={onHome}>Done</Button>

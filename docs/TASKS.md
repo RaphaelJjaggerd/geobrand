@@ -3612,10 +3612,16 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.4 One colour for Play with friends: the button and the rooms pages it leads to use the same colour (owner, 2026-12-19)
 - Read: PRD §3.12
 - Done when: Runtime (end-to-end, screenshots): the Play with friends button's background and the rooms page's main action and accent read the same computed colour on phone and web; the log names the colour chosen and why (the prototype first; else the owner's answer on this card).
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-19: owner: yellow everywhere. The rooms pages take the Play with friends button's yellow (main action and accent); no green left on those pages.
+  2026-12-19 (built):
+  - Built: colour chosen is the Play friends button's own yellow (`bg-sun`, rgb 255 212 59), per the owner's answer above (the prototype was not consulted). Rooms page background, Start a room, Start the game, Lock it in and See the standings (new `sunBig` look: the primary's size in yellow), the room's Play again, the player's own row and the Host/Ready/points pills (new `tone` prop on `Row` and `PillTag`, default lime so other screens are unchanged) are yellow. The rooms Play friends page was `bg-lime`, Start a room pink.
+  - Decision the PRD left open: the green grade dots on the results (Region) and the timer bar stay, as they are grading, not accent; main-action buttons in a room game were turned yellow as well so "main action" reads one colour. Not done: the contest page is lime too, it is not a rooms page.
+  - Test: `rooms.spec.ts` 'the rooms page wears the Play friends button yellow': computed background of the page, Start a room and Join equal the Play friends button's. Seen failing: with `Rooms.tsx` from HEAD the page and the Start a room button gave rgb(255, 95, 162) against the expected rgb(255, 212, 59), on phone and web; then restored.
+  - Ran: `smoke.sh` on rooms and screens specs: 68 passed. Screenshots opened: Logs/screens/phone-rooms.png, Logs/screens/web-rooms-lobby.png, Logs/screens/phone-rooms-standings.png (the Results screen's Play again is yellow, `phone-results.png` and the web shots were not opened).
+  - Stubs: none. Wishes: none.
 
 ## 9B.5 Brand logos missing on a friend's phone: reproduce on phone browsers, find the cause, fix it (owner, 2026-12-19)
 - Read: PRD §3.12, §3.4

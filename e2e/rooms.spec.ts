@@ -30,6 +30,21 @@ test.describe('with rooms on', () => {
     )
   })
 
+  test('the rooms page wears the Play friends button yellow: page, Start a room and Join', async ({
+    page,
+  }) => {
+    await open(page)
+    const colour = (locator: ReturnType<typeof page.locator>) =>
+      locator.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const friends = page.getByRole('button', { name: 'Play friends' })
+    const yellow = await colour(friends)
+    await friends.click()
+    await expect(page).toHaveURL(/\/rooms$/)
+    expect(await colour(page.getByRole('button', { name: 'Start a room' }))).toBe(yellow)
+    expect(await colour(page.getByRole('button', { name: 'Join' }))).toBe(yellow)
+    expect(await colour(page.locator('div.h-dvh.overflow-y-auto'))).toBe(yellow)
+  })
+
   test('a signed-in player starts a room and a second browser joins it by code', async ({
     page,
     request,

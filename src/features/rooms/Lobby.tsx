@@ -211,11 +211,14 @@ export function Lobby({
           {state.players.map((player) => (
             <li key={player.id}>
               <Row
+                tone="sun"
                 you={player.id === state.you}
                 title={`${player.nickname}${player.id === state.you ? ' (you)' : ''}`}
                 lead={<DayBadge>{player.nickname.charAt(0).toUpperCase()}</DayBadge>}
               >
-                <PillTag>{player.host ? 'Host' : player.connected ? 'Ready' : 'Away'}</PillTag>
+                <PillTag tone="sun">
+                  {player.host ? 'Host' : player.connected ? 'Ready' : 'Away'}
+                </PillTag>
               </Row>
             </li>
           ))}
@@ -227,7 +230,7 @@ export function Lobby({
         </p>
       )}
       {state && !state.playing && state.players.find((p) => p.id === state.you)?.host && (
-        <Button look="primary" disabled={connected < 2} onClick={onStart}>
+        <Button look="sunBig" disabled={connected < 2} onClick={onStart}>
           Start the game
         </Button>
       )}

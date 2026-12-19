@@ -5,6 +5,8 @@ const looks = {
   lime: 'h-13 bg-lime text-[17px] font-bold',
   sun: 'h-13 bg-sun text-[17px] font-bold',
   primary: 'h-15 bg-pink text-[22px] font-extrabold shadow-drop',
+  // the primary's size in the Play friends button's yellow: the main action on the rooms pages
+  sunBig: 'h-15 bg-sun text-[22px] font-extrabold shadow-drop',
   blue: 'h-15 bg-ocean text-xl font-extrabold text-paper shadow-drop',
   small: 'h-10 rounded-xl! bg-paper px-3! text-sm font-bold',
 }

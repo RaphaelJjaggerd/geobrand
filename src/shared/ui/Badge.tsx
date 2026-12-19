@@ -23,9 +23,17 @@ export function DayBadge({
 }
 
 // The prototype's `.tag.pill` (sticker.css:129): a lime pill with a 2 px edge.
-export function PillTag({ children }: { children: ReactNode }) {
+export function PillTag({
+  children,
+  tone = 'lime',
+}: {
+  children: ReactNode
+  tone?: 'lime' | 'sun'
+}) {
   return (
-    <span className="rounded-full border-2 border-ink bg-lime px-2.5 py-0.5 text-xs font-extrabold">
+    <span
+      className={`rounded-full border-2 border-ink ${tone === 'sun' ? 'bg-sun' : 'bg-lime'} px-2.5 py-0.5 text-xs font-extrabold`}
+    >
       {children}
     </span>
   )

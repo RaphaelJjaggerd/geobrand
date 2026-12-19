@@ -215,7 +215,7 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
                 <li
                   key={row.id}
                   data-you={row.id === me || undefined}
-                  className={`flex items-center gap-2.5 rounded-xl border-2 border-ink px-2.5 py-1 ${row.id === me ? 'bg-lime' : 'bg-paper'}`}
+                  className={`flex items-center gap-2.5 rounded-xl border-2 border-ink px-2.5 py-1 ${row.id === me ? 'bg-sun' : 'bg-paper'}`}
                 >
                   <DayBadge small>{rank + 1}</DayBadge>
                   <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
@@ -224,7 +224,7 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
                       {row.pin ? `${Math.round(row.km ?? 0).toLocaleString('en-US')} km` : 'No pin'}
                     </span>
                   </span>
-                  <PillTag>
+                  <PillTag tone="sun">
                     <span data-testid="board-points">+{row.points.toLocaleString('en-US')}</span>
                   </PillTag>
                   <span className="text-[15px] font-extrabold tabular-nums">
@@ -234,7 +234,7 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
               ))}
             </ol>
             {reveal.last ? (
-              <Button look="primary" onClick={room.finish}>
+              <Button look="sunBig" onClick={room.finish}>
                 See the standings
               </Button>
             ) : (
@@ -246,7 +246,7 @@ export function RoomPlay({ room, onLeave }: { room: Room; onLeave: () => void })
             <p className="font-bold">
               {sent ? 'Locked in. Waiting for the others.' : pinLabel(pin)}
             </p>
-            <Button look="primary" disabled={!entry || !pin || sent} onClick={lock}>
+            <Button look="sunBig" disabled={!entry || !pin || sent} onClick={lock}>
               Lock it in
             </Button>
           </div>
