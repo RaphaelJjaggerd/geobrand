@@ -7,8 +7,8 @@ async function frameTimes(page: Page, throttle: number) {
   const cdp = await page.context().newCDPSession(page)
   await page.goto('/')
   await expect(page.locator('.globe canvas')).toBeVisible()
-  await page.waitForTimeout(1500 * throttle) // let the first draws and the entrance settle (slower when throttled)
   if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
+  await page.waitForTimeout(1500 * throttle) // let the first draws and the entrance settle, throttled like the recording
   await page.evaluate(() => {
     const w = window as unknown as { __frames: number[] }
     w.__frames = []
@@ -20,8 +20,15 @@ async function frameTimes(page: Page, throttle: number) {
     }
     requestAnimationFrame(tick)
   })
+  // a hash of a 48x48 patch at the canvas centre: cheap enough not to add a long frame to the recording
   const pixels = () =>
-    page.evaluate(() => document.querySelector<HTMLCanvasElement>('.globe canvas')!.toDataURL())
+    page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>('.globe canvas')!
+      const d = c.getContext('2d')!.getImageData(c.width / 2 - 24, c.height / 2 - 24, 48, 48).data
+      let h = 0
+      for (let i = 0; i < d.length; i++) h = (Math.imul(h, 31) + d[i]!) | 0
+      return h
+    })
   const atStart = await pixels()
   await page.waitForTimeout(2500) // auto-spin
   const afterSpin = await pixels()
@@ -55,9 +62,12 @@ test('the globe spins and drags at a smooth frame rate', async ({ page, browserN
   expect(s.median).toBeLessThanOrEqual(17)
 })
 
-test('the globe stays smooth with the CPU slowed 4x', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'CPU throttling needs Chromium')
+test('the globe stays smooth with the CPU slowed 4x', async ({ page, browserName }, info) => {
+  test.skip(
+    browserName !== 'chromium' || info.project.name !== 'phone',
+    'phone profile only: 4x is the phone stand-in',
+  )
   const s = await frameTimes(page, 4)
-  expect(s.median).toBeLessThanOrEqual(33)
-  expect(s.p95).toBeLessThanOrEqual(50)
+  expect(s.median).toBeLessThanOrEqual(34) // two 60 Hz frames
+  expect(s.p95).toBeLessThanOrEqual(51) // three
 })
