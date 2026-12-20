@@ -3695,9 +3695,13 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.5b Landing page: the home stickers pop up on the preview globe, as on Today (owner, 2026-12-20)
 - Read: PRD §3.15, §3.5
 - Done when: Runtime (end-to-end, signed out, on the landing page): stickers appear on the globe with the same name tags as Today's home globe, and none appear under reduced motion; the same sticker layer and server function as Today are reused, not copied. Stickers stay name tags (no logos, owner 2026-12-20).
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-20: built: `Landing.tsx` keeps the globe's `MapView` in state and mounts `HomeStickers` inside the `Globe`, as `Today.tsx` does. The layer (`HomeStickers`, `runStickers`) and the `homeStickers` server function are the ones Today uses, imported, not copied; the layer already skips stickers under reduced motion. Stickers stay name tags (no logos). New e2e case in `e2e/preview.spec.ts`, "the landing globe pops name tags, and none under reduced motion": signed out, a sticker is attached with text ending in "?", the sticker layer holds no `img`, and under reduced motion none appear after a reload. It passes on phone and web.
+  - Seen failing: with `<HomeStickers>` removed from `Landing.tsx`, both projects failed at `preview.spec.ts:90` (`toBeAttached`, the first clause). With the reduced-motion guard in `HomeStickers.tsx` replaced by `false`, phone failed at `preview.spec.ts:99` (`toHaveCount(0)`, received 1); web still passed, since no sticker had popped inside the 2 s wait, so the reduced-motion clause is seen failing on phone only. Files restored. The "no `img`" line has no break of its own: it is an extra check beside the name-tag text.
+  - Screenshots opened: Logs/screens/phone-landing.png and Logs/screens/web-landing.png (each shows one name tag on the globe, the card unchanged).
+  - Stubs: none. Wishes: a shared way to make a sticker appear at once in a test, so the reduced-motion check does not rest on a fixed wait.
 
 ## 9B.6 Analytics tells practice from real rounds: every figure can be read for daily, archive, practice and places plays, daily by default (owner, 2026-12-19)
 - Read: PRD §3.9

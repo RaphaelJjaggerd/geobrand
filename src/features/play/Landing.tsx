@@ -5,12 +5,14 @@ import { useEffect, useState } from 'react'
 
 import { SignInSheet } from '~/features/account'
 import { Footer } from '~/features/legal'
+import type { MapView } from '~/shared/geo/view/map-view'
 import { homeGlobe } from '~/shared/geo/view/skin'
 import { APP_NAME } from '~/shared/ui/app-name'
 import { Button } from '~/shared/ui/Button'
 import { Globe } from '~/shared/ui/Globe'
 
 import { untilGoLive } from './countdown'
+import { HomeStickers } from './HomeStickers'
 
 export type RunningContest = {
   code: string
@@ -45,6 +47,7 @@ export function Landing({
   const left = useGoLiveCountdown(goLiveAt)
   // the card waits for the globe, as on Today: nothing but the name shows until the map is drawn
   const [drawn, setDrawn] = useState(false)
+  const [view, setView] = useState<MapView | null>(null)
 
   return (
     <div className="h-dvh overflow-y-auto">
@@ -61,6 +64,7 @@ export function Landing({
               options={homeGlobe}
               onReady={(view) => {
                 view.spin(true)
+                setView(view)
                 // two frames: the first draw is made when the box is measured, after this one
                 requestAnimationFrame(() =>
                   requestAnimationFrame(() => {
@@ -71,7 +75,9 @@ export function Landing({
               }}
               // without a map the card still shows
               onFailed={() => setDrawn(true)}
-            />
+            >
+              <HomeStickers view={view} />
+            </Globe>
           </div>
         </div>
         <div

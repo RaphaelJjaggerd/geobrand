@@ -77,3 +77,27 @@ test('a guest gets the landing page, and plays after signing up', async ({
     await setPreview(request, false)
   }
 })
+
+test('the landing globe pops name tags, and none under reduced motion', async ({
+  page,
+  request,
+}) => {
+  await setPreview(request, true)
+  try {
+    await open(page)
+    await expect(page.getByTestId('landing-card')).toBeVisible()
+    const stickers = page.getByTestId('sticker')
+    await expect(stickers.first()).toBeAttached({ timeout: 15_000 })
+    // name tags as on Today: text ending in "?", never a logo
+    await expect(stickers.first()).toHaveText(/\?$/)
+    await expect(page.getByTestId('stickers').locator('img')).toHaveCount(0)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    await expect(page.getByTestId('landing-card')).toBeVisible()
+    await page.waitForTimeout(2000) // nothing to wait for: the point is that nothing appears
+    await expect(stickers).toHaveCount(0)
+  } finally {
+    await setPreview(request, false)
+  }
+})
