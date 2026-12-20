@@ -200,7 +200,11 @@ export const contestDisqualify = z.object({
   reason: line(300),
 })
 
-/** The kinds of play the Analytics screen can be read for; daily unless one is chosen. */
+/**
+ * The kinds of play the Analytics screen can be read for; daily unless one is chosen. Written out
+ * again here, as the play schema's `mode` enum: this file reaches the browser and the schema
+ * (drizzle) must not.
+ */
 export const PLAY_MODES = ['daily', 'archive', 'practice', 'places'] as const
 export type PlayMode = (typeof PLAY_MODES)[number]
 export const DEFAULT_MODE: PlayMode = 'daily'

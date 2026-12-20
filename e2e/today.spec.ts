@@ -127,9 +127,16 @@ test('stickers pop on the home globe, scatter on a hard flick and return', async
 })
 
 test('with reduced motion there are no stickers', async ({ page }) => {
+  // first the same page with motion: how long a sticker takes to appear
+  const opened = Date.now()
+  await open(page)
+  await expect(page.getByTestId('sticker').first()).toBeAttached({ timeout: 15_000 })
+  const tookMs = Date.now() - opened
+
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await open(page)
-  await page.waitForTimeout(2000) // nothing to wait for: the point is that nothing appears
+  // well past that time, so the check reaches the state where one would have appeared
+  await page.waitForTimeout(Math.max(3000, tookMs * 2))
 
   await expect(page.getByTestId('sticker')).toHaveCount(0)
 })
@@ -166,10 +173,12 @@ test('on a 360 px phone the round heading and the date stay inside the card', as
   await open(page)
   await expect(page.getByTestId('round-date')).not.toHaveText(' ')
 
-  // the longer heading shown on a day with no round is the widest case
+  // the longer heading shown on a day with no round, beside the widest date the app writes
+  // ("Sept" in en-GB), is the widest case whatever day the test runs on
   await page
     .getByRole('heading', { level: 1 })
     .evaluate((h) => void (h.textContent = "Today's round"))
+  await page.getByTestId('round-date').evaluate((d) => void (d.textContent = 'Wed 29 Sept'))
   const card = await box(page.getByTestId('today-card'))
   const heading = await box(page.getByRole('heading', { level: 1 }))
   const date = await box(page.getByTestId('round-date'))

@@ -6,12 +6,12 @@ import { categories, entries, guesses, plays, rounds, user } from '~/shared/db/s
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, type AdminCaller } from './admin.server'
+import type { PlayMode as Mode } from './inputs'
 
 const db = createDb(databaseUrl())
 afterAll(() => db.$client.end())
 
 const owner: AdminCaller = { userId: 'owner', role: 'admin', now: new Date('2026-03-10T12:00:00Z') }
-type Mode = 'daily' | 'archive' | 'practice' | 'places'
 const analytics = (mode?: Mode) => adminActions.analytics(db, owner, mode)
 
 beforeEach(async () => {

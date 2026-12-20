@@ -13,6 +13,8 @@ node scripts/seed.ts
 node scripts/smoke-preview-off.ts
 # the bucket of the local R2 stand-in, for e2e/logos-r2.spec.ts (quiet when it is not running)
 node --env-file=r2-stand-in.env scripts/local-bucket.ts
+# the `iphone` project runs in WebKit; this does nothing when it is already installed
+pnpm exec playwright install webkit
 args=()
 # a card id such as 2.6 or 2B.G is not a Playwright filter: ignore it
 for a in "$@"; do
