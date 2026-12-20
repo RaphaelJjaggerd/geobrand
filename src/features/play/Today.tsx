@@ -131,7 +131,7 @@ export function Today() {
           className={`${drawn ? 'animate-grow' : 'invisible'} mx-auto mb-4 flex w-[calc(100%-32px)] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:gap-[18px] web:self-center web:p-7`}
         >
           <div className="flex items-center justify-between gap-2">
-            <h1 className="whitespace-nowrap text-[clamp(24px,8vw,34px)] font-extrabold leading-none tracking-tight web:text-[44px]">
+            <h1 className="whitespace-nowrap text-[clamp(24px,7.5vw,34px)] font-extrabold leading-none tracking-tight web:text-[44px]">
               {roundNumber === null ? "Today's round" : roundName(roundNumber)}
             </h1>
             <span

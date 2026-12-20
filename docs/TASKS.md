@@ -3778,7 +3778,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.G Phase 9B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -3804,6 +3804,12 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-20 (gate, read 9B.1 to 9B.7 logs and reviews):
+  1. Wishes: (a) a verify check that a perf or absence test asserts the thing it measures happened (9B.1, 9B.5b); (b) a shared "sticker appears at once" helper or loaded signal for `preview.spec.ts` and `today.spec.ts:130`; (c) a lint for an enum list retyped elsewhere (9B.6, 9B.7); (d) split the map file, and a way to see that production compresses it (9B.2); (e) `smoke.sh` installs WebKit (9B.5); (f) production logo state visible without the owner (9B.5); (g) nightly `entryStats` and its rollup read by nothing in Analytics, and the mode filter for headline numbers (9B.6, 9B.7); (h) with `RESEND_API_KEY` set the admin sign-in test failed: already fixed inside 9B.1.
+  2. Parked list (PRD §8): no logged wish matches a trigger (no leaderboard ask, one rooms server still enough, no mobile app, no sponsor, no remote repository, one admin, no new language). Nothing comes back. Gaps in what the phase shipped became cards: 10.0f (map split, the late Play card) and 10.0g (WebKit install).
+  3. Retro: the one finding that recurred and cost retries was the test that cannot fail (9B.1 twice, 9B.5b once, 9B.4 flaky read before enabled); it is judgement, so one STANDARDS line (absence and perf tests wait for the state first). The retyped enum list recurred on 9B.6 and 9B.7: one STANDARDS line, no lint (a check cannot tell a retyped list from a legitimate one). The "not seen failing" slip stopped after 10.0a's check; nothing to add. Sweep of open findings: fixed now, a defect a player would hit: `e2e/today.spec.ts:164` failed because on a 360 px phone the date pill ran 3 px into the card's padding with the "Today's round" heading; `Today.tsx` heading size is now `clamp(24px,7.5vw,34px)` (was 8vw). Ran `bash scripts/smoke.sh e2e/today.spec.ts -g "round heading and the date"`: passed on phone and web after the change; I did not run the old size to see it fail (the reviewer's 2026-12-20 run did). Screenshots opened: Logs/screens/phone-today.png (heading "Round 13" and the date pill sit on one row inside the card) and Logs/screens/web-today.png (unchanged at web width). Left, with reasons: `start-pop.spec.ts` fixed 300 ms read (it never failed in 140 reviewer runs; test-only); the new-player rule that repeats `rollUpDay`'s `firstPlays` (works, unlogged reason only); IS/NZ/FJ plays left in the 9B.6 spec (test data only); the `Retries` bump on 9B.7 (a counter, the reviewer noted it). AGENTS.md: no instruction to delete found; the navigation lines were all used; no new pointer needed.
+  4. Limits: dropped (b) sticker helper and (a) a verify check (tooling for tests only; the STANDARDS line covers it), (c) lint, (f) logo state (owner-only), (g) dead rollup and mode filter (no player sees it, park until Analytics is next touched). Kept 10.0f (a player on a slow phone waits) and 10.0g (a one-line tooling fix). Two new cards, Phase 10 holds well under 10. Line counts: tooling (`scripts/`, `tests/`, `e2e/`, config) not measured separately; whole tracked tree outside docs and Logs is about 110k lines by `wc -l`, so the two cards add little tooling.
+  5. Decisions: STANDARDS two lines added; Today.tsx heading fix; cards 10.0f and 10.0g; everything else "nothing".
 
 # Phase 10: Edge and preview opening
 
@@ -3915,6 +3921,22 @@ sign-off line from the owner is in that card's Log, e.g.
   Review: approved 2026-12-19 (bd0d208). `bash scripts/verify.sh` passed as a whole on the reviewer's first run (postgres, typecheck, test, lint, routes, secrets, screens, closing-log), with the r2 stand-in up. Runtime: `bash scripts/smoke.sh e2e/preview.spec.ts` passed 4 of 4 (phone, web). The reviewer opened the fresh `phone-` and `web-landing-countdown.png`. "Opens to everyone in 3 days 0 h 59 min" sits in bold between the "not open" line and the button, and nothing is clipped at 390 px. The code meets every clause. `landingWanted` sends `goLiveAt` only when the landing page shows, and it never reads or sends the sign-up count. The countdown is drawn only after mount. `open` waits for the globe canvas, so the e2e's first absence check runs after the effect. `untilGoLive` returns null under a minute, at the instant and after it. `smoke-preview-off.ts` clears both conditions, so a left-over one cannot take the site live mid-run. The reviewer repeated two breaks, one at a time, and restored each file (`git status` clean). (1) With `setLeft('9 min')` when no date is set, the web e2e failed at `preview.spec.ts:27` (Expected 0, Received 1). (2) With the guard at `minutes >= 0`, "shows nothing under a minute, at the instant, or past it" failed alone (1 of 4). Spec: no findings. Standards: two minors.
   - [minor] Possible speculative generality: `setPreview(request, on, extra: Extra | string)` (`e2e/set-preview.ts:12-17`) keeps a bare-string form for one caller, `e2e/go-live.spec.ts:51`. Change that call to `{ round1Date: round1 || undefined }` and drop the `string` branch, so the helper takes one shape.
   - [minor] §3.12: the log does not say that the landing page has no prototype counterpart. It also does not say whether the new line borrows Today's "Next round in" countdown (`Today.tsx:157`, a time as `HH:MM:SS`) or departs from it on purpose (days, h and min). This is the third time: 9.1's review asked the same for `Landing.tsx`, and 9.3's for the Admin screens. The phase gate could add a "no prototype counterpart" line to `check-closing-log.ts` for screens outside §3.12's list.
+
+## 10.0f The Play card shows fast on a slow phone: split the map file so the first draw needs far less than 845 KB (from 9B.G)
+- Read: PRD §3.12, §3.2
+- Done when: Runtime (end-to-end, slow-phone profile, 4x CPU throttle): the Start screen's Play card shows within 3 s (it showed at about 8.5 s in 9B.2 and 0.7 s before that card), the globe still draws every region once the rest of the map has loaded, and `e2e/start-pop.spec.ts` and `e2e/globe.spec.ts` still pass. Note: also log whether the production map response is compressed (9B.2's wish) and, if it is not, fix that first
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-20: from 9B.G. 9B.2 made the card wait for the globe, and the globe waits for one 845 KB map file, so on a slow phone the card is late. A player would see this.
+
+## 10.0g `scripts/smoke.sh` installs WebKit when it is missing (from 9B.G)
+- Read: scripts/smoke.sh, playwright.config.ts
+- Done when: Runtime: on a machine without WebKit, `bash scripts/smoke.sh e2e/today.spec.ts` installs it and runs the `iphone` project instead of failing. Shown by running it with WebKit removed from the Playwright cache, then restoring
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-20: from 9B.G (9B.5's wish and review minor): the `iphone` project needs WebKit, which `pnpm exec playwright install webkit` fetches and `smoke.sh` does not.
 
 ## 10.1 Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface (was 8.5)
 - Precondition (human): domain and Cloudflare account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
