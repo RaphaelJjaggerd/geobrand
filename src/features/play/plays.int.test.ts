@@ -131,6 +131,12 @@ describe('startRound', () => {
     expect(await db.select().from(plays)).toMatchObject([{ ipCountry: 'KE' }])
   })
 
+  it('stores the device it is given', async () => {
+    await startRound(db, { ...as('ann'), device: 'phone' }, daily)
+
+    expect(await db.select().from(plays)).toMatchObject([{ device: 'phone' }])
+  })
+
   it('returns the same play and the next index on a second call', async () => {
     const playId = await shown()
     await guess(db, as('ann'), { playId, idx: 0 })

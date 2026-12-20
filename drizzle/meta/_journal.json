@@ -155,6 +155,13 @@
       "when": 1797554391020,
       "tag": "0021_damp_inertia",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797727563156,
+      "tag": "0022_rich_fat_cobra",
+      "breakpoints": true
     }
   ]
 }

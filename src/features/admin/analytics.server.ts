@@ -7,7 +7,8 @@ import { inRightRegion } from '~/core/scoring'
 import { entries, guesses, plays, rounds } from '~/shared/db/schema'
 
 import { requireAdmin, type AdminCaller, type Db } from './guard.server'
-import { DEFAULT_MODE, type PlayMode } from './inputs'
+import { dashboard } from './dashboard.server'
+import { DEFAULT_MODE, DEFAULT_RANGE, type PlayMode, type Range } from './inputs'
 
 const LISTED = 10
 /** Guests idle this long are deleted (§3.6), so older first plays would flatter the return. */
@@ -141,10 +142,16 @@ async function returns(db: Db, today: string, mode: PlayMode) {
 }
 
 export const analyticsActions = {
-  async analytics(db: Db, caller: AdminCaller, mode: PlayMode = DEFAULT_MODE) {
+  async analytics(
+    db: Db,
+    caller: AdminCaller,
+    mode: PlayMode = DEFAULT_MODE,
+    days: Range = DEFAULT_RANGE,
+  ) {
     requireAdmin(caller)
     return {
       mode,
+      dashboard: await dashboard(db, caller.now, days),
       mostRight: await entriesRanked(db, mode, true),
       mostWrong: await entriesRanked(db, mode, false),
       countries: await countriesKnown(db, mode),

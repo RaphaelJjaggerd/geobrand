@@ -16,7 +16,7 @@ invalidSearchShowsNormalState('/admin/_panel/payments', {
 })
 
 invalidSearchShowsNormalState('/admin/_panel/analytics', {
-  search: 'mode=zzz',
+  search: 'mode=zzz&days=5',
   shows: (page) => page.getByRole('heading', { name: 'Analytics' }),
 })
 

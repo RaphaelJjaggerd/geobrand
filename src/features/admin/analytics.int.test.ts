@@ -344,7 +344,9 @@ describe('day 1 and day 7 return', () => {
 
 describe('with nothing played', () => {
   it('has empty lists and no one to return', async () => {
+    // the dashboard has its own tests (dashboard.int.test.ts)
     expect(await analytics()).toEqual({
+      dashboard: expect.anything(),
       mode: 'daily',
       mostRight: [],
       mostWrong: [],

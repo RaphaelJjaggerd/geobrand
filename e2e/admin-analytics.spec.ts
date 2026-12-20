@@ -8,7 +8,7 @@ test('the owner opens Analytics and sees each list', async ({ page, request }, t
 
   await page.getByRole('link', { name: 'Analytics' }).click()
 
-  await expect(page).toHaveURL(/\/admin\/analytics(\?mode=daily)?$/)
+  await expect(page).toHaveURL(/\/admin\/analytics(\?mode=daily&days=30)?$/)
   await expect(page.getByRole('heading', { name: 'Analytics' })).toBeVisible()
   for (const name of [
     'Coming back',
@@ -66,4 +66,48 @@ test('Analytics reads daily plays by default and changes with the mode switch', 
   await page.getByRole('link', { name: 'Places' }).click()
   await expect(countries.filter({ hasText: 'Fiji' })).toHaveCount(1)
   await expect(countries.filter({ hasText: 'New Zealand' })).toHaveCount(0)
+})
+
+test('the dashboard shows headline numbers, a chart and panels, and the range picker changes them', async ({
+  page,
+  request,
+}) => {
+  await signInAsOwner(page, request)
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    // the phone and web runs share the database: clear the rows an earlier run left
+    await db`delete from plays where client_date = '2001-01-02'`
+    const [owner] = await db`select id from "user" where email = 'owner@example.com'`
+    // a play 20 days ago is in the 30 and 90 day ranges, not the 7 day one
+    await db`
+      insert into plays (user_id, mode, started_at, client_date, ip_country, device)
+      values (${owner!.id}, 'practice', now() - interval '20 days', '2001-01-02', 'IS', 'tablet')`
+    await page.goto('/admin/analytics?days=7')
+    const tablet = page.getByRole('region', { name: 'Devices' }).getByRole('listitem')
+    await expect(tablet.filter({ hasText: 'Tablet' })).toHaveCount(0)
+
+    await page.getByRole('link', { name: '30 days' }).click()
+    await expect(page).toHaveURL(/days=30/)
+    for (const name of ['Players', 'Plays', 'New players', 'Returning share', 'Plus starts']) {
+      await expect(
+        page.getByRole('term').filter({ hasText: new RegExp(`^${name}$`) }),
+      ).toBeVisible()
+    }
+    await expect(
+      page.getByText('players are in a round now').or(page.getByText('player is in a round now')),
+    ).toBeVisible()
+    await expect(page.getByTestId('day')).toHaveCount(30)
+    await expect(tablet.filter({ hasText: 'Tablet' })).toHaveCount(1)
+    await expect(
+      page.getByRole('region', { name: 'Countries' }).getByText('🇮🇸 Iceland'),
+    ).toBeVisible()
+    await expect(page.getByTestId('bar').first()).toBeVisible()
+
+    await page.getByRole('link', { name: '90 days' }).click()
+    await expect(page.getByTestId('day')).toHaveCount(90)
+    await page.screenshot({ path: test.info().outputPath('admin-dashboard.png'), fullPage: true })
+  } finally {
+    await db`delete from plays where client_date = '2001-01-02'`
+    await db.end()
+  }
 })

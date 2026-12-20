@@ -204,6 +204,14 @@ export const contestDisqualify = z.object({
 export const PLAY_MODES = ['daily', 'archive', 'practice', 'places'] as const
 export type PlayMode = (typeof PLAY_MODES)[number]
 export const DEFAULT_MODE: PlayMode = 'daily'
+/** The ranges of days the dashboard can show; 30 unless one is chosen. */
+export const RANGES = [7, 30, 90] as const
+export type Range = (typeof RANGES)[number]
+export const DEFAULT_RANGE: Range = 30
 export const analyticsFilter = z.object({
   mode: z.enum(PLAY_MODES).catch(DEFAULT_MODE),
+  days: z.coerce
+    .number()
+    .refine((n): n is Range => (RANGES as readonly number[]).includes(n))
+    .catch(DEFAULT_RANGE),
 })

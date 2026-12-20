@@ -45,7 +45,7 @@ export const adminMe = createServerFn({ method: 'GET' }).handler(async () =>
 
 export const adminAnalytics = createServerFn({ method: 'GET' })
   .validator(analyticsFilter)
-  .handler(async ({ data }) => adminActions.analytics(db(), await caller(), data.mode))
+  .handler(async ({ data }) => adminActions.analytics(db(), await caller(), data.mode, data.days))
 
 export const adminAuditLog = createServerFn({ method: 'GET' }).handler(async () =>
   adminActions.auditLog(db(), await caller()),

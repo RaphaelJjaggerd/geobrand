@@ -114,6 +114,8 @@ export const plays = pgTable(
     clientDate: date('client_date').notNull(),
     tz: text('tz'),
     ipCountry: text('ip_country'),
+    // phone, tablet or desktop, from the user-agent; null where none was sent
+    device: text('device', { enum: ['phone', 'tablet', 'desktop'] }),
     // set for brands practice; null where roundId gives the entries
     entryIds: integer('entry_ids').array(),
   },

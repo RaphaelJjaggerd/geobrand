@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
+import type { Device } from '~/core/device'
 import { addDays, isLocalDate, isPastEverywhere } from '~/core/dates'
 import { pickRound } from '~/core/picking'
 import { needsPlus } from '~/core/plus'
@@ -50,8 +51,9 @@ export async function startRound(
     userId,
     now,
     ipCountry,
+    device = null,
     random = Math.random,
-  }: Caller & { ipCountry: string | null; random?: () => number },
+  }: Caller & { ipCountry: string | null; device?: Device | null; random?: () => number },
   input: unknown,
 ) {
   const start = startInput.parse(input)
@@ -67,6 +69,7 @@ export async function startRound(
       entryIds,
       tz,
       ipCountry,
+      device,
     })
     return { playId: play.id, idx: 0 }
   }
@@ -87,6 +90,7 @@ export async function startRound(
     clientDate: today,
     tz,
     ipCountry,
+    device,
   }
   const play = mode === 'daily' ? await dailyPlay(db, values) : await archivePlay(db, values)
   const filled = (await guessRows(db, play.id)).filter((row) => row.guessedAt)
@@ -141,11 +145,13 @@ async function countedPlay(
     entryIds,
     tz,
     ipCountry,
+    device,
   }: {
     mode: 'practice' | 'places'
     entryIds: number[] | null
     tz: string | undefined
     ipCountry: string | null
+    device: Device | null
   },
 ) {
   const limit = (await readSettings(db)).practicePerDay
@@ -172,6 +178,7 @@ async function countedPlay(
         clientDate: today,
         tz,
         ipCountry,
+        device,
         entryIds,
       })
       .returning()
