@@ -62,6 +62,9 @@ test('the Plus page reads the country header from the edge and not from a forged
     })
     // sent straight to the origin: no secret, or a wrong one
     expect(await seenBy({ 'cf-ipcountry': 'KE' })).toEqual({ paystack: 0, stripe: 1 })
+    expect(
+      await seenBy({ 'cf-ipcountry': 'KE', 'x-edge-secret': edgeSecret.slice(0, -1) + 'x' }),
+    ).toEqual({ paystack: 0, stripe: 1 })
     expect(await seenBy({ 'cf-ipcountry': 'KE', 'x-edge-secret': 'guess' })).toEqual({
       paystack: 0,
       stripe: 1,

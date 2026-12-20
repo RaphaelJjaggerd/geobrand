@@ -1,12 +1,13 @@
 // Paystack's webhook and the verify on return (PRD §3.7). Both name a successful charge and
 // write it through `recordCharge`, so the two together make one payment and one entitlement.
 // A refund or a dispute marks the payment and ends the Plus it bought.
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 
 import { and, eq, isNull } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 
+import { sameSecret } from '~/core/same-secret'
 import { entitlements, payments, user } from '~/shared/db/schema'
 import {
   paystackApi,
@@ -21,8 +22,7 @@ import { endNow } from './webhook.server'
 type Db = PostgresJsDatabase<Record<string, unknown>>
 
 const sameHex = (given: string, expected: Buffer) => {
-  const bytes = Buffer.from(given, 'hex')
-  return bytes.length === expected.length && timingSafeEqual(bytes, expected)
+  return sameSecret(Buffer.from(given, 'hex'), expected)
 }
 
 /**

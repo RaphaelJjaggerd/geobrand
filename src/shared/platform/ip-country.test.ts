@@ -37,6 +37,7 @@ it('ignores the country header without the edge secret, or with a wrong one', ()
   vi.stubEnv('DEV_IP_COUNTRY', '')
   expect(ipCountry(new Headers({ 'cf-ipcountry': 'KE' }))).toBeNull()
   expect(ipCountry(new Headers({ 'cf-ipcountry': 'KE', 'x-edge-secret': 'guess' }))).toBeNull()
+  expect(ipCountry(new Headers({ 'cf-ipcountry': 'KE', 'x-edge-secret': 'edge-x' }))).toBeNull()
 })
 
 it('trusts no header when EDGE_SECRET is not set', () => {

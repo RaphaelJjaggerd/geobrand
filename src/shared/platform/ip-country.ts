@@ -6,7 +6,7 @@
 // that carries the edge secret: a Cloudflare Transform Rule (see cloudflare.ts) sets
 // X-Edge-Secret to EDGE_SECRET on every request that passes through it, replacing any value
 // the client sent. With EDGE_SECRET unset nothing is trusted.
-import { timingSafeEqual } from 'node:crypto'
+import { sameSecret } from '../../core/same-secret'
 
 import { secret } from './secrets'
 
@@ -25,9 +25,7 @@ const throughEdge = (headers: Headers): boolean => {
   const expected = secret('EDGE_SECRET')
   const given = headers.get(EDGE_SECRET_HEADER)
   if (expected === undefined || given === null) return false
-  const a = Buffer.from(given)
-  const b = Buffer.from(expected)
-  return a.length === b.length && timingSafeEqual(a, b)
+  return sameSecret(Buffer.from(given), Buffer.from(expected))
 }
 
 export const ipCountry: IpCountry = (headers) =>

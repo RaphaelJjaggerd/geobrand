@@ -1,13 +1,14 @@
 // Stripe's webhook (PRD §3.7): the signature is checked, then a paid checkout writes its
 // payment and entitlement, a renewal moves `activeUntil`, and a refund, a chargeback or an
 // ended subscription ends Plus. A replayed event writes nothing twice.
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 
 import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 
 import { withGrace } from '~/core/plus'
+import { sameSecret } from '~/core/same-secret'
 import { entitlements, payments, user } from '~/shared/db/schema'
 import { stripeApi, type StripeApi } from '~/shared/platform/stripe'
 import { secret } from '~/shared/platform/secrets'
@@ -27,7 +28,7 @@ export function validSignature(body: string, header: string | null, secret: stri
     .filter(([key]) => key === 'v1')
     .some(([, value]) => {
       const given = Buffer.from(value ?? '', 'hex')
-      return given.length === expected.length && timingSafeEqual(given, expected)
+      return sameSecret(given, expected)
     })
 }
 
