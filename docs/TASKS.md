@@ -3779,7 +3779,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
 - Status: todo
-- Retries: 2
+- Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -3853,6 +3853,8 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Step 4: 10.0g's own criterion ("shown by running it with WebKit removed from the Playwright cache") was dropped together with the card. The log says so honestly, and the command is Playwright's own, so this is not a `[must]`. The line also costs every `smoke.sh` run a call to `playwright install`.
   - [minor] Step 3: `BAD_PHRASE` now catches "did not re-break". It still lets 10.0c's wording through: "I did not re-run it against the old code", which cost 10.0c its return, and which the 10.0c review sent to "the phase gate". If that means 10.G, say so here. Otherwise add `did not re-?run`.
   Standards: no findings beyond the STANDARDS example in the first `[must]`.
+  Hint: Both attempts closed swept findings by writing a reason to leave them without checking that reason in the code, and each return then showed a reason was untrue; only the two `[must]`s and three minors of the second return are left, so do those and reopen nothing the returns accepted. For the mode list take the path `DEVICES` already takes: `src/features/play/schema.ts:18` imports it from `src/core/device.ts`, so the list can live in `src/core/` and be imported by the schema (`:110`), `inputs.ts` and both tests (`rollup.int.test.ts:79` too), and the STANDARDS example that calls it a list that cannot be imported goes. A question for the owner is not answered or parked in a gate log: write 9B.3's "start screen" reading and the Globe/Flat, zoom and reset buttons that PRD §3.12 (`PRD.md:405`) still lists as two open questions in PRD §9.2 with your recommended answer (the return says §9.3, but that is the Answered list), and log in the gate that they sit there.
+  Advised: 2026-12-20: hint. The card is sound and the PRD is not in its way; both attempts took the same path (an unchecked reason for leaving a swept finding, owner questions kept in the gate log), and what remains is small and named by the second return, which I checked and agree with.
 
 # Phase 10: Edge and preview opening
 
