@@ -2,7 +2,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
+import { createGeo } from './geo.ts'
 import { loadGeo } from './load-file.ts'
+import { MAP_FILE, REGIONS_FILE } from './map-file.ts'
+import type { PackedMap, PackedRegions } from './packed-map.ts'
 
 const geo = loadGeo()
 const under = (lat: number, lon: number) => {
@@ -24,6 +27,21 @@ describe('geo engine', () => {
   it('runs with no DOM', () => {
     expect('document' in globalThis).toBe(false)
     expect('window' in globalThis).toBe(false)
+  })
+
+  it('draws from the outlines alone, and gets its regions and country centres when they are added', () => {
+    const read = <T>(file: string) => JSON.parse(readFileSync(`public/map/${file}`, 'utf8')) as T
+    const early = createGeo(read<PackedMap>(MAP_FILE))
+    expect(early.FO.length).toBeGreaterThan(200)
+    expect(early.FR).toHaveLength(0)
+    expect(early.NAMES).toHaveLength(0)
+    early.addRegions(read<PackedRegions>(REGIONS_FILE))
+    expect(early.FR).toHaveLength(geo.FR.length)
+    expect(early.NAMES.length).toBeGreaterThan(150)
+    expect(early.NAMES).toEqual(geo.NAMES)
+    expect(early.COUNTRY['Kenya']!.area).toBeGreaterThan(0)
+    expect(early.COUNTRY['Kenya']).toEqual(geo.COUNTRY['Kenya'])
+    expect(early.hit(33.749, -84.388)?.r).toBe('Georgia')
   })
 
   it('finds the region under a point', () => {

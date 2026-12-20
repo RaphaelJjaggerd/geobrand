@@ -156,3 +156,8 @@ export function buildMap(borders: Borders): PackedMap {
   const O = codes.map((code) => geomPath(outline(borders, code))).filter(Boolean)
   return { W, H, top: TOP, bottom: BOTTOM, C: [], R, O }
 }
+
+/** The two files: the outlines (what a first draw needs) and the regions (loaded after). */
+export function splitMap(map: PackedMap): { outlines: PackedMap; regions: PackedMap['R'] } {
+  return { outlines: { ...map, R: [] }, regions: map.R }
+}

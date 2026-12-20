@@ -107,6 +107,7 @@ export function Today() {
             <Globe
               className={`size-[min(92cqw,100cqh,380px)] web:size-[min(92cqw,100cqh,64vh,560px)] ${drawn ? 'animate-grow' : 'invisible'}`}
               options={homeGlobe}
+              quick
               onReady={(ready) => {
                 ready.spin(true)
                 setView(ready)

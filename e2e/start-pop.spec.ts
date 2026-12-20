@@ -94,6 +94,8 @@ for (const screen of screens) {
         expect(seen.card!, 'a card showed before the globe was drawn').toBeGreaterThanOrEqual(
           drawn!,
         )
+        // 9B.2 made the card wait for the globe, which waited for the whole map: 8.5 s at this speed
+        expect(seen.card!, 'the card showed later than 3 s').toBeLessThan(3000)
       })
     })
 

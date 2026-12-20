@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 import { feature } from 'topojson-client'
 
-import { buildMap, geomPath, outline, readBorders } from '../scripts/map.ts'
-import { MAP_FILE } from '../src/shared/geo/engine/map-file.ts'
+import { buildMap, geomPath, outline, readBorders, splitMap } from '../scripts/map.ts'
+import { MAP_FILE, REGIONS_FILE } from '../src/shared/geo/engine/map-file.ts'
 
 const ringArea = (ring: number[][]) => {
   let a = 0
@@ -102,11 +102,23 @@ describe('map build', () => {
     for (const island of islands) expect(rings).toContain(JSON.stringify(island[0]))
   })
 
-  it('is committed under public/map with its content hash in the name', () => {
-    const text = readFileSync(`public/map/${MAP_FILE}`, 'utf8')
-    const hash = createHash('sha256').update(text).digest('hex').slice(0, 8)
-    expect(MAP_FILE).toBe(`map.${hash}.json`)
-    expect(readdirSync('public/map')).toEqual([MAP_FILE])
-    expect(text).toBe(JSON.stringify(map)) // rebuilt after any change to the input or the build
+  it('is committed as two files under public/map, each with its content hash in the name', () => {
+    const { outlines, regions } = splitMap(map)
+    const hashOf = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 8)
+    const first = readFileSync(`public/map/${MAP_FILE}`, 'utf8')
+    const second = readFileSync(`public/map/${REGIONS_FILE}`, 'utf8')
+    expect(MAP_FILE).toBe(`map.${hashOf(first)}.json`)
+    expect(REGIONS_FILE).toBe(`regions.${hashOf(second)}.json`)
+    expect(readdirSync('public/map').sort()).toEqual([MAP_FILE, REGIONS_FILE])
+    // rebuilt after any change to the input or the build
+    expect(first).toBe(JSON.stringify(outlines))
+    expect(second).toBe(JSON.stringify(regions))
+  })
+
+  it('keeps the regions out of the first file, so a first draw parses the outlines only', () => {
+    const first = JSON.parse(readFileSync(`public/map/${MAP_FILE}`, 'utf8')) as typeof map
+    expect(first.R).toEqual([])
+    expect(first.O).toHaveLength(map.O.length)
+    expect(Buffer.byteLength(JSON.stringify(first))).toBeLessThan(250_000)
   })
 })

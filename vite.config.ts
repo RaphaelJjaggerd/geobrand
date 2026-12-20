@@ -20,6 +20,9 @@ export default defineConfig(({ command, mode }) => {
       tanstackStart(),
       nitro({
         preset: 'node-server',
+        // gzip and brotli copies made at build time and sent to browsers that accept them (the origin served
+        // the 655 KB script and the map uncompressed; only Cloudflare compressed them)
+        compressPublicAssets: { gzip: true, brotli: true },
         plugins: ['./src/jobs-plugin.ts'],
         // built files carry a hash in their name, so they never change (PRD §3.13)
         routeRules: Object.fromEntries(

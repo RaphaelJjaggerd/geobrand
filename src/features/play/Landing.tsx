@@ -62,6 +62,7 @@ export function Landing({
             <Globe
               className={`size-[min(92cqw,100cqh,380px)] ${drawn ? 'animate-grow' : 'invisible'}`}
               options={homeGlobe}
+              quick
               onReady={(ready) => {
                 ready.spin(true)
                 setView(ready)

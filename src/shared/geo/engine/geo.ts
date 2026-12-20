@@ -195,20 +195,33 @@ export function createGeo(map: PackedMap) {
   const FR = map.R.map((r) => feature(r[0], r[1], r[3])) // regions of the countries that have them
   const FO = map.O.map((d) => feature('', '', d)) // outlines of those countries
 
-  // country name -> centre and size, for "jump to a country"
+  // country name -> centre and size, for "jump to a country"; worked out again when regions arrive
   const COUNTRY: Record<string, Country> = {}
-  FC.concat(FR).forEach((f) => {
-    const k = COUNTRY[f.c] || (COUNTRY[f.c] = { area: 0, mx: 0, my: 0 })
-    k.mx += f.mx * f.area
-    k.my += f.my * f.area
-    k.area += f.area
-  })
-  const NAMES = Object.keys(COUNTRY).sort()
-  NAMES.forEach((n) => {
-    const k = COUNTRY[n]!
-    k.mx /= k.area
-    k.my /= k.area
-  })
+  const NAMES: string[] = []
+  function tally() {
+    for (const k of Object.keys(COUNTRY)) delete COUNTRY[k]
+    FC.concat(FR).forEach((f) => {
+      const k = COUNTRY[f.c] || (COUNTRY[f.c] = { area: 0, mx: 0, my: 0 })
+      k.mx += f.mx * f.area
+      k.my += f.my * f.area
+      k.area += f.area
+    })
+    NAMES.length = 0
+    NAMES.push(...Object.keys(COUNTRY).sort())
+    NAMES.forEach((n) => {
+      const k = COUNTRY[n]!
+      k.mx /= k.area
+      k.my /= k.area
+    })
+  }
+  tally()
+
+  // The map comes in two files so a first draw needs only the outlines (FO). The regions
+  // are added to FR, in place, once their file has loaded.
+  function addRegions(regions: PackedMap['R']) {
+    for (const r of regions) FR.push(feature(r[0], r[1], r[3]))
+    tally()
+  }
 
   // the region (or country) under a point, or null for open sea
   function hit(lat: number, lon: number): Feature | null {
@@ -243,6 +256,7 @@ export function createGeo(map: PackedMap) {
     COUNTRY,
     NAMES,
     hit,
+    addRegions,
     maxN: () => maxN,
   }
 }

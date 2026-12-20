@@ -60,7 +60,7 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
   const pinG = pin('guess'),
     pinA = pin('answer'),
     pinA2 = pin('answer')
-  const buf = new Float32Array(G.maxN() * 2)
+  let buf = new Float32Array(G.maxN() * 2)
   let mode: MapMode = opts.mode || 'globe',
     bw = 0,
     bh = 0,
@@ -234,6 +234,7 @@ export function createMap(el: HTMLElement, G: Geo, opts: MapOptions) {
       if (cull && 2 * GR * ringReach(rg) < 5) continue
       const v = light ? rg.vL : rg.v,
         n = light ? rg.nL : rg.n
+      if (buf.length < 2 * n) buf = new Float32Array(2 * n) // regions that arrive later can have longer rings
       let vis = safe
       for (let i = 0; i < n; i++) {
         const X = v[3 * i]!,

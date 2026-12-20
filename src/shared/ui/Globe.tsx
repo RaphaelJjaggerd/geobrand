@@ -2,23 +2,32 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { Geo } from '~/shared/geo/engine/geo'
-import { fetchGeo } from '~/shared/geo/engine/load-url'
+import { fetchOutlines } from '~/shared/geo/engine/load-url'
 import type { MapOptions, MapView } from '~/shared/geo/view/map-view'
 
 import { Button } from './Button'
 import './globe.css'
 
-// one download of the map per page, tried again if it failed
-let loading: Promise<Geo> | null = null
+// one download of the map per page, tried again if it failed: the outlines first, then the regions
+type Loaded = Awaited<ReturnType<typeof fetchOutlines>>
+let loading: Promise<Loaded> | null = null
 const loadMap = () =>
-  (loading ??= fetchGeo().catch((error: unknown) => {
-    loading = null
-    throw error
-  }))
+  (loading ??= fetchOutlines()
+    .then((loaded) => {
+      // regions that did not load are asked for again by the next mount
+      loaded.regions.catch(() => (loading = null))
+      return loaded
+    })
+    .catch((error: unknown) => {
+      loading = null
+      throw error
+    }))
 
 type Props = {
   // read once, when the map is created
   options: MapOptions
+  // draw as soon as the outlines are in, without waiting for the regions (the far globe needs none)
+  quick?: boolean
   onReady?: (view: MapView, geo: Geo) => void
   // the map could not be loaded or drawn
   onFailed?: () => void
@@ -27,9 +36,9 @@ type Props = {
   children?: ReactNode
 }
 
-export function Globe({ options, onReady, onFailed, className = '', children }: Props) {
+export function Globe({ options, quick, onReady, onFailed, className = '', children }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const first = useRef({ options, onReady, onFailed })
+  const first = useRef({ options, quick, onReady, onFailed })
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
@@ -38,7 +47,9 @@ export function Globe({ options, onReady, onFailed, className = '', children }: 
     let gone = false
     // the view is loaded here so that a server render never runs it (PRD §3.1)
     Promise.all([loadMap(), import('~/shared/geo/view/map-view')])
-      .then(([geo, { createMap }]) => {
+      .then(async ([{ geo, regions }, { createMap }]) => {
+        // a quick globe draws now; the regions join the same geo when they arrive
+        if (!first.current.quick) await regions
         if (gone || !box.current) return
         view = createMap(box.current, geo, first.current.options)
         first.current.onReady?.(view, geo)
