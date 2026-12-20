@@ -78,7 +78,7 @@ Each is checked by a test or by the owner.
 | D7 | Email | Resend from M4. In development every auth email (magic link, verification, password reset) is printed to the server console | Brief Q4 |
 | D8 | Payments | Stripe (cards worldwide) and Paystack (M-Pesa and African cards) | Spec |
 | D9 | Styling | Tailwind v4; the Sticker map tokens come from the prototype's stylesheet | Spec + D2 |
-| D10 | Errors | No Sentry (owner, 2026-12-17; it was wired in M1 with no DSN and is removed in 9.10). Errors go to the server log; uptime checks watch health and the rooms service | Spec, owner 2026-12-17 |
+| D10 | Errors | No Sentry (owner, 2026-12-17; it was wired in M1 with no DSN and is removed in 9.10). Errors go to the server log. No uptime checks for now (owner, 2026-12-21; 10.3 dropped, parked in §8) | Spec, owner 2026-12-17 |
 | D11 | Hosting | Not decided here; OQ6 (§9.3) answered it: Dokploy on one European VPS. Local: Postgres and the rooms service in Docker Compose, the app with `pnpm dev`. A production Dockerfile in M1. All host, Cloudflare and backup work in M8 | Brief |
 | D12 | Layout | Feature first. Game rules in core with no framework imports. Each feature owns its UI, server functions and schema | Spec |
 | D13 | Globe | The prototype's geometry and map view become one typed, framework-free module plus a small React wrapper. Ported, not redesigned | Brief |
@@ -425,7 +425,7 @@ flag is on.
 |---|---|
 | Local | Docker Compose runs Postgres (and from M7 the rooms service); the app runs with `pnpm dev`; magic links print to the console; IP country comes from a development override; files go to a local folder; `ADMIN_EMAILS` names the owner; `LOGO_DEV_TOKEN` (optional: without it only uploaded logos show); `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` (optional, with the flag) |
 | Production (any host) | One app image built from the Dockerfile: runs migrations, then starts the server; a second image for the rooms service from M7; environment variables as spec section 13, plus `ADMIN_EMAILS` and `LOGO_DEV_TOKEN` |
-| Host, edge, backups | M8: the host (Dokploy on one European VPS, OQ6), Cloudflare (DNS, SSL, caching, WebSockets, IP country), R2 storage, monthly backups to R2 until the game earns money, then weekly or nightly (owner, 2026-12-21; the host's own backup feature where it has one), uptime checks |
+| Host, edge, backups | M8: the host (Dokploy on one European VPS, OQ6), Cloudflare (DNS, SSL, caching, WebSockets, IP country), R2 storage, monthly backups to R2 until the game earns money, then weekly or nightly (owner, 2026-12-21; the host's own backup feature where it has one) |
 
 ### 3.14 Do not port
 
@@ -741,7 +741,7 @@ the log. Human-only steps are preconditions.
 | 10.0e | Landing page countdown to the go-live date | §3.15, §3.12 | Runtime: the countdown shows with a date and not without, phone and web |
 | 10.1 | Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface | §3.13 | Precondition (human): domain and Cloudflare account. Runtime: response headers show the cache rules; the IP-country interface reads the header |
 | 10.2 | Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface | §3.13, §3.9, §9 | Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Precondition (human): one restore tested and signed off |
-| 10.3 | Uptime checks on health and the rooms service (was 8.6; Sentry dropped by the owner 2026-12-17) | §3.13 | Precondition (human): an uptime-check account. Runtime: both checks report up, and a stopped rooms service is reported down |
+| 10.3 | ~~Uptime checks on health and the rooms service~~ dropped by the owner 2026-12-21; parked in §8 | §3.13 | none |
 | 10.4 | Open the preview: sign-in email through Resend, Google sign-in, the R2 bucket for partner logos, the first contest (moved from 8.7 by the owner 2026-12-17) | §3.15, §3.13, §2 D7 | Precondition (human): a Resend sending domain and key with `MAIL_FROM`; OQ18 answered and, with Better Auth, a Google OAuth production client; an R2 bucket and keys; the first partner's prize agreed; the contest terms checked with a lawyer in Kenya. Runtime: a magic link sent through Resend arrives; a real Google sign-in works in production; a partner logo uploaded in production is served from R2; with the preview on, a guest sees the landing page. Owner sign-off (after the build): the first real contest's page checked |
 | 10.G | Phase 10 gate | | Gate steps logged |
 
@@ -764,6 +764,7 @@ the log. Human-only steps are preconditions.
 | App on Cloudflare Workers | Traffic grows across many regions |
 | Hono API and a mobile app | A mobile app is planned |
 | Sponsored logos | A brand asks to sponsor |
+| Uptime checks on health and the rooms service (was 10.3, dropped by the owner 2026-12-21) | The game earns money, or an outage goes unnoticed |
 | CI | A remote repository exists |
 | Cloudflare Access in front of /admin | A second person gets admin access, or the admin is attacked |
 | Languages other than English | A market asks for it |

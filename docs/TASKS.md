@@ -4126,9 +4126,11 @@ sign-off line from the owner is in that card's Log, e.g.
 - Precondition (human): an uptime-check account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.13
 - Done when: Runtime: both checks report up, and a stopped rooms service is reported down
-- Status: todo
+- Status: dropped
 - Retries: 0
 - Log:
+  2026-12-21: owner: dropped; no uptime-check service for now. Parked in PRD §8 (trigger: the game earns money, or an outage goes unnoticed).
+  2026-12-21: blocked, waiting for: an uptime-check account (owner sign-off line, dated, in this Log). None of the log lines below is a sign-off for it.
   2026-12-17: owner: no Sentry, now or later (9.10 removes it); this card keeps only the uptime checks. The 8.2 note below about Sentry is settled by 9.10.
   2026-12-12: from 8.2: the Privacy text already says Sentry receives error reports; check it is true, and that what Sentry gets matches the text, when this ships.
 
