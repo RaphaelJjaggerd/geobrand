@@ -43,6 +43,7 @@ Models: `scripts/models.env`.
 - Rooms: the app side is `src/features/rooms/` (`Lobby.tsx` holds `useRoom`, the browser's connection); the live service is `rooms/` (`service.ts`, `game.ts`, `lobby.ts`); the messages between them are `src/core/rooms-wire.ts`.
 - Contests: player side `src/features/contests/` (page, board, `ranking.server.ts`, `winners.server.ts`); admin side `src/features/admin/contests.server.ts`; capital time zones `src/core/country-zones.ts`.
 - Background jobs and their schedules: `src/jobs.ts`; nightly stats: `src/features/stats/`.
+- Edge, country and storage: `src/shared/platform/` (`cloudflare.ts` with `pnpm cloudflare:setup`, `ip-country.ts` which trusts `CF-IPCountry` only with the edge secret, `storage.ts` for disk and R2); go-live: `src/features/admin/golive.server.ts`; production R2 proof: `scripts/prove-r2-production.ts`.
 - UI kit and app shell: `src/shared/ui/` (gallery at `/dev/ui`); runtime tests: `e2e/`.
 
 ## Commands

@@ -391,11 +391,13 @@ prototype does; the server never builds it.
 Files: `data/borders.topojson` is the input, except that New York's region is
 the borders file's mainland plus the islands of `data/new-york.geojson` (Natural
 Earth admin-1 10m, public domain; the borders file has no land at lower
-Manhattan; owner decision 2026-12-09, cards 2.5d and 3.3b). The build writes the map to
-`public/map/map.<content hash>.json` and its file name to a small module in
+Manhattan; owner decision 2026-12-09, cards 2.5d and 3.3b). The build writes the map as two files
+(card 10.0f): `public/map/map.<content hash>.json` (the outlines, no regions) and
+`public/map/regions.<content hash>.json` (the regions), and their file names to a small module in
 `shared/geo`. Both are committed, so no image build needs the map tooling. The
-browser fetches it as a static file; the app server and the rooms service load
-the same file from disk, in the folder named by `MAP_DIR` (default
+browser fetches them as static files, the outlines first so the home globe draws fast and the regions
+after; the app server and the rooms service load
+the same files from disk, in the folder named by `MAP_DIR` (default
 `public/map`), which both Dockerfiles set after copying `public/map/` in.
 
 ### 3.12 Look and flow
@@ -740,7 +742,7 @@ the log. Human-only steps are preconditions.
 | 10.0d | Go-live: Admin conditions (date and time, sign-up count), "Go live now", a job that takes the site live (preview off, Round 1 that day, owner emailed, audited) | §3.15, §3.10, §3.9 | Integration: each condition takes the site live once; Runtime: the button confirms, then a guest can play |
 | 10.0e | Landing page countdown to the go-live date | §3.15, §3.12 | Runtime: the countdown shows with a date and not without, phone and web |
 | 10.1 | Edge: Cloudflare DNS and SSL, cache rules (assets and the map long, never HTML, server functions or admin), WebSockets for rooms, IP-country header wired to the interface | §3.13 | Precondition (human): domain and Cloudflare account. Runtime: response headers show the cache rules; the IP-country interface reads the header |
-| 10.2 | Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface | §3.13, §3.9, §9 | Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Precondition (human): one restore tested and signed off |
+| 10.2 | Postgres backup to R2 by Dokploy's scheduled backup, monthly (`0 0 1 * *`, owner 2026-12-21, to keep R2 costs down; weekly or nightly later), the last 14 kept; last backup on Overview, read as the newest object in the bucket through the storage interface | §3.13, §3.9, §9 | Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. The restore test moved to 11.2 (owner 2026-12-21) |
 | 10.3 | ~~Uptime checks on health and the rooms service~~ dropped by the owner 2026-12-21; parked in §8 | §3.13 | none |
 | 10.4 | Open the preview: sign-in email through Resend, partner logos in R2, guests see the landing page (split 2026-12-21: Google sign-in to 11.2, first contest to 11.0) | §3.15, §3.13 | Precondition (human): Resend and the R2 keys in production. Runtime: a logo through R2 served by `/api/logo`; health 200; a guest gets the landing page. Owner sign-off: a magic link arrived |
 | 10.G | Phase 10 gate | | Gate steps logged |

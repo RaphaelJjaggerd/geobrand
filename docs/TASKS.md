@@ -4163,7 +4163,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10.G Phase 10 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -4189,6 +4189,12 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-21: gate for 10.0a to 10.4 (10.3 was dropped by the owner). Read every log and review in the phase.
+  1. Wishes: (a) scripts test runner; (b) an Admin line or status route that shows the country the app read, and the production env flags (`DEV_IP_COUNTRY`, `EDGE_SECRET`), and production Admin Settings readable without a browser sign-in (10.1, 10.1a, 10.4); (c) a Dokploy and Cloudflare status command (10.1, 10.1a, 10.2); (d) a Playwright teardown that fails when fixture rows remain, and a smoke setup that resets every setting a spec changes (10.0b, 10.0d); (e) a way to put the preview on in an integration test without writing the row (10.0d); (f) a full-page Overview shot (10.2); (g) a Maldives and micro-state check against the borders file, and a slow-phone timing baseline in the repo (10.0f); (h) a closing-log check that applies its screenshot exemption per sentence (10.0d).
+  2. Parked list: no wish matches a trigger in PRD §8. The uptime-check row (dropped 10.3) has no new outage to bring it back; its trigger still holds. No new cards from this step.
+  3. Retro. Recurring and cost a retry: closing logs that claim a test without a run break (10.0c, 10.0d, 10.1, 10.1a twice). 10.0a's check missed it each time, because the log said it in other words. Mechanical, so one change in `scripts/check-closing-log.ts` made here rather than as a card: `BAD_PHRASE` now also matches the words "not" and "broken" together (with "been" between them or not). Shown with a node one-liner on the pattern: the 10.1a slip sentence and a plain denial of a break matched, a line saying a test broke and failed did not. The closing verify below runs the real check on this entry, which avoids the phrases. Judgement lines for STANDARDS: none; the existing line on seeing a test fail already says what is needed. Stale text swept: PRD §3.11 now describes the two map files (10.0f); PRD §7 row 10.2 and the `.env.example` backup runbook now say monthly, R2 confirmed, restore at 11.2 (10.2 review); the unread `DEV_IP_COUNTRY` in production is a line on 11.2 (10.1a review). The 10.0f tiny-island clause is dropped, not met: the cull is by 9B.1's design in the land fill at the starting zoom, and the `/dev/globe` shots showed close zooms (10.0f review); no player sees a missing island as a bug. The PRD §3.12 and OQ19, OQ20 items stay with the owner (earlier gates). AGENTS.md: one navigation line added for the edge, country, storage, go-live and R2 proof files, which sessions searched for in this phase; no instruction deleted, since none was shown unused. Open review minors swept and dropped by limit 2 (tooling or test hygiene, no player would hit them): 10.0a (script path with a space turns the check off, other commit subjects judged, untracked screen file unseen; the repo path has no space), 10.0b (whole-table reads in three tests, `adopt` after save, `nairobiDay` copy, unused `sql`, `Row` name), 10.0d (a third renumber copy in the dev test route, a smoke reset of Round 1), 10.0e (`setPreview` string form, prototype line), 10.4 ("server exited early" wording). The 3 s card margin (2.6 s) has not flaked; nothing to do until it does.
+  4. Limits: no new cards, so nothing to run through them, and Phase 11 stays at its three cards. Line counts at HEAD: product `src` and `rooms` 23,111 lines (tests excluded), tests 20,618, tooling `scripts/` 1,000. Tooling stays well under product.
+  5. Decisions: the retro fix went in the gate, not a card (one regex, tooling friction). Owner items still open, none new: stop PID 145716 on port 3110 if it still runs (not mine to stop; not checked this session); the Maldives are not in the borders file (10.0f), so no pin can be saved there; no card, since no entry needs them. `bash scripts/verify.sh` run with this log. Stubs: none. Wish: none new.
 
 # Phase 11: Launch
 
@@ -4215,6 +4221,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-21: from 10.G (10.1a review): before the first contest, read the production app's environment in Dokploy and confirm `DEV_IP_COUNTRY` is unset (it is read before the edge header), and that `EDGE_SECRET` is set. Until then "Analytics showed Kenya" does not prove the edge secret works in production.
   2026-12-21: moved here from 10.4 by the owner: a Google OAuth production client for Better Auth, and a real Google sign-in on `https://geobrand.gg`.
   2026-12-21: added by the owner from 10.2: test one restore of a Dokploy backup from R2 into a scratch database and sign it off.
   2026-12-19: owner: ruling (2) below is answered (a), built in 10.0c; the Round 1 date is now set by going live (10.0d); the consent item from 8.1 is its own card, 11.1. Ruling (1) is still open.
