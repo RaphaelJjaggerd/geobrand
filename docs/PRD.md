@@ -425,7 +425,7 @@ flag is on.
 |---|---|
 | Local | Docker Compose runs Postgres (and from M7 the rooms service); the app runs with `pnpm dev`; magic links print to the console; IP country comes from a development override; files go to a local folder; `ADMIN_EMAILS` names the owner; `LOGO_DEV_TOKEN` (optional: without it only uploaded logos show); `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` (optional, with the flag) |
 | Production (any host) | One app image built from the Dockerfile: runs migrations, then starts the server; a second image for the rooms service from M7; environment variables as spec section 13, plus `ADMIN_EMAILS` and `LOGO_DEV_TOKEN` |
-| Host, edge, backups | M8: the host (Dokploy on one European VPS, OQ6), Cloudflare (DNS, SSL, caching, WebSockets, IP country), R2 storage, nightly backups to R2 kept 14 days (the host's own backup feature where it has one), uptime checks |
+| Host, edge, backups | M8: the host (Dokploy on one European VPS, OQ6), Cloudflare (DNS, SSL, caching, WebSockets, IP country), R2 storage, monthly backups to R2 until the game earns money, then weekly or nightly (owner, 2026-12-21; the host's own backup feature where it has one), uptime checks |
 
 ### 3.14 Do not port
 

@@ -4082,7 +4082,7 @@ sign-off line from the owner is in that card's Log, e.g.
 
 ## 10.2 Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface (was 8.4b)
 - Read: PRD §3.13, §3.9, §9
-- Done when: Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Owner sign-off (human, after the build; a dated line in Log): one restore tested and signed off.
+- Done when: Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. The restore test moved to 11.2 by the owner (2026-12-21).
 - Status: blocked: waiting for the owner to schedule and run the Dokploy backup (bucket is empty), then restore sign-off
 - Retries: 1
 - Log:
@@ -4113,6 +4113,7 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] time format: `when` moved to `src/features/admin/when.ts`, imported by `AuditLog.tsx` and `Overview.tsx`; the Overview tile now reads "20 Dec 2026, 11:57 UTC". `e2e/backup-r2.spec.ts` regex changed to that format; the e2e passed phone and web after the change (`smoke.sh e2e/screens.spec.ts e2e/backup-r2.spec.ts`, 44 passed). Screens: I opened `phone-admin-audit.png` and `web-admin-audit.png`; the audit times read "20 Dec 2026, 11:57 UTC" as before. The Overview tile is still below both Overview shots' fold (not in them).
   Wishes: a full-page shot of the Overview so the tile is seen; a way to read Dokploy's destination settings from here.
   Owner steps to unblock: in Dokploy add `geobrand-backups` as a destination (R2 endpoint, if Dokploy accepts it), schedule the Postgres backup (prefix `backups`, keep 14), run one; then list the bucket and log its key and time here; restore it into a scratch database and add the dated sign-off line.
+  2026-12-21: owner: the Dokploy backup runs once a month (`0 0 1 * *`) to keep R2 costs down until the game earns money; weekly or nightly later. The restore test is not done; the owner moved it to the launch checklist (11.2). Owner said a backup run and a restore worked, but the bucket listed empty (KeyCount 0) on 2026-12-21, and the Dokploy backup's prefix is `/backups`, not `backups`; the card waits for one object to land in the bucket.
 
 ## 10.3 Uptime checks on health and the rooms service (was 8.6; Sentry dropped by the owner 2026-12-17)
 - Precondition (human): an uptime-check account. `/task` blocks here until a dated sign-off line from the owner appears in Log.
@@ -4182,6 +4183,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-21: added by the owner from 10.2: test one restore of a Dokploy backup from R2 into a scratch database and sign it off.
   2026-12-19: owner: ruling (2) below is answered (a), built in 10.0c; the Round 1 date is now set by going live (10.0d); the consent item from 8.1 is its own card, 11.1. Ruling (1) is still open.
   2026-12-18: owner rulings needed, from the 9.G and 8.G reviews: (1) PRD §3.12 still lists the Play screen's Globe/Flat switch and zoom buttons, gone since 9a9a88f: amend §3.12 or put them back. (2) The ban reason stays out of the audit log, which departs from PRD §3.9 ("every change writes `auditLog` with before and after"), while 9.7's disqualify reason is kept there: amend §3.9 or make the two agree. (3) PRD §3.12 says "lime on rooms"; the owner ruled yellow everywhere on 2026-12-19 (9B.4), so amend §3.12 to say the rooms pages are yellow, or a later card reading §3.12 will turn them lime again.
   2026-12-18: from 9.G (9.10 and 9.1 reviews): (1) if production's saved privacy text (Admin Settings) still holds "Sentry receives error reports.", edit it there; 9.10 did not look at production. (2) The final-name change must also reach the hand-written "GeoBrand" in `src/core/preview.ts` and `src/features/account/SignInSheet.tsx`, which do not use `APP_NAME`.
