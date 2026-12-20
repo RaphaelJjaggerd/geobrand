@@ -1,9 +1,10 @@
 // The Overview's counts, 30 day charts and server health (PRD §3.9). "Today" is the UTC day, as in
-// `dailyStats` (§3.4). The last backup comes with 8.4b.
+// `dailyStats` (§3.4). The last backup is the newest object under the backup prefix in the bucket (10.2).
 import { and, count, countDistinct, eq, gte, lt, sql } from 'drizzle-orm'
 
 import { addDays } from '~/core/dates'
 import { dailyStats, plays, reports, user } from '~/shared/db/schema'
+import { storage, type Storage } from '~/shared/platform/storage'
 
 import { requireAdmin, type AdminCaller, type Db } from './guard.server'
 
@@ -55,8 +56,22 @@ async function lastDays(db: Db, today: string) {
   })
 }
 
+/**
+ * When the newest backup in the bucket was made. The host's scheduled backup (Dokploy's) writes
+ * under `BACKUP_PREFIX` (default `backups/`); this only reads. A bucket that cannot be read is
+ * `unreadable`, so the page still loads and says so.
+ */
+async function lastBackup(store: Storage) {
+  try {
+    const found = await store.newest(process.env.BACKUP_PREFIX || 'backups/')
+    return { at: found?.modifiedAt.toISOString() ?? null, unreadable: false }
+  } catch {
+    return { at: null, unreadable: true }
+  }
+}
+
 export const overviewActions = {
-  async overview(db: Db, caller: AdminCaller) {
+  async overview(db: Db, caller: AdminCaller, store: Storage = storage()) {
     requireAdmin(caller)
     const date = caller.now.toISOString().slice(0, 10)
     const from = new Date(`${date}T00:00:00Z`)
@@ -99,6 +114,7 @@ export const overviewActions = {
       days: await lastDays(db, date),
       databaseBytes: Number(size!.bytes),
       jobs: await jobQueue(db),
+      lastBackup: await lastBackup(store),
     }
   },
 }

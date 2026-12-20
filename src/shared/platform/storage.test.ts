@@ -1,4 +1,5 @@
 import { mkdtempSync } from 'node:fs'
+import { utimes } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -23,6 +24,26 @@ describe('disk storage', () => {
     await store.put('b.webp', { bytes: Uint8Array.from([3]), contentType: 'image/webp' })
     await store.remove('b.webp')
     expect(await store.get('b.webp')).toBeNull()
+  })
+
+  it('names the newest file under a prefix, and nothing when no file has it', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'geobrand-newest-'))
+    const folder = diskStorage(dir)
+    const file = { bytes: Uint8Array.from([1]), contentType: 'application/gzip' }
+    expect(await folder.newest('backup-')).toBeNull()
+    await folder.put('backup-old.gz', file)
+    await folder.put('backup-new.gz', file)
+    await folder.put('other.gz', file)
+    await utimes(path.join(dir, 'backup-old.gz'), new Date('2026-01-01'), new Date('2026-01-01'))
+    await utimes(path.join(dir, 'backup-new.gz'), new Date('2026-01-02'), new Date('2026-01-02'))
+    await utimes(path.join(dir, 'other.gz'), new Date('2026-01-03'), new Date('2026-01-03'))
+
+    expect(await folder.newest('backup-')).toEqual({
+      key: 'backup-new.gz',
+      modifiedAt: new Date('2026-01-02'),
+    })
+    expect(await folder.newest('nothing-')).toBeNull()
+    expect(await diskStorage(path.join(dir, 'missing')).newest('backup-')).toBeNull()
   })
 
   it('refuses a key that leaves the folder', async () => {

@@ -4083,9 +4083,18 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10.2 Nightly Postgres backup to R2, 14 days kept: use the host's scheduled database backup if it has one (check Dokploy's), and build a job only if it has none; last backup on Overview, read as the newest object in the bucket through the storage interface (was 8.4b)
 - Read: PRD §3.13, §3.9, §9
 - Done when: Runtime: a backup lands in R2. Integration: Overview shows the newest object's time. Owner sign-off (human, after the build; a dated line in Log): one restore tested and signed off.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-20: built the read side of the backup and the runbook; the backup itself is the host's. Decision the PRD left open: the card says use the host's scheduled backup if it has one. Dokploy's database backups to an S3 destination with a schedule and a keep count are what the PRD review recalled (PRD_REVIEW item 15); I did not open Dokploy, so I did not check this, and no job is built. `.env.example` now holds the steps for the owner (bucket as a destination, a nightly backup of the Postgres service with prefix `backups` and keep 14). Built: `Storage.newest(prefix)` on the interface (disk: top-level files by mtime; R2: signed ListObjectsV2 with paging, newest `LastModified`); `overview` gives `lastBackup: { at, unreadable }` from `BACKUP_PREFIX` (default `backups/`); a bucket that fails to answer shows "Cannot read the bucket" and the page still loads; Overview shows a "Last backup" tile under Server health ("No backup yet", or `YYYY-MM-DD HH:MM UTC`). Decision: S3 listing needs no folders in `put`, so `put` still refuses a `/` key and the tests use `BACKUP_PREFIX=backup-` / `backup-` keys. Stubs: none. Screens: I opened `phone-admin-overview.png` and `web-admin-overview.png`; both stop above Server health, so the new tile is not in either shot; it is asserted in `e2e/backup-r2.spec.ts` instead. Wishes: a full-page shot of the Overview in `screens.spec.ts`; a way to read the Dokploy settings from here.
+  Tests and how each was seen failing (each break made, run, then restored; `git status` showed only the intended files):
+  - `storage.test.ts` "names the newest file under a prefix, and nothing when no file has it": failed with the disk compare flipped (`info.mtime < found.modifiedAt`) and again with the prefix filter replaced by `true`.
+  - `storage-r2.int.test.ts` "names the newest object under a prefix, and nothing for a prefix no key has": failed with the `prefix=` query sent empty (got `zzz-later-but-other-prefix.gz`).
+  - `overview.int.test.ts` "is the time of the newest object under the backup prefix": failed with `at` forced to null.
+  - `overview.int.test.ts` "says there is none when the bucket holds no backup": failed with the none case returning the current time.
+  - `overview.int.test.ts` "says the bucket is unreadable, and still loads the page": failed with the catch turned into a throw.
+  - `e2e/backup-r2.spec.ts` "the Overview shows when the newest backup landed in the bucket": failed on phone and web with `at` forced to null (after the put); passes on both unbroken, with the "No backup yet" check before the put.
+  Open: the runtime clause "a backup lands in R2" and the owner sign-off (a restore tested) need the host; the e2e stands in for the host with an object put through the interface. Owner: set up the Dokploy backup, run one, restore it into a scratch database, and add a dated sign-off line here.
 
 ## 10.3 Uptime checks on health and the rooms service (was 8.6; Sentry dropped by the owner 2026-12-17)
 - Precondition (human): an uptime-check account. `/task` blocks here until a dated sign-off line from the owner appears in Log.

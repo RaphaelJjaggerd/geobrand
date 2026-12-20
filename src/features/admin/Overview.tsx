@@ -57,7 +57,20 @@ export function Overview() {
       <DailyCharts days={o.days} />
 
       <h2 className="mt-6 text-xl font-extrabold">Server health</h2>
-      <Counts label="Server health" counts={[['Database size', megabytes(o.databaseBytes)]]} />
+      <Counts
+        label="Server health"
+        counts={[
+          ['Database size', megabytes(o.databaseBytes)],
+          [
+            'Last backup',
+            o.lastBackup.unreadable
+              ? 'Cannot read the bucket'
+              : o.lastBackup.at
+                ? new Date(o.lastBackup.at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+                : 'No backup yet',
+          ],
+        ]}
+      />
 
       <h3 className="mt-4 font-extrabold">Job queue</h3>
       {o.jobs.length === 0 ? (

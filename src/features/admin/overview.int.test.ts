@@ -1,10 +1,15 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
 import { sql } from 'drizzle-orm'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { enqueueFactcheck } from '~/features/factcheck'
 import { createDb } from '~/shared/db/client'
 import { categories, dailyStats, entries, plays, reports, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
+import { diskStorage } from '~/shared/platform/storage'
 
 import { adminActions, type AdminCaller } from './admin.server'
 
@@ -121,6 +126,43 @@ describe('the overview', () => {
 
     expect(databaseBytes).toBeGreaterThan(1_000_000)
     expect(jobs).toEqual([{ queue: 'factcheck', waiting: 2, active: 0, failed: 0 }])
+  })
+})
+
+describe('the overview, last backup', () => {
+  const file = { bytes: Uint8Array.from([1]), contentType: 'application/gzip' }
+  const folder = () => diskStorage(mkdtempSync(path.join(tmpdir(), 'geobrand-backups-')))
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('is the time of the newest object under the backup prefix', async () => {
+    const store = folder()
+    await store.put('backups-2026-03-09.gz', file)
+    await store.put('backups-2026-03-10.gz', file)
+    await store.put('logo.png', file)
+    vi.stubEnv('BACKUP_PREFIX', 'backups-')
+
+    const { lastBackup } = await adminActions.overview(db, owner, store)
+
+    expect(lastBackup.unreadable).toBe(false)
+    expect(lastBackup.at).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/)
+    expect(Date.now() - new Date(lastBackup.at!).getTime()).toBeLessThan(60_000)
+  })
+
+  it('says there is none when the bucket holds no backup', async () => {
+    vi.stubEnv('BACKUP_PREFIX', 'backups-')
+    expect((await adminActions.overview(db, owner, folder())).lastBackup).toEqual({
+      at: null,
+      unreadable: false,
+    })
+  })
+
+  it('says the bucket is unreadable, and still loads the page', async () => {
+    const broken = { ...folder(), newest: () => Promise.reject(new Error('403')) }
+
+    const overview = await adminActions.overview(db, owner, broken)
+
+    expect(overview.lastBackup).toEqual({ at: null, unreadable: true })
+    expect(overview.date).toBe('2026-03-10')
   })
 })
 

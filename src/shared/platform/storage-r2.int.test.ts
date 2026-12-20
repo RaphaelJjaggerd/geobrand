@@ -48,6 +48,18 @@ describe('R2 storage', () => {
     expect((await store.get('r2-c.jpg'))?.bytes).toEqual(Uint8Array.from([2, 2]))
   })
 
+  it('names the newest object under a prefix, and nothing for a prefix no key has', async () => {
+    const file = { bytes: Uint8Array.from([1]), contentType: 'application/gzip' }
+    await store.put('newest-a.gz', file)
+    // the store stamps whole seconds
+    await new Promise((done) => setTimeout(done, 1100))
+    await store.put('newest-b.gz', file)
+    await store.put('zzz-later-but-other-prefix.gz', file)
+
+    expect((await store.newest('newest-'))?.key).toBe('newest-b.gz')
+    expect(await store.newest('no-such-prefix-')).toBeNull()
+  })
+
   it('refuses a key that leaves the bucket', async () => {
     await expect(store.get('../x.png')).rejects.toThrow('Bad storage key')
   })

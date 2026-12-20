@@ -2,7 +2,7 @@
 // default `.data/uploads`). With the four R2 settings set, `storage()` is an S3-compatible bucket
 // (Cloudflare R2 in production, a local stand-in in development) behind the same `Storage` type.
 import { createHash, createHmac } from 'node:crypto'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { secret } from './secrets.ts'
@@ -13,7 +13,10 @@ export type Storage = {
   /** The file under this key, or null when there is none. */
   get: (key: string) => Promise<Stored | null>
   remove: (key: string) => Promise<void>
+  /** The most recently changed file whose key starts with `prefix`, or null when there is none. */
+  newest: (prefix: string) => Promise<Listed | null>
 }
+export type Listed = { key: string; modifiedAt: Date }
 
 // a key is `<name>.<ext>` with no folders, so a key can never leave the storage folder
 const SAFE_KEY = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
@@ -50,6 +53,22 @@ export const diskStorage = (dir: string): Storage => {
     async remove(key) {
       await rm(file(key), { force: true })
     },
+    async newest(prefix) {
+      let names: string[]
+      try {
+        names = await readdir(dir)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+        throw error
+      }
+      let found: Listed | null = null
+      for (const key of names.filter((name) => name.startsWith(prefix))) {
+        const info = await stat(path.join(dir, key))
+        if (info.isFile() && (!found || info.mtime > found.modifiedAt))
+          found = { key, modifiedAt: info.mtime }
+      }
+      return found
+    },
   }
 }
 
@@ -74,6 +93,14 @@ const encode = (part: string) =>
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   )
 
+const unescapeXml = (text: string) =>
+  text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+
 /** How long a call to the bucket may take, the body included, before it fails. */
 const R2_TIMEOUT_MS = 5000
 
@@ -87,7 +114,13 @@ export const r2Storage = (
 ): Storage & { createBucket: () => Promise<void> } => {
   const base = new URL(settings.endpoint)
   // a null key is the bucket itself
-  const call = async (method: 'PUT' | 'GET' | 'DELETE', key: string | null, body?: Stored) => {
+  // `query` is the sorted, already encoded query string of a bucket listing
+  const call = async (
+    method: 'PUT' | 'GET' | 'DELETE',
+    key: string | null,
+    body?: Stored,
+    query = '',
+  ) => {
     const bucketPath = `${base.pathname.replace(/\/$/, '')}/${encode(settings.bucket)}`
     const pathname = key === null ? bucketPath : `${bucketPath}/${encode(checked(key))}`
     const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')
@@ -103,7 +136,7 @@ export const r2Storage = (
     const canonical = [
       method,
       pathname,
-      '',
+      query,
       ...names.map((name) => `${name}:${headers[name]}`),
       '',
       names.join(';'),
@@ -119,7 +152,7 @@ export const r2Storage = (
     // fetch sets the host header itself
     const sent = { ...headers }
     delete sent.host
-    return fetch(`${base.origin}${pathname}`, {
+    return fetch(`${base.origin}${pathname}${query && `?${query}`}`, {
       method,
       headers: {
         ...sent,
@@ -154,6 +187,33 @@ export const r2Storage = (
     async remove(key) {
       const response = await call('DELETE', key)
       if (!response.ok && response.status !== 404) throw await failed('remove', response)
+    },
+    async newest(prefix) {
+      let found: Listed | null = null
+      let token: string | null = null
+      do {
+        // ListObjectsV2, 1,000 keys a page; parameters in name order, as Signature V4 asks
+        const query: string = [
+          ...(token ? [`continuation-token=${encode(token)}`] : []),
+          'list-type=2',
+          `prefix=${encode(prefix)}`,
+        ].join('&')
+        const response = await call('GET', null, undefined, query)
+        if (!response.ok) throw await failed('list', response)
+        const page = await response.text()
+        for (const [, body] of page.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+          const key = /<Key>([\s\S]*?)<\/Key>/.exec(body!)?.[1]
+          const stamp = /<LastModified>([\s\S]*?)<\/LastModified>/.exec(body!)?.[1]
+          const modifiedAt = new Date(stamp ?? NaN)
+          if (key === undefined || Number.isNaN(modifiedAt.getTime()))
+            throw new Error('R2 list gave an object with no key or time')
+          if (!found || modifiedAt > found.modifiedAt) found = { key: unescapeXml(key), modifiedAt }
+        }
+        token = /<IsTruncated>true<\/IsTruncated>/.test(page)
+          ? (/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/.exec(page)?.[1] ?? null)
+          : null
+      } while (token)
+      return found
     },
   }
 }

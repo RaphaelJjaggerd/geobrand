@@ -116,6 +116,8 @@ export default defineConfig({
       env: {
         ...env(r2Port),
         TEST_MODE: '1',
+        // a key the bucket takes from `put`, which refuses folders
+        BACKUP_PREFIX: 'backup-',
         R2_ENDPOINT: r2Settings.endpoint,
         R2_BUCKET: r2Settings.bucket,
         R2_ACCESS_KEY_ID: r2Settings.accessKeyId,
