@@ -59,3 +59,17 @@ test('switching to flat keeps the centre', async ({ page }) => {
   expect(Math.abs(at.x - box.width / 2)).toBeLessThan(2)
   expect(Math.abs(at.y - box.height / 2)).toBeLessThan(2)
 })
+
+test('a globe that is not quick is not usable until its regions are in', async ({ page }) => {
+  // hold the regions file back, so a globe made on the outlines alone would be usable first
+  await page.route('**/map/regions.*.json', async (route) => {
+    await new Promise((done) => setTimeout(done, 1500))
+    await route.continue()
+  })
+
+  await open(page)
+
+  // Atlanta is a region of Georgia, United States: only the regions file can answer
+  const region = await page.evaluate(() => window.__geo!.hit(33.75, -84.39)?.r)
+  expect(region).toBe('Georgia')
+})

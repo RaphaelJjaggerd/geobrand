@@ -1,6 +1,7 @@
 // Development page for the globe: the end-to-end checks drive it.
 import { useRef, useState } from 'react'
 
+import type { Geo } from '~/shared/geo/engine/geo'
 import type { MapMode, MapOptions, MapView } from '~/shared/geo/view/map-view'
 import { mapStyle } from '~/shared/geo/view/skin'
 import { Globe } from '~/shared/ui/Globe'
@@ -9,6 +10,7 @@ declare global {
   interface Window {
     // test hook for the end-to-end checks
     __globe?: MapView
+    __geo?: Geo
   }
 }
 
@@ -27,9 +29,10 @@ export function GlobeDemo() {
     },
   }))
 
-  const onReady = (map: MapView) => {
+  const onReady = (map: MapView, geo: Geo) => {
     view.current = map
     window.__globe = map
+    window.__geo = geo
     setReady(true)
   }
 

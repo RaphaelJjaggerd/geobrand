@@ -20,8 +20,3 @@ export async function fetchOutlines(base = '/map'): Promise<{ geo: Geo; regions:
   regions.catch(() => {}) // the caller decides whether to wait; this keeps it from going unhandled
   return { geo, regions }
 }
-
-/** The whole map: outlines and regions. */
-export async function fetchGeo(base = '/map') {
-  return (await fetchOutlines(base)).regions
-}
