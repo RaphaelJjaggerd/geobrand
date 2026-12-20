@@ -1,8 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { adminAnalytics, Analytics } from '~/features/admin'
+import { adminAnalytics, Analytics, analyticsFilter } from '~/features/admin'
 
 export const Route = createFileRoute('/admin/_panel/analytics')({
-  loader: () => adminAnalytics(),
+  validateSearch: (search) => analyticsFilter.parse(search),
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => adminAnalytics({ data: deps }),
   component: Analytics,
 })

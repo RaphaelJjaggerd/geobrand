@@ -199,3 +199,11 @@ export const contestDisqualify = z.object({
   userId: z.string().min(1),
   reason: line(300),
 })
+
+/** The kinds of play the Analytics screen can be read for; daily unless one is chosen. */
+export const PLAY_MODES = ['daily', 'archive', 'practice', 'places'] as const
+export type PlayMode = (typeof PLAY_MODES)[number]
+export const DEFAULT_MODE: PlayMode = 'daily'
+export const analyticsFilter = z.object({
+  mode: z.enum(PLAY_MODES).catch(DEFAULT_MODE),
+})

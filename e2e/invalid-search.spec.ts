@@ -15,6 +15,11 @@ invalidSearchShowsNormalState('/admin/_panel/payments', {
   shows: (page) => page.getByRole('heading', { name: 'Payments' }),
 })
 
+invalidSearchShowsNormalState('/admin/_panel/analytics', {
+  search: 'mode=zzz',
+  shows: (page) => page.getByRole('heading', { name: 'Analytics' }),
+})
+
 invalidSearchShowsNormalState('/play', {
   search: 'date=2026-13-45',
   shows: (page) => page.getByRole('list', { name: 'Progress' }),

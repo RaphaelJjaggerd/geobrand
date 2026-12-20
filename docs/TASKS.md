@@ -3723,9 +3723,14 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.6 Analytics tells practice from real rounds: every figure can be read for daily, archive, practice and places plays, daily by default (owner, 2026-12-19)
 - Read: PRD §3.9
 - Done when: Integration: each analytics query, given plays of all four modes, counts only the chosen mode, and with no mode chosen counts daily only. Runtime (end-to-end): the Analytics screen has a mode switch and its numbers change with it.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-20: built: `analytics` takes a mode (daily, archive, practice, places; daily when none) and every query counts only that mode: the countries known, the rounds ranked, where players are from, day 1 and 7 return (first play counted within the mode too). The entry right/wrong lists no longer read the nightly `entryStats` (they hold every mode at once); they are counted from the mode's guesses when asked, with `inRightRegion` as the rollup uses. The screen has a Daily/Archive/Practice/Places switch (links with `?mode=`) and a line saying which plays the figures count. `adminAnalytics` validates `analyticsFilter` (`inputs.ts`); the route reads `mode` from the address and an invalid one falls back to daily.
+  - Decisions the PRD left open: the entry lists are live per mode rather than adding a mode column to `entryStats` (simplest; the rollup is untouched, `entryStats` stays for its other readers). Rounds are ranked per mode, so Archive shows archive averages; practice and places have no round, so their round lists are empty.
+  - Tests: `analytics.int.test.ts` rewritten for the mode: one new case plays all four modes and checks every figure for each mode and that no mode equals daily. Seen failing: with every `eq(plays.mode, mode)` in `analytics.server.ts` replaced by `sql\`true\``, that case and the rounds case failed (2 failed); 7 of 9 passed under that break. The entry-list tests (ranking by country then guesses, region share, ten at each end, shown-only guesses left out) were moved from `entryStats` to guesses. E2e `admin-analytics.spec.ts` "reads daily plays by default and changes with the mode switch": one play per mode from its own country, the list of where players are from changes with the switch; seen failing with the same break (web, `toHaveCount`). New invalid-search case `mode=zzz` in `invalid-search.spec.ts` (the routes check asked for it); it passes on phone and web. The first spec's URL check now allows `?mode=daily`, which the route adds.
+  - Screenshots opened: Logs/screens/phone-admin-analytics.png and Logs/screens/web-admin-analytics.png (mode switch and note above the lists; no overflow at phone width).
+  - Stubs: none. Wishes: the nightly `entryStats` and its rollup are now read by nothing in Analytics; a card could remove or mode-split them. The 7 and 90 day figures in 9B.7 will want the same mode filter.
 
 ## 9B.7 Analytics redesign in the spirit of DataFast's dashboard: headline numbers with change against the previous period, one main chart, breakdown panels (owner, 2026-12-19)
 - Read: PRD §3.9, §3.12

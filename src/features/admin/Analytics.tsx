@@ -4,7 +4,15 @@ import type { ReactNode } from 'react'
 
 import { roundTag, shownNumber } from '~/core/preview'
 
+import { PLAY_MODES, type PlayMode } from './inputs'
+
 const route = getRouteApi('/admin/_panel/analytics')
+const MODE_NAMES: Record<PlayMode, string> = {
+  daily: 'Daily',
+  archive: 'Archive',
+  practice: 'Practice',
+  places: 'Places',
+}
 const number = new Intl.NumberFormat('en-US')
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' })
 // `of` throws on anything that is not shaped like a country code
@@ -93,10 +101,26 @@ export function Analytics() {
   return (
     <>
       <h1 className="text-3xl font-extrabold tracking-tight">Analytics</h1>
+      <nav aria-label="Kind of play" className="mt-3 flex flex-wrap gap-2">
+        {PLAY_MODES.map((mode) => (
+          <Link
+            key={mode}
+            to="/admin/analytics"
+            search={{ mode }}
+            aria-current={a.mode === mode ? 'page' : undefined}
+            className={`rounded-xl border-3 border-ink px-3 py-1 font-bold ${a.mode === mode ? 'bg-ink text-paper' : 'bg-paper'}`}
+          >
+            {MODE_NAMES[mode]}
+          </Link>
+        ))}
+      </nav>
+      <p className="mt-2 text-sm text-faded">
+        Every figure below counts {MODE_NAMES[a.mode].toLowerCase()} plays only.
+      </p>
 
       <Section
         title="Coming back"
-        note="Of the players who first played in the last 90 days, those who played again 1 day and 7 days later (UTC days)."
+        note="Of the players who first played (of this kind) in the last 90 days, those who played again 1 day and 7 days later (UTC days)."
       >
         <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {a.returns.map((r) => (
@@ -115,10 +139,16 @@ export function Analytics() {
         </dl>
       </Section>
 
-      <Section title="Entries most players get right" note="From last night's numbers.">
+      <Section
+        title="Entries most players get right"
+        note="By the share of guesses that found the country."
+      >
         {entryTable(a.mostRight)}
       </Section>
-      <Section title="Entries most players get wrong" note="From last night's numbers.">
+      <Section
+        title="Entries most players get wrong"
+        note="By the share of guesses that found the country."
+      >
         {entryTable(a.mostWrong)}
       </Section>
 
@@ -137,10 +167,10 @@ export function Analytics() {
         />
       </Section>
 
-      <Section title="Easiest rounds" note="By the average score of finished daily plays.">
+      <Section title="Easiest rounds" note="By the average score of finished plays.">
         {roundTable(a.easiestRounds)}
       </Section>
-      <Section title="Hardest rounds" note="By the average score of finished daily plays.">
+      <Section title="Hardest rounds" note="By the average score of finished plays.">
         {roundTable(a.hardestRounds)}
       </Section>
 

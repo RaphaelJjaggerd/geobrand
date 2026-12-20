@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createDb } from '~/shared/db/client'
-import { categories, entries, entryStats, guesses, plays, rounds, user } from '~/shared/db/schema'
+import { categories, entries, guesses, plays, rounds, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, type AdminCaller } from './admin.server'
@@ -11,11 +11,12 @@ const db = createDb(databaseUrl())
 afterAll(() => db.$client.end())
 
 const owner: AdminCaller = { userId: 'owner', role: 'admin', now: new Date('2026-03-10T12:00:00Z') }
-const analytics = () => adminActions.analytics(db, owner)
+type Mode = 'daily' | 'archive' | 'practice' | 'places'
+const analytics = (mode?: Mode) => adminActions.analytics(db, owner, mode)
 
 beforeEach(async () => {
   await db.execute(
-    sql`truncate entry_stats, guesses, factchecks, reports, plays, rounds, entries, categories restart identity cascade`,
+    sql`truncate guesses, factchecks, reports, plays, rounds, entries, categories restart identity cascade`,
   )
   await db.execute(sql`delete from "user"`)
 })
@@ -50,7 +51,7 @@ const addPlays = (...list: Play[]) =>
     .insert(plays)
     .values(
       list.map(({ at, ...rest }) => ({
-        mode: 'practice' as const,
+        mode: 'daily' as const,
         startedAt: new Date(at),
         clientDate: at.slice(0, 10),
         ...rest,
@@ -58,52 +59,131 @@ const addPlays = (...list: Play[]) =>
     )
     .returning({ id: plays.id })
 
-describe('the entries players get right and wrong', () => {
-  const stats = (entryId: number, countryPct: number, regionPct: number, count: number) => ({
-    entryId,
-    plays: count,
-    countryPct,
-    regionPct,
-    avgKm: null,
-    updatedAt: owner.now,
-  })
+/** One finished play of the mode by `ann` holding a guess per result: [entryId, points]. */
+async function addGuesses(
+  mode: Mode,
+  ...results: [entryId: number, points: number | null, inRegion?: true][]
+) {
+  const [made] = await addPlays({ userId: 'ann', at: '2026-03-01T10:00:00Z', mode })
+  await db.insert(guesses).values(
+    results.map(([entryId, points, inRegion], idx) => ({
+      ...(inRegion ? { matchedAnswer: 'base' as const, kmOff: 0 } : {}),
+      playId: made!.id,
+      userId: 'ann',
+      entryId,
+      idx,
+      shownAt: owner.now,
+      guessedAt: points === null ? null : owner.now,
+      points,
+    })),
+  )
+}
 
-  it('ranks them by the share that found the country, then the region, then the guesses', async () => {
-    await addEntries('Kenya', 'Ghana', 'Japan', 'Peru', 'Chile')
-    await db
-      .insert(entryStats)
-      .values([
-        stats(1, 50, 10, 4),
-        stats(2, 90, 20, 10),
-        stats(3, 50, 30, 2),
-        stats(4, 10, 0, 7),
-        stats(5, 50, 10, 8),
-      ])
+describe('the entries players get right and wrong', () => {
+  it('ranks them by the share that found the country, then the guesses', async () => {
+    await addEntries('Kenya', 'Ghana', 'Japan', 'Peru')
+    await addUsers('ann')
+    await addGuesses(
+      'daily',
+      // entry 1: 1 of 2; entry 2: 2 of 2; entry 3: 2 of 4, tied with entry 1 and ahead of it on guesses; entry 4: 0 of 1
+      [1, 100],
+      [1, 0],
+      [2, 100, true],
+      [2, 50],
+      [3, 100],
+      [3, 0],
+      [3, 0],
+      [3, 100],
+      [4, 0],
+      // shown only: not a guess
+      [4, null],
+    )
 
     const { mostRight, mostWrong } = await analytics()
 
-    expect(mostRight.map((e) => e.id)).toEqual([2, 3, 5, 1, 4])
-    expect(mostWrong.map((e) => e.id)).toEqual([4, 5, 1, 3, 2])
+    expect(mostRight.map((e) => e.id)).toEqual([2, 3, 1, 4])
+    expect(mostWrong.map((e) => e.id)).toEqual([4, 3, 1, 2])
     expect(mostRight[0]).toEqual({
       id: 2,
       name: 'Entry 2',
       country: 'Ghana',
-      guesses: 10,
-      countryPct: 90,
-      regionPct: 20,
+      guesses: 2,
+      countryPct: 100,
+      regionPct: 50,
     })
   })
 
   it('lists ten at each end', async () => {
     await addEntries(...Array.from({ length: 12 }, () => 'Kenya'))
-    await db
-      .insert(entryStats)
-      .values(Array.from({ length: 12 }, (_, i) => stats(i + 1, (i + 1) * 5, 0, 1)))
+    await addUsers('ann')
+    await addGuesses(
+      'daily',
+      ...Array.from({ length: 12 }, (_, i): [number, number] => [i + 1, i < 6 ? 0 : 100]),
+    )
 
     const { mostRight, mostWrong } = await analytics()
 
-    expect(mostRight.map((e) => e.id)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3])
-    expect(mostWrong.map((e) => e.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(mostRight).toHaveLength(10)
+    expect(mostWrong).toHaveLength(10)
+    expect(mostRight.slice(0, 6).every((e) => e.countryPct === 100)).toBe(true)
+    expect(mostWrong.slice(0, 6).every((e) => e.countryPct === 0)).toBe(true)
+  })
+})
+
+describe('the mode', () => {
+  it('counts only the chosen mode in every figure, and daily when none is chosen', async () => {
+    await addEntries('Kenya', 'Ghana')
+    await addUsers('ann', 'bob')
+    const made = await db
+      .insert(rounds)
+      .values([
+        { number: 1, date: '2026-03-01', entryIds: [1, 2, 3, 4, 5], source: 'auto' as const },
+      ])
+      .returning({ id: rounds.id })
+    const modes: Mode[] = ['daily', 'archive', 'practice', 'places']
+    const countries = { daily: 'KE', archive: 'GH', practice: 'JP', places: 'PE' }
+    for (const [i, mode] of modes.entries()) {
+      const [play] = await addPlays({
+        userId: i % 2 ? 'bob' : 'ann',
+        at: '2026-03-01T10:00:00Z',
+        mode,
+        // only the daily and archive plays belong to a round, and one daily per round
+        ...(mode === 'daily' || mode === 'archive' ? { roundId: made[0]!.id } : {}),
+        total: 1000 * (i + 1),
+        finishedAt: owner.now,
+        ipCountry: countries[mode],
+      })
+      // each mode's entry is a different one, found or not
+      await db.insert(guesses).values({
+        playId: play!.id,
+        userId: i % 2 ? 'bob' : 'ann',
+        entryId: (i % 2) + 1,
+        idx: 0,
+        shownAt: owner.now,
+        guessedAt: owner.now,
+        points: i < 2 ? 100 : 0,
+      })
+    }
+
+    for (const [i, mode] of modes.entries()) {
+      const a = await analytics(mode)
+      expect(a.mode).toBe(mode)
+      expect(a.mostRight.map((e) => e.guesses)).toEqual([1])
+      expect(a.mostRight[0]!.countryPct).toBe(i < 2 ? 100 : 0)
+      expect(a.countries).toEqual([
+        { country: i % 2 ? 'Ghana' : 'Kenya', guesses: 1, countryPct: i < 2 ? 100 : 0 },
+      ])
+      expect(a.easiestRounds.map((r) => r.averageScore)).toEqual(
+        mode === 'daily' || mode === 'archive' ? [1000 * (i + 1)] : [],
+      )
+      expect(a.playerCountries).toEqual([{ country: countries[mode], players: 1 }])
+      // every player's first play of that mode was on 1 March: day 1 is over, none returned
+      expect(a.returns).toEqual([
+        { day: 1, players: 1, returned: 0 },
+        { day: 7, players: 1, returned: 0 },
+      ])
+    }
+    expect(await analytics()).toEqual(await analytics('daily'))
   })
 })
 
@@ -265,6 +345,7 @@ describe('day 1 and day 7 return', () => {
 describe('with nothing played', () => {
   it('has empty lists and no one to return', async () => {
     expect(await analytics()).toEqual({
+      mode: 'daily',
       mostRight: [],
       mostWrong: [],
       countries: [],
