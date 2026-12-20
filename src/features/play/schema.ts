@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 
+import { DEVICES } from '../../core/device.ts'
 import type { StoredSettings } from '../../core/settings.ts'
 
 // The account feature's table, through the schema index. The index re-exports
@@ -115,7 +116,7 @@ export const plays = pgTable(
     tz: text('tz'),
     ipCountry: text('ip_country'),
     // phone, tablet or desktop, from the user-agent; null where none was sent
-    device: text('device', { enum: ['phone', 'tablet', 'desktop'] }),
+    device: text('device', { enum: DEVICES }),
     // set for brands practice; null where roundId gives the entries
     entryIds: integer('entry_ids').array(),
   },

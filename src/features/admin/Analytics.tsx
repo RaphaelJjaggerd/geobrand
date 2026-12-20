@@ -2,6 +2,7 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 
+import type { Device } from '~/core/device'
 import { roundTag, shownNumber } from '~/core/preview'
 
 import type { analyticsActions } from './analytics.server'
@@ -22,7 +23,7 @@ const countryNames = new Intl.DisplayNames(['en'], { type: 'region' })
 const countryName = (code: string | null) =>
   code && /^[A-Z]{2}$/i.test(code) ? (countryNames.of(code.toUpperCase()) ?? code) : 'Not known'
 
-const DEVICE_NAMES: Record<string, string> = {
+const DEVICE_NAMES: Record<Device, string> = {
   phone: 'Phone',
   tablet: 'Tablet',
   desktop: 'Desktop',
@@ -88,7 +89,7 @@ function Headline({ h }: { h: Dashboard['headlines'][number] }) {
       <dd className="text-sm text-faded">
         {h.change === null
           ? 'No change to show'
-          : `${h.change > 0 ? '+' : ''}${h.change}% on the range before`}
+          : `${h.change > 0 ? '+' : ''}${h.change}${percent ? ' points' : '%'} on the range before`}
       </dd>
     </div>
   )
@@ -256,7 +257,7 @@ export function Analytics() {
           <Headline key={h.key} h={h} />
         ))}
       </dl>
-      <MainChart daily={d.daily} />
+      <MainChart key={d.days} daily={d.daily} />
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Panel
           title="Countries"

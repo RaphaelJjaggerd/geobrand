@@ -82,6 +82,10 @@ test('the dashboard shows headline numbers, a chart and panels, and the range pi
     await db`
       insert into plays (user_id, mode, started_at, client_date, ip_country, device)
       values (${owner!.id}, 'practice', now() - interval '20 days', '2001-01-02', 'IS', 'tablet')`
+    // and one 40 days ago, in the 30 day range before, so a change can be worked out
+    await db`
+      insert into plays (user_id, mode, started_at, client_date, ip_country, device)
+      values (${owner!.id}, 'practice', now() - interval '40 days', '2001-01-02', 'IS', 'tablet')`
     await page.goto('/admin/analytics?days=7')
     const tablet = page.getByRole('region', { name: 'Devices' }).getByRole('listitem')
     await expect(tablet.filter({ hasText: 'Tablet' })).toHaveCount(0)
@@ -103,9 +107,35 @@ test('the dashboard shows headline numbers, a chart and panels, and the range pi
     ).toBeVisible()
     await expect(page.getByTestId('bar').first()).toBeVisible()
 
+    // each change is worded against the range before; the 40 day old play is in the range before
+    for (const name of ['Players', 'Plays']) {
+      await expect(
+        page
+          .getByRole('term')
+          .filter({ hasText: new RegExp(`^${name}$`) })
+          .locator('..'),
+      ).toContainText(/[+-]?\d+% on the range before/)
+    }
+    // the chart's caption gives the day's players and plays
+    await expect(page.getByRole('figure')).toContainText(/\d+ players, \d+ plays/)
+    // the panels with nothing to count still draw; Kinds of play holds the practice play
+    await expect(page.getByRole('region', { name: 'Contests joined' })).toBeVisible()
+    await expect(
+      page.getByRole('region', { name: 'Kinds of play' }).getByRole('listitem').filter({
+        hasText: 'Practice',
+      }),
+    ).toHaveCount(1)
+
     await page.getByRole('link', { name: '90 days' }).click()
     await expect(page.getByTestId('day')).toHaveCount(90)
     await page.screenshot({ path: test.info().outputPath('admin-dashboard.png'), fullPage: true })
+
+    // a day picked far into the longer range must not break a shorter one
+    await page.getByTestId('day').nth(60).hover()
+    await page.getByRole('link', { name: '7 days' }).click()
+    await expect(page.getByTestId('day')).toHaveCount(7)
+    await expect(page.getByRole('figure')).toContainText(/\d+ players, \d+ plays/)
+    await expect(page.getByText('Something went wrong')).toHaveCount(0)
   } finally {
     await db`delete from plays where client_date = '2001-01-02'`
     await db.end()

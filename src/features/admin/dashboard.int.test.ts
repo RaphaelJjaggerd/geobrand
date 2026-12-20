@@ -6,6 +6,7 @@ import {
   categories,
   contestMembers,
   contests,
+  entitlements,
   entries,
   guesses,
   payments,
@@ -69,6 +70,18 @@ describe('the dashboard headline numbers', () => {
       { userId: 'bob', at: '2026-02-24T23:59:59Z' },
       { userId: 'bob', at: '2026-03-11T00:00:00Z' },
     )
+    const plusOf = await db
+      .insert(entitlements)
+      .values(
+        ['cat', 'dan', 'ann', 'bob'].map((userId) => ({
+          userId,
+          kind: 'monthly' as const,
+          provider: 'stripe' as const,
+          providerRef: `sub_${userId}`,
+        })),
+      )
+      .returning({ id: entitlements.id, userId: entitlements.userId })
+    const plus = (userId: string) => plusOf.find((e) => e.userId === userId)!.id
     await db.insert(payments).values([
       {
         userId: 'cat',
@@ -77,6 +90,7 @@ describe('the dashboard headline numbers', () => {
         amount: 500,
         currency: 'USD',
         kind: 'monthly',
+        entitlementId: plus('cat'),
         createdAt: new Date('2026-03-08T10:00:00Z'),
       },
       {
@@ -86,6 +100,7 @@ describe('the dashboard headline numbers', () => {
         amount: 500,
         currency: 'USD',
         kind: 'monthly',
+        entitlementId: plus('dan'),
         createdAt: new Date('2026-03-09T10:00:00Z'),
       },
       {
@@ -95,7 +110,41 @@ describe('the dashboard headline numbers', () => {
         amount: 500,
         currency: 'USD',
         kind: 'monthly',
+        entitlementId: plus('ann'),
         createdAt: new Date('2026-03-01T10:00:00Z'),
+      },
+      // a renewal of ann's Plus in the range, and of cat's: not starts
+      {
+        userId: 'ann',
+        provider: 'stripe',
+        providerRef: 'c2',
+        amount: 500,
+        currency: 'USD',
+        kind: 'monthly',
+        entitlementId: plus('ann'),
+        createdAt: new Date('2026-03-05T10:00:00Z'),
+      },
+      {
+        userId: 'cat',
+        provider: 'stripe',
+        providerRef: 'a2',
+        amount: 500,
+        currency: 'USD',
+        kind: 'monthly',
+        entitlementId: plus('cat'),
+        createdAt: new Date('2026-03-09T10:00:00Z'),
+      },
+      // a first payment in the range that was refunded: not a start
+      {
+        userId: 'bob',
+        provider: 'stripe',
+        providerRef: 'e',
+        amount: 500,
+        currency: 'USD',
+        kind: 'monthly',
+        entitlementId: plus('bob'),
+        status: 'refunded',
+        createdAt: new Date('2026-03-06T10:00:00Z'),
       },
       // a grant by hand is not a start
       {
@@ -119,7 +168,8 @@ describe('the dashboard headline numbers', () => {
     // new: cat, dan now; only ann before (bob's first play is older than that range)
     expect(headline(d, 'newPlayers')).toMatchObject({ value: 2, before: 1, change: 100 })
     // returning: ann, of 3 now; bob, of 2 before
-    expect(headline(d, 'returningShare')).toMatchObject({ value: 33, before: 50, change: -34 })
+    // a share's change is in points: 33 against 50
+    expect(headline(d, 'returningShare')).toMatchObject({ value: 33, before: 50, change: -17 })
     expect(headline(d, 'plusStarts')).toMatchObject({ value: 2, before: 1, change: 100 })
   })
 

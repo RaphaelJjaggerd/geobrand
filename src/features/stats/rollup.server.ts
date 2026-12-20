@@ -7,6 +7,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { addDays } from '../../core/dates.ts'
 import { withDefaults } from '../../core/settings.ts'
 import { inRightRegion } from '../../core/scoring.ts'
+import { isPlusBuy } from '../../shared/db/plus-buy.ts'
 import {
   dailyStats,
   entries,
@@ -118,12 +119,7 @@ async function rollUpDay(db: Db, date: string) {
   // A buy is the first payment of its Plus; a renewal is a later payment on the same entitlement.
   const plusBuys = await db.$count(
     payments,
-    and(
-      eq(payments.status, 'paid'),
-      gte(payments.createdAt, from),
-      lt(payments.createdAt, to),
-      sql`not exists (select 1 from payments earlier where earlier.entitlement_id = ${payments.entitlementId} and earlier.id < ${payments.id})`,
-    ),
+    and(gte(payments.createdAt, from), lt(payments.createdAt, to), isPlusBuy),
   )
   const found = { ...played!, newPlayers, signups, plusBuys, revenue }
   await db

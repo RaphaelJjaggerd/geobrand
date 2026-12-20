@@ -4,6 +4,7 @@
 import { and, count, countDistinct, desc, gte, isNotNull, isNull, lt, sql } from 'drizzle-orm'
 
 import { addDays } from '~/core/dates'
+import { isPlusBuy } from '~/shared/db/plus-buy'
 import { contestMembers, contests, guesses, payments, plays } from '~/shared/db/schema'
 
 import type { Db } from './guard.server'
@@ -15,14 +16,16 @@ const PANEL_ROWS = 8
 
 const startOf = (day: string) => new Date(`${day}T00:00:00Z`)
 
+const inRange = (from: Date, to: Date) =>
+  and(isNotNull(plays.userId), gte(plays.startedAt, from), lt(plays.startedAt, to))
+
 /** Plays, players and the rest over [from, to): the numbers that have a change against the range before. */
 async function figures(db: Db, from: Date, to: Date) {
   const [start, end] = [from.toISOString(), to.toISOString()]
-  const inRange = and(gte(plays.startedAt, from), lt(plays.startedAt, to))
   const [played] = await db
     .select({ plays: count(), players: countDistinct(plays.userId) })
     .from(plays)
-    .where(and(isNotNull(plays.userId), inRange))
+    .where(inRange(from, to))
   // a player is new when their first play ever is in the range, returning when it was before it
   const [split] = await db.execute<{ fresh: number; returning: number }>(sql`
     select count(*) filter (where first >= ${start}::timestamptz and first < ${end}::timestamptz)::int as fresh,
@@ -36,6 +39,7 @@ async function figures(db: Db, from: Date, to: Date) {
       where user_id is not null and started_at >= ${start}::timestamptz and started_at < ${end}::timestamptz
     )
   `)
+  // the nightly rollup's rule for a buy (renewals and refunds are not starts); a hand grant is not one either
   const [plus] = await db
     .select({ n: count() })
     .from(payments)
@@ -44,6 +48,7 @@ async function figures(db: Db, from: Date, to: Date) {
         sql`${payments.provider} <> 'admin'`,
         gte(payments.createdAt, from),
         lt(payments.createdAt, to),
+        isPlusBuy,
       ),
     )
   const players = played!.players
@@ -71,7 +76,7 @@ async function perDay(db: Db, days: string[], from: Date, to: Date) {
   const rows = await db
     .select({ day, players: countDistinct(plays.userId), plays: count() })
     .from(plays)
-    .where(and(isNotNull(plays.userId), gte(plays.startedAt, from), lt(plays.startedAt, to)))
+    .where(inRange(from, to))
     .groupBy(day)
   const byDay = new Map(rows.map((row) => [row.day, row]))
   return days.map((date) => ({
@@ -80,9 +85,6 @@ async function perDay(db: Db, days: string[], from: Date, to: Date) {
     plays: byDay.get(date)?.plays ?? 0,
   }))
 }
-
-const inRange = (from: Date, to: Date) =>
-  and(isNotNull(plays.userId), gte(plays.startedAt, from), lt(plays.startedAt, to))
 
 /** A panel's rows: a name, a count and the count as a share of the largest, for the bar. */
 function panel<T extends { count: number }>(rows: T[]) {
@@ -179,7 +181,11 @@ export async function dashboard(db: Db, now: Date, days: Range) {
       name,
       value: current[key],
       before: before[key],
-      change: change(current[key], before[key]),
+      // a share moves in points, the rest in percent
+      change:
+        key === 'returningShare' && current[key] !== null && before[key] !== null
+          ? current[key] - before[key]
+          : change(current[key], before[key]),
     })),
     daily: await perDay(db, range, from, to),
     countries: await countries(db, from, to),
