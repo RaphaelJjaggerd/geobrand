@@ -4134,13 +4134,14 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-17: owner: no Sentry, now or later (9.10 removes it); this card keeps only the uptime checks. The 8.2 note below about Sentry is settled by 9.10.
   2026-12-12: from 8.2: the Privacy text already says Sentry receives error reports; check it is true, and that what Sentry gets matches the text, when this ships.
 
-## 10.4 Open the preview: sign-in email through Resend, Google sign-in, the R2 bucket for partner logos, the first contest (moved from 8.7 by the owner 2026-12-17)
-- Precondition (human): a Resend sending domain and key with `MAIL_FROM` set in production; OQ18 (Clerk or Better Auth) answered and, with Better Auth, a Google OAuth production client; an R2 bucket and keys; the first partner's prize agreed; the contest terms checked with a lawyer in Kenya. `/task` blocks here until a dated sign-off line from the owner appears in Log.
+## 10.4 Open the preview: sign-in email through Resend, partner logos in R2, guests see the landing page (moved from 8.7 by the owner 2026-12-17; split by the owner 2026-12-21: Google sign-in to 11.2, the first contest to 11.0)
+- Precondition (human): a Resend sending domain and key with `MAIL_FROM` set in production, and the R2 keys set on the production app. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.15, §3.13, §2 D7
-- Done when: Runtime: a magic link sent through Resend arrives; a real Google sign-in works in production; a partner logo uploaded in production is served from R2; with the preview on, a guest sees the landing page. Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked.
+- Done when: Runtime: with the production R2 settings, a logo put through the storage interface is served by `/api/logo/<id>` on a local production build and then deleted (no partner logo left in the bucket); after the R2 keys, `https://geobrand.gg/api/health` is 200 and the backup tile reads the bucket; with the preview on, a guest on `https://geobrand.gg` gets the landing page. Owner sign-off (human, after the build; a dated line in Log): a magic link sent through Resend arrived in the owner's inbox.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-21: owner: go ahead. Split: Google sign-in moved to 11.2, the first real contest to 11.0; partner logos use the existing `geobrand-backups` bucket (logo keys sit at the root, backups under `backups/`). On the owner's instruction the four R2 settings from `.env` were added to the production app in Dokploy and it was redeployed. Sign-off for the precondition: Resend set 2026-12-19, R2 keys set 2026-12-21. Found: production has no `LOGO_DEV_TOKEN` and no uploaded logos, so `/api/logo/1` is 404 there; brands show no logo in production until one or the other exists.
   2026-12-19: Resend done: the owner verified geobrand.gg in Resend (the `resend._domainkey.geobrand.gg` record is published); on the owner's instruction `RESEND_API_KEY` (a send-only key) and `MAIL_FROM=GeoBrand <support@geobrand.gg>` are set on the app in Dokploy and the app was redeployed (done, health 200). Not yet checked: a magic link actually arriving. Still to come for this card: the Google OAuth production client, the partner's prize, the lawyer check.
   2026-12-19: owner (brief): the lawyer check also covers the privacy text and consent under Kenya's Data Protection Act.
   2026-12-17: owner: keep Better Auth for now (OQ18); make the Google production client for Better Auth.
@@ -4177,6 +4178,14 @@ sign-off line from the owner is in that card's Log, e.g.
 
 # Phase 11: Launch
 
+## 11.0 First real contest: a partner's prize agreed and the terms checked with a lawyer in Kenya, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
+- Precondition (human): the first partner's prize agreed; the contest terms checked with a lawyer in Kenya (also the privacy text and consent under Kenya's Data Protection Act). `/task` blocks here until a dated sign-off line from the owner appears in Log.
+- Read: PRD §3.15
+- Done when: Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked in production.
+- Status: todo
+- Retries: 0
+- Log:
+
 ## 11.1 Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (AdSense or Ad Manager "Privacy & messaging", IAB TCF) loads before any ad request there, the live ad provider passes the answer on, and the privacy text names it (from 8.1)
 - Precondition (human): the Google ad account approved (OQ5) and its GDPR message published in Privacy & messaging. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.5, §3.15, §2 D17
@@ -4192,6 +4201,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-21: moved here from 10.4 by the owner: a Google OAuth production client for Better Auth, and a real Google sign-in on `https://geobrand.gg`.
   2026-12-21: added by the owner from 10.2: test one restore of a Dokploy backup from R2 into a scratch database and sign it off.
   2026-12-19: owner: ruling (2) below is answered (a), built in 10.0c; the Round 1 date is now set by going live (10.0d); the consent item from 8.1 is its own card, 11.1. Ruling (1) is still open.
   2026-12-18: owner rulings needed, from the 9.G and 8.G reviews: (1) PRD §3.12 still lists the Play screen's Globe/Flat switch and zoom buttons, gone since 9a9a88f: amend §3.12 or put them back. (2) The ban reason stays out of the audit log, which departs from PRD §3.9 ("every change writes `auditLog` with before and after"), while 9.7's disqualify reason is kept there: amend §3.9 or make the two agree. (3) PRD §3.12 says "lime on rooms"; the owner ruled yellow everywhere on 2026-12-19 (9B.4), so amend §3.12 to say the rooms pages are yellow, or a later card reading §3.12 will turn them lime again.
