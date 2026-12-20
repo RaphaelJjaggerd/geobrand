@@ -3,9 +3,9 @@ import { utimes } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { diskStorage, r2Settings, storage } from './storage'
+import { diskStorage, r2Settings, r2Storage, storage } from './storage'
 
 const store = diskStorage(mkdtempSync(path.join(tmpdir(), 'geobrand-storage-')))
 
@@ -49,6 +49,45 @@ describe('disk storage', () => {
   it('refuses a key that leaves the folder', async () => {
     for (const key of ['../x.png', 'a/b.png', '..\\x.png', '/etc/passwd', '..'])
       await expect(store.get(key)).rejects.toThrow('Bad storage key')
+  })
+})
+
+describe('R2 listing query', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sends a prefix with a slash encoded, and the unescaped continuation token of a truncated page', async () => {
+    const urls: string[] = []
+    const page = (rest: string) =>
+      new Response(`<ListBucketResult>${rest}</ListBucketResult>`, { status: 200 })
+    const pages = [
+      page(
+        '<IsTruncated>true</IsTruncated><NextContinuationToken>a&amp;b&lt;c</NextContinuationToken>' +
+          '<Contents><Key>backups/pg/1.gz</Key><LastModified>2026-01-01T00:00:00.000Z</LastModified></Contents>',
+      ),
+      page(
+        '<IsTruncated>false</IsTruncated>' +
+          '<Contents><Key>backups/pg/2.gz</Key><LastModified>2026-01-02T00:00:00.000Z</LastModified></Contents>',
+      ),
+    ]
+    vi.stubGlobal('fetch', (url: string) => {
+      urls.push(url)
+      return Promise.resolve(pages.shift()!)
+    })
+    const bucket = r2Storage({
+      endpoint: 'http://r2.test',
+      bucket: 'b',
+      accessKeyId: 'k',
+      secretAccessKey: 's',
+    })
+
+    expect(await bucket.newest('backups/')).toEqual({
+      key: 'backups/pg/2.gz',
+      modifiedAt: new Date('2026-01-02T00:00:00.000Z'),
+    })
+    expect(urls).toEqual([
+      'http://r2.test/b?list-type=2&prefix=backups%2F',
+      'http://r2.test/b?continuation-token=a%26b%3Cc&list-type=2&prefix=backups%2F',
+    ])
   })
 })
 

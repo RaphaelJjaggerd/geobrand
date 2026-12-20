@@ -2,6 +2,7 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
 
 import { DailyCharts } from './DailyCharts'
+import { when } from './when'
 
 const route = getRouteApi('/admin/_panel/')
 const number = new Intl.NumberFormat('en-US')
@@ -66,7 +67,7 @@ export function Overview() {
             o.lastBackup.unreadable
               ? 'Cannot read the bucket'
               : o.lastBackup.at
-                ? new Date(o.lastBackup.at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+                ? when(o.lastBackup.at)
                 : 'No backup yet',
           ],
         ]}

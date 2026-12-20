@@ -1,4 +1,5 @@
 import { mkdtempSync } from 'node:fs'
+import { utimes } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -135,17 +136,19 @@ describe('the overview, last backup', () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it('is the time of the newest object under the backup prefix', async () => {
-    const store = folder()
-    await store.put('backups-2026-03-09.gz', file)
-    await store.put('backups-2026-03-10.gz', file)
-    await store.put('logo.png', file)
+    const dir = mkdtempSync(path.join(tmpdir(), 'geobrand-backups-'))
+    const store = diskStorage(dir)
+    const stamp = (name: string, day: string) =>
+      store.put(name, file).then(() => utimes(path.join(dir, name), new Date(day), new Date(day)))
+    // the oldest is written last, and the newest file of all is not a backup
+    await stamp('backups-2026-03-10.gz', '2026-03-10T02:00:00Z')
+    await stamp('backups-2026-03-09.gz', '2026-03-09T02:00:00Z')
+    await stamp('logo.png', '2026-03-11T02:00:00Z')
     vi.stubEnv('BACKUP_PREFIX', 'backups-')
 
     const { lastBackup } = await adminActions.overview(db, owner, store)
 
-    expect(lastBackup.unreadable).toBe(false)
-    expect(lastBackup.at).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/)
-    expect(Date.now() - new Date(lastBackup.at!).getTime()).toBeLessThan(60_000)
+    expect(lastBackup).toEqual({ at: '2026-03-10T02:00:00.000Z', unreadable: false })
   })
 
   it('says there is none when the bucket holds no backup', async () => {

@@ -25,8 +25,13 @@ test('the Overview shows when the newest backup landed in the bucket', async ({
   try {
     await bucket.put(key, { bytes: Uint8Array.from([1, 2, 3]), contentType: 'application/gzip' })
     await page.goto('/admin')
-    const today = new Date().toISOString().slice(0, 10)
-    await expect(health).toHaveText(new RegExp(`^${today} \\d\\d:\\d\\d UTC$`))
+    const today = new Date().toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
+    await expect(health).toHaveText(new RegExp(`^${today}, \\d\\d:\\d\\d UTC$`))
   } finally {
     await bucket.remove(key)
   }

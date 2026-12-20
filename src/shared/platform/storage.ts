@@ -194,7 +194,7 @@ export const r2Storage = (
       do {
         // ListObjectsV2, 1,000 keys a page; parameters in name order, as Signature V4 asks
         const query: string = [
-          ...(token ? [`continuation-token=${encode(token)}`] : []),
+          ...(token ? [`continuation-token=${encode(unescapeXml(token))}`] : []),
           'list-type=2',
           `prefix=${encode(prefix)}`,
         ].join('&')

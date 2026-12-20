@@ -1,18 +1,9 @@
 // The Audit log screen (PRD §3.9): who changed what, when, before and after.
 import { getRouteApi } from '@tanstack/react-router'
 
-const route = getRouteApi('/admin/_panel/audit')
+import { when } from './when'
 
-// "9 Dec 2026, 13:24 UTC": one zone for every reader of the log
-const when = (iso: string) =>
-  `${new Date(iso).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  })} UTC`
+const route = getRouteApi('/admin/_panel/audit')
 
 export function AuditLog() {
   const rows = route.useLoaderData()
