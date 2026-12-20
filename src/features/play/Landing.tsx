@@ -62,9 +62,9 @@ export function Landing({
             <Globe
               className={`size-[min(92cqw,100cqh,380px)] ${drawn ? 'animate-grow' : 'invisible'}`}
               options={homeGlobe}
-              onReady={(view) => {
-                view.spin(true)
-                setView(view)
+              onReady={(ready) => {
+                ready.spin(true)
+                setView(ready)
                 // two frames: the first draw is made when the box is measured, after this one
                 requestAnimationFrame(() =>
                   requestAnimationFrame(() => {

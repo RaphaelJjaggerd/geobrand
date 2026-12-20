@@ -3695,7 +3695,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.5b Landing page: the home stickers pop up on the preview globe, as on Today (owner, 2026-12-20)
 - Read: PRD §3.15, §3.5
 - Done when: Runtime (end-to-end, signed out, on the landing page): stickers appear on the globe with the same name tags as Today's home globe, and none appear under reduced motion; the same sticker layer and server function as Today are reused, not copied. Stickers stay name tags (no logos, owner 2026-12-20).
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-20: built: `Landing.tsx` keeps the globe's `MapView` in state and mounts `HomeStickers` inside the `Globe`, as `Today.tsx` does. The layer (`HomeStickers`, `runStickers`) and the `homeStickers` server function are the ones Today uses, imported, not copied; the layer already skips stickers under reduced motion. Stickers stay name tags (no logos). New e2e case in `e2e/preview.spec.ts`, "the landing globe pops name tags, and none under reduced motion": signed out, a sticker is attached with text ending in "?", the sticker layer holds no `img`, and under reduced motion none appear after a reload. It passes on phone and web.
@@ -3710,6 +3710,12 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `Landing.tsx:65`: the `onReady` parameter is named `view`, which shadows the new `view` state on line 50. `Today.tsx` calls the same parameter `ready` (line 112). Use the same name.
   Recurrence: the fixed 2 s absence wait is copied from `e2e/today.spec.ts:130` ("with reduced motion there are no stickers"), which has the same weakness. After 8.3a, this is the second absence check that passes before the thing it waits for could have appeared. The builder's wish (a shared way to make a sticker appear at once in a test, or a signal that the set has loaded) is the fix the 9B.G gate should take up, as a helper both specs use.
   Out of scope, for the owner or 9B.G (this diff does not touch it): `e2e/today.spec.ts:164`, "on a 360 px phone the round heading and the date stay inside the card", failed on phone and web in the reviewer's run on 2026-12-20. The date "Sun 20 Dec" ends at 324.1 px against a limit of 321. The test depends on the date, and a player on a 360 px phone would see the date run into the card's padding today. `verify.sh` does not run e2e, so nothing else catches it.
+  2026-12-20 (retry 1, after the return above, appended after the latest Review: block):
+  - [must] reduced-motion half: the fixed 2 s wait is now `Math.max(6000, tookMs * 2)`, where `tookMs` is how long the first sticker took to attach in the motion half of the same test. Seen failing on both projects: with the reduced-motion guard in `HomeStickers.tsx` replaced by `false`, phone and web both failed at `preview.spec.ts:102` (`toHaveCount(0)`, received 2 on phone, 3 on web). File restored with `git checkout`; unbroken, the case passes on phone and web.
+  - [minor] `Landing.tsx` `onReady` parameter renamed `ready`, as in `Today.tsx`.
+  - Not done: the `img` count break (`sticker-layer.ts` `draw()` adding an `<img>`), a minor, left; the copied 2 s wait in `e2e/today.spec.ts:130` (not this card's file), left for 9B.G.
+  - Stubs: none. Wishes: a shared helper that makes a sticker appear at once, or a signal that the set has loaded, for both specs.
+  - Ran: `smoke.sh e2e/screens.spec.ts`: 42 passed. Screenshots opened: Logs/screens/phone-landing.png and Logs/screens/web-landing.png (each shows one name tag on the globe, the card unchanged; the change to `Landing.tsx` was a parameter rename).
 
 ## 9B.6 Analytics tells practice from real rounds: every figure can be read for daily, archive, practice and places plays, daily by default (owner, 2026-12-19)
 - Read: PRD §3.9

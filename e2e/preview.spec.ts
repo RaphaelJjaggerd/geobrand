@@ -84,10 +84,12 @@ test('the landing globe pops name tags, and none under reduced motion', async ({
 }) => {
   await setPreview(request, true)
   try {
+    const opened = Date.now()
     await open(page)
     await expect(page.getByTestId('landing-card')).toBeVisible()
     const stickers = page.getByTestId('sticker')
     await expect(stickers.first()).toBeAttached({ timeout: 15_000 })
+    const tookMs = Date.now() - opened
     // name tags as on Today: text ending in "?", never a logo
     await expect(stickers.first()).toHaveText(/\?$/)
     await expect(page.getByTestId('stickers').locator('img')).toHaveCount(0)
@@ -95,7 +97,8 @@ test('the landing globe pops name tags, and none under reduced motion', async ({
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await open(page)
     await expect(page.getByTestId('landing-card')).toBeVisible()
-    await page.waitForTimeout(2000) // nothing to wait for: the point is that nothing appears
+    // wait well past the time a sticker took to appear above, so the check reaches the state where one would
+    await page.waitForTimeout(Math.max(6000, tookMs * 2))
     await expect(stickers).toHaveCount(0)
   } finally {
     await setPreview(request, false)
