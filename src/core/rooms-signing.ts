@@ -14,6 +14,7 @@ export const tokenPayload = z.object({
   role: z.enum(['host', 'player']),
 })
 export type TokenPayload = z.infer<typeof tokenPayload>
+
 const mac = (secret: string, text: string) => createHmac('sha256', secret).update(text).digest()
 
 export function signToken(payload: TokenPayload, secret: string) {

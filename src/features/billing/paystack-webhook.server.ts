@@ -21,9 +21,7 @@ import { endNow } from './webhook.server'
 
 type Db = PostgresJsDatabase<Record<string, unknown>>
 
-const sameHex = (given: string, expected: Buffer) => {
-  return sameSecret(Buffer.from(given, 'hex'), expected)
-}
+const sameHex = (given: string, expected: Buffer) => sameSecret(Buffer.from(given, 'hex'), expected)
 
 /**
  * Paystack's legacy `x-paystack-signature`: the HMAC-SHA512 of the body under the account's
