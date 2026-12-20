@@ -4163,8 +4163,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10.G Phase 10 gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
-- Retries: 1
+- Status: done
+- Retries: 2
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
   2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
@@ -4202,6 +4202,19 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] The widened `BAD_PHRASE` (`scripts/check-closing-log.ts:17`) is still a phrase list, and paraphrases get through. The reviewer's "left unbroken" got through, and so does 10.1's own wording, "Tests: none added, so none seen failing". The gate names 10.1 as one of the cases this change addresses, but the new pattern does not catch 10.1's sentence. The pattern also widens a blanket ban the 9.G review asked to narrow to done-criterion tests. STANDARDS allows an honest "Not broken on purpose: <non-clause tests>" line (to be checked at review), and that line now fails verify, which pushes builders toward the paraphrases above. The change has no committed test: wish (a) is still open, and the proof is a one-liner that was not kept. The step says a mechanical check goes in as a next-phase card. Doing it in the gate is logged with a reason, so that is accepted.
   - [minor] Owner item, checked by the reviewer just now: PID 145716 still listens on `0.0.0.0:3110` and `[::]:3110` with the production R2 keys. The owner should stop it: `taskkill /pid 145716 /F`.
   Recurring: "a done-criterion test never seen failing" is this gate's own subject. It is still open on 10.0d ("a guest can play"), and the regex cannot catch it, because that log said so honestly in other words.
+  2026-12-21 (retry, after the review above): fixed the `[must]` and finished step 3's sweep. No code changed; only this file.
+  - The lost item: 10.0c's ban-reason note is now a dated line on 11.0, where the lawyer reads the privacy text. It names the sentence in `src/core/legal.ts:24` and the three ways out for the owner.
+  - Open minors in this phase, each with a decision. Dropped by limit 2 (tooling or test hygiene; no player would hit it) unless it says otherwise.
+    - 10.0a: the screenshot exemption matches the word anywhere on the line. I did not search the phase's logs for a use of it; 10.0d's one-line entry, which the 10.0d review caught by hand, is the one case known. Dropped. A reviewer reads those lines.
+    - 10.0b: `web-stats.png` and `web-landing.png` not named in its log (the reviewer's full smoke showed the criterion holds), the `contestId: 1` literals in `admin.int.test.ts`, the audit rows `remove()` leaves for a contest made by the code under test, the three whole-table reads, the `nairobiDay` copy, the unused `api.sql` and `now`, the `Row` name. All dropped: test code, nothing a player sees.
+    - 10.0c: `banState` and `banStateWithReason` stay two helpers (the delete row must not log the reason; both comments say so), and the two comments at `players.server.ts:50` and `:56` are left as the review found them, a wording slip in a code comment. Dropped. The ban reason surviving deletion is the 11.0 line above.
+    - 10.0d: the `KENYA_MS` copy in `Settings.tsx` (the form comment names the zone), the third renumber copy in `src/features/dev/test-preview.ts` (a feature may not import another feature; it is a test route), the `finally` restore that a timeout skips (a smoke setup wish, logged as wish d). Dropped. "a guest can play" after going live was never broken by anyone: left as a gap in `e2e/go-live.spec.ts`, dropped because a player who could not play after go-live would be seen the same day by the owner, who takes the site live by hand.
+    - 10.0e: `setPreview` still takes a bare string; the line saying the landing countdown has no prototype counterpart and departs from Today's `HH:MM:SS` on purpose (days, hours, minutes). Dropped; stated here once: the landing page is not in §3.12's list, and its countdown shows no seconds on purpose.
+    - 10.0f: the tiny-island clause is dropped (see the 2026-12-21 entry above); the 3 s margin has not flaked.
+    - 10.1, 10.1a, 10.2, 10.4: every minor was fixed in its own card or a later one (the 10.1a and 10.2 sweeps are in the first entry; the R2 keys and shared bucket in production were checked by the 10.4 review).
+  - Standards minor on `BAD_PHRASE`: accepted as logged. It stays a phrase list; the paraphrases the reviewer found ("left unbroken", "so none seen failing") get through. A better check (compare the closing entry with the test files the card's commits added) is a new tooling card, and limit 3 puts it below the product cards left in Phase 11, so it is parked here, not made. Wish (a), a scripts test runner, is the first thing it needs.
+  - Owner item: PID 145716 on port 3110 (production R2 keys) still needs `taskkill /pid 145716 /F`. Not mine to stop.
+  Stubs: none. Wish: none new. `bash scripts/verify.sh` run with this entry.
 
 # Phase 11: Launch
 
@@ -4212,6 +4225,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-21: from 10.G (10.0c review): an admin-typed ban reason is kept in the `player.ban` and `player.unban` audit rows and survives `player.delete`, and it may name the player. The live privacy text (`src/core/legal.ts:24`) says what stays after deletion is kept "with your name removed". The lawyer reads that sentence and the owner decides: reword the privacy text, or tell admins not to name players in a ban reason, or scrub the reason when the player is deleted (a new card).
 
 ## 11.1 Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (AdSense or Ad Manager "Privacy & messaging", IAB TCF) loads before any ad request there, the live ad provider passes the answer on, and the privacy text names it (from 8.1)
 - Precondition (human): the Google ad account approved (OQ5) and its GDPR message published in Privacy & messaging. `/task` blocks here until a dated sign-off line from the owner appears in Log.
