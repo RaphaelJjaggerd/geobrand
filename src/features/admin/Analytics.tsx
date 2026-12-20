@@ -3,10 +3,11 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 
 import type { Device } from '~/core/device'
+import { PLAY_MODES, type PlayMode } from '~/core/play-mode'
 import { roundTag, shownNumber } from '~/core/preview'
 
 import type { analyticsActions } from './analytics.server'
-import { PLAY_MODES, RANGES, type PlayMode } from './inputs'
+import { RANGES } from './inputs'
 
 type Dashboard = Awaited<ReturnType<typeof analyticsActions.analytics>>['dashboard']
 

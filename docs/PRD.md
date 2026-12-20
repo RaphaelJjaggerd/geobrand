@@ -819,6 +819,14 @@ Still open (answered by the card that researches them):
 ➡️ Owner's answer is the precondition for 7.2a; log it in 7.2a's card with a date. Offer: `/decide` can record it as an ADR.
 ✅ **Owner's answer (2026-12-12):** separate rooms service in Compose, as recommended.
 
+❓ **OQ19 - Play screen: Globe/Flat switch, zoom and reset buttons** (raised at 9B.G, 2026-12-20): §3.12 lists "Globe/Flat switch, zoom and reset buttons" on Play, but commit 9a9a88f (2026-12-15, "Game is always the globe") removed them; the play map is the globe only and zooms by pinch and wheel.
+**Recommendation.** Accept the removal and edit the §3.12 line to say so, since the game is always the globe and the switch has nothing to switch. If the owner wants buttons for players without a wheel or pinch, add a zoom and reset pair as a new card.
+➡️ Owner decides; the §3.12 line stays as it is until then.
+
+❓ **OQ20 - What "the start screen" means for the web card layout** (raised at 9B.G, 2026-12-20): 9B.3 centred the top and bottom cards on the web viewport and read "the start screen" as the play screen before a pin. Today and the landing page, which 9B.2 also calls the start screen, still show their card beside the globe on the web.
+**Recommendation.** Keep that reading: the play screen is centred, and Today and the landing page keep the card beside the globe, as in the prototype (§3.12, D2). Centre them too only if the owner asks.
+➡️ Owner decides; no card until then.
+
 ### 9.3 Answered (2026-12-07)
 
 | # | Question | Answer | Applied in |

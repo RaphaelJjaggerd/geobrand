@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process'
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' })
 
-const BAD_PHRASE = /not seen failing|did not (?:re-?)?break|not broken separately/i
+const BAD_PHRASE = /not seen failing|did not (?:re-?)?break|did not re-?run|not broken separately/i
 const SHOT = { phone: /\bphone-[\w.-]+\.png/, web: /\bweb-[\w.-]+\.png/ }
 const SCREEN_FILE = /^src\/(features|routes)\/.+\.tsx$/
 

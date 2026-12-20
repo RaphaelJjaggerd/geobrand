@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
+import type { PlayMode } from '~/core/play-mode'
 import { createDb } from '~/shared/db/client'
 import {
   categories,
@@ -76,7 +77,7 @@ beforeEach(async () => {
 
   const play = (
     userId: string,
-    mode: 'daily' | 'archive' | 'practice' | 'places',
+    mode: PlayMode,
     started: string,
     total: number,
     finished = true,

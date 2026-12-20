@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { PLAY_MODES, type PlayMode as Mode } from '~/core/play-mode'
 import { createDb } from '~/shared/db/client'
 import { categories, entries, guesses, plays, rounds, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { adminActions, type AdminCaller } from './admin.server'
-import type { PlayMode as Mode } from './inputs'
 
 const db = createDb(databaseUrl())
 afterAll(() => db.$client.end())
@@ -140,7 +140,7 @@ describe('the mode', () => {
         { number: 1, date: '2026-03-01', entryIds: [1, 2, 3, 4, 5], source: 'auto' as const },
       ])
       .returning({ id: rounds.id })
-    const modes: Mode[] = ['daily', 'archive', 'practice', 'places']
+    const modes = PLAY_MODES
     const countries = { daily: 'KE', archive: 'GH', practice: 'JP', places: 'PE' }
     for (const [i, mode] of modes.entries()) {
       const [play] = await addPlays({

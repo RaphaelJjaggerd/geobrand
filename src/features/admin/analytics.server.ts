@@ -3,12 +3,13 @@
 import { and, asc, count, desc, eq, isNotNull, sql } from 'drizzle-orm'
 
 import { addDays } from '~/core/dates'
+import type { PlayMode } from '~/core/play-mode'
 import { inRightRegion } from '~/core/scoring'
 import { entries, guesses, plays, rounds } from '~/shared/db/schema'
 
 import { requireAdmin, type AdminCaller, type Db } from './guard.server'
 import { dashboard } from './dashboard.server'
-import { DEFAULT_MODE, DEFAULT_RANGE, type PlayMode, type Range } from './inputs'
+import { DEFAULT_MODE, DEFAULT_RANGE, type Range } from './inputs'
 
 const LISTED = 10
 /** Guests idle this long are deleted (§3.6), so older first plays would flatter the return. */

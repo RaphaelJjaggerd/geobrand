@@ -3778,7 +3778,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 9B.G Phase 9B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -3855,6 +3855,14 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards: no findings beyond the STANDARDS example in the first `[must]`.
   Hint: Both attempts closed swept findings by writing a reason to leave them without checking that reason in the code, and each return then showed a reason was untrue; only the two `[must]`s and three minors of the second return are left, so do those and reopen nothing the returns accepted. For the mode list take the path `DEVICES` already takes: `src/features/play/schema.ts:18` imports it from `src/core/device.ts`, so the list can live in `src/core/` and be imported by the schema (`:110`), `inputs.ts` and both tests (`rollup.int.test.ts:79` too), and the STANDARDS example that calls it a list that cannot be imported goes. A question for the owner is not answered or parked in a gate log: write 9B.3's "start screen" reading and the Globe/Flat, zoom and reset buttons that PRD §3.12 (`PRD.md:405`) still lists as two open questions in PRD §9.2 with your recommended answer (the return says §9.3, but that is the Answered list), and log in the gate that they sit there.
   Advised: 2026-12-20: hint. The card is sound and the PRD is not in its way; both attempts took the same path (an unchecked reason for leaving a swept finding, owner questions kept in the gate log), and what remains is small and named by the second return, which I checked and agree with.
+  2026-12-20 (gate retry 2, after the second return and the hint; appended after the latest Advised: line):
+  - [must] `PLAY_MODES` and `PlayMode` moved to `src/core/play-mode.ts`, as `DEVICES` is in `core/device.ts`. Imported by `play/schema.ts` (the `mode` column's `enum:`, so the schema's retyped list is gone), `admin/inputs.ts` (the filter's `z.enum`), `Analytics.tsx`, `analytics.server.ts`, `analytics.int.test.ts` (its `modes` list is now `PLAY_MODES`) and `rollup.int.test.ts` (its `mode: PlayMode` replaces the retyped union). The "written out again here" comment in `inputs.ts` is gone. The first return's reason was untrue and so was my retry-1 reason, since the schema already imports from core. Check: `bash scripts/verify.sh` passed as a whole (typecheck would fail on any importer I missed; a grep for `PLAY_MODES|PlayMode` shows each use). No new test; nothing behaves differently, so there is no failing run to show.
+  - [must] 9B.3's "start screen" reading and the PRD §3.12 line for the Globe/Flat switch, zoom and reset buttons: both written into PRD §9.2 as OQ19 and OQ20, each with a recommended answer (accept the removal and edit §3.12; keep the play-screen-only reading). They sit there for the owner; `PRD.md:405` is unchanged until the owner answers. The return said §9.3; the hint corrected that, §9.3 is the Answered list.
+  - [minor] STANDARDS type-copy line no longer names `inputs.ts` as a list that cannot be imported; it now says the list lives in `src/core/` and to check the import cannot run the other way before retyping.
+  - [minor] `BAD_PHRASE` in `scripts/check-closing-log.ts` also matches `did not re-?run`. Shown with a throwaway call of `checkClosingLog`: a line saying a run was skipped gave one error, a line saying the run failed on the old code gave none.
+  - [minor] 10.0g's WebKit-removed criterion left dropped: the `playwright install webkit` line is Playwright's own command and costs about 0.6 s per `smoke.sh` run when WebKit is present (measured in retry 1). Not changed.
+  - Screenshots opened after `bash scripts/smoke.sh e2e/screens.spec.ts` (42 passed), for the import-only change to `Analytics.tsx`: Logs/screens/phone-admin-analytics.png (tiles, range buttons and chart draw) and Logs/screens/web-admin-analytics.png (tiles, chart, Countries and Devices panels draw; mode filter unchanged).
+  - Left alone, per the hint: everything the second return accepted. Stubs: none. Wishes: none new. `Retries` left as the reviewer set it.
 
 # Phase 10: Edge and preview opening
 

@@ -16,6 +16,7 @@ import {
 import { sql } from 'drizzle-orm'
 
 import { DEVICES } from '../../core/device.ts'
+import { PLAY_MODES } from '../../core/play-mode.ts'
 import type { StoredSettings } from '../../core/settings.ts'
 
 // The account feature's table, through the schema index. The index re-exports
@@ -107,7 +108,7 @@ export const plays = pgTable(
     id: id(),
     userId: userId(),
     roundId: integer('round_id').references(() => rounds.id),
-    mode: text('mode', { enum: ['daily', 'archive', 'practice', 'places'] }).notNull(),
+    mode: text('mode', { enum: PLAY_MODES }).notNull(),
     startedAt: at('started_at').notNull(),
     finishedAt: at('finished_at'),
     total: integer('total').notNull().default(0),
