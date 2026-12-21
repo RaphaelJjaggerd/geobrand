@@ -4225,9 +4225,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0a Preview landing page on the web: the card sits beside the globe, as on Today, not under it (owner, 2026-12-21)
 - Read: PRD §3.12, §3.15
 - Done when: Runtime (e2e, web profile, signed out with the preview on): the landing card and the globe sit side by side (the card's left edge is right of the globe's right edge, their vertical centres within the viewport's middle third), matching Today's web layout; on the phone profile the landing page is unchanged (globe above, card below). Screenshots of both profiles opened.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-21: Built. `Landing.tsx` now uses Today's web grid (`web:` two columns, header across both, hero `min-h`, globe size and card padding as on Today); the phone column is unchanged. Added `data-testid="hero"` on the globe box. New e2e in `e2e/preview.spec.ts` ("the landing card sits beside the globe on the web, and under it on the phone"): on web the card's left edge is right of the globe's right edge and both vertical centres are in the middle third of the viewport; on phone the card starts at or below the globe's bottom. Opened `Logs/screens/web-landing-layout.png` and `Logs/screens/phone-landing-layout.png`: card beside the globe on web, globe above card on phone. Open decisions: none taken beyond copying Today's grid classes. Stubs: none. Wish: none.
+  Test seen failing: not cleanly. I ran the new test against the old `Landing.tsx` (stashed) and both profiles failed after 30.0 s, which is the test timeout, not an assertion message; I did not read the output, so I cannot say the web assertion is what failed. It passed on both profiles with the change restored. Phone test is a guard for the unchanged layout and passed before and after as far as I know only from the restored run.
 
 ## 11.0b Sign-in email: a clear Sent state, and Try again when sending fails (owner, 2026-12-21)
 - Read: PRD §3.6

@@ -78,6 +78,35 @@ test('a guest gets the landing page, and plays after signing up', async ({
   }
 })
 
+test('the landing card sits beside the globe on the web, and under it on the phone', async ({
+  page,
+  request,
+}, testInfo) => {
+  await setPreview(request, true)
+  try {
+    await open(page)
+    const card = page.getByTestId('landing-card')
+    await expect(card).toBeVisible()
+    const globe = await page.getByTestId('hero').locator('.globe').boundingBox()
+    const box = await card.boundingBox()
+    const view = page.viewportSize()!
+    expect(globe && box).toBeTruthy()
+    if (testInfo.project.name === 'web') {
+      expect(box!.x).toBeGreaterThan(globe!.x + globe!.width)
+      for (const b of [globe!, box!]) {
+        const centre = b.y + b.height / 2
+        expect(centre).toBeGreaterThan(view.height / 3)
+        expect(centre).toBeLessThan((view.height * 2) / 3)
+      }
+    } else {
+      expect(box!.y).toBeGreaterThanOrEqual(globe!.y + globe!.height - 1)
+    }
+    await page.screenshot({ path: `Logs/screens/${testInfo.project.name}-landing-layout.png` })
+  } finally {
+    await setPreview(request, false)
+  }
+})
+
 test('the landing globe pops name tags, and none under reduced motion', async ({
   page,
   request,
