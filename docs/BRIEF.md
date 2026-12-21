@@ -100,3 +100,4 @@ friends, rewarded-ad hints and a super-admin.
 - Result screen shows a short fact per entry, filled from Wikipedia and editable in Admin.
 
 ## Open
+- Preview becomes a waitlist (owner idea, 2026-12-22): joining the preview gives one game, then the player waits for the full release on 1 January 2027; a client will share it with friends and family over the holidays. Open: what the one game is, sign-up before or after it, challenges during the preview, the launch email, tracking the client's link.
