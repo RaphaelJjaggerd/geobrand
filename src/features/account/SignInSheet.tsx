@@ -42,6 +42,8 @@ const linkText = (to: Form, from: Form) =>
 type Outcome = { sent: string } | { failed: string; again?: true } | null
 
 const failed = { failed: 'That did not go through.', again: true } as const
+// a provider that failed: Try again would mail the email form, so it offers none
+const providerFailed = { failed: 'That did not go through.' }
 // said when a mailed link or a provider sends the player back with ?error=
 const cameBackFailed = {
   failed: 'That sign-in did not work. The link may have expired or been used already: try again.',
@@ -91,13 +93,13 @@ export function SignInSheet({ reason, onClose }: Props) {
       // without it, a player who cancels lands on Better Auth's own error page
       errorCallbackURL: callbackURL(),
     })
-    if (error) setOutcome(failed)
+    if (error) setOutcome(providerFailed)
   }
 
   async function send(): Promise<Outcome> {
     if (form === 'link') {
       const { error } = await authClient.signIn.magicLink({ email, callbackURL: callbackURL() })
-      return error ? failed : { sent: 'Check your email for the link.' }
+      return error ? failed : { sent: `Check your email for the link. We sent it to ${email}.` }
     }
     if (form === 'signUp') {
       const { error } = await authClient.signUp.email({
@@ -107,16 +109,16 @@ export function SignInSheet({ reason, onClose }: Props) {
         password,
         callbackURL: callbackURL(),
       })
-      return error ? failed : { sent: 'Check your email to confirm your address.' }
+      return error
+        ? failed
+        : { sent: `Check your email to confirm your address. We sent it to ${email}.` }
     }
     if (form === 'forgot') {
       const { error } = await authClient.requestPasswordReset({
         email,
         redirectTo: '/reset-password',
       })
-      return error
-        ? failed
-        : { sent: 'If that address has an account, a reset link is on its way.' }
+      return error ? failed : { sent: `If ${email} has an account, a reset link is on its way.` }
     }
     // success loads the page again, signed in
     const { error } = await authClient.signIn.email({
@@ -187,14 +189,12 @@ export function SignInSheet({ reason, onClose }: Props) {
           <NewPasswordField label="Password" value={password} onChange={setPassword} />
         )}
         <Button look="primary" type="submit" disabled={sending}>
-          {sending ? 'Sending…' : forms[form].submit}
+          {sending ? (form === 'password' ? 'Signing in…' : 'Sending…') : forms[form].submit}
         </Button>
       </form>
       {outcome && 'sent' in outcome && (
         <div className="grid gap-2 text-center">
-          <p role="status">
-            {outcome.sent} We sent it to {email}.
-          </p>
+          <p role="status">{outcome.sent}</p>
           <Button type="button" disabled={sending} onClick={() => void submit()}>
             Send again
           </Button>

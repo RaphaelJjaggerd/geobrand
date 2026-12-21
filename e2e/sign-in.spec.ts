@@ -286,10 +286,29 @@ for (const send of sends)
       const sent = sheet(page).getByRole('status')
       await expect(sent).toContainText(email)
       await expect(alert).toHaveCount(0)
-      await expect(sheet(page).getByRole('button', { name: 'Send again' })).toBeEnabled()
+      const again = sheet(page).getByRole('button', { name: 'Send again' })
+      await expect(again).toBeEnabled()
       await expect(button).toBeEnabled()
       await page.screenshot({ path: 'Logs/screens/' + testInfo.project.name + '-sign-in-sent.png' })
+      // pressed: it asks the server once more
+      const asked = page.waitForRequest(send.endpoint)
+      await again.click()
+      await asked
     })
+
+test('a provider that fails says so, and offers no Try again that would mail the email form', async ({
+  page,
+}) => {
+  await open(page, liveURL)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await sheet(page).getByLabel('Email').fill('typed@example.com')
+  await page.route('**/api/auth/sign-in/social', (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+  )
+  await sheet(page).getByRole('button', { name: 'Continue with Google' }).click()
+  await expect(sheet(page).getByRole('alert')).toHaveText('That did not go through.')
+  await expect(sheet(page).getByRole('button', { name: 'Try again' })).toHaveCount(0)
+})
 
 test('cancelling at Google comes back to the app, which says so', async ({ page }) => {
   await page.route('https://accounts.google.com/**', (route) =>
@@ -369,7 +388,7 @@ test('email and password: sign up, verify, sign out, reset the password, sign in
     await sheet(page).getByLabel('Email').fill(email)
     await sheet(page).getByRole('button', { name: 'Send me a reset link' }).click()
     await expect(sheet(page).getByRole('status')).toContainText(
-      'If that address has an account, a reset link is on its way.',
+      `If ${email} has an account, a reset link is on its way.`,
     )
 
     await page.goto(await mailedLink(request, email))
