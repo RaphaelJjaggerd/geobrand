@@ -4225,10 +4225,11 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10B.1 AdSense site verification: the publisher meta tag and ads.txt, with no ad script loaded (owner, 2026-12-21)
 - Read: PRD §3.5, §3.15, §2 D17
 - Done when: Runtime (e2e, signed out): every page's `<head>` has `<meta name="google-adsense-account" content="ca-pub-2122729043211307">`; `GET /ads.txt` answers 200 `text/plain` with exactly `google.com, pub-2122729043211307, DIRECT, f08c47fec0942fa0`; no page requests `pagead2.googlesyndication.com` (ads stay off until launch and consent, 11.1). Both work for a signed-out visitor during the preview.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-21: owner: AdSense gave the code snippet `adsbygoogle.js?client=ca-pub-2122729043211307` to verify the site. Use AdSense's meta-tag method (and ads.txt) instead: loading the ad script before consent and before launch would break the preview's no-ads rule (Q19) and the privacy text. The publisher id is public, not a secret. After the owner pushes, they choose the meta-tag method in AdSense and press Verify.
+  2026-12-21: built. `<meta name="google-adsense-account">` in the root route's head (`src/routes/__root.tsx`), so every page has it; `GET /ads.txt` from `src/routes/ads[.]txt.ts`, 200 `text/plain; charset=utf-8` with the one line. The publisher id and the ads.txt line are constants in `src/features/adsense/index.ts` (routes may not import `core`, so a small feature holds them). No ad script is added anywhere. Test: `e2e/adsense.spec.ts` (signed-out phone and web) checks the tag, the `/ads.txt` status, type and body, and that no request goes to `googlesyndication`. Seen failing: run with the `__root.tsx` change stashed, both projects failed on the missing meta tag, then passed with it. Screens: opened `Logs/screens/phone-today.png` and `Logs/screens/web-today.png`; the head tag changes nothing visible, both look as before. Decision: `charset=utf-8` on the content type (the criterion says `text/plain`; the test matches the prefix). Stubs: none. Wish: none. `bash scripts/verify.sh` run with this entry. Owner: after pushing, pick the meta-tag method in AdSense and press Verify.
 
 ## 10B.2 Contests are called Challenges everywhere players and partners see them (owner, 2026-12-21)
 - Read: PRD §3.15

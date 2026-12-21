@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdsDottxtRouteImport } from './routes/ads[.]txt'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as ContestsRouteImport } from './routes/contests'
 import { Route as DevRouteImport } from './routes/dev'
@@ -62,6 +63,11 @@ import { Route as AdminPanelPlayerIdRouteImport } from './routes/admin/_panel/pl
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdsDottxtRoute = AdsDottxtRouteImport.update({
+  id: '/ads.txt',
+  path: '/ads.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchiveRoute = ArchiveRouteImport.update({
@@ -307,6 +313,7 @@ const AdminPanelPlayerIdRoute = AdminPanelPlayerIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ads.txt': typeof AdsDottxtRoute
   '/archive': typeof ArchiveRoute
   '/contests': typeof ContestsRoute
   '/dev': typeof DevRouteWithChildren
@@ -358,6 +365,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ads.txt': typeof AdsDottxtRoute
   '/archive': typeof ArchiveRoute
   '/contests': typeof ContestsRoute
   '/dev': typeof DevRouteWithChildren
@@ -409,6 +417,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ads.txt': typeof AdsDottxtRoute
   '/archive': typeof ArchiveRoute
   '/contests': typeof ContestsRoute
   '/dev': typeof DevRouteWithChildren
@@ -462,6 +471,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ads.txt'
     | '/archive'
     | '/contests'
     | '/dev'
@@ -513,6 +523,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ads.txt'
     | '/archive'
     | '/contests'
     | '/dev'
@@ -563,6 +574,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/ads.txt'
     | '/archive'
     | '/contests'
     | '/dev'
@@ -615,6 +627,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdsDottxtRoute: typeof AdsDottxtRoute
   ArchiveRoute: typeof ArchiveRoute
   ContestsRoute: typeof ContestsRoute
   DevRoute: typeof DevRouteWithChildren
@@ -656,6 +669,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ads.txt': {
+      id: '/ads.txt'
+      path: '/ads.txt'
+      fullPath: '/ads.txt'
+      preLoaderRoute: typeof AdsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/archive': {
@@ -1049,6 +1069,7 @@ const AdminPanelRouteWithChildren = AdminPanelRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdsDottxtRoute: AdsDottxtRoute,
   ArchiveRoute: ArchiveRoute,
   ContestsRoute: ContestsRoute,
   DevRoute: DevRouteWithChildren,
