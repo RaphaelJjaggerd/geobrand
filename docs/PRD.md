@@ -404,8 +404,8 @@ the same files from disk, in the folder named by `MAP_DIR` (default
 The `made-in-ui` reference is the specification for every screen: Today (home
 globe with stickers, Round N, date, Play today, Practice, Play friends, next
 round countdown, Go Plus), Play (pips, score chip, entry card with initials,
-name, label and year, tier tag, timer bar, Globe/Flat switch, zoom and reset
-buttons, dock with pin label, Hint and Lock it in, reveal card with status,
+name, label and year, tier tag, timer bar (always the globe, zoomed by pinch and
+wheel, owner 2026-12-15), dock with pin label, Hint and Lock it in, reveal card with status,
 place, km, points, meter, crowd line, report flag and Next), Results, Archive,
 Stats, Plus, Play friends (start, join, lobby), and the sheets (How to play,
 Practice, Out of free hints, Report this answer, Save your progress, Your
@@ -751,7 +751,10 @@ the log. Human-only steps are preconditions.
 
 | # | Task | Read | Done when |
 |---|---|---|---|
-| 11.0 | First real contest: partner prize agreed, terms checked by a lawyer in Kenya, contest page checked (split from 10.4, 2026-12-21) | §3.15 | Precondition (human): prize and lawyer. Owner sign-off: the contest page checked |
+| 11.0a | Preview landing page on the web: card beside the globe, as Today (owner, 2026-12-21) | §3.12, §3.15 | Runtime (e2e, web profile): the landing card and globe sit side by side, as on Today; phone unchanged |
+| 11.0b | Sign-in email: a clear Sent state, and Try again when sending fails (owner, 2026-12-21) | §3.6 | Runtime (e2e): Sending, then Sent naming the address with Send again; a failed or thrown send shows Try again and frees the button |
+| 11.0c | Ban reasons removed when the account is deleted, so the privacy text stays true (from 10.G) | §3.15, §3.6 | Integration: after delete, no audit row holds the ban reason |
+| 11.0 | First real contest: partner prize agreed, contest made in Admin, its page checked (lawyer check dropped by the owner 2026-12-21) | §3.15 | Precondition (human): prize agreed. Owner sign-off: the contest page checked |
 | 11.1 | Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (IAB TCF) before any ad request there (from 8.1) | §3.5, §3.15, §2 D17 | Precondition: the Google ad account approved (OQ5) and its GDPR message published. Runtime: no ad request before the consent answer from Germany; no message from Kenya |
 | 11.2 | Launch checklist (was 10.5; spec section 15; was 8.7): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe and Paystack (deferred from 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6); then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, the Facebook app keys set and a real sign-in checked if the facebook flag is on (deferred from 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, the Round 1 date set to the launch day on the production Admin Settings screen (days before it stay as Preview, owner 2026-12-17), the preview turned off, 20 people first. Resend and the R2 bucket moved to 10.4 (owner 2026-12-17); Google sign-in moved to this card from 10.4 (owner 2026-12-21) | §9, §3.15 | Precondition (human): each item signed off by the owner (S9) |
 | 11.G | Phase 11 gate | | Gate steps logged |
@@ -825,11 +828,11 @@ Still open (answered by the card that researches them):
 
 ❓ **OQ19 - Play screen: Globe/Flat switch, zoom and reset buttons** (raised at 9B.G, 2026-12-20): §3.12 lists "Globe/Flat switch, zoom and reset buttons" on Play, but commit 9a9a88f (2026-12-15, "Game is always the globe") removed them; the play map is the globe only and zooms by pinch and wheel.
 **Recommendation.** Accept the removal and edit the §3.12 line to say so, since the game is always the globe and the switch has nothing to switch. If the owner wants buttons for players without a wheel or pinch, add a zoom and reset pair as a new card.
-➡️ Owner decides; the §3.12 line stays as it is until then.
+➡️ **Answered (owner, 2026-12-15 and 2026-12-21):** removed; the game is always the globe. §3.12 edited.
 
 ❓ **OQ20 - What "the start screen" means for the web card layout** (raised at 9B.G, 2026-12-20): 9B.3 centred the top and bottom cards on the web viewport and read "the start screen" as the play screen before a pin. Today and the landing page, which 9B.2 also calls the start screen, still show their card beside the globe on the web.
 **Recommendation.** Keep that reading: the play screen is centred, and Today and the landing page keep the card beside the globe, as in the prototype (§3.12, D2). Centre them too only if the owner asks.
-➡️ Owner decides; no card until then.
+➡️ **Answered (owner, 2026-12-21):** on the web the landing (preview) page puts its card beside the globe, as Today does; card 11.0a.
 
 ### 9.3 Answered (2026-12-07)
 

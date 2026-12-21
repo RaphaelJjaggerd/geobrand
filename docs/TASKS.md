@@ -4222,13 +4222,35 @@ sign-off line from the owner is in that card's Log, e.g.
 
 # Phase 11: Launch
 
-## 11.0 First real contest: a partner's prize agreed and the terms checked with a lawyer in Kenya, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
-- Precondition (human): the first partner's prize agreed; the contest terms checked with a lawyer in Kenya (also the privacy text and consent under Kenya's Data Protection Act). `/task` blocks here until a dated sign-off line from the owner appears in Log.
+## 11.0a Preview landing page on the web: the card sits beside the globe, as on Today, not under it (owner, 2026-12-21)
+- Read: PRD §3.12, §3.15
+- Done when: Runtime (e2e, web profile, signed out with the preview on): the landing card and the globe sit side by side (the card's left edge is right of the globe's right edge, their vertical centres within the viewport's middle third), matching Today's web layout; on the phone profile the landing page is unchanged (globe above, card below). Screenshots of both profiles opened.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 11.0b Sign-in email: a clear Sent state, and Try again when sending fails (owner, 2026-12-21)
+- Read: PRD §3.6
+- Done when: Runtime (e2e): on the sign-in sheet, sending an email link shows the button as Sending while it waits, then a Sent message that names the address and a Send again button; a send the server refuses, or one that throws (network down), shows a message saying it did not go through with a Try again button, and the button is never left disabled. The same for sign-up and password-reset emails.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 11.0c Ban reasons removed when the account is deleted, so the privacy text stays true (from 10.G)
+- Read: PRD §3.15, §3.6
+- Done when: Integration: after a banned player deletes their account (or the admin deletes it), no audit row holds the ban reason (the `player.ban` and `player.unban` rows keep the action and time, the reason is blanked), and the privacy text in `src/core/legal.ts` still matches what is kept; the comment at `src/features/admin/players.server.ts:50` is corrected.
+- Status: todo
+- Retries: 0
+- Log:
+
+## 11.0 First real contest: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
+- Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.15
 - Done when: Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked in production.
 - Status: todo
 - Retries: 0
 - Log:
+  2026-12-21: owner: no lawyer check; the owner takes the legal risk. The ban-reason privacy point below is handled by 11.0c.
   2026-12-21: from 10.G (10.0c review): an admin-typed ban reason is kept in the `player.ban` and `player.unban` audit rows and survives `player.delete`, and it may name the player. The live privacy text (`src/core/legal.ts:24`) says what stays after deletion is kept "with your name removed". The lawyer reads that sentence and the owner decides: reword the privacy text, or tell admins not to name players in a ban reason, or scrub the reason when the player is deleted (a new card).
 
 ## 11.1 Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (AdSense or Ad Manager "Privacy & messaging", IAB TCF) loads before any ad request there, the live ad provider passes the answer on, and the privacy text names it (from 8.1)
