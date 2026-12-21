@@ -82,7 +82,8 @@ export async function startJobs(url = databaseUrl()) {
     await boss.work<FactcheckJob>(FACTCHECK_QUEUE, async ([job]) => {
       try {
         const options = { ids: job?.data?.ids, contact: process.env.WIKIDATA_CONTACT }
-        if (job?.data?.facts) console.log('jobs: facts', await fillFacts(db, options))
+        if (job?.data?.facts)
+          console.log('jobs: facts', await fillFacts(db, { ...options, adminId: job.data.adminId }))
         else console.log('jobs: factcheck', await runFactcheck(db, options))
       } catch (error) {
         console.error('jobs: factcheck failed', error)

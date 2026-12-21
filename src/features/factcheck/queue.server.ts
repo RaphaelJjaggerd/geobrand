@@ -9,8 +9,11 @@ export const FACTCHECK_QUEUE = 'factcheck'
  * 4 hours covers it with room; a failed run is not retried (the cache makes a rerun cheap).
  */
 export const FACTCHECK_JOB_OPTIONS = { expireInSeconds: 4 * 3600, retryLimit: 0 }
-/** `facts`: fill the missing short facts from Wikipedia instead of checking. */
-export type FactcheckJob = { ids?: number[]; facts?: boolean }
+/**
+ * `facts`: fill the missing short facts from Wikipedia instead of checking; `adminId` is who
+ * asked, for the fill's audit row.
+ */
+export type FactcheckJob = { ids?: number[]; facts?: boolean; adminId?: string }
 
 /** Sends a job from a short-lived pg-boss that does not run the schedule or the supervisor. */
 export async function enqueueFactcheck(url: string, job: FactcheckJob = {}) {

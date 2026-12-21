@@ -1,14 +1,13 @@
 // Fills the short fact of an entry (PRD §3.3, §3.9) from the English Wikipedia summary of
 // the Wikidata item the factcheck matched. Only an entry with no fact gets one, so a fact
 // the admin wrote is never touched; an entry the factcheck did not match cleanly is skipped,
-// since a mismatch may be another thing of the same name.
+// since a mismatch may be another thing of the same name. A run that filled anything writes one
+// audit row (PRD §3.9), with no admin when it was started from the command line.
 import { and, asc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 
-import { entries, factchecks } from '../../shared/db/schema.ts'
+import { FACT_MAX } from '../../core/fact.ts'
+import { auditLog, entries, factchecks } from '../../shared/db/schema.ts'
 import { wikidata, type Db, type WikidataOptions } from './wikidata.ts'
-
-/** The longest fact an entry holds, in characters. */
-export const FACT_MAX = 200
 
 /** The first one or two sentences of a summary, in at most `FACT_MAX` characters. */
 export function factFrom(extract: string): string | null {
@@ -30,6 +29,8 @@ export async function fillFacts(
   db: Db,
   options: WikidataOptions & {
     ids?: number[]
+    /** The admin who asked for the run, for the audit row. */
+    adminId?: string
     onProgress?: (n: number, of: number) => void
   } = {},
 ): Promise<FillSummary> {
@@ -48,6 +49,7 @@ export async function fillFacts(
     )
     .orderBy(asc(entries.id))
   const summary: FillSummary = { filled: 0, skipped: 0, errors: 0 }
+  const filled: { id: number; fact: string; source: string }[] = []
   for (const [i, row] of rows.entries()) {
     try {
       const page = await client.summary(row.item!)
@@ -60,13 +62,23 @@ export async function fillFacts(
           .set({ fact, factSource: page.page })
           .where(and(eq(entries.id, row.id), or(isNull(entries.fact), eq(entries.fact, ''))))
           .returning({ id: entries.id })
-        if (done.length) summary.filled++
-        else summary.skipped++
+        if (done.length) {
+          summary.filled++
+          filled.push({ id: row.id, fact, source: page.page })
+        } else summary.skipped++
       }
     } catch {
       summary.errors++
     }
     options.onProgress?.(i + 1, rows.length)
   }
+  if (filled.length)
+    await db.insert(auditLog).values({
+      adminId: options.adminId ?? null,
+      action: 'entry.facts',
+      target: `entries ${filled.map((e) => e.id).join(', ')}`,
+      before: { facts: filled.map((e) => ({ id: e.id, fact: null })) },
+      after: { facts: filled },
+    })
   return summary
 }

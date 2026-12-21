@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { countryName } from '~/core/countries'
+import { FACT_MAX } from '~/core/fact'
 import { PLAY_MODES, type PlayMode } from '~/core/play-mode'
 
 /** Entries per page of the Entries screen. */
@@ -95,7 +96,7 @@ export const entrySave = z
     domain: optional(z.string().trim().max(100)),
     notes: optional(z.string().trim().max(1000)),
     /** One or two sentences for the result screen. */
-    fact: optional(z.string().trim().max(200)),
+    fact: optional(z.string().trim().max(FACT_MAX)),
   })
   .refine(
     (e) =>

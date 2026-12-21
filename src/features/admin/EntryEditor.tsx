@@ -3,6 +3,7 @@
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 
+import { FACT_MAX } from '~/core/fact'
 import type { Geo } from '~/shared/geo/engine/geo'
 import type { MapOptions, MapView } from '~/shared/geo/view/map-view'
 import { mapStyle } from '~/shared/geo/view/skin'
@@ -321,7 +322,7 @@ export function EntryEditor() {
             <textarea
               name="fact"
               rows={2}
-              maxLength={200}
+              maxLength={FACT_MAX}
               defaultValue={entry?.fact ?? ''}
               className={`${field} h-auto py-1`}
             />

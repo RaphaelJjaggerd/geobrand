@@ -254,6 +254,7 @@ test('the credits are on Today and in How to play', async ({ page }) => {
   const footer = page.getByTestId('today-card').getByTestId('credits')
   await expect(footer).toContainText(credits)
   await expect(footer).toContainText('City data: GeoNames (CC BY 4.0).')
+  await expect(footer).toContainText('Facts: Wikipedia (CC BY-SA 4.0).')
 
   await page.getByRole('button', { name: 'How to play' }).click()
   const sheet = page.getByRole('dialog', { name: 'How to play' })

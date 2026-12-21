@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { adminActions, type AdminCaller } from './admin.server'
 import { createDb } from '~/shared/db/client'
-import { categories, entries, factchecks, user } from '~/shared/db/schema'
+import { auditLog, categories, entries, factchecks, user } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
 import { factFrom, fillFacts } from '~/features/factcheck'
@@ -121,6 +121,29 @@ describe('filling facts from Wikipedia', () => {
       source: 'https://en.wikipedia.org/wiki/Safaricom',
     })
     expect(summary).toEqual({ filled: 1, skipped: 2, errors: 0 })
+  })
+
+  it('writes one audit row for a run, naming who asked and what each entry got', async () => {
+    await fillFacts(db, { fetch: fakeWikipedia(), adminId: 'owner', ...quick })
+    // a run that fills nothing changes nothing, so it writes no row
+    await fillFacts(db, { fetch: fakeWikipedia(), adminId: 'owner', ...quick })
+    expect(await db.select().from(auditLog)).toMatchObject([
+      {
+        adminId: 'owner',
+        action: 'entry.facts',
+        target: 'entries 1',
+        before: { facts: [{ id: 1, fact: null }] },
+        after: {
+          facts: [
+            {
+              id: 1,
+              fact: 'Safaricom is a Kenyan telecom. It was founded in 1997.',
+              source: 'https://en.wikipedia.org/wiki/Safaricom',
+            },
+          ],
+        },
+      },
+    ])
   })
 
   it('never overwrites a fact the admin wrote, and does not even ask for it', async () => {

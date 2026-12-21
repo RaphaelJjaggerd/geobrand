@@ -152,7 +152,11 @@ export const reviewActions = {
     const { ids } = factcheckRequest.parse(input)
     return {
       queued:
-        (await enqueueFactcheck(databaseUrl(), { ...(ids ? { ids } : {}), facts: true })) !== null,
+        (await enqueueFactcheck(databaseUrl(), {
+          ...(ids ? { ids } : {}),
+          facts: true,
+          adminId: caller.userId,
+        })) !== null,
     }
   },
 

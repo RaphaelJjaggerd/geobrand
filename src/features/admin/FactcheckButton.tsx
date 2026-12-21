@@ -4,12 +4,28 @@ import { Button } from '~/shared/ui/Button'
 
 import { adminRequestFactcheck, adminRequestFacts } from './functions'
 
+const MODES = {
+  factcheck: {
+    request: adminRequestFactcheck,
+    all: 'Run factcheck on all',
+    one: 'Run factcheck on this entry',
+    queued: 'Queued: see the Review queue.',
+  },
+  facts: {
+    request: adminRequestFacts,
+    all: 'Fill missing facts from Wikipedia',
+    one: 'Fill the fact from Wikipedia',
+    queued: 'Queued: facts appear in Entries.',
+  },
+}
+
 /**
- * Queues the factcheck job for one entry, or for every entry when no id is given; the
- * differences arrive in the Review queue.
+ * Queues the factcheck job, or the fill of missing facts, for one entry, or for every entry
+ * when no id is given; factcheck differences arrive in the Review queue.
  */
 export function FactcheckButton({ id, facts }: { id?: number; facts?: boolean }) {
   const [state, setState] = useState<'idle' | 'sending' | 'queued' | 'failed'>('idle')
+  const mode = MODES[facts ? 'facts' : 'factcheck']
   return (
     <span className="flex flex-wrap items-center gap-2">
       <Button
@@ -19,25 +35,18 @@ export function FactcheckButton({ id, facts }: { id?: number; facts?: boolean })
         onClick={async () => {
           setState('sending')
           try {
-            const data = id === undefined ? {} : { ids: [id] }
-            await (facts ? adminRequestFacts({ data }) : adminRequestFactcheck({ data }))
+            await mode.request({ data: id === undefined ? {} : { ids: [id] } })
             setState('queued')
           } catch {
             setState('failed')
           }
         }}
       >
-        {facts
-          ? id === undefined
-            ? 'Fill missing facts from Wikipedia'
-            : 'Fill the fact from Wikipedia'
-          : id === undefined
-            ? 'Run factcheck on all'
-            : 'Run factcheck on this entry'}
+        {id === undefined ? mode.all : mode.one}
       </Button>
       {state === 'queued' && (
         <span role="status" className="text-sm font-bold">
-          {facts ? 'Queued: facts appear in Entries.' : 'Queued: see the Review queue.'}
+          {mode.queued}
         </span>
       )}
       {state === 'failed' && (
