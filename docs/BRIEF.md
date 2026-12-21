@@ -94,5 +94,9 @@ friends, rewarded-ad hints and a super-admin.
 - The home globe's stickers need entry names and coordinates on the client; the spec says the client never gets coordinates.
 - The spec's leaderboard has a `scope`, but only "today" exists in the prototype.
 - Map size today: the packed prototype map is 254 KB gzipped (2,248 regions in 101 countries). `borders.topojson` with all 3,781 regions in 224 countries is 339 KB gzipped (1.3x), though topojson shares arcs and the packed format does not, so the packed all-region size has to be built to be known.
+- Name (2026-12-21): contests are called challenges for players and partners.
+- Ads: AdSense, verified by meta tag and ads.txt; no ad script before launch and consent.
+- Disqualify reasons are cleared when the account is deleted.
+- Result screen shows a short fact per entry, filled from Wikipedia and editable in Admin.
 
 ## Open

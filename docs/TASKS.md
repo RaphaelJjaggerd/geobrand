@@ -4220,6 +4220,70 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] The comment at `players.server.ts:50` ("so that deleting an account leaves none") is still false. The gate dropped it as a wording slip. Now that 11.0 sends the lawyer to this very question, the next session that edits that file should fix this one line.
   - [minor] Recurring, for 11.G: "a done-criterion test never seen failing" is closed in this phase by being dropped, not fixed (10.0d's "a guest can play"). The reason given, that the owner would notice on the same day, is about who would find the bug. It is not limit 2. If an 11.x card closes the same way, the gate should make it a check, not drop it again.
 
+# Phase 10B: Partner-ready (owner, 2026-12-21)
+
+## 10B.1 AdSense site verification: the publisher meta tag and ads.txt, with no ad script loaded (owner, 2026-12-21)
+- Read: PRD §3.5, §3.15, §2 D17
+- Done when: Runtime (e2e, signed out): every page's `<head>` has `<meta name="google-adsense-account" content="ca-pub-2122729043211307">`; `GET /ads.txt` answers 200 `text/plain` with exactly `google.com, pub-2122729043211307, DIRECT, f08c47fec0942fa0`; no page requests `pagead2.googlesyndication.com` (ads stay off until launch and consent, 11.1). Both work for a signed-out visitor during the preview.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-21: owner: AdSense gave the code snippet `adsbygoogle.js?client=ca-pub-2122729043211307` to verify the site. Use AdSense's meta-tag method (and ads.txt) instead: loading the ad script before consent and before launch would break the preview's no-ads rule (Q19) and the privacy text. The publisher id is public, not a secret. After the owner pushes, they choose the meta-tag method in AdSense and press Verify.
+
+## 10B.2 Contests are called Challenges everywhere players and partners see them (owner, 2026-12-21)
+- Read: PRD §3.15
+- Done when: Every player-, partner- and admin-facing word says challenge, not contest: page text, headings, buttons, the Admin menu and screens, emails, the share text, the result screen, the landing page and the legal texts. The links become `/challenge/<code>` and `/challenges`; the old `/contest/<code>` and `/contests` links redirect (301) to them. Code identifiers, tables and audit action names may stay `contest`. Checks: a unit or e2e test that the rendered pages and emails contain no `contest` (case-insensitive), and a runtime check (e2e) that an old contest link lands on the new page. `GLOSSARY.md` already uses Challenge.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-21: owner: "lets replace contest with challenge". Nothing has been printed with the old link yet.
+
+## 10B.3 Disqualify reasons removed when the account is deleted, like ban reasons (owner, 2026-12-21)
+- Read: PRD §3.15, §3.6
+- Done when: Integration: after a disqualified player deletes their account, and after the admin deletes it, no `contest.disqualify` audit row holds the admin's reason (the row keeps action, target and time); the same place as `scrubBanReason` does it, and the privacy text in `src/core/legal.ts` still matches what is kept.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-21: owner: clear them. Found by the 11.0c review: `contests.server.ts:139-147` stores the free-text reason next to the `userId`.
+
+## 10B.4 A short fact about each brand or athlete on the result screen (owner idea, 2026-12-21)
+- Read: PRD §3.3, §3.9
+- Done when: Each entry can hold one short fact (one or two sentences, at most about 200 characters), editable in Admin → Entries. The result screen shows it under that entry's row ("Did you know?"); an entry with no fact shows nothing. A command and admin action fill missing facts from the entry's Wikipedia summary (first one or two sentences, via the Wikidata match factcheck already uses), with a "Wikipedia" source link shown next to a fetched fact; it never overwrites a fact the admin wrote. Checks: integration test for the fill (stubbed Wikipedia) and for not overwriting; e2e that a fact shows on the result screen and an entry without one shows nothing.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-21: owner: "after a user guesses and are on the results page we can add facts about the brands/athletes". Source chosen by the planner: Wikipedia's summary, filled automatically and editable, because 1,326 entries are too many to write by hand.
+
+## 10B.G Phase 10B gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
 # Phase 11: Launch
 
 ## 11.0a Preview landing page on the web: the card sits beside the globe, as on Today, not under it (owner, 2026-12-21)
@@ -4288,7 +4352,7 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - [minor] `src/features/account/scrub-ban-reason.server.ts:15-18`: the table now comes from the schema, but the columns (`before`, `after`, `target`, `action`) are still bare names in the SQL. A column rename would not show up as a type error. Using `${auditLog.before}` and the others would finish the change. This is not required: the previous minor named only the table.
 
-## 11.0 First real contest: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
+## 11.0 First real challenge: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.15
 - Done when: Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked in production.

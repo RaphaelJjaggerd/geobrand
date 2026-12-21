@@ -455,6 +455,8 @@ by the named task and proven by the named test.
 
 ### 3.15 Preview and contests
 
+Players and partners see contests as **challenges** (owner, 2026-12-21); the code keeps the name contest.
+
 Settled in the brief on 2026-12-16 and 17. Terms: Contest, Partner, Preview (glossary).
 
 | Rule | Choice |
@@ -746,6 +748,16 @@ the log. Human-only steps are preconditions.
 | 10.3 | ~~Uptime checks on health and the rooms service~~ dropped by the owner 2026-12-21; parked in §8 | §3.13 | none |
 | 10.4 | Open the preview: sign-in email through Resend, partner logos in R2, guests see the landing page (split 2026-12-21: Google sign-in to 11.2, first contest to 11.0) | §3.15, §3.13 | Precondition (human): Resend and the R2 keys in production. Runtime: a logo through R2 served by `/api/logo`; health 200; a guest gets the landing page. Owner sign-off: a magic link arrived |
 | 10.G | Phase 10 gate | | Gate steps logged |
+
+### Phase 10B: Partner-ready (owner, 2026-12-21)
+
+| # | Task | Read | Done when |
+|---|---|---|---|
+| 10B.1 | AdSense site verification: the publisher meta tag and ads.txt, with no ad script loaded (owner, 2026-12-21) | §3.5, §3.15, §2 D17 | Runtime (e2e, signed out): every page's `<head>` has `<meta name="google-adsense-account" content="ca-pub-2122729043211307">`; `GET /ads.txt` answers 200 `text/plain` with exactly `google.com, pub-2122729043211307, DIRECT, f08c47fec0942fa0`; no page requests `pagead2.googlesyndication.com` (ads stay off until launch and consent, 11.1) |
+| 10B.2 | Contests are called Challenges everywhere players and partners see them (owner, 2026-12-21) | §3.15 | Every player-, partner- and admin-facing word says challenge, not contest: page text, headings, buttons, the Admin menu and screens, emails, the share text, the result screen, the landing page and the legal texts |
+| 10B.3 | Disqualify reasons removed when the account is deleted, like ban reasons (owner, 2026-12-21) | §3.15, §3.6 | Integration: after a disqualified player deletes their account, and after the admin deletes it, no `contest.disqualify` audit row holds the admin's reason (the row keeps action, target and time); the same place as `scrubBanReason` does it, and the privacy text in `src/core/legal.ts` still matches what is kept. |
+| 10B.4 | A short fact about each brand or athlete on the result screen (owner idea, 2026-12-21) | §3.3, §3.9 | Each entry can hold one short fact (one or two sentences, at most about 200 characters), editable in Admin → Entries |
+| 10B.G | Phase 10B gate | | Gate steps logged |
 
 ### Phase 11: Launch
 
