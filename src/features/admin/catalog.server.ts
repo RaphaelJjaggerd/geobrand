@@ -98,9 +98,15 @@ export const entryFields = (e: ReturnType<typeof parsedEntry>) => ({
   fact: e.fact ?? null,
 })
 
-/** A fact the admin changed is theirs: it loses the Wikipedia link a fetched one carried. */
-export const keepFactSource = (fact: string | null) =>
-  sql`case when ${entries.fact} is not distinct from ${fact} then ${entries.factSource} else null end`
+/**
+ * What a save does to the fact's two marks. A fact the admin changed is theirs: it loses the
+ * Wikipedia link a fetched one carried. A fact they removed stays removed: the fill skips it.
+ */
+export const factMarks = (fact: string | null) => ({
+  factSource: sql`case when ${entries.fact} is not distinct from ${fact} then ${entries.factSource} else null end`,
+  // only ever set: a fact written later is safe from the fill because it is not empty
+  ...(!fact && { factCleared: sql`${entries.factCleared} or coalesce(${entries.fact}, '') <> ''` }),
+})
 
 // one entry as the audit log keeps it: dates as ISO strings
 export const entryState = async (db: Db, id: number) => {
@@ -155,7 +161,7 @@ export const catalogActions = {
         } else {
           const changed = await tx
             .update(entries)
-            .set({ ...values, factSource: keepFactSource(values.fact) })
+            .set({ ...values, ...factMarks(values.fact) })
             .where(eq(entries.id, e.id))
             .returning({ id: entries.id })
           if (changed.length === 0) throw new Error('No such entry')

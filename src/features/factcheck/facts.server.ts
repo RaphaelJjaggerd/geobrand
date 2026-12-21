@@ -1,8 +1,9 @@
 // Fills the short fact of an entry (PRD §3.3, §3.9) from the English Wikipedia summary of
 // the Wikidata item the factcheck matched. Only an entry with no fact gets one, so a fact
-// the admin wrote is never touched; an entry the factcheck did not match cleanly is skipped,
-// since a mismatch may be another thing of the same name. A run that filled anything writes one
-// audit row (PRD §3.9), with no admin when it was started from the command line.
+// the admin wrote is never touched and one they removed is not put back. An entry the factcheck
+// did not match cleanly is skipped, since a mismatch may be another thing of the same name. A
+// run that filled anything writes one audit row (PRD §3.9), with no admin when it was started
+// from the command line.
 import { and, asc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 
 import { FACT_MAX } from '../../core/fact.ts'
@@ -25,6 +26,9 @@ export function factFrom(extract: string): string | null {
 
 export type FillSummary = { filled: number; skipped: number; errors: number }
 
+/** No fact, and not because the admin removed one. */
+const unfilled = and(or(isNull(entries.fact), eq(entries.fact, '')), eq(entries.factCleared, false))
+
 export async function fillFacts(
   db: Db,
   options: WikidataOptions & {
@@ -41,7 +45,7 @@ export async function fillFacts(
     .innerJoin(factchecks, eq(factchecks.entryId, entries.id))
     .where(
       and(
-        or(isNull(entries.fact), eq(entries.fact, '')),
+        unfilled,
         eq(factchecks.status, 'ok'),
         isNotNull(factchecks.item),
         options.ids ? inArray(entries.id, options.ids) : undefined,
@@ -60,7 +64,7 @@ export async function fillFacts(
         const done = await db
           .update(entries)
           .set({ fact, factSource: page.page })
-          .where(and(eq(entries.id, row.id), or(isNull(entries.fact), eq(entries.fact, ''))))
+          .where(and(eq(entries.id, row.id), unfilled))
           .returning({ id: entries.id })
         if (done.length) {
           summary.filled++

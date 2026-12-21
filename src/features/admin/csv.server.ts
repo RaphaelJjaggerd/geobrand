@@ -5,13 +5,7 @@ import { ZodError } from 'zod'
 
 import { categories, entries } from '~/shared/db/schema'
 
-import {
-  checkedEntry,
-  entryFields,
-  entryState,
-  keepFactSource,
-  parsedEntry,
-} from './catalog.server'
+import { checkedEntry, entryFields, entryState, factMarks, parsedEntry } from './catalog.server'
 import { parseCsvRows, toCsv, type CsvRow } from './csv'
 import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
 import { entriesImport, type EntrySave } from './inputs'
@@ -223,7 +217,7 @@ export const csvActions = {
           } else
             await tx
               .update(entries)
-              .set({ ...values, factSource: keepFactSource(values.fact) })
+              .set({ ...values, ...factMarks(values.fact) })
               .where(eq(entries.id, id))
         }
       },

@@ -4452,10 +4452,12 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0d A fact the admin cleared stays cleared (from 10B.G)
 - Read: PRD §3.3, §3.9
 - Done when: Integration: an entry whose fact the admin cleared (the entry form, or an import with an empty `fact` cell for an entry that had one) is not filled again by the next fill; an entry that never had a fact is still filled; a fact the admin writes afterwards is kept and shown as before.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: from 10B.4's review and log: `fillFacts` reads an empty fact as missing, so clearing a wrong fetched fact lasts only until the next fill.
+  2026-12-22: Built. `entries.factCleared` (migration 0024, default false). Saving or importing an empty fact over a non-empty one sets it (`factMarks`, was `keepFactSource`, in `catalog.server.ts`); `fillFacts` skips marked entries, both when it picks them and in the guarded update. Decisions the PRD left open: a column rather than a stored empty string, so "no fact" keeps one meaning; the mark is only ever set, because a fact written later is safe from the fill by not being empty; no way to ask for a refetch after a clear (the admin types the fact); facts cleared before this migration are not marked, so one more fill would put those back. No screen changed, so no screenshot. PRD §7 gained the 11.0d row (10B.G review). Stubs: none. Wishes: none. `bash scripts/verify.sh` passed; its first run failed once in `tests/admin-players.int.test.ts` ("cannot sign back in") on a Postgres deadlock in the test setup's truncate, and the rerun passed with no change to that file or what it covers.
+  Tests seen failing, one line each: cleared on the form, the four first failed before the fix (filled 1), and this one again with the earlier mark forgotten on a second save. CSV empty cell, with `factMarks` dropped from the import. Written after a clear, before the fix (the later clear was refilled). Written and cleared while fetching, with the mark left out of the update's guard. Never had a fact, with the mark set by every save of an empty fact. Sources restored after each.
 
 ## 11.0 First real challenge: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.

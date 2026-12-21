@@ -65,6 +65,8 @@ export const entries = pgTable('entries', {
   // one short fact for the result screen; `factSource` is the Wikipedia page it came from (null: an admin wrote it)
   fact: text('fact'),
   factSource: text('fact_source'),
+  // the admin has removed a fact: while the entry has none, the fill leaves it alone
+  factCleared: boolean('fact_cleared').notNull().default(false),
   createdAt: createdAt(),
   updatedAt: at('updated_at')
     .notNull()

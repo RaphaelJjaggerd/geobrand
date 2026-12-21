@@ -1,0 +1,1 @@
+ALTER TABLE "entries" ADD COLUMN "fact_cleared" boolean DEFAULT false NOT NULL;

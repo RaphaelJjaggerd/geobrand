@@ -206,6 +206,53 @@ describe('saving a fact in the admin', () => {
     await expect(adminActions.saveEntry(db, owner, form('x'.repeat(201)))).rejects.toThrow()
   })
 
+  const fill = (fetch = fakeWikipedia()) => fillFacts(db, { fetch, ids: [1], ...quick })
+
+  it('a fact cleared on the entry form is not filled again, however often the entry is saved', async () => {
+    await fill()
+    await adminActions.saveEntry(db, owner, form(undefined))
+    await adminActions.saveEntry(db, owner, form(undefined))
+    expect(await fill()).toMatchObject({ filled: 0 })
+    expect(await saved(1)).toEqual({ fact: null, source: null })
+  })
+
+  it('a fact cleared by an empty cell in a CSV import is not filled again', async () => {
+    await fill()
+    const csv = await adminActions.exportEntries(db, owner)
+    const emptied = csv.replace('Safaricom is a Kenyan telecom. It was founded in 1997.', '')
+    const report = await adminActions.importEntries(db, owner, { csv: emptied, save: true })
+    expect(report.errors).toEqual([])
+    await fill()
+    expect(await saved(1)).toEqual({ fact: null, source: null })
+  })
+
+  it('still fills an entry that was saved but never had a fact', async () => {
+    await adminActions.saveEntry(db, owner, form(undefined))
+    expect(await fill()).toMatchObject({ filled: 1 })
+  })
+
+  it('keeps a fact written after a clear, and a later clear holds again', async () => {
+    await fill()
+    await adminActions.saveEntry(db, owner, form(undefined))
+    await adminActions.saveEntry(db, owner, form('Written afterwards.'))
+    await fill()
+    expect(await saved(1)).toEqual({ fact: 'Written afterwards.', source: null })
+    await adminActions.saveEntry(db, owner, form(undefined))
+    await fill()
+    expect(await saved(1)).toEqual({ fact: null, source: null })
+  })
+
+  it('does not fill a fact written and cleared while it was fetching', async () => {
+    const fetchThenClear = (async (input: string | URL | Request) => {
+      const res = await fakeWikipedia()(input)
+      await adminActions.saveEntry(db, owner, form('Typed meanwhile.'))
+      await adminActions.saveEntry(db, owner, form(undefined))
+      return res
+    }) as typeof fetch
+    await fill(fetchThenClear)
+    expect(await saved(1)).toEqual({ fact: null, source: null })
+  })
+
   it('a fact edited in a CSV import loses the link too, and an export carries the column', async () => {
     await fillFacts(db, { fetch: fakeWikipedia(), ids: [1], ...quick })
     const csv = await adminActions.exportEntries(db, owner)
