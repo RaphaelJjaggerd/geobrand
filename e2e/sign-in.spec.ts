@@ -222,6 +222,75 @@ test('a magic link that has been used already says so', async ({ page, request }
   await expect(sheet(page)).toBeHidden()
 })
 
+// each email the sheet sends: how to reach its form, its button, the endpoint it calls
+const sends = [
+  {
+    name: 'a sign-in link',
+    toForm: async () => {},
+    button: 'Send me a sign-in link',
+    endpoint: '**/api/auth/sign-in/magic-link',
+  },
+  {
+    name: 'a sign-up email',
+    toForm: async (page: Page) => {
+      await sheet(page).getByRole('button', { name: 'Use a password instead' }).click()
+      await sheet(page).getByRole('button', { name: 'Create an account' }).click()
+      await sheet(page).getByLabel('Password', { exact: true }).fill('some password')
+    },
+    button: 'Create account',
+    endpoint: '**/api/auth/sign-up/email',
+  },
+  {
+    name: 'a reset email',
+    toForm: async (page: Page) => {
+      await sheet(page).getByRole('button', { name: 'Use a password instead' }).click()
+      await sheet(page).getByRole('button', { name: 'Forgot password?' }).click()
+    },
+    button: 'Send me a reset link',
+    endpoint: '**/api/auth/request-password-reset',
+  },
+]
+
+for (const send of sends)
+  for (const trouble of ['refuses', 'throws'] as const)
+    test(`${send.name}: Sending while it waits, then Try again when the server ${trouble}, then Sent`, async ({
+      page,
+    }, testInfo) => {
+      const email = `sender-${testInfo.project.name}-${Date.now()}@example.com`
+      await open(page)
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+      await send.toForm(page)
+      await sheet(page).getByLabel('Email').fill(email)
+      const button = sheet(page).getByRole('button', { name: send.button })
+
+      // held until released, so the waiting state can be seen
+      let release = () => {}
+      const held = new Promise<void>((resolve) => (release = resolve))
+      await page.route(send.endpoint, async (route) => {
+        await held
+        if (trouble === 'throws') await route.abort('connectionrefused')
+        else await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+      })
+      await button.click()
+      const sending = sheet(page).getByRole('button', { name: 'Sending…' })
+      await expect(sending).toBeDisabled()
+      release()
+
+      const alert = sheet(page).getByRole('alert')
+      await expect(alert).toHaveText('That did not go through.')
+      // free again: the form's own button works, and Try again is offered
+      await expect(button).toBeEnabled()
+      await page.unroute(send.endpoint)
+      await sheet(page).getByRole('button', { name: 'Try again' }).click()
+
+      const sent = sheet(page).getByRole('status')
+      await expect(sent).toContainText(email)
+      await expect(alert).toHaveCount(0)
+      await expect(sheet(page).getByRole('button', { name: 'Send again' })).toBeEnabled()
+      await expect(button).toBeEnabled()
+      await page.screenshot({ path: 'Logs/screens/' + testInfo.project.name + '-sign-in-sent.png' })
+    })
+
 test('cancelling at Google comes back to the app, which says so', async ({ page }) => {
   await page.route('https://accounts.google.com/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: 'Google' }),
@@ -280,7 +349,7 @@ test('email and password: sign up, verify, sign out, reset the password, sign in
     await sheet(page).getByLabel('Email').fill(email)
     await sheet(page).getByLabel('Password', { exact: true }).fill('first password')
     await sheet(page).getByRole('button', { name: 'Create account' }).click()
-    await expect(sheet(page).getByRole('status')).toHaveText(
+    await expect(sheet(page).getByRole('status')).toContainText(
       'Check your email to confirm your address.',
     )
 
@@ -299,7 +368,7 @@ test('email and password: sign up, verify, sign out, reset the password, sign in
     await sheet(page).getByRole('button', { name: 'Forgot password?' }).click()
     await sheet(page).getByLabel('Email').fill(email)
     await sheet(page).getByRole('button', { name: 'Send me a reset link' }).click()
-    await expect(sheet(page).getByRole('status')).toHaveText(
+    await expect(sheet(page).getByRole('status')).toContainText(
       'If that address has an account, a reset link is on its way.',
     )
 

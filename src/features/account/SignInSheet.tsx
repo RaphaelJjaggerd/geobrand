@@ -38,9 +38,10 @@ const linkText = (to: Form, from: Form) =>
     forgot: 'Forgot password?',
   })[to]
 
-type Outcome = { sent: string } | { failed: string } | null
+// `again`: sending once more may cure the failure, so it offers Try again
+type Outcome = { sent: string } | { failed: string; again?: true } | null
 
-const failed = { failed: 'Signing in did not work. Try again.' }
+const failed = { failed: 'That did not go through.', again: true } as const
 // said when a mailed link or a provider sends the player back with ?error=
 const cameBackFailed = {
   failed: 'That sign-in did not work. The link may have expired or been used already: try again.',
@@ -131,12 +132,19 @@ export function SignInSheet({ reason, onClose }: Props) {
       : failed
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
+  async function submit(event?: FormEvent) {
+    event?.preventDefault()
     setSending(true)
     setOutcome(null)
-    setOutcome(await send())
-    setSending(false)
+    try {
+      setOutcome(await send())
+    } catch (error) {
+      // the network is down: said as a refusal is, and the button is free again
+      console.error(error)
+      setOutcome(failed)
+    } finally {
+      setSending(false)
+    }
   }
 
   function show(next: Form) {
@@ -179,11 +187,29 @@ export function SignInSheet({ reason, onClose }: Props) {
           <NewPasswordField label="Password" value={password} onChange={setPassword} />
         )}
         <Button look="primary" type="submit" disabled={sending}>
-          {forms[form].submit}
+          {sending ? 'Sending…' : forms[form].submit}
         </Button>
       </form>
-      {outcome && 'sent' in outcome && <p role="status">{outcome.sent}</p>}
-      {outcome && 'failed' in outcome && <p role="alert">{outcome.failed}</p>}
+      {outcome && 'sent' in outcome && (
+        <div className="grid gap-2 text-center">
+          <p role="status">
+            {outcome.sent} We sent it to {email}.
+          </p>
+          <Button type="button" disabled={sending} onClick={() => void submit()}>
+            Send again
+          </Button>
+        </div>
+      )}
+      {outcome && 'failed' in outcome && (
+        <div className="grid gap-2 text-center">
+          <p role="alert">{outcome.failed}</p>
+          {outcome.again && (
+            <Button type="button" disabled={sending} onClick={() => void submit()}>
+              Try again
+            </Button>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap justify-center gap-x-4 text-[13px]">
         {forms[form].others.map((other) => (
           <button

@@ -21,7 +21,7 @@ export async function signInByLink(
 ) {
   await sheet(page).getByLabel('Email').fill(email)
   await sheet(page).getByRole('button', { name: 'Send me a sign-in link' }).click()
-  await expect(sheet(page).getByRole('status')).toHaveText('Check your email for the link.')
+  await expect(sheet(page).getByRole('status')).toContainText('Check your email for the link.')
   const mail = await request.get(`/api/test/mail?to=${email}`)
   const { text } = (await mail.json()) as { text: string }
   const link = text.match(/https?:\/\/\S+/)![0]
