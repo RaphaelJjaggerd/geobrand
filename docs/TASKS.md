@@ -4484,9 +4484,10 @@ sign-off line from the owner is in that card's Log, e.g.
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.15
 - Done when: Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked in production.
-- Status: todo
+- Status: blocked
 - Retries: 0
 - Log:
+  2026-12-22: blocked, waiting for: the first partner's prize agreed (no dated sign-off line from the owner).
   2026-12-21: from 11.0c review: each `contest.disqualify` audit row (`contests.server.ts:139-147`) stores the admin's free-text reason next to the `userId`, and nothing blanks it when the account is deleted; the privacy text may not stay true for it. Owner decides: scrub it too (a new card), or leave it.
   2026-12-21: owner: no lawyer check; the owner takes the legal risk. The ban-reason privacy point below is handled by 11.0c.
   2026-12-21: from 10.G (10.0c review): an admin-typed ban reason is kept in the `player.ban` and `player.unban` audit rows and survives `player.delete`, and it may name the player. The live privacy text (`src/core/legal.ts:24`) says what stays after deletion is kept "with your name removed". The lawyer reads that sentence and the owner decides: reword the privacy text, or tell admins not to name players in a ban reason, or scrub the reason when the player is deleted (a new card).
