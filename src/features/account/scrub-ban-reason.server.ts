@@ -6,12 +6,13 @@
 import { sql } from 'drizzle-orm'
 
 import { db } from '~/shared/db/client'
+import { auditLog } from '~/shared/db/schema'
 
 type Db = ReturnType<typeof db>
 
 export async function scrubBanReason(database: Db, userId: string) {
   await database.execute(sql`
-    update audit_log
+    update ${auditLog}
     set before = case when before ? 'banReason' then jsonb_set(before, '{banReason}', 'null') else before end,
         after = case when after ? 'banReason' then jsonb_set(after, '{banReason}', 'null') else after end
     where target = ${`user ${userId}`} and action in ('player.ban', 'player.unban')`)

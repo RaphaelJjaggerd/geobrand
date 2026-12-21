@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '~/shared/db/client'
 import {
   account,
+  auditLog,
   categories,
   dailyUsage,
   entitlements,
@@ -109,6 +110,39 @@ describe('your account', () => {
     expect(await db().select().from(entitlements)).toEqual([])
     expect(await db().select().from(dailyUsage)).toEqual([])
     expect(await sessionUserId(request)).toBeNull()
+  }, 60000)
+
+  it('blanks the ban reason in the ban and unban rows when the player deletes their own account', async () => {
+    const request = app.browser()
+    const id = await signIn(request)
+    const target = `user ${id}`
+    await db()
+      .insert(auditLog)
+      .values([
+        {
+          action: 'player.ban',
+          target,
+          before: { banned: false, banReason: null },
+          after: { banned: true, banReason: 'Ann Smith' },
+        },
+        {
+          action: 'player.unban',
+          target,
+          before: { banned: true, banReason: 'Ann Smith' },
+          after: { banned: false, banReason: null },
+        },
+      ])
+    const again = app.browser()
+    await signIn(again)
+
+    expect((await post(again, '/api/auth/delete-user', {})).status).toBe(200)
+
+    const rows = await db()
+      .select({ action: auditLog.action, before: auditLog.before, after: auditLog.after })
+      .from(auditLog)
+      .where(eq(auditLog.target, `user ${id}`))
+    expect(rows.map((r) => r.action).sort()).toEqual(['player.ban', 'player.unban'])
+    expect(JSON.stringify(rows)).not.toContain('Ann Smith')
   }, 60000)
 
   it('does not delete from a session over a day old', async () => {
