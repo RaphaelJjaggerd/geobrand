@@ -20,4 +20,6 @@ conflicts with a line here.
 **Guest**: a player without an account; after launch, playing never needs one.
 **Challenge**: a partner's competition (called contest in the code and the older PRD text): players join it by link or QR code, and each day the best daily-round scores among its members win the partner's prize.
 **Partner**: a business that gives a challenge's prizes, paid for by the owner.
-**Preview**: the time before launch, when an account is needed to play and days carry no round number.
+**Preview**: the time before launch: a player joins the waitlist, gets one game, then waits for launch; days carry no round number.
+**Waitlist**: everyone who signed up during the preview, in the order they signed up.
+**Promoter link**: a link with a `ref` name, so Admin can count who came through whom.

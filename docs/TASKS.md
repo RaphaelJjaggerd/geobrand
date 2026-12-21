@@ -4381,6 +4381,78 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - [minor] `AuditLog.tsx:24`: the label "no admin on record" has no lasting test, as the log says. It now covers two cases, a deleted admin and a command-line run, and the screen cannot tell them apart. The wording is true for both.
 
+# Phase 10C: The preview becomes a waitlist (owner, 2026-12-22)
+
+## 10C.1 The preview is a waitlist: joining gives one game, then the player waits for launch (owner, 2026-12-22)
+- Read: PRD §3.15, §3.3
+- Done when: During the preview a signed-up player can play that day's daily round once (the full reveal and result screen as now); after it, and on every later visit, they get the waitlist screen (10C.2) instead of a new round. Practice, Archive and Places are locked in the preview with a line saying they open at launch. Admin accounts are not limited. The landing page's call to action says the player joins the waitlist and gets one game now, with the go-live date. After go-live nothing is limited. Checks: integration test that a second daily play in the preview is refused; runtime (e2e, phone and web) that a new account plays one round, then sees the waitlist screen on reload and the next day.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: owner (waitlist round): Q1 one game is that day's daily round; Q2 sign up first (the waitlist is leaving your email; the first players are people the owner asked personally); Q7 go-live is 1 January 2027 00:00 Kenya time, set by the owner in Admin Settings; Plus, ads and Google sign-in stay off until signed off on 11.2.
+
+## 10C.2 Waitlist screen: the one game's score, the countdown to launch, the player's place on the list, and Share (owner, 2026-12-22)
+- Read: PRD §3.15
+- Done when: The waitlist screen shows the player's score from their one game, the countdown to the go-live date (the existing countdown), "You're #N on the list" (N is the order of sign-up among accounts with a verified email; guests, banned and admin accounts are not counted), and a Share button: the phone's share sheet where there is one, else copy to clipboard, with the text "I scored <score> on GeoBrand, can you beat me?" and the site link (keeping the player's own ref link if 10C.3 gave them one is not needed). Checks: unit test for the place number (ties by sign-up time, the excluded kinds); runtime (e2e, phone and web) that the screen shows score, countdown and place, and Share produces the text.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: owner: Q3 yes.
+
+## 10C.3 Promoter links: ?ref= links counted in Admin, so the owner sees what each promoter brought in (owner, 2026-12-22)
+- Read: PRD §3.15, §3.9
+- Done when: A link with `?ref=<name>` (lower-case letters, digits and dashes, at most 32; anything else is ignored) is remembered from the first visit (first ref wins, kept 30 days) and saved on the account when that visitor signs up, and on their plays. Admin Analytics has a Promoters table: for each ref, sign-ups and plays in the chosen date range, plus "no ref". Nothing about the ref is shown to players. The privacy text names the ref if it is kept on the account. Checks: integration test that a sign-up after a ref visit carries it and a later different ref does not replace it; runtime (e2e) that the Admin table counts a ref sign-up.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: owner: Q5 yes. The owner's first promoter is a client sharing it with friends and family over the holidays.
+
+## 10C.4 Launch email: at go-live, everyone on the waitlist is told the game is live, within Resend's free daily limit (owner, 2026-12-22)
+- Read: PRD §3.15, §3.6
+- Done when: When the site goes live (by date, by count or Go live now), a job emails each waitlist account (verified email, not banned) once: GeoBrand is live and today's round is ready, with the link, and a line that they get it once because they joined the waitlist. It sends in list order, at most 70 a day so 30 of Resend's free 100 a day stay for sign-in links, and carries on the next day until everyone has had it; a restart or a second go-live never sends twice. Checks: integration test with the mail stub and a moved clock: 150 accounts get 70, then 70, then 10, nobody twice, banned and unverified skipped.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: owner: Q6 yes, spread over days rather than a paid Resend plan. Resend's free plan allows 100 emails a day and 3,000 a month (checked by the planner); sign-in links share that limit.
+
+## 10C.5 Challenges open at launch: during the preview their pages say when they start, and joining waits (owner, 2026-12-22)
+- Read: PRD §3.15
+- Done when: During the preview a challenge's page and the challenges list show it as starting on the go-live date, and Join is closed (the join action refuses it too); the admin can still create and edit challenges. From go-live on, joining works as now. Checks: integration test that join is refused in the preview and allowed after; runtime (e2e) that a challenge page shows the start date and no working Join in the preview.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: owner: Q4 yes; partners are pitched as launching 1 January.
+
+## 10C.G Phase 10C gate
+- Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
+- Done when: all five steps below are logged, even if a decision is "nothing"
+- Status: todo
+- Retries: 0
+- Steps:
+  1. Wishes: read every task log in this phase and list each "wish the project had X".
+  2. Parked list: for each parked item in PRD §8, does a logged wish match its trigger?
+     Bring back only matched items as new cards in the next phase. Wishes that are gaps
+     in what this phase shipped (not parked items) become cards too.
+  3. Retro: read every `Review: returned` and every `blocked` reason in this phase.
+     For each finding that appeared more than once, or that cost a retry:
+     - mechanical (a banned call, a naming pattern, a missing parameter, a file in the
+       wrong place): add a check to `scripts/verify.sh` or the project's linter, as a
+       card in the next phase. Do not write it as a standard.
+     - judgement (consistency, an abstraction that did not earn its place): add one line
+       to `docs/STANDARDS.md` under Project standards, now.
+     Also sweep every open finding in this phase's review logs, minor ones and
+     ones addressed to other cards included: a defect a user would hit is fixed
+     before the gate closes, not carried into a tag.
+     Also: any instruction in `AGENTS.md` that no session needed this phase is a
+     candidate to delete; any file sessions repeatedly searched for is a candidate for a
+     one-line navigation pointer in `AGENTS.md`.
+  4. Limits: run every card proposed in steps 2 and 3 through the four
+     limits in the potato-eng SKILL.md (owner-only criteria, a user would hit
+     it, tooling smaller than product, about 10 cards per phase). Drop or
+     park any that fails. Log tooling and product line counts.
+  5. Log every decision, including "nothing".
+- Log:
+
 # Phase 11: Launch
 
 ## 11.0a Preview landing page on the web: the card sits beside the globe, as on Today, not under it (owner, 2026-12-21)
@@ -4484,13 +4556,14 @@ sign-off line from the owner is in that card's Log, e.g.
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.15
 - Done when: Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked in production.
-- Status: blocked
+- Status: todo
 - Retries: 0
 - Log:
   2026-12-22: blocked, waiting for: the first partner's prize agreed (no dated sign-off line from the owner).
   2026-12-21: from 11.0c review: each `contest.disqualify` audit row (`contests.server.ts:139-147`) stores the admin's free-text reason next to the `userId`, and nothing blanks it when the account is deleted; the privacy text may not stay true for it. Owner decides: scrub it too (a new card), or leave it.
   2026-12-21: owner: no lawyer check; the owner takes the legal risk. The ban-reason privacy point below is handled by 11.0c.
   2026-12-21: from 10.G (10.0c review): an admin-typed ban reason is kept in the `player.ban` and `player.unban` audit rows and survives `player.delete`, and it may name the player. The live privacy text (`src/core/legal.ts:24`) says what stays after deletion is kept "with your name removed". The lawyer reads that sentence and the owner decides: reword the privacy text, or tell admins not to name players in a ban reason, or scrub the reason when the player is deleted (a new card).
+  2026-12-22: set back to todo so the loop can build Phase 10C first; it blocks here again until the prize sign-off. Challenges now open at launch (10C.5), so the page check happens on or after 1 January 2027.
 
 ## 11.1 Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (AdSense or Ad Manager "Privacy & messaging", IAB TCF) loads before any ad request there, the live ad provider passes the answer on, and the privacy text names it (from 8.1)
 - Precondition (human): the Google ad account approved (OQ5) and its GDPR message published in Privacy & messaging. `/task` blocks here until a dated sign-off line from the owner appears in Log.

@@ -457,6 +457,8 @@ by the named task and proven by the named test.
 
 Players and partners see contests as **challenges** (owner, 2026-12-21); the code keeps the name contest.
 
+**The preview is a waitlist** (owner, 2026-12-22): a visitor signs up (joins the waitlist), plays that day's daily round once, then waits for launch on a screen with their score, a countdown, their place on the list and Share. Challenges open at launch. Go-live is 1 January 2027 00:00 Kenya time; everyone on the list gets one launch email, at most 70 a day. Promoter links (`?ref=`) are counted in Admin. This replaces the earlier rule that a preview account plays every day.
+
 Settled in the brief on 2026-12-16 and 17. Terms: Contest, Partner, Preview (glossary).
 
 | Rule | Choice |
@@ -758,6 +760,17 @@ the log. Human-only steps are preconditions.
 | 10B.3 | Disqualify reasons removed when the account is deleted, like ban reasons (owner, 2026-12-21) | §3.15, §3.6 | Integration: after a disqualified player deletes their account, and after the admin deletes it, no `contest.disqualify` audit row holds the admin's reason (the row keeps action, target and time); the same place as `scrubBanReason` does it, and the privacy text in `src/core/legal.ts` still matches what is kept. |
 | 10B.4 | A short fact about each brand or athlete on the result screen (owner idea, 2026-12-21) | §3.3, §3.9 | Each entry can hold one short fact (one or two sentences, at most about 200 characters), editable in Admin → Entries |
 | 10B.G | Phase 10B gate | | Gate steps logged |
+
+### Phase 10C: The preview becomes a waitlist (owner, 2026-12-22)
+
+| # | Task | Read | Done when |
+|---|---|---|---|
+| 10C.1 | The preview is a waitlist: joining gives one game, then the player waits for launch (owner, 2026-12-22) | §3.15, §3.3 | During the preview a signed-up player can play that day's daily round once (the full reveal and result screen as now); after it, and on every later visit, they get the waitlist screen (10C.2) instead of a new round |
+| 10C.2 | Waitlist screen: the one game's score, the countdown to launch, the player's place on the list, and Share (owner, 2026-12-22) | §3.15 | The waitlist screen shows the player's score from their one game, the countdown to the go-live date (the existing countdown), "You're #N on the list" (N is the order of sign-up among accounts with a verified email; guests, banned and admin accounts are not counted), and a Share button: the phone's share sheet where there is one, else copy to clipboard, with the text "I scored <score> on GeoBrand, can you beat me?" and the site link (keeping the player's own ref link if 10C.3 gave them one is not needed) |
+| 10C.3 | Promoter links: ?ref= links counted in Admin, so the owner sees what each promoter brought in (owner, 2026-12-22) | §3.15, §3.9 | A link with `?ref=<name>` (lower-case letters, digits and dashes, at most 32; anything else is ignored) is remembered from the first visit (first ref wins, kept 30 days) and saved on the account when that visitor signs up, and on their plays |
+| 10C.4 | Launch email: at go-live, everyone on the waitlist is told the game is live, within Resend's free daily limit (owner, 2026-12-22) | §3.15, §3.6 | When the site goes live (by date, by count or Go live now), a job emails each waitlist account (verified email, not banned) once: GeoBrand is live and today's round is ready, with the link, and a line that they get it once because they joined the waitlist |
+| 10C.5 | Challenges open at launch: during the preview their pages say when they start, and joining waits (owner, 2026-12-22) | §3.15 | During the preview a challenge's page and the challenges list show it as starting on the go-live date, and Join is closed (the join action refuses it too); the admin can still create and edit challenges |
+| 10C.G | Phase 10C gate | | Gate steps logged |
 
 ### Phase 11: Launch
 
