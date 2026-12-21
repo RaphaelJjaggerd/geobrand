@@ -6,7 +6,7 @@ import { deviceOf } from '~/core/device'
 import { adsRunning } from '~/core/settings'
 import { auth, caller } from '~/features/account'
 import { db } from '~/shared/db/client'
-import { shutByPreview } from '~/shared/db/preview'
+import { shutByPreview, waitlisted } from '~/shared/db/preview'
 import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
 import { loadGeo } from '~/shared/geo/engine/load-file'
@@ -88,15 +88,26 @@ export const finishPlaces = createServerFn({ method: 'POST' })
   .validator(finishPlacesInput)
   .handler(async ({ data }) => places.finishPlaces(db(), await caller(), data))
 
+const visitorId = createServerOnlyFn(
+  async () => (await auth().api.getSession({ headers: getRequestHeaders() }))?.user.id ?? null,
+)
+
+/** Whether Practice, Archive and Places are locked for this visitor until launch (PRD §3.15). */
+export const lockedUntilLaunch = createServerFn({ method: 'GET' }).handler(async () =>
+  waitlisted(db(), await visitorId()),
+)
+
 /**
  * Whether `/` shows the landing page: the preview is on and the visitor has no account. Then also
  * the go-live instant, if one is set, for the countdown; the sign-up count is never sent (PRD §3.15).
+ * An account that is not shut out may still be on the waitlist.
  */
 export const landingWanted = createServerFn({ method: 'GET' }).handler(async () => {
-  const session = await auth().api.getSession({ headers: getRequestHeaders() })
-  const landing = await shutByPreview(db(), session?.user.id ?? null)
+  const userId = await visitorId()
+  const landing = await shutByPreview(db(), userId)
   const goLiveAt = landing ? ((await readSettings(db())).goLiveAt ?? null) : null
-  return { landing, goLiveAt }
+  const waitlist = !landing && (await waitlisted(db(), userId))
+  return { landing, goLiveAt, waitlist }
 })
 
 /** Whether ad hints are running, which decides if the out-of-hints sheet offers an ad (PRD §3.4). */

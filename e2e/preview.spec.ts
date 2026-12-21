@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 
 import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
-import { lockButton } from './pin'
+import { dropPin, lockButton } from './pin'
 import { setPreview } from './set-preview'
 import { open, signInByLink } from './sign-in-by-link'
 
@@ -68,7 +68,7 @@ test('a guest gets the landing page, and plays after signing up', async ({
     await expect(page).toHaveURL('/')
 
     await open(page)
-    await page.getByRole('button', { name: 'Sign up or sign in' }).click()
+    await page.getByRole('button', { name: 'Join the waitlist' }).click()
     await signInByLink(page, request, `preview-${testInfo.project.name}-${Date.now()}@example.com`)
 
     await page.getByRole('button', { name: 'Play today' }).click()
@@ -136,5 +136,77 @@ test('the landing globe pops name tags, and none under reduced motion', async ({
     await expect(stickers).toHaveCount(0)
   } finally {
     await setPreview(request, false)
+  }
+})
+
+test('a new account gets one game, then the waitlist screen, today and the next day', async ({
+  page,
+  request,
+}, testInfo) => {
+  test.setTimeout(90_000)
+  const name = testInfo.project.name
+  // after the card's entrance has ended, so the shot shows it in place
+  const shot = async (screen: string) => {
+    await page
+      .getByTestId('today-card')
+      .evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)))
+    await page.screenshot({ path: `Logs/screens/${name}-${screen}.png` })
+  }
+  const goLiveAt = new Date(Date.now() + 30 * 86_400_000).toISOString()
+  await setPreview(request, true, { goLiveAt })
+  try {
+    await open(page)
+    // the landing page says what joining gives, and when the game opens
+    await expect(page.getByText('you get one game now')).toBeVisible()
+    await expect(page.getByText(/opens to everyone on \d{1,2} \w+ \d{4}/)).toBeVisible()
+    await page.getByRole('button', { name: 'Join the waitlist' }).click()
+    await signInByLink(page, request, `waitlist-${name}-${Date.now()}@example.com`)
+
+    // before the game: the other modes are locked, and say until when
+    const card = page.getByTestId('today-card')
+    await expect(card).toBeVisible()
+    await expect(page.getByTestId('locked')).toHaveText(
+      'Practice, Archive and Places open at launch.',
+    )
+    await expect(page.getByRole('button', { name: 'Practice', exact: true })).toHaveCount(0)
+    await shot('waitlist-today')
+    for (const path of ['/practice', '/places', '/archive']) {
+      await page.goto(path)
+      await expect(page.getByTestId('locked')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible()
+    }
+    await page.screenshot({ path: `Logs/screens/${name}-waitlist-locked.png` })
+
+    await open(page)
+    await page.getByRole('button', { name: 'Play today' }).click()
+    for (let i = 0; i < 5; i++) {
+      await dropPin(page)
+      await lockButton(page).click()
+      await page.getByRole('button', { name: i < 4 ? 'Next' : 'See results' }).click()
+    }
+    await expect(page.getByTestId('results-total')).toBeVisible()
+
+    const waitlist = page.getByRole('heading', { name: "You're on the waitlist" })
+    await open(page)
+    await expect(waitlist).toBeVisible()
+    await expect(page.getByRole('button', { name: /Play today|today's result/ })).toHaveCount(0)
+    await shot('waitlist-done')
+    // the address of the round leads back to it
+    await page.goto('/play')
+    await expect(page).toHaveURL('/')
+    await expect(waitlist).toBeVisible()
+
+    // the next day, on the browser's clock and the server's
+    const day = 86_400_000
+    await request.post('/api/test/clock', { data: { offsetMs: day } })
+    await page.clock.install({ time: new Date(Date.now() + day) })
+    await open(page)
+    await expect(waitlist).toBeVisible()
+    await page.goto('/play')
+    await expect(page).toHaveURL('/')
+    await expect(waitlist).toBeVisible()
+  } finally {
+    await request.post('/api/test/clock', { data: { offsetMs: 0 } })
+    await setPreview(request, false, { goLiveAt: null })
   }
 })

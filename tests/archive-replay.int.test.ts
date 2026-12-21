@@ -34,7 +34,7 @@ const clean = async () => {
 beforeEach(async () => {
   await clean()
   await db.insert(user).values({ id: 'ann', name: 'ann', email: 'ann@guest.invalid' })
-  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01' } })
+  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', preview: false } })
   await db.insert(categories).values({ name: 'Cars', slug: 'cars', sortOrder: 0 })
   const made = await db
     .insert(entries)

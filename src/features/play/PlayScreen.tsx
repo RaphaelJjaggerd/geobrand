@@ -3,7 +3,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { PREVIEW_NEEDS_ACCOUNT } from '~/core/preview'
+import { PREVIEW_LOCKED, PREVIEW_NEEDS_ACCOUNT, PREVIEW_ONE_GAME } from '~/core/preview'
 import { TIER, type Grade } from '~/core/scoring'
 import { ensureGuest } from '~/features/account'
 import { hintWarning, myContests } from '~/features/contests'
@@ -160,6 +160,12 @@ export function PlayScreen({
         // the preview shuts a guest out: the landing page asks them to sign up
         if (error instanceof Error && error.message === PREVIEW_NEEDS_ACCOUNT)
           return void navigate({ to: '/', replace: true })
+        // the one game is used: Today shows the waitlist
+        if (error instanceof Error && error.message === PREVIEW_ONE_GAME)
+          return void navigate({ to: '/', replace: true })
+        // a replay asked for by its address: the Archive says when it opens
+        if (date && error instanceof Error && error.message === PREVIEW_LOCKED)
+          return void navigate({ to: '/archive', replace: true })
         // the free practice rounds are used: Plus is the way on
         if (practice && error instanceof Error && error.message === PRACTICE_LIMIT)
           return void navigate({ to: '/plus', replace: true })

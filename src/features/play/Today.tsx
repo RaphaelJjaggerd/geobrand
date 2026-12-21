@@ -2,7 +2,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
-import { roundName, type RoundNumber } from '~/core/preview'
+import { PREVIEW_LOCKED, roundName, type RoundNumber } from '~/core/preview'
 import {
   AccountSheet,
   ensureGuest,
@@ -27,8 +27,10 @@ import { logoDevCredit, timerSeconds, todayStatus } from './functions'
 import { HomeStickers } from './HomeStickers'
 import { localDate } from './local-date'
 import { PracticeSheet } from './PracticeSheet'
+import { WaitlistCard } from './WaitlistCard'
 
-export function Today() {
+/** `waitlist`: the preview holds this account to one game, with the other modes locked. */
+export function Today({ waitlist = false }: { waitlist?: boolean }) {
   const [help, setHelp] = useState(false)
   const [toast, showToast] = useToast()
   const soon = () => showToast('Coming soon.')
@@ -40,6 +42,8 @@ export function Today() {
   const [accountOpen, setAccountOpen] = useState(false)
   const navigate = useNavigate()
   const [finished, setFinished] = useState(false)
+  // whether a waitlisted player's one game is gone; undefined until the server says
+  const [used, setUsed] = useState<boolean>()
   const [roundNumber, setRoundNumber] = useState<RoundNumber | null>(null)
   // the server does not know the player's clock, so these start empty
   const [date, setDate] = useState<string | null>(null)
@@ -73,10 +77,17 @@ export function Today() {
       .then((status) => {
         setFinished(status.finished)
         setRoundNumber(status.roundNumber)
+        setUsed(status.used)
       })
-      // the card still offers the round
-      .catch(console.error)
+      // the card still offers the round; the server refuses a second one
+      .catch((error: unknown) => {
+        console.error(error)
+        setUsed(false)
+      })
   }, [date])
+
+  // a waitlisted player's card waits to know which it is, so Play never flashes by
+  const cardReady = drawn && (!waitlist || used !== undefined)
 
   return (
     <Shell current="/" toast={toast}>
@@ -129,62 +140,79 @@ export function Today() {
 
         <div
           data-testid="today-card"
-          className={`${drawn ? 'animate-grow' : 'invisible'} mx-auto mb-4 flex w-[calc(100%-32px)] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:gap-[18px] web:self-center web:p-7`}
+          className={`${cardReady ? 'animate-grow' : 'invisible'} mx-auto mb-4 flex w-[calc(100%-32px)] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:gap-[18px] web:self-center web:p-7`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="whitespace-nowrap text-[clamp(24px,7vw,34px)] font-extrabold leading-none tracking-tight web:text-[44px]">
-              {roundNumber === null ? "Today's round" : roundName(roundNumber)}
-            </h1>
-            <span
-              data-testid="round-date"
-              // empty until hydration; hidden, not removed, so the card keeps its height and the
-              // globe is not resized when the date arrives
-              className={`shrink-0 whitespace-nowrap rounded-lg border-2 border-ink bg-mist px-2 py-[3px] text-[13px] font-bold ${date ? '' : 'invisible'}`}
-            >
-              {date ? shortDate(date) : ' '}
-            </span>
-          </div>
-          <p>Five brands and athletes. Drop a pin where each one is from.</p>
-          <Button look="primary" onClick={() => void navigate({ to: '/play' })}>
-            {finished ? "See today's result" : 'Play today'}
-          </Button>
-          <div className="grid grid-cols-2 gap-2.5">
-            <Button
-              look="lime"
-              className="whitespace-nowrap px-2!"
-              onClick={() => setPractising(true)}
-            >
-              Practice
-            </Button>
-            <Button
-              look="sun"
-              className="whitespace-nowrap px-2!"
-              onClick={() => void navigate({ to: '/rooms' })}
-            >
-              Play friends
-            </Button>
-          </div>
-          <div className="flex items-center justify-between text-[13px]">
-            <span>
-              Next round in <span data-testid="countdown">{countdown}</span>
-            </span>
-            <span className="flex gap-4">
-              <button
-                type="button"
-                className="py-1 font-extrabold underline"
-                onClick={() => void navigate({ to: '/challenges' })}
+          {waitlist && used ? (
+            <WaitlistCard />
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <h1 className="whitespace-nowrap text-[clamp(24px,7vw,34px)] font-extrabold leading-none tracking-tight web:text-[44px]">
+                  {roundNumber === null ? "Today's round" : roundName(roundNumber)}
+                </h1>
+                <span
+                  data-testid="round-date"
+                  // empty until hydration; hidden, not removed, so the card keeps its height and the
+                  // globe is not resized when the date arrives
+                  className={`shrink-0 whitespace-nowrap rounded-lg border-2 border-ink bg-mist px-2 py-[3px] text-[13px] font-bold ${date ? '' : 'invisible'}`}
+                >
+                  {date ? shortDate(date) : ' '}
+                </span>
+              </div>
+              <p>Five brands and athletes. Drop a pin where each one is from.</p>
+              <Button look="primary" onClick={() => void navigate({ to: '/play' })}>
+                {finished ? "See today's result" : 'Play today'}
+              </Button>
+              <div className={`grid gap-2.5 ${waitlist ? '' : 'grid-cols-2'}`}>
+                {!waitlist && (
+                  <Button
+                    look="lime"
+                    className="whitespace-nowrap px-2!"
+                    onClick={() => setPractising(true)}
+                  >
+                    Practice
+                  </Button>
+                )}
+                <Button
+                  look="sun"
+                  className="whitespace-nowrap px-2!"
+                  onClick={() => void navigate({ to: '/rooms' })}
+                >
+                  Play friends
+                </Button>
+              </div>
+              {waitlist && (
+                <p data-testid="locked" className="text-[13px] font-bold">
+                  {PREVIEW_LOCKED}.
+                </p>
+              )}
+              <div
+                className={`flex items-center text-[13px] ${waitlist ? 'justify-end' : 'justify-between'}`}
               >
-                Challenges
-              </button>
-              <button
-                type="button"
-                className="py-1 font-extrabold underline"
-                onClick={() => void navigate({ to: '/plus' })}
-              >
-                Go Plus
-              </button>
-            </span>
-          </div>
+                {!waitlist && (
+                  <span>
+                    Next round in <span data-testid="countdown">{countdown}</span>
+                  </span>
+                )}
+                <span className="flex gap-4">
+                  <button
+                    type="button"
+                    className="py-1 font-extrabold underline"
+                    onClick={() => void navigate({ to: '/challenges' })}
+                  >
+                    Challenges
+                  </button>
+                  <button
+                    type="button"
+                    className="py-1 font-extrabold underline"
+                    onClick={() => void navigate({ to: '/plus' })}
+                  >
+                    Go Plus
+                  </button>
+                </span>
+              </div>
+            </>
+          )}
           <Footer logoDev={logoDev} />
         </div>
       </div>

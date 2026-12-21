@@ -9,11 +9,17 @@ import type { Device } from '~/core/device'
 import { addDays, isLocalDate, isPastEverywhere } from '~/core/dates'
 import { pickRound } from '~/core/picking'
 import { needsPlus } from '~/core/plus'
-import { PREVIEW_NEEDS_ACCOUNT, PREVIEW_NO_ADS, shownNumber } from '~/core/preview'
+import {
+  PREVIEW_LOCKED,
+  PREVIEW_NEEDS_ACCOUNT,
+  PREVIEW_NO_ADS,
+  PREVIEW_ONE_GAME,
+  shownNumber,
+} from '~/core/preview'
 import { answerCountries, answers, grade, isTimedOut, scoreGuess } from '~/core/scoring'
 import { notBanned } from '~/shared/db/not-banned'
 import { hasPlus } from '~/shared/db/plus'
-import { shutByPreview } from '~/shared/db/preview'
+import { shutByPreview, waitlisted } from '~/shared/db/preview'
 import { entryStats, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
@@ -59,6 +65,8 @@ export async function startRound(
   const start = startInput.parse(input)
   if (await shutByPreview(db, userId)) throw new Error(PREVIEW_NEEDS_ACCOUNT)
   const { mode, tz } = start
+  const held = await waitlisted(db, userId)
+  if (held && mode !== 'daily') throw new Error(PREVIEW_LOCKED)
   const today = start.mode === 'daily' ? start.date : start.today
   if (!isLocalDate(today, now)) throw new Error('That date is not today anywhere')
   if (start.mode === 'practice' || start.mode === 'places') {
@@ -92,7 +100,12 @@ export async function startRound(
     ipCountry,
     device,
   }
-  const play = mode === 'daily' ? await dailyPlay(db, values) : await archivePlay(db, values)
+  const play =
+    mode === 'archive'
+      ? await archivePlay(db, values)
+      : held
+        ? await onlyPlay(db, values)
+        : await dailyPlay(db, values)
   const filled = (await guessRows(db, play.id)).filter((row) => row.guessedAt)
   return { playId: play.id, idx: filled.length }
 }
@@ -187,7 +200,7 @@ async function countedPlay(
 }
 
 /** The one daily play of the round, made if need be. Refused after any other play of it. */
-async function dailyPlay(db: Db, values: NewPlay) {
+async function dailyPlay(db: Pick<Db, 'select' | 'insert'>, values: NewPlay) {
   const mine = and(eq(plays.userId, values.userId), eq(plays.roundId, values.roundId))
   const earlier = await db.select().from(plays).where(mine)
   if (earlier.some((play) => play.mode !== 'daily'))
@@ -197,6 +210,27 @@ async function dailyPlay(db: Db, values: NewPlay) {
   await db.insert(plays).values(values).onConflictDoNothing()
   const [play] = await db.select().from(plays).where(mine)
   return play!
+}
+
+const dailyPlaysOf = (db: Pick<Db, 'select'>, userId: string) =>
+  db
+    .select({ roundId: plays.roundId, finishedAt: plays.finishedAt })
+    .from(plays)
+    .where(and(eq(plays.userId, userId), eq(plays.mode, 'daily')))
+
+/** A waitlisted player's one game is gone: finished, or started on another round (§3.15). */
+const gameUsed = (mine: Awaited<ReturnType<typeof dailyPlaysOf>>, roundId: number | undefined) =>
+  mine.some((play) => play.finishedAt !== null || play.roundId !== roundId)
+
+/** The preview's one daily play: made, or resumed while its round is still the day's. */
+async function onlyPlay(db: Db, values: NewPlay) {
+  return db.transaction(async (tx) => {
+    // two days are "today" somewhere at once, so calls for both wait for each other here
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, values.userId)).for('update')
+    if (gameUsed(await dailyPlaysOf(tx, values.userId), values.roundId))
+      throw new Error(PREVIEW_ONE_GAME)
+    return dailyPlay(tx, values)
+  })
 }
 
 /** The unfinished replay of the round, or a new one: a finished round can be played again. */
@@ -571,15 +605,19 @@ export async function playResult(db: Db, caller: Caller & { map: Geo }, input: u
   }
 }
 
-/** The round of the caller's local day and whether they finished it; reads only, starts nothing. */
+/**
+ * The round of the caller's local day, whether they finished it, and whether a waitlisted
+ * player's one game is gone; reads only, starts nothing.
+ */
 export async function todayStatus(db: Db, { userId, now }: Caller, input: unknown) {
   const { date } = dayInput.parse(input)
   if (!isLocalDate(date, now)) throw new Error('That date is not today anywhere')
   const [round] = await db.select().from(rounds).where(eq(rounds.date, date))
-  if (!round) return { finished: false, roundNumber: null }
+  const used = (await waitlisted(db, userId)) && gameUsed(await dailyPlaysOf(db, userId), round?.id)
+  if (!round) return { finished: false, roundNumber: null, used }
   const [play] = await db
     .select()
     .from(plays)
     .where(and(eq(plays.userId, userId), eq(plays.roundId, round.id), eq(plays.mode, 'daily')))
-  return { finished: !!play?.finishedAt, roundNumber: shownNumber(round.number) }
+  return { finished: !!play?.finishedAt, roundNumber: shownNumber(round.number), used }
 }

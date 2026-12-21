@@ -46,7 +46,7 @@ beforeEach(async () => {
     { id: 'ann', name: 'Ann', email: 'ann@example.com' },
   ])
   await db.insert(entitlements).values({ userId: 'ann', kind: 'lifetime', provider: 'admin' })
-  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01' } })
+  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', preview: false } })
   await db.insert(categories).values({ name: 'Cars', slug: 'cars', sortOrder: 0 })
   const made = await db
     .insert(entries)
@@ -100,7 +100,7 @@ describe('with the Round 1 date ahead', () => {
   beforeEach(() => round1('2026-03-15'))
 
   it("gives today's round no number, on Today and on its result", async () => {
-    expect(await status()).toEqual({ finished: false, roundNumber: 'Preview' })
+    expect(await status()).toEqual({ finished: false, roundNumber: 'Preview', used: false })
     const { playId } = await startRound(db, ann, { mode: 'daily', date: today })
     expect(await playResult(db, ann, { playId })).toMatchObject({ roundNumber: 'Preview' })
   })
@@ -122,7 +122,7 @@ describe('with the Round 1 date moved back', () => {
   })
 
   it('numbers the day and lists it', async () => {
-    expect(await status()).toEqual({ finished: false, roundNumber: 10 })
+    expect(await status()).toEqual({ finished: false, roundNumber: 10, used: false })
     expect((await listed()).map((r) => [r.date, r.number])).toEqual([
       [yesterday, 9],
       [before, 7],

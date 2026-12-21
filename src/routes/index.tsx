@@ -10,23 +10,27 @@ export const Route = createFileRoute('/')({
   }),
   // asked on the server, so a visitor without an account never sees Today flash by
   loader: async () => {
-    const { landing, goLiveAt } = await landingWanted().catch((error: unknown) => {
+    const { landing, goLiveAt, waitlist } = await landingWanted().catch((error: unknown) => {
       // Today still loads; the server refuses the play itself
       console.error(error)
-      return { landing: false, goLiveAt: null }
+      return { landing: false, goLiveAt: null, waitlist: false }
     })
-    if (!landing) return { landing, goLiveAt, contests: [] }
+    if (!landing) return { landing, goLiveAt, waitlist, contests: [] }
     // the landing page lists the running contests; without them it still shows
     const contests = await runningContests().catch((error: unknown) => {
       console.error(error)
       return []
     })
-    return { landing, goLiveAt, contests }
+    return { landing, goLiveAt, waitlist, contests }
   },
   component: Home,
 })
 
 function Home() {
-  const { landing, goLiveAt, contests } = Route.useLoaderData()
-  return landing ? <Landing contests={contests} goLiveAt={goLiveAt} /> : <Today />
+  const { landing, goLiveAt, waitlist, contests } = Route.useLoaderData()
+  return landing ? (
+    <Landing contests={contests} goLiveAt={goLiveAt} />
+  ) : (
+    <Today waitlist={waitlist} />
+  )
 }

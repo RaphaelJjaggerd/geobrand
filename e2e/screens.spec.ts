@@ -545,7 +545,7 @@ test('The preview: the landing page and the Plus page', async ({ page, request }
   await setPreview(request, true)
   try {
     await open(page)
-    await expect(page.getByRole('button', { name: 'Sign up or sign in' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Join the waitlist' })).toBeVisible()
     await expect(page.locator('a[href="/challenge/SHOTLAND"]')).toBeVisible()
     // screen: /
     await shoot(page, testInfo, 'landing')

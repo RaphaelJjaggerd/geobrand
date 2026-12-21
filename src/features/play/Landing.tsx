@@ -11,7 +11,7 @@ import { APP_NAME } from '~/shared/ui/app-name'
 import { Button } from '~/shared/ui/Button'
 import { Globe } from '~/shared/ui/Globe'
 
-import { untilGoLive } from './countdown'
+import { kenyaDate, untilGoLive } from './countdown'
 import { HomeStickers } from './HomeStickers'
 
 export type RunningContest = {
@@ -92,15 +92,17 @@ export function Landing({
             Preview
           </h1>
           <p>Five brands and athletes a day. Drop a pin where each one is from.</p>
-          <p>We are not open to everyone yet: playing needs a free account.</p>
+          <p>We are not open yet. Join the waitlist and you get one game now.</p>
+          {goLiveAt && <p>GeoBrand opens to everyone on {kenyaDate(goLiveAt)}.</p>}
           {left && (
             <p className="font-bold">
               Opens to everyone in <span data-testid="go-live-countdown">{left}</span>
             </p>
           )}
           <Button look="primary" onClick={() => setSigningUp(true)}>
-            Sign up or sign in
+            Join the waitlist
           </Button>
+          <p className="text-[13px]">Already joined? The same button signs you in.</p>
           {contests.length > 0 && (
             <section aria-label="Running challenges" className="flex flex-col gap-2">
               <h2 className="text-lg font-extrabold">Running challenges</h2>

@@ -3,6 +3,8 @@
 export const PREVIEW_NEEDS_ACCOUNT = 'GeoBrand is in preview: playing needs a free account'
 export const PREVIEW_NO_SALES = 'Plus goes on sale at launch'
 export const PREVIEW_NO_ADS = 'Ads are off during the preview'
+export const PREVIEW_ONE_GAME = 'You have had your one game: the rest opens at launch'
+export const PREVIEW_LOCKED = 'Practice, Archive and Places open at launch'
 
 // A day before the Round 1 date counts 0 or below: a Preview day, which has no number.
 export type RoundNumber = number | 'Preview'

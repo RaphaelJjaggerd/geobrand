@@ -4386,10 +4386,31 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.1 The preview is a waitlist: joining gives one game, then the player waits for launch (owner, 2026-12-22)
 - Read: PRD §3.15, §3.3
 - Done when: During the preview a signed-up player can play that day's daily round once (the full reveal and result screen as now); after it, and on every later visit, they get the waitlist screen (10C.2) instead of a new round. Practice, Archive and Places are locked in the preview with a line saying they open at launch. Admin accounts are not limited. The landing page's call to action says the player joins the waitlist and gets one game now, with the go-live date. After go-live nothing is limited. Checks: integration test that a second daily play in the preview is refused; runtime (e2e, phone and web) that a new account plays one round, then sees the waitlist screen on reload and the next day.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: owner (waitlist round): Q1 one game is that day's daily round; Q2 sign up first (the waitlist is leaving your email; the first players are people the owner asked personally); Q7 go-live is 1 January 2027 00:00 Kenya time, set by the owner in Admin Settings; Plus, ads and Google sign-in stay off until signed off on 11.2.
+  2026-12-22: built. `startRound` (`plays.server.ts`) holds everyone but an admin to one daily play while the preview is on (`waitlisted` in `shared/db/preview.ts`), and refuses practice, places and archive starts. `/practice`, `/places` and `/archive` show the locked line (`OpensAtLaunch.tsx`). Today drops Practice and "Next round in", shows the locked line, and once the game is used shows `WaitlistCard.tsx`. The landing page says "Join the waitlist", one game now, and the go-live date in Kenya time; the sign-in sheet line says the same. Five older integration files test the launched game and now store `preview: false` (`preview-days` passed it to Admin's save, which ignores it, so it had been in preview all along).
+  Decisions the PRD left open: a game counts as used once started: the same day it resumes at the next entry, on a later day it cannot be finished and the waitlist shows (so nobody can see new entries by leaving rounds half done). A lock on the user's row keeps two calls for two "today" dates from making two plays. The waitlist screen is the Today card with other contents, so the account chip and Help stay. Open for the owner: **Play friends (rooms) is not locked**; the card names Practice, Archive and Places only, so a waitlisted player can still host and join rooms and play any number of games there.
+  Stubs: `WaitlistCard.tsx` has a heading, a line and the challenges button; score, countdown, place and Share are 10C.2 (`plays` of players who played several preview days before this card: 10C.2 picks which score to show). Challenge Join is unchanged (10C.5).
+  Shots viewed: `Logs/screens/phone-waitlist-today.png`, `Logs/screens/web-waitlist-today.png`, `Logs/screens/phone-waitlist-done.png`, `Logs/screens/web-waitlist-done.png`, `Logs/screens/web-waitlist-locked.png`, `Logs/screens/phone-landing.png`.
+  Tests, each seen failing with the named break (`tests/preview.int.test.ts`):
+  - resumed, then a second daily play refused: the finished check removed.
+  - used up by a game left unfinished: the other-round check removed.
+  - two days asked at once: the row lock removed.
+  - Practice, Places and Archive locked: the mode refusal removed.
+  - admin not held: `waitlisted` true for admins.
+  - ends at go-live: `waitlisted` ignoring the `preview` setting.
+  `e2e/preview.spec.ts` "a new account gets one game", each break run alone and failing its own assertion on phone and web:
+  - landing one-game line: text changed.
+  - landing go-live date: line hidden.
+  - Today locked line: line hidden for the waitlisted.
+  - no Practice button: button shown.
+  - locked pages: `lockedUntilLaunch` always false.
+  - waitlist screen after the game: card never swapped.
+  - `/play` goes home: `PREVIEW_ONE_GAME` not handled.
+  - still waitlisted the next day: `used` read from the day's own play only.
+  Wish: one shared integration-test settings row for "launched"; the preview is on by default, so each file has to remember to turn it off.
 
 ## 10C.2 Waitlist screen: the one game's score, the countdown to launch, the player's place on the list, and Share (owner, 2026-12-22)
 - Read: PRD §3.15

@@ -30,3 +30,12 @@ export const shortDate = (date: string) =>
     month: 'short',
     timeZone: 'UTC',
   })
+
+/** The calendar day of an instant in Kenya, as "1 January 2027": go-live is set in Kenya time. */
+export const kenyaDate = (instant: string) =>
+  new Date(instant).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Nairobi',
+  })

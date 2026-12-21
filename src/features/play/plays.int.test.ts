@@ -39,7 +39,7 @@ beforeEach(async () => {
   await db
     .insert(user)
     .values(['ann', 'bob'].map((id) => ({ id, name: id, email: `${id}@guest.invalid` })))
-  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01' } })
+  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', preview: false } })
   await db.insert(categories).values({ name: 'Cars', slug: 'cars', sortOrder: 0 })
   const made = await db
     .insert(entries)
@@ -311,7 +311,9 @@ describe('nextEntry', () => {
   })
 
   it('takes the timer from settings', async () => {
-    await db.update(settings).set({ json: { round1Date: '2026-03-01', timerSeconds: 45 } })
+    await db
+      .update(settings)
+      .set({ json: { round1Date: '2026-03-01', preview: false, timerSeconds: 45 } })
     const playId = await shown()
 
     expect(await nextEntry(db, as('ann', later(40)), { playId })).toMatchObject({
@@ -473,22 +475,38 @@ describe('how a score compares', () => {
 
 describe('todayStatus', () => {
   it('is finished only after the fifth guess', async () => {
-    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: false, roundNumber: 10 })
+    expect(await todayStatus(db, as('ann'), daily)).toEqual({
+      finished: false,
+      roundNumber: 10,
+      used: false,
+    })
     const playId = await shown()
-    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: false, roundNumber: 10 })
+    expect(await todayStatus(db, as('ann'), daily)).toEqual({
+      finished: false,
+      roundNumber: 10,
+      used: false,
+    })
     for (let idx = 0; idx < 5; idx++) {
       await nextEntry(db, as('ann'), { playId })
       await guess(db, as('ann'), { playId, idx, ...pinOn(idx) })
     }
 
-    expect(await todayStatus(db, as('ann'), daily)).toEqual({ finished: true, roundNumber: 10 })
-    expect(await todayStatus(db, as('bob'), daily)).toEqual({ finished: false, roundNumber: 10 })
+    expect(await todayStatus(db, as('ann'), daily)).toEqual({
+      finished: true,
+      roundNumber: 10,
+      used: false,
+    })
+    expect(await todayStatus(db, as('bob'), daily)).toEqual({
+      finished: false,
+      roundNumber: 10,
+      used: false,
+    })
   })
 
   it('has no round number for a day without a round', async () => {
     const status = await todayStatus(db, as('ann', later(86_400)), { date: '2026-03-11' })
 
-    expect(status).toEqual({ finished: false, roundNumber: null })
+    expect(status).toEqual({ finished: false, roundNumber: null, used: false })
   })
 
   it('refuses a date that is not today anywhere on Earth', async () => {

@@ -31,7 +31,7 @@ beforeEach(async () => {
   await clean()
   const users = ['ann', ...Array.from({ length: 12 }, (_, i) => `u${i}`)]
   await db.insert(user).values(users.map((id) => ({ id, name: id, email: `${id}@guest.invalid` })))
-  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01' } })
+  await db.insert(settings).values({ id: 1, json: { round1Date: '2026-03-01', preview: false } })
   await db.insert(categories).values({ name: 'Cars', slug: 'cars', sortOrder: 0 })
   // 40 live entries in the 1, 1, 2, 2, 3 tier pattern, all brands
   const made = await db
