@@ -4386,8 +4386,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.1 The preview is a waitlist: joining gives one game, then the player waits for launch (owner, 2026-12-22)
 - Read: PRD §3.15, §3.3
 - Done when: During the preview a signed-up player can play that day's daily round once (the full reveal and result screen as now); after it, and on every later visit, they get the waitlist screen (10C.2) instead of a new round. Practice, Archive and Places are locked in the preview with a line saying they open at launch. Admin accounts are not limited. The landing page's call to action says the player joins the waitlist and gets one game now, with the go-live date. After go-live nothing is limited. Checks: integration test that a second daily play in the preview is refused; runtime (e2e, phone and web) that a new account plays one round, then sees the waitlist screen on reload and the next day.
-- Status: done
-- Retries: 0
+- Status: todo
+- Retries: 1
 - Log:
   2026-12-22: owner (waitlist round): Q1 one game is that day's daily round; Q2 sign up first (the waitlist is leaving your email; the first players are people the owner asked personally); Q7 go-live is 1 January 2027 00:00 Kenya time, set by the owner in Admin Settings; Plus, ads and Google sign-in stay off until signed off on 11.2.
   2026-12-22: built. `startRound` (`plays.server.ts`) holds everyone but an admin to one daily play while the preview is on (`waitlisted` in `shared/db/preview.ts`), and refuses practice, places and archive starts. `/practice`, `/places` and `/archive` show the locked line (`OpensAtLaunch.tsx`). Today drops Practice and "Next round in", shows the locked line, and once the game is used shows `WaitlistCard.tsx`. The landing page says "Join the waitlist", one game now, and the go-live date in Kenya time; the sign-in sheet line says the same. Five older integration files test the launched game and now store `preview: false` (`preview-days` passed it to Admin's save, which ignores it, so it had been in preview all along).
@@ -4411,6 +4411,15 @@ sign-off line from the owner is in that card's Log, e.g.
   - `/play` goes home: `PREVIEW_ONE_GAME` not handled.
   - still waitlisted the next day: `used` read from the day's own play only.
   Wish: one shared integration-test settings row for "launched"; the preview is on by default, so each file has to remember to turn it off.
+  Review: returned 2026-12-22 (2164cb4). `bash scripts/verify.sh` passed as a whole on the reviewer's run (1,115 tests), with the postgres and r2 stand-ins up. Full `bash scripts/smoke.sh`: 393 passed, 3 skipped, with "a new account gets one game" passing on phone and web. The code meets every clause. Six breaks by the reviewer in `plays.server.ts` and `preview.ts`, run against `tests/preview.int.test.ts`, each failed the test it belongs to: no row lock (`:213`), no finished check (`:197`), no other-round check (`:206`), only practice refused (`:223`), archive let through (`:223`), admins held (`:230`). Every file was restored. The return is for one test, not for the code. Spec: one `[must]`. Standards: no `[must]`.
+  Spec:
+  - [must] No test checks which go-live date the landing page shows (`e2e/preview.spec.ts:161`). The done criterion says "with the go-live date", but the test accepts any date (`\d{1,2} \w+ \d{4}`), and `kenyaDate` (`src/features/play/countdown.ts:35`) has no unit test. The reviewer made `kenyaDate` a year early and in UTC: `countdown` passed 4 of 4 and `preview.spec.ts` passed 10 of 10, phone and web. The zone matters for the real launch: 1 January 2027 00:00 Kenya time is `2026-12-31T21:00:00Z`, which reads "31 December 2026" in UTC. The logged break (line hidden) only shows that the line is there. Wanted: a unit test that this instant gives "1 January 2027", and the end-to-end line compared with the exact date of the `goLiveAt` it set; each seen failing with a wrong date. This is the STANDARDS line "A test fails when the thing it is named for breaks" again (10B.4 was returned for the same kind of gap).
+  - [minor] Rooms stay open to a waitlisted player, so "one game" can be passed by through Play friends. The log says so and leaves it to the owner; PRD §3.15 says the player "then waits for launch". It needs the owner's answer before 10C.G.
+  - [minor] `/play?date=` going to the locked Archive (`PlayScreen.tsx:166`) is in neither the log nor a test.
+  Standards:
+  - [minor] Possible duplicated code: the same loader (`lockedUntilLaunch().catch(...)`, with its comment) is written three times, in `src/routes/archive.tsx`, `places.tsx` and `practice.tsx`. One shared loader beside `lockedUntilLaunch` would do.
+  - [minor] Possible duplicated code: `PlayScreen.tsx:161` and `:164` are two branches with the same body (go to `/`, replace).
+  - [minor] The log names the locked screen's shot on web only. The reviewer opened `phone-waitlist-locked.png`, and nothing clips.
 
 ## 10C.2 Waitlist screen: the one game's score, the countdown to launch, the player's place on the list, and Share (owner, 2026-12-22)
 - Read: PRD §3.15
