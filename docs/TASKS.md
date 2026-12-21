@@ -4275,10 +4275,20 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10B.3 Disqualify reasons removed when the account is deleted, like ban reasons (owner, 2026-12-21)
 - Read: PRD §3.15, §3.6
 - Done when: Integration: after a disqualified player deletes their account, and after the admin deletes it, no `contest.disqualify` audit row holds the admin's reason (the row keeps action, target and time); the same place as `scrubBanReason` does it, and the privacy text in `src/core/legal.ts` still matches what is kept.
-- Status: done
-- Retries: 0
+- Status: todo
+- Retries: 1
 - Log:
   2026-12-21: owner: clear them. Found by the 11.0c review: `contests.server.ts:139-147` stores the free-text reason next to the `userId`.
+  Review: returned 2026-12-21
+  verify.sh passed as a whole. The checker broke the code twice: dropping the `userId` filter at `scrub-ban-reason.server.ts:25` failed both new tests on the "leaves others alone" assertion, and pointing the second update at another action failed both on `not.toContain('Ann Smith')`. The tests do catch those breaks. `legal.ts:24` says nothing about audit rows, so the privacy text still matches.
+  Spec:
+  - [must] The card closed with no builder log entry. The commit only flips `Status`. AGENTS.md wants every closed card to log what was built, the open decisions taken, stubs, wishes, and one line per new test saying how it was seen failing. The two new tests (`your-account.int.test.ts:149`, `players.int.test.ts:343`) have no such line. Add the entry, including how each test was broken.
+  - [must] Both tests insert hand-written `contest.disqualify` rows (`your-account.int.test.ts:152-167`, `players.int.test.ts:344-357`) instead of disqualifying the player through `adminActions.disqualifyMember`. The criterion names "a disqualified player", and STANDARDS says a test uses the recorded data (3.6 was returned for an SQL insert). The real row's `before`/`after` is `{ userId, winners, disqualifiedAt, reason }` (`contests.server.ts:138-143`). If that action renamed or nested `reason`, the scrub would stop matching, real reasons would survive deletion, and both tests would still pass. Disqualify through the action (on a real contest and member), then delete.
+  - [must] "the row keeps action, target and time" is only partly asserted. The row count and the action filter show the row is kept, but `target` (selected at `your-account.int.test.ts:173` and never checked) and `at` are never compared before and after. STANDARDS: every thing a criterion names is asserted.
+  Standards:
+  - [minor] Possible mysterious name: `scrubBanReason` and `scrub-ban-reason.server.ts` now also blank disqualify reasons. The card allowed the same place, but the name no longer says what it does (for example `scrubAdminReasons`).
+  - [minor] Possible duplicated code: the two `case when … ? '<key>' then jsonb_set(…)` updates (`scrub-ban-reason.server.ts:16-26`) differ only in key and filter. Fine at two; extract if a third reason appears.
+  Recurring: hand-written rows in place of the action's recorded row is the 3.3/3.4/3.6/3.8 finding again. Also, `check-closing-log.ts` passes a card that closes with no log at all, because it only looks for bad phrases. The 10B gate could make it fail when a card turns `done` with no added dated log line.
 
 ## 10B.4 A short fact about each brand or athlete on the result screen (owner idea, 2026-12-21)
 - Read: PRD §3.3, §3.9
