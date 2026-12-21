@@ -38,6 +38,7 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
+  await db().execute(sql`delete from audit_log`)
   await db().execute(sql`delete from guesses`)
   await db().execute(sql`delete from plays`)
   await db().execute(sql`delete from reports`)
@@ -143,6 +144,37 @@ describe('your account', () => {
       .where(eq(auditLog.target, `user ${id}`))
     expect(rows.map((r) => r.action).sort()).toEqual(['player.ban', 'player.unban'])
     expect(JSON.stringify(rows)).not.toContain('Ann Smith')
+  }, 60000)
+
+  it('blanks the disqualify reason of the player who deletes their own account, and only theirs', async () => {
+    const request = app.browser()
+    const id = await signIn(request)
+    await db()
+      .insert(auditLog)
+      .values([
+        {
+          action: 'contest.disqualify',
+          target: 'contest 7',
+          before: { userId: id, reason: null },
+          after: { userId: id, reason: 'Ann Smith cheated' },
+        },
+        {
+          action: 'contest.disqualify',
+          target: 'contest 7',
+          before: { userId: 'other', reason: null },
+          after: { userId: 'other', reason: 'Spam-2' },
+        },
+      ])
+
+    expect((await post(request, '/api/auth/delete-user', {})).status).toBe(200)
+
+    const rows = await db()
+      .select({ before: auditLog.before, after: auditLog.after, target: auditLog.target })
+      .from(auditLog)
+      .where(eq(auditLog.action, 'contest.disqualify'))
+    expect(rows).toHaveLength(2)
+    expect(JSON.stringify(rows)).not.toContain('Ann Smith')
+    expect(rows.map((r) => r.after)).toContainEqual({ userId: 'other', reason: 'Spam-2' })
   }, 60000)
 
   it('does not delete from a session over a day old', async () => {

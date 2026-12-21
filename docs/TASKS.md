@@ -4275,7 +4275,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10B.3 Disqualify reasons removed when the account is deleted, like ban reasons (owner, 2026-12-21)
 - Read: PRD §3.15, §3.6
 - Done when: Integration: after a disqualified player deletes their account, and after the admin deletes it, no `contest.disqualify` audit row holds the admin's reason (the row keeps action, target and time); the same place as `scrubBanReason` does it, and the privacy text in `src/core/legal.ts` still matches what is kept.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-21: owner: clear them. Found by the 11.0c review: `contests.server.ts:139-147` stores the free-text reason next to the `userId`.

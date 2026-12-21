@@ -340,6 +340,30 @@ describe('delete', () => {
     })
   })
 
+  it('blanks the disqualify reason of the deleted player, keeps the row, and leaves others alone', async () => {
+    await db.insert(auditLog).values([
+      {
+        action: 'contest.disqualify',
+        target: 'contest 7',
+        before: { userId: 'ann', reason: null },
+        after: { userId: 'ann', reason: 'Ann Smith cheated' },
+      },
+      {
+        action: 'contest.disqualify',
+        target: 'contest 7',
+        before: { userId: 'bea', reason: null },
+        after: { userId: 'bea', reason: 'Spam-2' },
+      },
+    ])
+
+    await adminActions.deletePlayer(db, owner, { id: 'ann' })
+
+    const rows = (await logged()).filter((r) => r.action === 'contest.disqualify')
+    expect(rows).toHaveLength(2)
+    expect(JSON.stringify(rows)).not.toContain('Ann Smith')
+    expect(rows.map((r) => r.after)).toContainEqual({ userId: 'bea', reason: 'Spam-2' })
+  })
+
   it('refuses an admin and a user who is not there', async () => {
     await expect(adminActions.deletePlayer(db, owner, { id: 'owner' })).rejects.toThrow(
       'An admin cannot be banned or deleted',
