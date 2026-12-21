@@ -131,7 +131,7 @@ describe('filling facts from Wikipedia', () => {
       {
         adminId: 'owner',
         action: 'entry.facts',
-        target: 'entries 1',
+        target: 'entries (1 filled)',
         before: { facts: [{ id: 1, fact: null }] },
         after: {
           facts: [

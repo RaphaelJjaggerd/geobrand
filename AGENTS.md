@@ -66,3 +66,4 @@ Models: `scripts/models.env`.
 - Validate with zod at every server function boundary.
 - Money is held in the smallest currency unit.
 - Dates cross boundaries as ISO strings.
+- `smoke.sh` turns the preview off before Playwright; a spec about what a visitor sees during the preview calls `setPreview(request, true)` (`e2e/set-preview.ts`) and turns it off in a `finally`.

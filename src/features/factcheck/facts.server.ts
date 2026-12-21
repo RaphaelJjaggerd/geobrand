@@ -76,7 +76,8 @@ export async function fillFacts(
     await db.insert(auditLog).values({
       adminId: options.adminId ?? null,
       action: 'entry.facts',
-      target: `entries ${filled.map((e) => e.id).join(', ')}`,
+      // a first run fills over a thousand: the ids are in `after`, the heading gets the count
+      target: `entries (${filled.length} filled)`,
       before: { facts: filled.map((e) => ({ id: e.id, fact: null })) },
       after: { facts: filled },
     })

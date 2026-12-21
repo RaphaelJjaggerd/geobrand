@@ -21,7 +21,7 @@ export function AuditLog() {
                 {row.action} <span className="font-normal">on {row.target}</span>
               </p>
               <p className="text-sm text-faded">
-                {row.admin ?? 'a deleted admin'}, {when(row.createdAt)}
+                {row.admin ?? 'no admin on record'}, {when(row.createdAt)}
               </p>
               <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
                 <pre className="overflow-x-auto rounded-lg bg-mist p-2">

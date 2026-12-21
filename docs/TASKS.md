@@ -4336,7 +4336,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10B.G Phase 10B gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -4362,6 +4362,18 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-22: gate run.
+  Step 1, wishes: (a) a check that a card saying "during the preview" has a spec calling `setPreview(request, true)` (10B.1); (b) an e2e lint wanting a visible wait before an absence assertion, and `closing-log` refusing to skip when a screen file changed (10B.1); (c) a lint on user-facing strings forbidding the old word "contest" (10B.2); (d) a test helper that makes a challenge with members (10B.3); (e) `closing-log` failing a card that turns `done` with no dated log line (10B.3); (f) a CSV-row builder in tests (10B.4); (g) the `results` and `admin-entry` screen shots showing a fact and the Fact field (10B.4); (h) a "no fact" mark, so a cleared fetched fact is not refilled (10B.4). From reviews: a break line for every absence assertion (10B.2).
+  Step 2, parked list: no wish matches a §8 trigger. CI's trigger (a remote exists) is still met; it stays parked for the reason 9B.G gave. Gap in what shipped: (h), now card 11.0d, placed before 11.0 so it is picked next.
+  Step 3, retro. No card was `blocked`. Returns: 10B.1 twice (preview never on and the wrong feature folder; then an absence check before the app ran and `closing-log` failing), 10B.2 (pages the criterion names left out of the test), 10B.3 (no log, hand-written rows, clause half asserted), 10B.4 (test passed with facts under the wrong rows).
+  - Judgement: two clauses added to STANDARDS (the absence line: a server-drawn heading is no sign the app ran; the clause line: a logged gap is no test, and a named pairing is asserted). Hand-written rows and missing break lines are already covered by the existing lines.
+  - Mechanical: (a), (b), (c), (e) and the break-line check. All are tooling friction no player or admin would hit, so limit 2 drops them; no check added. Two of them would each have saved a retry ((b)'s skip and (e)), and the absence-before-the-app-ran finding has now returned four cards. The owner can overrule.
+  - Open findings. Fixed here, both seen by the admin: the `entry.facts` audit row listed every filled id in its heading (now `entries (N filled)`, the ids stay in `after`), and a row with no admin, as `pnpm facts` writes, read "a deleted admin" (now "no admin on record"). Carried as 11.0d: the refilled fact. Dropped, no player or admin would hit it: 10B.1's test comment about the `/privacy` heading and a log line without its result; 10B.2's redirect losing the query string (nothing printed with the old link), short break logs and the "Contests page" test comment; 10B.3's `scrubBanReason` name, two similar updates, a `before.reason` no path can fill, the repeated test fixture and a leftover test account on failure; 10B.4's admin id untested from button to row (read the code: it is passed through), the audit row written after the loop so a run stopped midway leaves no row (the facts and their source links are still there), and `facts.spec.ts` matching a short name in two rows (rare; match the title exactly if it flakes). Everything else in the four reviews was fixed by its card's retry.
+  - For 11.G: 10B.1 shows `Retries: 0` after two returns, the counter mismatch 10.G noted.
+  - AGENTS.md: one gotcha added (smoke runs with the preview off). Nothing deleted, no new navigation line.
+  - Owner item from 10.G: nothing listens on port 3110 now.
+  Step 4, limits: 11.0d passes (the owner as admin would hit it, no one else needed); Phase 11 has seven cards. Lines at HEAD plus this change: product `src` and `rooms` 22,161 (tests and the generated route tree left out), tests 21,404, tooling `scripts/` 1,024.
+  Step 5, decisions: the above. Tests: the facts audit-row case in `facts.int.test.ts` now expects the count; seen failing against the old target (received "entries 1"). The "no admin on record" label has no test of its own; checked with a temporary spec, then removed, that made the shots `Logs/screens/phone-admin-audit-facts.png` and `Logs/screens/web-admin-audit-facts.png`, both opened. Stubs: none. Wish: none new.
 
 # Phase 11: Launch
 
@@ -4430,6 +4442,14 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `src/features/account/your-account.int.test.ts:118-133`: the ban and unban rows are inserted by hand. The log says the lint boundary forced this. That holds only for this file. `tests/admin-players.int.test.ts` already imports `adminActions` and signs a player in through `startApp`. That is "the admin's action, then what the banned player's browser can still do", so the case could have used the real `setPlayerBan` there. This is not a `[must]`. The criterion names the deletion path, not the ban path, and the deletion goes through the real `/api/auth/delete-user`. The admin-path case (`players.int.test.ts:313`) pins the real row shape, so a change to it would fail there. Unlike 3.6, whose criterion named the 3.3 editor, nothing is left untested. Before logging a lint rule as the reason for a stand-in, check `tests/`, the home for cases that cross features.
   Standards:
   - [minor] `src/features/account/scrub-ban-reason.server.ts:15-18`: the table now comes from the schema, but the columns (`before`, `after`, `target`, `action`) are still bare names in the SQL. A column rename would not show up as a type error. Using `${auditLog.before}` and the others would finish the change. This is not required: the previous minor named only the table.
+
+## 11.0d A fact the admin cleared stays cleared (from 10B.G)
+- Read: PRD §3.3, §3.9
+- Done when: Integration: an entry whose fact the admin cleared (the entry form, or an import with an empty `fact` cell for an entry that had one) is not filled again by the next fill; an entry that never had a fact is still filled; a fact the admin writes afterwards is kept and shown as before.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: from 10B.4's review and log: `fillFacts` reads an empty fact as missing, so clearing a wrong fetched fact lasts only until the next fill.
 
 ## 11.0 First real challenge: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
