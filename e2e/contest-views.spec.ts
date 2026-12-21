@@ -6,11 +6,12 @@ import { kenyaURL } from '../playwright.config'
 import { dropPin, lockButton } from './pin'
 import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { sheet, signInByLink } from './sign-in-by-link'
+import { words } from './words'
 
 // the browser's day is the contest country's day, so the round played is the one the board reads
 test.use({ baseURL: kenyaURL, timezoneId: 'Africa/Nairobi' })
 
-const email = 'contest-views@example.com'
+const email = 'challenge-views@example.com'
 
 const fx = contestFixture(process.env.DATABASE_URL!)
 let view: number
@@ -36,7 +37,7 @@ test.beforeEach(async () => {
 test.afterEach(() => fx.remove())
 test.afterAll(() => fx.end())
 
-test('a member is warned before a hint that counts 0, sees their place, and finds it on the Contests page', async ({
+test('a member is warned before a hint that counts 0, sees their place, and finds it on the Challenges page', async ({
   page,
   request,
 }) => {
@@ -80,6 +81,7 @@ test('a member is warned before a hint that counts 0, sees their place, and find
     await page.getByRole('button', { name: i === 4 ? 'See results' : 'Next' }).click()
   }
   await expect(page.getByTestId('results-contest')).toHaveText('E2E View challenge: place 1')
+  expect(await words(page)).not.toMatch(/contest/i)
 
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Challenges' }).click()
@@ -88,5 +90,6 @@ test('a member is warned before a hint that counts 0, sees their place, and find
   await expect(mine).toBeVisible()
   await expect(page.getByText(/your place: 1/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'E2E Open' })).toBeVisible()
+  expect(await words(page)).not.toMatch(/contest/i)
   await expect(sheet(page)).toBeHidden()
 })

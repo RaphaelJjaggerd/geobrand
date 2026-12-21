@@ -5,6 +5,8 @@ import { expect, test } from '@playwright/test'
 import { kenyaURL } from '../playwright.config'
 import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { setPreview } from './set-preview'
+import { signInAsOwner } from './sign-in-as-owner'
+import { words } from './words'
 
 test.use({ baseURL: kenyaURL })
 
@@ -44,33 +46,70 @@ test('an old contest link lands on the challenge page', async ({ page }) => {
 test('the challenge page, the list, the landing page and a missing challenge never say contest', async ({
   page,
 }) => {
-  const words = async () =>
-    page.evaluate(() => {
-      const labels = [...document.querySelectorAll('[aria-label],[alt],[title]')].map(
-        (e) =>
-          `${e.getAttribute('aria-label') ?? ''} ${e.getAttribute('alt') ?? ''} ${e.getAttribute('title') ?? ''}`,
-      )
-      return `${document.body.innerText}\n${labels.join('\n')}\n${document.title}`
-    })
-
   await page.goto(`/challenge/${code}`)
   await expect(page.getByRole('heading', { name: 'Java House' })).toBeVisible()
-  expect(await words()).not.toMatch(/contest/i)
+  expect(await words(page)).not.toMatch(/contest/i)
 
   await page.goto('/challenge/NOSUCHONE')
   await expect(page.getByRole('heading', { name: 'No challenge here' })).toBeVisible()
-  expect(await words()).not.toMatch(/contest/i)
+  expect(await words(page)).not.toMatch(/contest/i)
 
   await page.goto('/challenges')
   await expect(page.getByRole('heading', { name: 'Challenges', exact: true })).toBeVisible()
-  expect(await words()).not.toMatch(/contest/i)
+  expect(await words(page)).not.toMatch(/contest/i)
 
   try {
     await setPreview(page.request, true)
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Running challenges' })).toBeVisible()
-    expect(await words()).not.toMatch(/contest/i)
+    expect(await words(page)).not.toMatch(/contest/i)
   } finally {
     await setPreview(page.request, false)
   }
+})
+
+test('Today, the Help sheet and the legal pages never say contest', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Challenges' })).toBeVisible()
+  expect(await words(page)).not.toMatch(/contest/i)
+  await page.getByRole('button', { name: 'How to play' }).click()
+  await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible()
+  expect(await words(page)).not.toMatch(/contest/i)
+  for (const [path, heading] of [
+    ['/privacy', 'Privacy'],
+    ['/terms', 'Terms'],
+    ['/refunds', 'Refunds'],
+  ] as const) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(await words(page), path).not.toMatch(/contest/i)
+  }
+})
+
+test('the Admin menu and the challenge screens never say contest', async ({ page, request }) => {
+  await signInAsOwner(page, request)
+  await expect(page.getByRole('link', { name: 'Challenges', exact: true })).toBeVisible()
+  expect(await words(page)).not.toMatch(/contest/i)
+
+  await page.goto('/admin/contests')
+  await expect(page.getByRole('heading', { level: 1, name: 'Challenges' })).toBeVisible()
+  expect(await words(page)).not.toMatch(/contest/i)
+
+  await page.getByRole('button', { name: 'New challenge' }).click()
+  await expect(page.getByRole('form', { name: 'New challenge' })).toBeVisible()
+  expect(await words(page)).not.toMatch(/contest/i)
+
+  await page.getByRole('button', { name: `Edit ${code}` }).click()
+  await expect(page.getByRole('form', { name: `Edit ${code}` })).toBeVisible()
+  expect(await words(page)).not.toMatch(/contest/i)
+
+  await page.getByRole('button', { name: `Results of ${code}` }).click()
+  await expect(page.getByRole('region', { name: `Results of ${code}` })).toBeVisible()
+  expect(await words(page)).not.toMatch(/contest/i)
+
+  await page.goto('/admin/analytics')
+  await expect(page.getByRole('heading', { level: 1, name: 'Analytics' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(await words(page)).not.toMatch(/contest/i)
 })
