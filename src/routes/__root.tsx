@@ -1,7 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-import { ADSENSE_PUBLISHER } from '~/features/adsense'
+import { ADSENSE_PUBLISHER } from '~/features/ads'
 import { ensureGuest } from '~/features/account'
 
 import appCss from '../styles.css?url'

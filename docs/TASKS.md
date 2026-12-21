@@ -4225,7 +4225,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10B.1 AdSense site verification: the publisher meta tag and ads.txt, with no ad script loaded (owner, 2026-12-21)
 - Read: PRD §3.5, §3.15, §2 D17
 - Done when: Runtime (e2e, signed out): every page's `<head>` has `<meta name="google-adsense-account" content="ca-pub-2122729043211307">`; `GET /ads.txt` answers 200 `text/plain` with exactly `google.com, pub-2122729043211307, DIRECT, f08c47fec0942fa0`; no page requests `pagead2.googlesyndication.com` (ads stay off until launch and consent, 11.1). Both work for a signed-out visitor during the preview.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-21: owner: AdSense gave the code snippet `adsbygoogle.js?client=ca-pub-2122729043211307` to verify the site. Use AdSense's meta-tag method (and ads.txt) instead: loading the ad script before consent and before launch would break the preview's no-ads rule (Q19) and the privacy text. The publisher id is public, not a secret. After the owner pushes, they choose the meta-tag method in AdSense and press Verify.
@@ -4238,6 +4238,7 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - [must] `src/features/adsense/index.ts:1`: a new feature folder that §4 does not list. §4 names `features/ads/` for ads, and the ad script, the consent message (11.1) and the live ad provider will all belong there. The publisher id would then live in a second, sibling feature. The standard "A card that adds a feature-shaped thing reads PRD §4 and puts it where §4 lists it" exists for this, and the log gives no reason for the name. Move the file to `src/features/ads/index.ts` and change the two imports (`src/routes/__root.tsx:4`, `src/routes/ads[.]txt.ts:3`). Or log why `ads/` is wrong.
   - [minor] `src/features/adsense/index.ts:5`: `ADS_TXT` writes the publisher number out a second time instead of building it from `ADSENSE_PUBLISHER` (for example `` `google.com, ${ADSENSE_PUBLISHER.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0` ``). A change to the id would then need two edits, and a mismatch would fail AdSense's check without any error here.
+  2026-12-21: fixed the review's findings. Spec [must]: `e2e/adsense.spec.ts` now runs the same assertions with the preview on (`setPreview(request, true)`, off again in a `finally`) and off, on `/` and `/privacy`, so the tag and ads.txt are checked as a guest sees them during the preview and on more than one page. Standards [must]: moved `src/features/adsense/index.ts` to `src/features/ads/index.ts` (the folder PRD §4 lists) and changed the two imports. Minor: `ADS_TXT` is now built from `ADSENSE_PUBLISHER`. Seen failing, one break per clause: `/ads.txt` answering 404 only while the preview is on failed the preview-on case at the status assertion on phone and web (preview-off passed); earlier runs showed the missing meta tag (root head change stashed) failing, and the reviewer's breaks (ad script added to the head, trailing newline in ads.txt) each failed their own assertion. Decisions: none new. Stubs: none. Wish: a check that a card whose criterion says "during the preview" has a spec calling `setPreview(request, true)` (the reviewer's 11.G idea). `bash scripts/verify.sh` passed.
 
 ## 10B.2 Contests are called Challenges everywhere players and partners see them (owner, 2026-12-21)
 - Read: PRD §3.15

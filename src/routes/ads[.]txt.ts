@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { ADS_TXT } from '~/features/adsense'
+import { ADS_TXT } from '~/features/ads'
 
 export const Route = createFileRoute('/ads.txt')({
   server: {
