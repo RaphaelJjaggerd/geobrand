@@ -3,6 +3,7 @@
 import { PgBoss } from 'pg-boss'
 
 import { deleteStaleGuests } from './features/account/stale-guests.server.ts'
+import { fillFacts } from './features/factcheck/facts.server.ts'
 import { runFactcheck } from './features/factcheck/check.server.ts'
 import { FACTCHECK_QUEUE, type FactcheckJob } from './features/factcheck/queue.server.ts'
 import { settleContests } from './features/contests/winners.server.ts'
@@ -80,11 +81,9 @@ export async function startJobs(url = databaseUrl()) {
   if (process.env.FACTCHECK_WORKER !== 'off') {
     await boss.work<FactcheckJob>(FACTCHECK_QUEUE, async ([job]) => {
       try {
-        const summary = await runFactcheck(db, {
-          ids: job?.data?.ids,
-          contact: process.env.WIKIDATA_CONTACT,
-        })
-        console.log('jobs: factcheck', summary)
+        const options = { ids: job?.data?.ids, contact: process.env.WIKIDATA_CONTACT }
+        if (job?.data?.facts) console.log('jobs: facts', await fillFacts(db, options))
+        else console.log('jobs: factcheck', await runFactcheck(db, options))
       } catch (error) {
         console.error('jobs: factcheck failed', error)
         throw error

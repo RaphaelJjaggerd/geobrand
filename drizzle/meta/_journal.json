@@ -162,6 +162,13 @@
       "when": 1797727563156,
       "tag": "0022_rich_fat_cobra",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797880730509,
+      "tag": "0023_good_korvac",
+      "breakpoints": true
     }
   ]
 }

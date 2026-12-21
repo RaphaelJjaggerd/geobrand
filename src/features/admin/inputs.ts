@@ -94,6 +94,8 @@ export const entrySave = z
     originCountry: optional(requiredText),
     domain: optional(z.string().trim().max(100)),
     notes: optional(z.string().trim().max(1000)),
+    /** One or two sentences for the result screen. */
+    fact: optional(z.string().trim().max(200)),
   })
   .refine(
     (e) =>

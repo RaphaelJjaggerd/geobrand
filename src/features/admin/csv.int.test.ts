@@ -198,7 +198,7 @@ ${atSea}
     const existing = await adminActions.saveEntry(db, owner, { ...atlanta, notes: undefined })
     const csv = await adminActions.exportEntries(db, owner)
     const [head, line] = csv.split('\n')
-    const fresh = `,Skyr,,brand,Dairy,food,3,1990,Reykjavik,64.15,-21.94,Iceland${','.repeat(8)}`
+    const fresh = `,Skyr,,brand,Dairy,food,3,1990,Reykjavik,64.15,-21.94,Iceland${','.repeat(9)}`
     const rep = await imp(`${head}
 ${line!.replace('Coca-Cola', 'Coke')}
 ${fresh}

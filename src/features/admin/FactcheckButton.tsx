@@ -2,13 +2,13 @@ import { useState } from 'react'
 
 import { Button } from '~/shared/ui/Button'
 
-import { adminRequestFactcheck } from './functions'
+import { adminRequestFactcheck, adminRequestFacts } from './functions'
 
 /**
  * Queues the factcheck job for one entry, or for every entry when no id is given; the
  * differences arrive in the Review queue.
  */
-export function FactcheckButton({ id }: { id?: number }) {
+export function FactcheckButton({ id, facts }: { id?: number; facts?: boolean }) {
   const [state, setState] = useState<'idle' | 'sending' | 'queued' | 'failed'>('idle')
   return (
     <span className="flex flex-wrap items-center gap-2">
@@ -19,18 +19,25 @@ export function FactcheckButton({ id }: { id?: number }) {
         onClick={async () => {
           setState('sending')
           try {
-            await adminRequestFactcheck({ data: id === undefined ? {} : { ids: [id] } })
+            const data = id === undefined ? {} : { ids: [id] }
+            await (facts ? adminRequestFacts({ data }) : adminRequestFactcheck({ data }))
             setState('queued')
           } catch {
             setState('failed')
           }
         }}
       >
-        {id === undefined ? 'Run factcheck on all' : 'Run factcheck on this entry'}
+        {facts
+          ? id === undefined
+            ? 'Fill missing facts from Wikipedia'
+            : 'Fill the fact from Wikipedia'
+          : id === undefined
+            ? 'Run factcheck on all'
+            : 'Run factcheck on this entry'}
       </Button>
       {state === 'queued' && (
         <span role="status" className="text-sm font-bold">
-          Queued: see the Review queue.
+          {facts ? 'Queued: facts appear in Entries.' : 'Queued: see the Review queue.'}
         </span>
       )}
       {state === 'failed' && (

@@ -1,5 +1,5 @@
 // The Entries list and the Categories screen (PRD §3.9). Reads and audited changes.
-import { and, asc, count, eq, ilike, isNull, max, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, ilike, isNull, max, sql, type SQL } from 'drizzle-orm'
 
 import { checkLocation } from '~/core/location'
 import { initialsOf } from '~/core/initials'
@@ -95,7 +95,12 @@ export const entryFields = (e: ReturnType<typeof parsedEntry>) => ({
   originCountry: e.originCountry ?? null,
   domain: e.domain ?? null,
   notes: e.notes ?? null,
+  fact: e.fact ?? null,
 })
+
+/** A fact the admin changed is theirs: it loses the Wikipedia link a fetched one carried. */
+export const keepFactSource = (fact: string | null) =>
+  sql`case when ${entries.fact} is not distinct from ${fact} then ${entries.factSource} else null end`
 
 // one entry as the audit log keeps it: dates as ISO strings
 export const entryState = async (db: Db, id: number) => {
@@ -150,7 +155,7 @@ export const catalogActions = {
         } else {
           const changed = await tx
             .update(entries)
-            .set(values)
+            .set({ ...values, factSource: keepFactSource(values.fact) })
             .where(eq(entries.id, e.id))
             .returning({ id: entries.id })
           if (changed.length === 0) throw new Error('No such entry')

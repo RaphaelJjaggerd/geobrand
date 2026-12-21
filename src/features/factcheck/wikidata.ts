@@ -100,5 +100,27 @@ export function wikidata(db: Db, options: WikidataOptions = {}) {
     return parseFacts(body.results.bindings)
   }
 
-  return { candidates, facts }
+  /** The English Wikipedia summary of a Wikidata item: its extract and page, or null when it has none. */
+  async function summary(id: string): Promise<{ extract: string; page: string } | null> {
+    const links = (await getJson(
+      'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=sitelinks&sitefilter=enwiki&ids=' +
+        encodeURIComponent(id),
+    )) as { entities?: Record<string, { sitelinks?: { enwiki?: { title: string } } }> }
+    const title = links.entities?.[id]?.sitelinks?.enwiki?.title
+    if (!title) return null
+    const page = (await getJson(
+      'https://en.wikipedia.org/api/rest_v1/page/summary/' +
+        encodeURIComponent(title.replaceAll(' ', '_')),
+    )) as { type?: string; extract?: string; content_urls?: { desktop?: { page?: string } } }
+    // a disambiguation page says nothing about the entry
+    if (!page.extract || page.type === 'disambiguation') return null
+    return {
+      extract: page.extract,
+      page:
+        page.content_urls?.desktop?.page ??
+        'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replaceAll(' ', '_')),
+    }
+  }
+
+  return { candidates, facts, summary }
 }

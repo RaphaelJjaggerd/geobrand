@@ -153,6 +153,7 @@ const samples: Record<string, unknown> = {
   fixEntry: { id: 1 },
   rejectReport: { reportId: 1 },
   requestFactcheck: {},
+  requestFacts: {},
   saveSettings: DEFAULT_SETTINGS,
   player: { id: 'ann' },
   setPlayerBan: { id: 'ann', banned: true },

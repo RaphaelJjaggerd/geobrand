@@ -62,6 +62,9 @@ export const entries = pgTable('entries', {
     .default('live'),
   checkedAt: date('checked_at'),
   notes: text('notes'),
+  // one short fact for the result screen; `factSource` is the Wikipedia page it came from (null: an admin wrote it)
+  fact: text('fact'),
+  factSource: text('fact_source'),
   createdAt: createdAt(),
   updatedAt: at('updated_at')
     .notNull()

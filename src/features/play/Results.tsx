@@ -13,8 +13,11 @@ import type { playResult } from './functions'
 type PlayedResult = Awaited<ReturnType<typeof playResult>>
 // a places row is no entry, so it has no entry kind
 export type RoundResult = Omit<PlayedResult, 'guesses'> & {
-  guesses: (Omit<PlayedResult['guesses'][number], 'kind'> & {
+  guesses: (Omit<PlayedResult['guesses'][number], 'kind' | 'fact' | 'factSource'> & {
     kind?: PlayedResult['guesses'][number]['kind']
+    // a places row has no fact
+    fact?: string | null
+    factSource?: string | null
   })[]
 }
 
@@ -114,6 +117,24 @@ export function Results({
                 <span className="text-xs font-bold">{WORD[g.grade]}</span>
                 <b className="tabular-nums">{g.points.toLocaleString('en-US')}</b>
               </Row>
+              {g.fact && (
+                <p data-testid="fact" className="mt-1 px-3 text-[13px]">
+                  <b>Did you know?</b> {g.fact}
+                  {g.factSource && (
+                    <>
+                      {' '}
+                      <a
+                        href={g.factSource}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="font-bold underline"
+                      >
+                        Wikipedia
+                      </a>
+                    </>
+                  )}
+                </p>
+              )}
             </li>
           ))}
         </ol>

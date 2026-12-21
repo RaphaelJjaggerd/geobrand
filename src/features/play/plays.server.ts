@@ -563,6 +563,9 @@ export async function playResult(db: Db, caller: Caller & { map: Geo }, input: u
         matched: row.matchedAnswer,
         hinted: row.hinted,
         timedOut: row.timedOut,
+        // after the guess, so it may name the place
+        fact: entry.fact,
+        factSource: entry.factSource,
       }
     }),
   }

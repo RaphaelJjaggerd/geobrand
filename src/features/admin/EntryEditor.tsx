@@ -154,6 +154,7 @@ export function EntryEditor() {
             : {}),
           domain: text('domain'),
           notes: text('notes'),
+          fact: text('fact'),
         },
       })
       setSaved(`Saved. Region: ${result.region || 'none'}`)
@@ -316,6 +317,16 @@ export function EntryEditor() {
             </Button>
           </fieldset>
 
+          <Field label="Fact (shown on the result screen, at most 200 characters)">
+            <textarea
+              name="fact"
+              rows={2}
+              maxLength={200}
+              defaultValue={entry?.fact ?? ''}
+              className={`${field} h-auto py-1`}
+            />
+          </Field>
+
           <Field label="Notes">
             <textarea
               name="notes"
@@ -362,6 +373,7 @@ export function EntryEditor() {
                   </Button>
                 ))}
             {entry && <FactcheckButton id={entry.id} />}
+            {entry && <FactcheckButton id={entry.id} facts />}
           </div>
           {problem && (
             <p role="alert" className="font-bold sm:col-span-2">

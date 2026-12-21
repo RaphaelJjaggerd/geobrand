@@ -65,6 +65,7 @@ export function Entries() {
         <h1 className="text-3xl font-extrabold tracking-tight">Entries</h1>
         <span className="flex flex-wrap items-center gap-3">
           <FactcheckButton />
+          <FactcheckButton facts />
           <Link to="/admin/entry/$id" params={{ id: 'new' }} className="font-bold underline">
             New entry
           </Link>

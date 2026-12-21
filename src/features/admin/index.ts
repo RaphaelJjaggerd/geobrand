@@ -18,6 +18,7 @@ export {
   adminRounds,
   adminReviewQueue,
   adminRequestFactcheck,
+  adminRequestFacts,
   adminOverview,
   adminGrantPlus,
   adminPayments,

@@ -155,6 +155,10 @@ export const adminRequestFactcheck = createServerFn({ method: 'POST' })
   .validator(factcheckRequest)
   .handler(async ({ data }) => adminActions.requestFactcheck(db(), await caller(), data))
 
+export const adminRequestFacts = createServerFn({ method: 'POST' })
+  .validator(factcheckRequest)
+  .handler(async ({ data }) => adminActions.requestFacts(db(), await caller(), data))
+
 export const adminRejectReport = createServerFn({ method: 'POST' })
   .validator(reviewReject)
   .handler(async ({ data }) => adminActions.rejectReport(db(), await caller(), data))

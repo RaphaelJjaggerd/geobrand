@@ -5,7 +5,13 @@ import { ZodError } from 'zod'
 
 import { categories, entries } from '~/shared/db/schema'
 
-import { checkedEntry, entryFields, entryState, parsedEntry } from './catalog.server'
+import {
+  checkedEntry,
+  entryFields,
+  entryState,
+  keepFactSource,
+  parsedEntry,
+} from './catalog.server'
 import { parseCsvRows, toCsv, type CsvRow } from './csv'
 import { audited, requireAdmin, type AdminCaller, type Db } from './guard.server'
 import { entriesImport, type EntrySave } from './inputs'
@@ -32,6 +38,7 @@ export const ENTRY_COLUMNS = [
   'originRegion',
   'domain',
   'notes',
+  'fact',
 ] as const
 
 const NUMBERS = new Set(['id', 'tier', 'year', 'lat', 'lon', 'originLat', 'originLon'])
@@ -213,7 +220,11 @@ export const csvActions = {
           if (id === undefined) {
             const [row] = await tx.insert(entries).values(values).returning({ id: entries.id })
             touched.push(row!.id)
-          } else await tx.update(entries).set(values).where(eq(entries.id, id))
+          } else
+            await tx
+              .update(entries)
+              .set({ ...values, factSource: keepFactSource(values.fact) })
+              .where(eq(entries.id, id))
         }
       },
     })

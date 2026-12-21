@@ -146,6 +146,16 @@ export const reviewActions = {
     return { queued: (await enqueueFactcheck(databaseUrl(), ids ? { ids } : {})) !== null }
   },
 
+  /** Queues a run that fills the missing short facts from Wikipedia; a fact already there is kept. */
+  async requestFacts(_db: Db, caller: AdminCaller, input: { ids?: number[] } = {}) {
+    requireAdmin(caller)
+    const { ids } = factcheckRequest.parse(input)
+    return {
+      queued:
+        (await enqueueFactcheck(databaseUrl(), { ...(ids ? { ids } : {}), facts: true })) !== null,
+    }
+  },
+
   /** The report is wrong: it is closed as rejected and the entry is left as it is. */
   async rejectReport(db: Db, caller: AdminCaller, input: { reportId: number; note?: string }) {
     requireAdmin(caller)
