@@ -6,6 +6,8 @@ import { createDb } from '~/shared/db/client'
 import {
   auditLog,
   categories,
+  contestMembers,
+  contests,
   entries,
   plays,
   reports,
@@ -341,27 +343,57 @@ describe('delete', () => {
   })
 
   it('blanks the disqualify reason of the deleted player, keeps the row, and leaves others alone', async () => {
-    await db.insert(auditLog).values([
-      {
-        action: 'contest.disqualify',
-        target: 'contest 7',
-        before: { userId: 'ann', reason: null },
-        after: { userId: 'ann', reason: 'Ann Smith cheated' },
-      },
-      {
-        action: 'contest.disqualify',
-        target: 'contest 7',
-        before: { userId: 'bea', reason: null },
-        after: { userId: 'bea', reason: 'Spam-2' },
-      },
-    ])
+    try {
+      const [made] = await db
+        .insert(contests)
+        .values({
+          code: 'DQ1',
+          partnerName: 'Cafe',
+          prize: 'Coffee',
+          country: 'KE',
+          city: 'Nairobi',
+          firstDay: '2026-03-01',
+          lastDay: '2026-03-31',
+          winnersPerDay: 1,
+          claimDays: 3,
+          terms: 'None',
+        })
+        .returning({ id: contests.id })
+      const contestId = made!.id
+      await db.insert(contestMembers).values([
+        { contestId, userId: 'ann' },
+        { contestId, userId: 'bea' },
+      ])
+      await adminActions.disqualifyMember(db, owner, {
+        contestId,
+        userId: 'ann',
+        reason: 'Ann Smith cheated',
+      })
+      await adminActions.disqualifyMember(db, owner, { contestId, userId: 'bea', reason: 'Spam-2' })
+      const rowsOf = async () =>
+        (
+          await db
+            .select()
+            .from(auditLog)
+            .where(eq(auditLog.target, `contest ${contestId}`))
+        ).sort((x, y) => x.id - y.id)
+      const [annBefore, beaBefore] = await rowsOf()
+      expect(JSON.stringify(annBefore!.after)).toContain('Ann Smith cheated')
 
-    await adminActions.deletePlayer(db, owner, { id: 'ann' })
+      await adminActions.deletePlayer(db, owner, { id: 'ann' })
 
-    const rows = (await logged()).filter((r) => r.action === 'contest.disqualify')
-    expect(rows).toHaveLength(2)
-    expect(JSON.stringify(rows)).not.toContain('Ann Smith')
-    expect(rows.map((r) => r.after)).toContainEqual({ userId: 'bea', reason: 'Spam-2' })
+      const [annAfter, beaAfter] = await rowsOf()
+      expect(annAfter!.action).toBe('contest.disqualify')
+      expect(annAfter!.target).toBe(annBefore!.target)
+      expect(annAfter!.createdAt).toEqual(annBefore!.createdAt)
+      expect(annAfter!.before).toEqual({ ...(annBefore!.before as object), reason: null })
+      expect(annAfter!.after).toEqual({ ...(annBefore!.after as object), reason: null })
+      expect(JSON.stringify(annAfter)).not.toContain('Ann Smith')
+      expect(beaAfter).toEqual(beaBefore)
+      expect((beaAfter!.after as { reason: string }).reason).toBe('Spam-2')
+    } finally {
+      await db.delete(contests).where(eq(contests.code, 'DQ1'))
+    }
   })
 
   it('refuses an admin and a user who is not there', async () => {
