@@ -87,7 +87,12 @@ test('the landing card sits beside the globe on the web, and under it on the pho
     await open(page)
     const card = page.getByTestId('landing-card')
     await expect(card).toBeVisible()
-    const globe = await page.getByTestId('hero').locator('.globe').boundingBox()
+    // measure after the entrance (scale 0.6 to 1) has ended, or the boxes sit off their final place
+    const globeBox = page.getByTestId('hero').locator('.globe')
+    for (const el of [globeBox, card]) {
+      await el.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)))
+    }
+    const globe = await globeBox.boundingBox()
     const box = await card.boundingBox()
     const view = page.viewportSize()!
     expect(globe && box).toBeTruthy()

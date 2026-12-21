@@ -51,8 +51,8 @@ export function Landing({
 
   return (
     <div className="h-dvh overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col gap-4 p-4 pt-[calc(16px+env(safe-area-inset-top))] web:grid web:max-w-[1120px] web:grid-cols-[minmax(0,1.1fr)_minmax(0,440px)] web:grid-rows-[auto_1fr] web:content-center web:gap-x-14 web:px-10 web:py-6">
-        <header className="web:col-span-2">
+      <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col web:grid web:max-w-[1120px] web:grid-cols-[minmax(0,1.1fr)_minmax(0,440px)] web:grid-rows-[auto_1fr] web:content-center web:gap-x-14 web:px-10 web:py-6">
+        <header className="p-4 pt-[calc(16px+env(safe-area-inset-top))] web:col-span-2">
           <span className="inline-block -rotate-3 rounded-xl border-3 border-ink bg-paper px-3 py-0.5 text-[26px] font-extrabold tracking-tight shadow-drop">
             {APP_NAME}
           </span>
@@ -61,7 +61,7 @@ export function Landing({
           data-testid="hero"
           className="relative min-h-[220px] flex-1 web:min-h-[min(70vh,640px)]"
         >
-          <div className="absolute inset-0 flex items-center justify-center [container-type:size]">
+          <div className="absolute inset-x-0 inset-y-1.5 flex items-center justify-center [container-type:size]">
             <Globe
               className={`size-[min(92cqw,100cqh,380px)] web:size-[min(92cqw,100cqh,64vh,560px)] ${drawn ? 'animate-grow' : 'invisible'}`}
               options={homeGlobe}
@@ -86,9 +86,11 @@ export function Landing({
         </div>
         <div
           data-testid="landing-card"
-          className={`${drawn ? 'animate-grow' : 'invisible'} flex flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:gap-[18px] web:self-center web:p-7`}
+          className={`${drawn ? 'animate-grow' : 'invisible'} mx-auto mb-4 flex w-[calc(100%-32px)] flex-col gap-3.5 rounded-3xl border-3 border-ink bg-paper p-5 shadow-sheet web:m-0 web:w-auto web:gap-[18px] web:self-center web:p-7`}
         >
-          <h1 className="text-[34px] font-extrabold leading-none tracking-tight">Preview</h1>
+          <h1 className="text-[34px] font-extrabold leading-none tracking-tight web:text-[44px]">
+            Preview
+          </h1>
           <p>Five brands and athletes a day. Drop a pin where each one is from.</p>
           <p>We are not open to everyone yet: playing needs a free account.</p>
           {left && (
