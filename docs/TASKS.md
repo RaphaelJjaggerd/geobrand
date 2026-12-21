@@ -4374,6 +4374,12 @@ sign-off line from the owner is in that card's Log, e.g.
   - Owner item from 10.G: nothing listens on port 3110 now.
   Step 4, limits: 11.0d passes (the owner as admin would hit it, no one else needed); Phase 11 has seven cards. Lines at HEAD plus this change: product `src` and `rooms` 22,161 (tests and the generated route tree left out), tests 21,404, tooling `scripts/` 1,024.
   Step 5, decisions: the above. Tests: the facts audit-row case in `facts.int.test.ts` now expects the count; seen failing against the old target (received "entries 1"). The "no admin on record" label has no test of its own; checked with a temporary spec, then removed, that made the shots `Logs/screens/phone-admin-audit-facts.png` and `Logs/screens/web-admin-audit-facts.png`, both opened. Stubs: none. Wish: none new.
+  Review: approved 2026-12-22 (40d51a7). `bash scripts/verify.sh` passed as a whole on the reviewer's run (postgres, typecheck, test, lint, routes, secrets, screens, closing-log). The gate names no runtime check; because an admin screen changed, the reviewer also ran `bash scripts/smoke.sh e2e/admin.spec.ts e2e/facts.spec.ts`: 10 passed (phone and web). All five steps are logged. The reviewer read every 10B log and review against the entry: the wishes, the returns and the line counts (22,161, 21,404 and 1,024) match. The logged break reproduces: with the old target, `facts.int.test.ts:130` failed (expected "entries (1 filled)", received "entries 1"); restored. Both named shots opened: the short heading and "no admin on record" show at phone and web. Dropping the tooling checks follows limit 2, and the log leaves the overrule to the owner.
+  Spec:
+  - [minor] Step 3: "Everything else in the four reviews was fixed by its card's retry" is not quite true. 10B.4's first return noted that the Fact field is checked through `adminActions.saveEntry` and never through the entry form. The retry added no such test, and the gate does not name it. That review called it low risk and outside the card's Checks list, so nothing is owed; it belongs in the "Dropped" list.
+  - [minor] `docs/PRD.md` §7: 11.0d has no row in the Phase 11 table, though 11.0a, 11.0b and 11.0c do. `/tasks` regenerates this file from that table, so the card could be lost. Add the row when 11.0d is done.
+  Standards:
+  - [minor] `AuditLog.tsx:24`: the label "no admin on record" has no lasting test, as the log says. It now covers two cases, a deleted admin and a command-line run, and the screen cannot tell them apart. The wording is true for both.
 
 # Phase 11: Launch
 
