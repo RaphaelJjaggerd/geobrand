@@ -19,6 +19,11 @@ for (const preview of [true, false]) {
           'content',
           'ca-pub-2122729043211307',
         )
+        // The app must have run before "no ad request" means anything: a script added after the
+        // guest session settles would only show up then.
+        if (path === '/') await expect(page.locator('.globe canvas').first()).toBeVisible()
+        else await expect(page.getByRole('heading').first()).toBeVisible()
+        await page.waitForLoadState('networkidle')
       }
       expect(asked.filter((u) => u.includes('googlesyndication'))).toEqual([])
 
