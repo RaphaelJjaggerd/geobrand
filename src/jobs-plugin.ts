@@ -7,7 +7,8 @@ import { startJobs } from './jobs.ts'
 const started = globalThis as { jobsStarted?: boolean }
 
 export default definePlugin(() => {
-  if (started.jobsStarted) return
+  // the app a test starts (`tests/setup/auth-app.ts`): a job would read the tables it truncates
+  if (process.env.JOBS === 'off' || started.jobsStarted) return
   started.jobsStarted = true
   // not awaited: Nitro holds requests until its plugins resolve
   startJobs().catch((error) => console.error('jobs: did not start', error))

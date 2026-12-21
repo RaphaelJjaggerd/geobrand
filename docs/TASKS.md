@@ -4452,7 +4452,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0d A fact the admin cleared stays cleared (from 10B.G)
 - Read: PRD §3.3, §3.9
 - Done when: Integration: an entry whose fact the admin cleared (the entry form, or an import with an empty `fact` cell for an entry that had one) is not filled again by the next fill; an entry that never had a fact is still filled; a fact the admin writes afterwards is kept and shown as before.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-22: from 10B.4's review and log: `fillFacts` reads an empty fact as missing, so clearing a wrong fetched fact lasts only until the next fill.
@@ -4465,6 +4465,15 @@ sign-off line from the owner is in that card's Log, e.g.
   - [must] `tests/admin-players.int.test.ts:30`: the first full `verify.sh` failed here on a deadlock and the card closed on a rerun, with no cause found. STANDARDS: "A test that fails in the full run and passes alone is a `[must]`: find the cause, do not rerun past it" (8.4 was returned for this). It is not a one-off: the Postgres container's log has the same deadlock, with the same two statements, at 2026-12-19 02:31:30 and 2026-12-21 22:13:32 UTC. The cause, from that log and the code: `startApp` (`tests/setup/auth-app.ts`) runs the app's Vite config, which loads `src/jobs-plugin.ts`, and `startJobs` sends the `nightly` job once at app start (`src/jobs.ts`), without the test waiting for it. That job's `fillRounds` (`src/features/play/rounds.ts`) reads `settings`, then `entries`, in one transaction. The `beforeEach` truncate locks `entries` before `settings`. When they overlap, each waits for the other. Fix the cause: the jobs should not run under `startApp` (or the test must wait for the start-up run to end), not a retry or a longer timeout. The other files that call `startApp` start the same job, so fix it in the shared setup. This is outside the card's files: log it with this reason. Show that the job no longer runs there, since a passing run alone does not prove a race is gone.
   - [minor] The "Tests seen failing" entry is one paragraph, not one line per test, and "the four first failed before the fix" is unclear: the never-had-a-fact case passes without the fix, as its own break implies.
   Recurring: rerunning past a failed full run was the 8.4 finding too. For the 11.G gate.
+  2026-12-22: retry (returned card). Fixed the `[must]`. Cause, as the review found and the Postgres log shows: the app that `startApp` runs started pg-boss, and its start-up `nightly` job read `entries` while a `beforeEach` truncate held locks. `startApp` now sets `JOBS=off` and `src/jobs-plugin.ts` then starts no jobs. Both files are outside this card; changed because the deadlock failed its full run. The fix is in the shared setup, so it covers every file that calls `startApp`. Production and the Playwright servers do not set `JOBS`. Decisions: a new variable for all jobs, since `FACTCHECK_WORKER` turns off one worker only. Stubs: none. Wishes: none. `bash scripts/verify.sh` passed on its first run, and the Postgres log had no deadlock from its start.
+  Tests seen failing, one line each (the second to sixth restate the first log and the review):
+  - `start-app.int.test.ts`, "starts no nightly job": before the fix, 1 `nightly` job where 0 was expected.
+  - cleared on the form: before the fix (filled 1), and with the earlier mark forgotten on a second save.
+  - cleared by an empty CSV cell: with `factMarks` dropped from the import.
+  - saved but never had a fact: with the mark set by every save of an empty fact.
+  - written after a clear, the later clear: before the fix (refilled, `facts.int.test.ts:242`).
+  - written after a clear, the written fact kept: with `unfilled` picking marked entries whatever their fact (`:239`), this retry.
+  - written and cleared while fetching: with the mark left out of the update's guard.
 
 ## 11.0 First real challenge: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
