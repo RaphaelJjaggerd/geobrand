@@ -50,7 +50,7 @@ test('the winner sees the voucher and the claim window; another member does not'
 }, testInfo) => {
   await signIn(page, request, winner)
   await seed(winner)
-  await page.goto('/contest/E2EPRIZE')
+  await page.goto('/challenge/E2EPRIZE')
   await expect(page.getByText('Your prize: Voucher PRIZE-4471')).toBeVisible()
   await expect(page.getByText('Collect it within 21 days.')).toBeVisible()
   await page.waitForTimeout(600)
@@ -59,7 +59,7 @@ test('the winner sees the voucher and the claim window; another member does not'
   await page.context().clearCookies()
   await signIn(page, request, other)
   await seed(winner)
-  await page.goto('/contest/E2EPRIZE')
-  await expect(page.getByText('You are in this contest')).toBeVisible()
+  await page.goto('/challenge/E2EPRIZE')
+  await expect(page.getByText('You are in this challenge')).toBeVisible()
   await expect(page.getByText('PRIZE-4471')).toHaveCount(0)
 })

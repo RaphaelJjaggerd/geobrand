@@ -59,7 +59,7 @@ export const contestActions = {
           .where(and(eq(contests.code, values.code), ne(contests.id, saved)))
         if (taken) {
           throw new Error(
-            `The code ${values.code} is already used by the contest of ${taken.partnerName}`,
+            `The code ${values.code} is already used by the challenge of ${taken.partnerName}`,
           )
         }
         const [row] = id
@@ -69,7 +69,7 @@ export const contestActions = {
               .where(eq(contests.id, id))
               .returning({ id: contests.id })
           : await tx.insert(contests).values(values).returning({ id: contests.id })
-        if (!row) throw new Error('No such contest')
+        if (!row) throw new Error('No such challenge')
         saved = row.id
       },
     })
@@ -184,7 +184,7 @@ export const contestActions = {
       }),
       write: async (tx) => {
         const [row] = await winner(tx)
-        if (!row) throw new Error('That player is not a winner of this contest')
+        if (!row) throw new Error('That player is not a winner of this challenge')
         await tx.update(contestWinners).set({ prize: data.prize }).where(where)
       },
     })
@@ -193,7 +193,7 @@ export const contestActions = {
       await mail().send({
         to: row.email,
         subject: `Your prize from ${row.partnerName}`,
-        text: `You won place ${row.place} on ${row.day}.\n\nYour prize: ${data.prize}\n\nCollect it within ${row.claimDays} days. It is also on the contest page: ${appOrigin()}/contest/${row.code}\n`,
+        text: `You won place ${row.place} on ${row.day}.\n\nYour prize: ${data.prize}\n\nCollect it within ${row.claimDays} days. It is also on the challenge page: ${appOrigin()}/challenge/${row.code}\n`,
       })
     }
   },
@@ -208,7 +208,7 @@ export const contestActions = {
     requireAdmin(caller)
     const { id, contentType, data } = logoUpload.parse(input)
     const { bytes, extension } = readLogo(contentType, data)
-    if (!(await contestState(db, id))) throw new Error('No such contest')
+    if (!(await contestState(db, id))) throw new Error('No such challenge')
 
     const key = `contest-${id}-${randomUUID()}.${extension}`
     const old: { key: string | null } = { key: null }

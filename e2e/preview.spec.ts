@@ -60,7 +60,7 @@ test('a guest gets the landing page, and plays after signing up', async ({
     // a running contest is listed and links to its page
     await expect(page.getByRole('link', { name: /Landing Cafe/ })).toHaveAttribute(
       'href',
-      '/contest/E2ELAND',
+      '/challenge/E2ELAND',
     )
 
     // a round asked for by its address sends a guest to the landing page

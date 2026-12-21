@@ -87,7 +87,7 @@ export function Results({
           )}
           {contests?.map((c) => (
             <p key={c.partnerName} data-testid="results-contest" className="text-sm font-bold">
-              {c.partnerName} contest: place {c.place}
+              {c.partnerName} challenge: place {c.place}
             </p>
           ))}
         </Panel>

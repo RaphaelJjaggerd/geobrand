@@ -50,7 +50,7 @@ test.afterAll(() => fx.end())
 test('the contest page shows today’s board: the extra hint counts 0, the disqualified player is off', async ({
   page,
 }) => {
-  await page.goto(`/contest/${code}`)
-  const board = page.getByRole('list', { name: 'Contest board' })
+  await page.goto(`/challenge/${code}`)
+  const board = page.getByRole('list', { name: 'Challenge board' })
   await expect(board.getByRole('listitem')).toHaveText(['1Ann1,000', '2Bob700'])
 })

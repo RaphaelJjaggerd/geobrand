@@ -172,9 +172,9 @@ export function Today() {
               <button
                 type="button"
                 className="py-1 font-extrabold underline"
-                onClick={() => void navigate({ to: '/contests' })}
+                onClick={() => void navigate({ to: '/challenges' })}
               >
-                Contests
+                Challenges
               </button>
               <button
                 type="button"

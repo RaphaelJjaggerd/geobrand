@@ -17,7 +17,7 @@ function Card({ item }: { item: Item }) {
   return (
     <Panel className="flex flex-col gap-2 p-4">
       <h3 className="text-lg font-extrabold">
-        <Link to="/contest/$code" params={{ code: item.code }} className="underline">
+        <Link to="/challenge/$code" params={{ code: item.code }} className="underline">
           {item.partnerName}
         </Link>
       </h3>
@@ -59,20 +59,20 @@ export function ContestsPage() {
   return (
     <Shell>
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-3.5 p-4 pt-[calc(16px+env(safe-area-inset-top))] web:pt-28">
-        <h1 className="text-3xl font-extrabold tracking-tight">Contests</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Challenges</h1>
         {lists === null && (
           <Panel className="p-4">
-            <p role="alert">Sign in to see your contests.</p>
+            <p role="alert">Sign in to see your challenges.</p>
           </Panel>
         )}
         {lists && (
           <>
-            <h2 className="mt-1.5 text-xl font-extrabold">Your contests</h2>
+            <h2 className="mt-1.5 text-xl font-extrabold">Your challenges</h2>
             {lists.mine.length ? (
               lists.mine.map((item) => <Card key={item.code} item={item} />)
             ) : (
               <Panel className="p-4">
-                <p>You are not in a contest yet.</p>
+                <p>You are not in a challenge yet.</p>
               </Panel>
             )}
             <h2 className="mt-1.5 text-xl font-extrabold">Open where you are</h2>
@@ -80,7 +80,7 @@ export function ContestsPage() {
               lists.open.map((item) => <Card key={item.code} item={item} />)
             ) : (
               <Panel className="p-4">
-                <p>No other contest is open in your country.</p>
+                <p>No other challenge is open in your country.</p>
               </Panel>
             )}
           </>

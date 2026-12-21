@@ -153,7 +153,7 @@ describe('disqualifying a settled winner', () => {
         userId: 'eve',
         reason: 'x',
       }),
-    ).rejects.toThrow('not in this contest')
+    ).rejects.toThrow('not in this challenge')
   })
 
   it('shows the settled days and winners to the admin', async () => {

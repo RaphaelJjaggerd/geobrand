@@ -88,7 +88,7 @@ describe('saving a contest', () => {
   it('refuses a code another contest uses, in any case, on create and on edit', async () => {
     await save()
     await expect(save({ code: 'java24', partnerName: 'Other' })).rejects.toThrow(
-      'The code JAVA24 is already used by the contest of Java House',
+      'The code JAVA24 is already used by the challenge of Java House',
     )
     const { id } = await save({ code: 'SECOND' })
     await expect(save({ id, code: 'JAVA24' })).rejects.toThrow('already used')
@@ -103,7 +103,7 @@ describe('saving a contest', () => {
   })
 
   it('refuses a contest that is not there', async () => {
-    await expect(save({ id: 99 })).rejects.toThrow('No such contest')
+    await expect(save({ id: 99 })).rejects.toThrow('No such challenge')
     expect(await logRows()).toEqual([])
   })
 
@@ -176,7 +176,7 @@ describe('the partner logo', () => {
   })
 
   it('is refused for a contest that is not there', async () => {
-    await expect(upload(99)).rejects.toThrow('No such contest')
+    await expect(upload(99)).rejects.toThrow('No such challenge')
   })
 
   it('is none for a contest without one', async () => {

@@ -8,7 +8,7 @@ type Rows = {
 
 export function ContestBoard({ board }: { board: Rows }) {
   return (
-    <ol aria-label="Contest board" className="flex flex-col gap-2">
+    <ol aria-label="Challenge board" className="flex flex-col gap-2">
       {[...board.top, ...(board.own ? [board.own] : [])].map((r) => (
         <li key={r.rank}>
           <Row

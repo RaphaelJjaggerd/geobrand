@@ -79,7 +79,7 @@ export async function disqualifyMember(
   now: Date,
 ) {
   const [row] = await db.select().from(contests).where(eq(contests.id, input.contestId))
-  if (!row) throw new Error('No such contest')
+  if (!row) throw new Error('No such challenge')
   const [member] = await db
     .update(contestMembers)
     .set({ disqualifiedAt: now, disqualifiedReason: input.reason })
@@ -91,7 +91,7 @@ export async function disqualifyMember(
       ),
     )
     .returning({ id: contestMembers.id })
-  if (!member) throw new Error('That player is not in this contest, or is already disqualified')
+  if (!member) throw new Error('That player is not in this challenge, or is already disqualified')
 
   const lost = await db
     .delete(contestWinners)

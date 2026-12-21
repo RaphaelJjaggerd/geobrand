@@ -80,7 +80,7 @@ describe('joining a contest', () => {
   })
 
   it('refuses a code with no contest', async () => {
-    await expect(join('ann', 'KE', now, 'NOPE')).rejects.toThrow('no contest')
+    await expect(join('ann', 'KE', now, 'NOPE')).rejects.toThrow('no challenge')
   })
 })
 

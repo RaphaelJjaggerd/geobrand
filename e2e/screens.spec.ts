@@ -230,7 +230,7 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
     ['Analytics', 'admin-analytics'],
     ['Settings', 'admin-settings'],
     ['Audit log', 'admin-audit'],
-    ['Contests', 'admin-contests'],
+    ['Challenges', 'admin-contests'],
   ] as const) {
     await nav.getByRole('link', { name: label, exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible()
@@ -239,8 +239,8 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
 
   // a contest made through the form, then its partner logo; the code is this project's own,
   // since phone and web share the database
-  await nav.getByRole('link', { name: 'Contests', exact: true }).click()
-  await page.getByRole('button', { name: 'New contest' }).click()
+  await nav.getByRole('link', { name: 'Challenges', exact: true }).click()
+  await page.getByRole('button', { name: 'New challenge' }).click()
   const code = `SHOT${testInfo.project.name}${Date.now() % 100000}`.toUpperCase()
   await page.getByLabel('Partner name').fill('Java House')
   await page.getByLabel('Join code').fill(code.toLowerCase())
@@ -249,10 +249,10 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
   await page.getByLabel('First day').fill('2030-04-07')
   await page.getByLabel('Last day').fill('2030-04-01')
   await page.getByLabel('Terms').fill('Entry is free. Skill decides. Collect within 14 days.')
-  await page.getByRole('button', { name: 'Save contest' }).click()
+  await page.getByRole('button', { name: 'Save challenge' }).click()
   await expect(page.getByRole('alert')).toHaveText('The last day is before the first day')
   await page.getByLabel('Last day').fill('2030-04-14')
-  await page.getByRole('button', { name: 'Save contest' }).click()
+  await page.getByRole('button', { name: 'Save challenge' }).click()
   const form = page.getByRole('form', { name: `Edit ${code}` })
   await expect(form).toBeVisible()
   await form.getByLabel(/^Partner logo/).setInputFiles({
@@ -265,7 +265,7 @@ test('Admin: the sign-in page and every panel screen', async ({ page, request },
   await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(96)
   await form.getByRole('heading').scrollIntoViewIfNeeded()
   await shoot(page, testInfo, 'admin-contest-edit')
-  await page.getByRole('button', { name: 'Save contest' }).scrollIntoViewIfNeeded()
+  await page.getByRole('button', { name: 'Save challenge' }).scrollIntoViewIfNeeded()
   await shoot(page, testInfo, 'admin-contest-edit-end')
 
   // the Results panel of that contest: no day has ended in 2030, so it shows the empty state
@@ -546,7 +546,7 @@ test('The preview: the landing page and the Plus page', async ({ page, request }
   try {
     await open(page)
     await expect(page.getByRole('button', { name: 'Sign up or sign in' })).toBeVisible()
-    await expect(page.locator('a[href="/contest/SHOTLAND"]')).toBeVisible()
+    await expect(page.locator('a[href="/challenge/SHOTLAND"]')).toBeVisible()
     // screen: /
     await shoot(page, testInfo, 'landing')
 
@@ -585,12 +585,12 @@ test('A contest page', async ({ page }, testInfo) => {
       rows: [{ points: total }],
     })
   }
-  await page.goto('/contest/SHOTJOIN')
+  await page.goto('/challenge/SHOTJOIN')
   await expect(page.getByRole('button', { name: 'Join', exact: true })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Contest board' }).getByRole('listitem')).toHaveCount(
-    3,
-  )
-  // screen: /contest/$code
+  await expect(
+    page.getByRole('list', { name: 'Challenge board' }).getByRole('listitem'),
+  ).toHaveCount(3)
+  // screen: /challenge/$code
   await shoot(page, testInfo, 'contest')
 })
 
@@ -660,14 +660,14 @@ test.describe('as a contest member in Kenya', () => {
       await lockButton(page).click()
       await page.getByRole('button', { name: i === 4 ? 'See results' : 'Next' }).click()
     }
-    await expect(page.getByTestId('results-contest')).toHaveText('Java House contest: place 3')
+    await expect(page.getByTestId('results-contest')).toHaveText('Java House challenge: place 3')
     await shoot(page, testInfo, 'results-contest-place')
 
     await page.getByRole('button', { name: 'Done' }).click()
-    await page.getByRole('button', { name: 'Contests' }).click()
+    await page.getByRole('button', { name: 'Challenges' }).click()
     await expect(page.getByRole('heading', { name: 'Kenya Cafe' })).toBeVisible()
     await expect(page.getByText(/your place: 3/)).toBeVisible()
-    // screen: /contests
+    // screen: /challenges
     await shoot(page, testInfo, 'contests')
   })
 })

@@ -288,7 +288,7 @@ export function Analytics() {
           }))}
         />
         <Panel
-          title="Contests joined"
+          title="Challenges joined"
           rows={d.contests.map((c) => ({
             key: String(c.id),
             label: c.name,

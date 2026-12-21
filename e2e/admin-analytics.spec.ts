@@ -119,7 +119,7 @@ test('the dashboard shows headline numbers, a chart and panels, and the range pi
     // the chart's caption gives the day's players and plays
     await expect(page.getByRole('figure')).toContainText(/\d+ players, \d+ plays/)
     // the panels with nothing to count still draw; Kinds of play holds the practice play
-    await expect(page.getByRole('region', { name: 'Contests joined' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Challenges joined' })).toBeVisible()
     await expect(
       page.getByRole('region', { name: 'Kinds of play' }).getByRole('listitem').filter({
         hasText: 'Practice',

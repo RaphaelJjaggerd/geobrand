@@ -42,12 +42,12 @@ export function Contests() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight">Contests</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Challenges</h1>
         <Button look="lime" className="h-10" onClick={() => setEditing('new')}>
-          New contest
+          New challenge
         </Button>
       </div>
-      {list.length === 0 && <p className="mt-4 text-faded">No contests yet.</p>}
+      {list.length === 0 && <p className="mt-4 text-faded">No challenges yet.</p>}
       <ul className="mt-4 flex flex-col gap-3">
         {list.map((contest) => (
           <li
@@ -290,11 +290,11 @@ function Editor({ contest, onSaved }: { contest?: Contest; onSaved: (id: number)
   return (
     <form
       onSubmit={save}
-      aria-label={contest ? `Edit ${contest.code}` : 'New contest'}
+      aria-label={contest ? `Edit ${contest.code}` : 'New challenge'}
       className="mt-6 grid gap-3 rounded-xl border-3 border-ink p-3 sm:grid-cols-2"
     >
       <h2 className="text-xl font-extrabold sm:col-span-2">
-        {contest ? `Edit ${contest.code}` : 'New contest'}
+        {contest ? `Edit ${contest.code}` : 'New challenge'}
       </h2>
       <label className={label}>
         Partner name
@@ -408,12 +408,12 @@ function Editor({ contest, onSaved }: { contest?: Contest; onSaved: (id: number)
         </div>
       ) : (
         <p className="text-sm text-faded sm:col-span-2">
-          Save the contest to add the partner logo.
+          Save the challenge to add the partner logo.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <Button look="lime" type="submit" className="h-10">
-          Save contest
+          Save challenge
         </Button>
         {done && (
           <p role="status" className="font-bold">

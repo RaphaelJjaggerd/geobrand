@@ -33,13 +33,13 @@ test('a player opens the link, signs in, joins, and is shown as a member; the QR
   page,
   request,
 }) => {
-  await page.goto(`/contest/${code.toLowerCase()}`)
+  await page.goto(`/challenge/${code.toLowerCase()}`)
   await expect(page.getByRole('heading', { name: 'Java House' })).toBeVisible()
   await expect(page.getByText('Prize: A coffee voucher')).toBeVisible()
   await expect(page.getByText('Entry is free. Skill decides.')).toBeVisible()
 
   // the QR code's squares are those of a code made for this page's address
-  const url = new URL(page.url()).origin + `/contest/${code}`
+  const url = new URL(page.url()).origin + `/challenge/${code}`
   const expected = qrcode(0, 'M')
   expected.addData(url)
   expected.make()
@@ -57,15 +57,15 @@ test('a player opens the link, signs in, joins, and is shown as a member; the QR
   await page.getByRole('button', { name: 'Join', exact: true }).click()
   await expect(sheet(page)).toBeVisible()
   await signInByLink(page, request, email, { globe: false })
-  await page.goto(`/contest/${code}`)
+  await page.goto(`/challenge/${code}`)
   await page.getByRole('button', { name: 'Join', exact: true }).click()
-  await expect(page.getByText('You are in this contest')).toBeVisible()
+  await expect(page.getByText('You are in this challenge')).toBeVisible()
   await page.reload()
-  await expect(page.getByText('You are in this contest')).toBeVisible()
+  await expect(page.getByText('You are in this challenge')).toBeVisible()
 })
 
 // an over-long code goes home
-longAddressGoesToList('/contest/$code', {
+longAddressGoesToList('/challenge/$code', {
   url: /\/$/,
   shows: (page) => page.locator('.globe canvas'),
 })

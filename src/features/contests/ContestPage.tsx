@@ -11,7 +11,7 @@ import { contestPage, joinContest } from './functions'
 import { ContestBoard } from './ContestBoard'
 import { Qr } from './Qr'
 
-const route = getRouteApi('/contest/$code')
+const route = getRouteApi('/challenge/$code')
 
 type Page = Awaited<ReturnType<typeof contestPage>>
 
@@ -50,7 +50,7 @@ export function ContestPage() {
   }
 
   const link =
-    typeof window === 'undefined' ? '' : `${window.location.origin}/contest/${page?.code ?? code}`
+    typeof window === 'undefined' ? '' : `${window.location.origin}/challenge/${page?.code ?? code}`
 
   return (
     <div className="h-dvh overflow-y-auto bg-lime">
@@ -59,8 +59,8 @@ export function ContestPage() {
           <p>Loading…</p>
         ) : page === null ? (
           <Panel className="p-4">
-            <h1 className="text-2xl font-extrabold">No contest here</h1>
-            <p>There is no contest with that code.</p>
+            <h1 className="text-2xl font-extrabold">No challenge here</h1>
+            <p>There is no challenge with that code.</p>
           </Panel>
         ) : (
           <>
@@ -101,9 +101,9 @@ export function ContestPage() {
             )}
             <Panel className="flex flex-col gap-2 p-4">
               {page.member ? (
-                <p className="text-lg font-bold">You are in this contest</p>
+                <p className="text-lg font-bold">You are in this challenge</p>
               ) : page.ended ? (
-                <p className="text-lg font-bold">This contest has ended</p>
+                <p className="text-lg font-bold">This challenge has ended</p>
               ) : (
                 <Button look="primary" onClick={() => void join()} disabled={busy}>
                   Join
@@ -128,7 +128,7 @@ export function ContestPage() {
               </Panel>
             )}
             <Panel className="flex flex-col items-center gap-2 p-4">
-              <Qr text={link} label={`QR code for the ${page.partnerName} contest page`} />
+              <Qr text={link} label={`QR code for the ${page.partnerName} challenge page`} />
               <p className="break-all text-sm">{link}</p>
             </Panel>
             <Panel className="p-4">

@@ -102,13 +102,13 @@ export function Landing({
             Sign up or sign in
           </Button>
           {contests.length > 0 && (
-            <section aria-label="Running contests" className="flex flex-col gap-2">
-              <h2 className="text-lg font-extrabold">Running contests</h2>
+            <section aria-label="Running challenges" className="flex flex-col gap-2">
+              <h2 className="text-lg font-extrabold">Running challenges</h2>
               <ul className="flex flex-col gap-2">
                 {contests.map((c) => (
                   <li key={c.code}>
                     <Link
-                      to="/contest/$code"
+                      to="/challenge/$code"
                       params={{ code: c.code }}
                       className="block rounded-xl border-3 border-ink px-3 py-2 font-bold"
                     >

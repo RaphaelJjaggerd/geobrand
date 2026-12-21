@@ -79,11 +79,11 @@ test('a member is warned before a hint that counts 0, sees their place, and find
     await lockButton(page).click()
     await page.getByRole('button', { name: i === 4 ? 'See results' : 'Next' }).click()
   }
-  await expect(page.getByTestId('results-contest')).toHaveText('E2E View contest: place 1')
+  await expect(page.getByTestId('results-contest')).toHaveText('E2E View challenge: place 1')
 
   await page.getByRole('button', { name: 'Done' }).click()
-  await page.getByRole('button', { name: 'Contests' }).click()
-  await expect(page.getByRole('heading', { name: 'Contests', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Challenges' }).click()
+  await expect(page.getByRole('heading', { name: 'Challenges', exact: true })).toBeVisible()
   const mine = page.getByRole('heading', { name: 'E2E View' })
   await expect(mine).toBeVisible()
   await expect(page.getByText(/your place: 1/)).toBeVisible()
