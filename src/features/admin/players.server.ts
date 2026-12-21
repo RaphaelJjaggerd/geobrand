@@ -53,7 +53,7 @@ const banState = async (tx: Db, id: string) => {
   return row ? { banned: !!row.banned } : null
 }
 
-// a ban and an unban also keep the reason (owner, 2026-12-19); still no email or nickname. Kept apart from banState on purpose: delete must not log the reason. The reason outlives a player.delete in these rows.
+// a ban and an unban also keep the reason (owner, 2026-12-19); still no email or nickname. Kept apart from banState on purpose: delete must not log the reason. Deleting the account blanks the reason in these rows (`beforeAccountDelete`); the rows stay.
 const banStateWithReason = async (tx: Db, id: string) => {
   const [row] = await tx
     .select({ banned: user.banned, banReason: user.banReason })

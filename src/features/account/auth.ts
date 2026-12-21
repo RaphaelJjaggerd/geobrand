@@ -14,6 +14,7 @@ import { cancelSubscription } from './cancel-subscription.server'
 import { linkGuest } from './link-guest.server'
 import { defaultNickname, nicknameInput } from './nickname'
 import { facebookKeys, googleKeys } from './provider-keys'
+import { scrubBanReason } from './scrub-ban-reason.server'
 import { facebookOn } from './sign-in-methods.server'
 
 const MAGIC_LINK_MINUTES = 5
@@ -21,9 +22,10 @@ const MAGIC_LINK_MINUTES = 5
 const EMAIL_LINK_SECONDS = 60 * 60
 
 /** What must happen before an account is deleted, by its owner or by the admin. */
-export const beforeAccountDelete = createServerOnlyFn((userId: string) =>
-  cancelSubscription(userId),
-)
+export const beforeAccountDelete = createServerOnlyFn(async (userId: string) => {
+  await cancelSubscription(userId)
+  await scrubBanReason(db(), userId)
+})
 
 // bans and roles; the app uses the plugin's hooks and columns, not its endpoints
 const adminPlugin = admin()

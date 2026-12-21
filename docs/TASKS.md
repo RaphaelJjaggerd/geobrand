@@ -4271,9 +4271,10 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0c Ban reasons removed when the account is deleted, so the privacy text stays true (from 10.G)
 - Read: PRD §3.15, §3.6
 - Done when: Integration: after a banned player deletes their account (or the admin deletes it), no audit row holds the ban reason (the `player.ban` and `player.unban` rows keep the action and time, the reason is blanked), and the privacy text in `src/core/legal.ts` still matches what is kept; the comment at `src/features/admin/players.server.ts:50` is corrected.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
+  2026-12-21: built `scrubBanReason` (`src/features/account/scrub-ban-reason.server.ts`): before an account is deleted it sets `banReason` to null in `before` and `after` of that user's `player.ban` and `player.unban` audit rows (rows, action, target and time stay). It runs in `beforeAccountDelete`, so it covers both the player's own delete (Better Auth `beforeDelete`) and the admin's `deletePlayer`. The comment at `players.server.ts:56` now says so. Decisions the PRD left open: scrub rather than reword the privacy text or tell admins not to name players (the card asked for the scrub); the privacy text in `src/core/legal.ts` is unchanged, since "with your name removed" is now true of the audit rows too; the scrub runs after the subscription cancel and before the delete, so a delete that fails after it leaves the reason blanked (accepted, the reason is only a note). Stubs: none. Wishes: none. Test: "blanks the ban reason in the ban and unban rows..." (admin delete path; the self-delete path uses the same function through `beforeAccountDelete` and has no test of its own). Seen failing: with the scrub call removed it failed, the received rows holding `"banReason": "Ann Smith"`; edit restored. `bash scripts/verify.sh` passed.
 
 ## 11.0 First real contest: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.

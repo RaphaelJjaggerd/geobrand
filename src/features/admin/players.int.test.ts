@@ -310,6 +310,36 @@ describe('delete', () => {
     ])
   })
 
+  it('blanks the ban reason in the ban and unban rows, keeps the rows, and leaves other players alone', async () => {
+    await adminActions.setPlayerBan(db, owner, { id: 'ann', banned: true, reason: 'Ann Smith' })
+    await adminActions.setPlayerBan(db, owner, { id: 'ann', banned: false })
+    await adminActions.setPlayerBan(db, owner, { id: 'bea', banned: true, reason: 'Spam-1' })
+
+    await adminActions.deletePlayer(db, owner, { id: 'ann' })
+
+    const rows = await logged()
+    expect(rows.filter((r) => r.target === 'user ann')).toEqual([
+      {
+        action: 'player.ban',
+        target: 'user ann',
+        before: { banned: false, banReason: null },
+        after: { banned: true, banReason: null },
+      },
+      {
+        action: 'player.unban',
+        target: 'user ann',
+        before: { banned: true, banReason: null },
+        after: { banned: false, banReason: null },
+      },
+      { action: 'player.delete', target: 'user ann', before: { banned: false }, after: null },
+    ])
+    expect(JSON.stringify(rows)).not.toContain('Ann Smith')
+    expect(rows.find((r) => r.target === 'user bea')?.after).toEqual({
+      banned: true,
+      banReason: 'Spam-1',
+    })
+  })
+
   it('refuses an admin and a user who is not there', async () => {
     await expect(adminActions.deletePlayer(db, owner, { id: 'owner' })).rejects.toThrow(
       'An admin cannot be banned or deleted',
