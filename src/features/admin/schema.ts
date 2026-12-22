@@ -20,3 +20,13 @@ export const auditLog = pgTable('audit_log', {
   after: jsonb('after').$type<Json>(),
   createdAt: at('created_at').notNull().defaultNow(),
 })
+
+/** The launch email's queue (PRD §3.15): one row per account on the waitlist at go-live. */
+export const launchMails = pgTable('launch_mails', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  // set just before the message goes; null = still to send
+  sentAt: at('sent_at'),
+  failedAt: at('failed_at'),
+})

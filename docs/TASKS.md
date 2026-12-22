@@ -4553,10 +4553,26 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.4 Launch email: at go-live, everyone on the waitlist is told the game is live, within Resend's free daily limit (owner, 2026-12-22)
 - Read: PRD §3.15, §3.6
 - Done when: When the site goes live (by date, by count or Go live now), a job emails each waitlist account (verified email, not banned) once: GeoBrand is live and today's round is ready, with the link, and a line that they get it once because they joined the waitlist. It sends in list order, at most 70 a day so 30 of Resend's free 100 a day stay for sign-in links, and carries on the next day until everyone has had it; a restart or a second go-live never sends twice. Checks: integration test with the mail stub and a moved clock: 150 accounts get 70, then 70, then 10, nobody twice, banned and unverified skipped.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: owner: Q6 yes, spread over days rather than a paid Resend plan. Resend's free plan allows 100 emails a day and 3,000 a month (checked by the planner); sign-in links share that limit.
+  2026-12-22: built. Going live queues everyone on the waitlist in a new `launch_mails` table, in the same transaction that turns the preview off (`golive.server.ts`). A new `launch-mail` job runs every minute (`jobs.ts`) and `sendLaunchMails` (`features/admin/launch-mail.server.ts`) sends in sign-up order. Migration `0026_clean_human_robot.sql`.
+  Decisions the PRD left open: the list is the waitlist screen's (`onTheList`: verified email, not a guest, banned or admin) as it stands at go-live, so later sign-ups get nothing, and a ban after go-live stops an unsent message. "A day" is any 24 hours, not a calendar day, so the cap holds whatever Resend counts by: 150 accounts take three days, each batch 24 hours after the last. An account is marked sent before its message goes, so a crash at that moment loses that one message rather than sending it twice. A message Resend refuses or that times out stops that run and is tried again after an hour; the ones behind it go on in the next minute. Each message carries the Resend `Idempotency-Key` `launch-<user id>`, so a retry of a message that did get through is not delivered again (Resend keeps a key 24 hours). Sends are 600 ms apart for Resend's rate limit.
+  For the owner: the cap counts launch emails only. The owner's go-live notices, prize emails and sign-in links share the other 30 of the 100.
+  Stubs: none. Wish: a shared "break it and see it fail" script (as 10C.2, 10C.3 and 10C.3a).
+  Runtime: full `bash scripts/smoke.sh`: 397 passed, 3 skipped. A temporary test started the real scheduler (`startJobs`) with one queued account and saw the message sent; then removed. No screen changed.
+  Tests, each seen failing with the named break (`tests/launch-mail.int.test.ts`):
+  - 150 accounts as 70, 70, 10 in list order: cap made 71; window made 12 hours; ordered by id only.
+  - says the game is live, the link and why: the last line removed; the link removed.
+  - skips unverified, banned, guests, admins, later sign-ups: no filter at queue or send; queued again at send time.
+  - skips an account banned after go-live: no filter at send.
+  - nothing before go-live: queued at send time.
+  - no second send after a second go-live: the conflict clause made to clear `sentAt`.
+  - two runs overlapping: the advisory lock removed.
+  - marked sent before the message goes: marked after the send instead.
+  - refused message: left marked sent; no retry wait; the run not stopped.
+  - key per account: the header removed.
 
 ## 10C.5 Challenges open at launch: during the preview their pages say when they start, and joining waits (owner, 2026-12-22)
 - Read: PRD §3.15

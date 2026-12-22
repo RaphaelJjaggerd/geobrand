@@ -183,6 +183,13 @@
       "when": 1797900802305,
       "tag": "0025_square_sentry",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797911881323,
+      "tag": "0026_clean_human_robot",
+      "breakpoints": true
     }
   ]
 }

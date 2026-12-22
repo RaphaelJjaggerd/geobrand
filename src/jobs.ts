@@ -8,6 +8,7 @@ import { runFactcheck } from './features/factcheck/check.server.ts'
 import { FACTCHECK_QUEUE, type FactcheckJob } from './features/factcheck/queue.server.ts'
 import { settleContests } from './features/contests/winners.server.ts'
 import { goLiveIfDue } from './features/admin/golive.server.ts'
+import { sendLaunchMails } from './features/admin/launch-mail.server.ts'
 import { serviceCalls } from './features/rooms/service-calls.server.ts'
 import { closeStaleRooms } from './features/rooms/stale-rooms.server.ts'
 import { fillRounds } from './features/play/rounds.ts'
@@ -19,6 +20,7 @@ const NIGHTLY = 'nightly'
 // its own queue: the rounds step also runs at app start, this only at night
 const NIGHTLY_STATS = 'nightly-stats'
 const GO_LIVE = 'go-live'
+const LAUNCH_MAIL = 'launch-mail'
 
 export async function startJobs(url = databaseUrl()) {
   const boss = new PgBoss(url)
@@ -75,6 +77,18 @@ export async function startJobs(url = databaseUrl()) {
     }
   })
   await boss.schedule(GO_LIVE, '* * * * *', null, { tz: 'UTC' })
+
+  // every minute, so it starts at go-live and picks up by itself after a restart or a new day
+  await boss.createQueue(LAUNCH_MAIL)
+  await boss.work(LAUNCH_MAIL, async () => {
+    try {
+      await sendLaunchMails(db, new Date())
+    } catch (error) {
+      console.error('jobs: launch mail failed', error)
+      throw error
+    }
+  })
+  await boss.schedule(LAUNCH_MAIL, '* * * * *', null, { tz: 'UTC' })
 
   await boss.createQueue(FACTCHECK_QUEUE)
   // the end-to-end servers turn the worker off: it would call the real Wikidata

@@ -1,7 +1,8 @@
 // Outgoing mail (PRD §2 D7, §3.13, §6). With `RESEND_API_KEY` set, a message goes to
 // Resend. Without it, it is printed to the console and the newest are kept in
 // memory, for the end-to-end run to read.
-export type Message = { to: string; subject: string; text: string }
+/** `idempotencyKey`: Resend delivers one message per key in 24 hours. */
+export type Message = { to: string; subject: string; text: string; idempotencyKey?: string }
 
 import { secret } from './secrets'
 export type Mail = { send: (message: Message) => Promise<void> }
@@ -33,11 +34,16 @@ const DEFAULT_FROM = 'onboarding@resend.dev'
 
 /** Logs and throws when Resend refuses the message or cannot be reached. */
 const resendMail = (apiKey: string, from: string): Mail => ({
-  send: async ({ to, subject, text }) => {
+  send: async ({ to, subject, text, idempotencyKey }) => {
     try {
+      const headers: Record<string, string> = {
+        authorization: `Bearer ${apiKey}`,
+        'content-type': 'application/json',
+      }
+      if (idempotencyKey) headers['idempotency-key'] = idempotencyKey
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
-        headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
+        headers,
         body: JSON.stringify({ from, to, subject, text }),
         signal: AbortSignal.timeout(10_000),
       })

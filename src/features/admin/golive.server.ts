@@ -14,6 +14,7 @@ import { appOrigin } from '~/shared/platform/origin'
 import { mail } from '~/shared/platform/mail'
 
 import { requireAdmin, type AdminCaller, type Db } from './guard.server'
+import { queueLaunchMails } from './launch-mail.server'
 import { lockRounds, renumberRounds } from './round1.server'
 
 type Why = 'time' | 'signups' | 'button'
@@ -42,6 +43,8 @@ async function takeLive(db: Db, now: Date, adminId: string | null, why: Why) {
       .set({ json: { ...found.json, preview: false, round1Date } })
       .where(eq(settings.id, 1))
     await renumberRounds(tx, round1Date)
+    // in the same transaction: live without a queued list could not be put right
+    await queueLaunchMails(tx, now)
     await tx.insert(auditLog).values({
       adminId,
       action: 'settings.golive',
