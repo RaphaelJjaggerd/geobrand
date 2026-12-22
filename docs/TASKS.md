@@ -4788,12 +4788,12 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0e Admin button: admin accounts get a link to Admin on every player page (owner, 2026-12-22)
 - Read: PRD §3.9, §3.12
 - Done when: A signed-in admin account sees an Admin link in the top bar (or account menu on phones) on every player page, going to `/admin`. A player, a guest and a signed-out visitor never see it, and the server never sends it to them. Checks: integration or component test that the link shows for an admin only; runtime (e2e, phone and desktop): an admin clicks it and lands on the Admin overview, a player has no link.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-22: owner: wants an Admin button so they do not type the URL each time.
   2026-12-22: Built. `AdminLink` (`src/features/account/AdminLink.tsx`), drawn by `__root.tsx` on every page outside `/admin` and `/dev`: a small "Admin" tab hanging from the top edge, the same on phone and web. It asks `/api/admin-link` (`src/routes/api/admin-link.ts`), which answers `/admin` to an admin and `null` to everyone else, not to be cached. The admin server functions still check the role themselves.
-  Decisions the PRD left open: one tab for every page rather than a place in a header or the account menu, since only Today has either; 16 px tall, the least top padding a page has, so it covers no control (at 24 px the e2e found it over "Back to Today" on the phone legal pages, and the Rooms title ran under it). That is a small tap target, on admin accounts only. A server route rather than a server function, so the test can call it over HTTP. "The server never sends it to them" means the address: the component's code is in the bundle for everyone, as the Admin routes are. Every page load now makes one more request, guests included.
+  Decisions the PRD left open: one tab for every page rather than a place in a header or the account menu, since only Today has either; 16 px tall, which covers no control (corrected 2026-12-22: it is not the least top padding, see the entry after the review) (at 24 px the e2e found it over "Back to Today" on the phone legal pages, and the Rooms title ran under it). That is a small tap target, on admin accounts only. A server route rather than a server function, so the test can call it over HTTP. "The server never sends it to them" means the address: the component's code is in the bundle for everyone, as the Admin routes are. Every page load now makes one more request, guests included.
   Outside the card: `e2e/admin-analytics.spec.ts` failed the full smoke run on both profiles because the chart read "947 players, 1,062 plays" and `\d+ plays` cannot match the comma. The smoke database is never emptied, so its counts only grow. Both patterns now allow the comma.
   Screenshots opened: `Logs/screens/phone-admin-link-today.png`, `phone-admin-link-challenges.png`, `phone-admin-link-rooms.png`, `phone-admin-link-practice.png` and `Logs/screens/web-admin-link-today.png`. The e2e visits Today, Archive, Stats, Challenges, Plus, Rooms, Privacy and Practice; the daily play screen, the results, a challenge page and password reset were not visited (the same root component draws the tab there).
   Stubs: none. Wishes: a smoke database that starts empty on each run.
@@ -4815,6 +4815,15 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards: no `[must]` beyond the one above.
   - [minor] `e2e/admin-link.spec.ts:56`: "signed out until the page has made its guest" is a race, since the guest may exist before the link is asked for. The integration test covers signed-out properly; reword the comment.
   Recurring: a test that passes without reaching the case it names was also 8.3a's finding. For the 11.G gate.
+  2026-12-22: Fixed the review's [must]. `e2e/admin-link.spec.ts` visits `/play` in place of `/practice`, which runs out after three rounds a day and had been checking `/plus` twice. Each visit now asserts the page stayed on its address, and on `/play` that `entry-name` shows, before looking for the tab. The smoke database is kept between runs and a finished round has no play screen, so both tests delete the account's plays first (guesses go with them). Minors: the play screen's cards start at 12 px on a phone, so the tab (16 px) runs 4 px into that row and covers no control; the comment in `AdminLink.tsx` now says so. The "signed out" comment in the no-link test is reworded, since signed-out is the integration test's case.
+  Screenshots opened: `Logs/screens/phone-admin-link-play.png` and `Logs/screens/web-admin-link-play.png` (from `admin-link.spec.ts`): the tab sits above the pips and clear of Leave.
+  Still for the owner: the link is a small tab on the top edge, not a place in the top bar or account menu as the card words it.
+  Stubs: none. Wishes: none new.
+  Tests seen failing, one line each (`admin-link.spec.ts`):
+  - the admin sees the link on the play screen: with the tab hidden on `/play` only, failed `toBeVisible` at `/play` on both profiles.
+  - no link on the play screen for a player: with the tab drawn on `/play` for anyone, failed `toHaveCount(0)` at `/play` on both profiles.
+  With `/play` left out of the player pages in `__root.tsx`, all four tests also failed, but only by timing out waiting for `/api/admin-link`.
+  `bash scripts/smoke.sh e2e/admin-link.spec.ts`: 4 passed on phone and web; the full smoke run was not repeated. `bash scripts/verify.sh` passed with this entry.
 
 ## 11.0f Clear test data: one Admin action, only in the preview, wipes test players and their data before real players arrive (owner, 2026-12-22)
 - Read: PRD §3.9, §3.15, §3.3
