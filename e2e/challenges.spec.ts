@@ -61,7 +61,7 @@ test('the challenge page, the list, the landing page and a missing challenge nev
   try {
     await setPreview(page.request, true)
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Running challenges' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Challenges', exact: true })).toBeVisible()
     expect(await words(page)).not.toMatch(/contest/i)
   } finally {
     await setPreview(page.request, false)

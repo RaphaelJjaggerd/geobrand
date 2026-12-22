@@ -2,11 +2,17 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { contestPage, joinContest, runningContests } from '~/features/contests/contests.server'
+import {
+  contestPage,
+  joinContest,
+  myContests,
+  runningContests,
+} from '~/features/contests/contests.server'
 import { createDb } from '~/shared/db/client'
 import { contestMembers } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
+import { launched, removeSettings, storeSettings } from './setup/launched'
 import { contestFixture } from './setup/contest-fixture'
 
 const db = createDb(databaseUrl())
@@ -16,6 +22,7 @@ const now = new Date('2026-04-03T12:00:00Z')
 let contestId: number
 
 beforeEach(async () => {
+  await launched(db)
   contestId = await fx.contest({ firstDay: '2026-04-01', lastDay: '2026-04-07' })
   await fx.user('ann')
   await fx.user('unverified', { verified: false })
@@ -24,7 +31,10 @@ beforeEach(async () => {
   await fx.user('expired', { banned: true, banExpires: new Date('2026-04-02T00:00:00Z') })
 })
 
-afterEach(() => fx.remove())
+afterEach(async () => {
+  await removeSettings(db)
+  await fx.remove()
+})
 
 afterAll(async () => {
   await fx.end()
@@ -99,6 +109,7 @@ describe('the running contests', () => {
         city: 'Nairobi',
         countryName: 'Kenya',
         lastDay: '2026-04-07',
+        starts: null,
       },
     ])
   })
@@ -129,5 +140,64 @@ describe('the contest page', () => {
     const page = await contestPage(db, null, 'JAVA24', new Date('2026-04-09T00:00:00Z'))
 
     expect(page?.ended).toBe(true)
+  })
+})
+
+describe('a challenge during the preview', () => {
+  // Kenya's midnight that opens 1 May 2026
+  const goLiveAt = '2026-04-30T21:00:00Z'
+  const preview = (extra: object = { goLiveAt }) => storeSettings(db, { preview: true, ...extra })
+  const long = (firstDay = '2026-04-01') => fx.contest({ firstDay, lastDay: '2026-06-30' })
+  const starts = async () => ({
+    page: (await contestPage(db, null, 'JAVA24', now))?.starts,
+    landing: (await runningContests(db, now))[0]?.starts,
+    mine: (await myContests(db, { userId: 'ann', now }, 'KE')).open[0]?.starts,
+  })
+  const all = (line: string) => ({ page: line, landing: line, mine: line })
+
+  beforeEach(async () => {
+    contestId = await long()
+  })
+
+  it('refuses a join until the site is live', async () => {
+    await preview()
+
+    await expect(join('ann')).rejects.toThrow('Challenges open at launch')
+    expect(await members()).toEqual([])
+
+    await launched(db)
+    await join('ann')
+
+    expect(await members()).toHaveLength(1)
+  })
+
+  it('is shown as starting on the go-live date in Kenya, everywhere it is read', async () => {
+    await preview()
+
+    expect(await starts()).toEqual(all('Starts 1 May 2026'))
+  })
+
+  it('keeps a first day that is later than go-live', async () => {
+    contestId = await long('2026-05-10')
+    await preview()
+
+    expect(await starts()).toEqual(all('Starts 10 May 2026'))
+  })
+
+  it('starts at launch while no go-live date is set', async () => {
+    await preview({})
+
+    expect(await starts()).toEqual(all('Starts at launch'))
+  })
+
+  it('has no board, and gets one back after go-live', async () => {
+    await preview()
+    const board = async () => (await contestPage(db, null, 'JAVA24', now))?.board
+
+    expect(await board()).toBeNull()
+
+    await launched(db)
+
+    expect(await board()).toMatchObject({ date: '2026-04-03' })
   })
 })

@@ -77,8 +77,8 @@ export function ContestPage() {
             <Panel className="flex flex-col gap-2 p-4">
               <p className="text-xl font-bold">Prize: {page.prize}</p>
               <p>
-                <span className="whitespace-nowrap">
-                  {page.firstDay} to {page.lastDay}
+                <span data-testid="contest-starts" className="whitespace-nowrap">
+                  {page.starts ? `${page.starts}, until` : `${page.firstDay} to`} {page.lastDay}
                 </span>{' '}
                 · {page.city}, {page.countryName}
               </p>
@@ -104,6 +104,8 @@ export function ContestPage() {
                 <p className="text-lg font-bold">You are in this challenge</p>
               ) : page.ended ? (
                 <p className="text-lg font-bold">This challenge has ended</p>
+              ) : page.starts ? (
+                <p className="text-lg font-bold">Joining opens at launch.</p>
               ) : (
                 <Button look="primary" onClick={() => void join()} disabled={busy}>
                   Join

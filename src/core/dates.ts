@@ -35,5 +35,14 @@ export const dateInZone = (instant: Date, zone: string) =>
     day: '2-digit',
   }).format(instant)
 
+/** A calendar date as "1 January 2027". */
+export const longDate = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+
 /** Whether `date` is over in the zone: its midnight has passed there. */
 export const isPastIn = (date: string, zone: string, now: Date) => date < dateInZone(now, zone)

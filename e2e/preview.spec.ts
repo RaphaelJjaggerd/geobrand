@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 
+import { kenyaURL } from '../playwright.config'
 import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { dropPin, lockButton } from './pin'
 import { setPreview } from './set-preview'
@@ -85,6 +86,51 @@ test('a guest gets the landing page, and plays after signing up', async ({
   } finally {
     await setPreview(request, false)
   }
+})
+
+test.describe('from Kenya', () => {
+  test.use({ baseURL: kenyaURL })
+
+  test('a challenge says when it starts and cannot be joined yet', async ({
+    page,
+    request,
+  }, testInfo) => {
+    await fx.contest({
+      code: 'E2ESOON',
+      partnerName: 'Soon Cafe',
+      prize: 'A cake',
+      firstDay: nairobiDay(-1),
+      lastDay: '2100-01-31',
+      terms: 'Free.',
+    })
+    // Kenya's midnight that opens 1 January 2100
+    await setPreview(request, true, { goLiveAt: '2099-12-31T21:00:00Z' })
+    const starts = 'Starts 1 January 2100'
+    try {
+      await open(page)
+      await expect(page.getByRole('link', { name: /Soon Cafe/ })).toContainText(starts)
+      // none of them runs yet, so the list does not say so
+      await expect(page.getByRole('heading', { name: 'Challenges', exact: true })).toBeVisible()
+
+      await page.goto('/challenge/E2ESOON')
+      await expect(page.getByRole('heading', { name: 'Soon Cafe' })).toBeVisible()
+      await expect(page.getByTestId('contest-starts')).toContainText(starts)
+      await expect(page.getByText('Joining opens at launch.')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Join', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('list', { name: 'Challenge board' })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: /board/ })).toHaveCount(0)
+      await page.screenshot({ path: `Logs/screens/${testInfo.project.name}-challenge-soon.png` })
+
+      await open(page)
+      await page.getByRole('button', { name: 'Join the waitlist' }).click()
+      await signInByLink(page, request, `soon-${testInfo.project.name}-${Date.now()}@example.com`)
+      await page.goto('/challenges')
+      await expect(page.getByText(starts)).toBeVisible()
+      await page.screenshot({ path: `Logs/screens/${testInfo.project.name}-challenges-soon.png` })
+    } finally {
+      await setPreview(request, false, { goLiveAt: null })
+    }
+  })
 })
 
 test('the landing card sits beside the globe on the web, and under it on the phone', async ({

@@ -4606,10 +4606,29 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.5 Challenges open at launch: during the preview their pages say when they start, and joining waits (owner, 2026-12-22)
 - Read: PRD §3.15
 - Done when: During the preview a challenge's page and the challenges list show it as starting on the go-live date, and Join is closed (the join action refuses it too); the admin can still create and edit challenges. From go-live on, joining works as now. Checks: integration test that join is refused in the preview and allowed after; runtime (e2e) that a challenge page shows the start date and no working Join in the preview.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: owner: Q4 yes; partners are pitched as launching 1 January.
+  2026-12-22: built. While the preview is on, `joinContest` refuses with "Challenges open at launch", and the challenge page, the Challenges list and the landing list say when each one starts (`startsLine` in `contests.server.ts`). The page shows "Joining opens at launch." in place of Join. Admin's create and edit are untouched, and from go-live everything reads as before.
+  Decisions the PRD left open: Join is closed to admins too, as the card names no exception. The start shown is the go-live date in Kenya, or the challenge's own first day when that is later; with no go-live date set it reads "Starts at launch". A challenge that has not started shows no board. The landing page heads its list "Challenges", not "Running challenges": that page exists only in the preview. A membership made before this card is kept.
+  For the owner: a challenge whose last day is before go-live would read as starting after it ends, so set its last day after 1 January when making it (11.0). The last day still shows as `2027-01-31` beside a start written as "1 January 2027".
+  Also changed: the contest integration tests relied on whatever settings row other files left; they now store a launched one and remove it (`tests/setup/launched.ts`). `e2e/challenges.spec.ts` expects the new landing heading.
+  Stubs: none. Wish: a shared "break it and see it fail" script (as 10C.2 to 10C.4).
+  Runtime: full `bash scripts/smoke.sh`: 399 passed, 3 skipped. Shots viewed: `Logs/screens/phone-challenge-soon.png`, `Logs/screens/web-challenge-soon.png`, `Logs/screens/phone-challenges-soon.png`, `Logs/screens/web-challenges-soon.png`, `Logs/screens/phone-landing.png`, `Logs/screens/web-landing.png`.
+  Tests, each seen failing with the named break:
+  `tests/contest-join.int.test.ts`
+  - refuses a join until the site is live: the preview check removed from `joinContest`.
+  - the go-live date in Kenya, everywhere it is read: the zone set to UTC.
+  - a later first day: the first day ignored.
+  - at launch with no go-live date: nothing said without one.
+  - no board until go-live: the page's board always read.
+  `e2e/preview.spec.ts` "a challenge says when it starts and cannot be joined yet", phone and web
+  - landing start line: line removed.
+  - landing heading: the old "Running challenges".
+  - page start date: the first day shown instead.
+  - no Join button: button shown.
+  - Challenges list start line: line removed.
 
 ## 10C.G Phase 10C gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh

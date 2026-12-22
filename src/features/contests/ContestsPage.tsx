@@ -22,7 +22,8 @@ function Card({ item }: { item: Item }) {
         </Link>
       </h3>
       <p>
-        Prize: {item.prize} · until {item.lastDay} · {item.city}, {item.countryName}
+        Prize: {item.prize} · {item.starts && `${item.starts} · `}until {item.lastDay} · {item.city}
+        , {item.countryName}
       </p>
       {board && (
         <>

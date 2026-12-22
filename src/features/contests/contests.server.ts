@@ -3,7 +3,7 @@ import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm'
 
 import { countryName } from '~/core/countries'
 import { capitalZone } from '~/core/country-zones'
-import { dateInZone, isPastIn } from '~/core/dates'
+import { dateInZone, isPastIn, longDate } from '~/core/dates'
 import {
   contestMembers,
   contestWinners,
@@ -13,10 +13,12 @@ import {
   rounds,
   user,
 } from '~/shared/db/schema'
+import { readSettings } from '~/shared/db/settings'
 
 import {
   CONTEST_ENDED,
   CONTEST_NOT_FOUND,
+  CONTEST_NOT_OPEN,
   JOIN_BANNED,
   JOIN_NEEDS_ACCOUNT,
   JOIN_NEEDS_VERIFIED,
@@ -46,7 +48,18 @@ const memberOf = async (db: Db, contestId: number, userId: string) =>
 const ended = (row: { country: string; lastDay: string }, now: Date) =>
   isPastIn(row.lastDay, capitalZone(row.country), now)
 
-const summary = (row: typeof contests.$inferSelect) => ({
+// Challenges open at launch (§3.15). While the preview is on, this is the line that says when
+// one starts: the go-live date in Kenya, or its own first day when that is later. Null once live.
+async function startsLine(db: Db, firstDay: string) {
+  const { preview, goLiveAt } = await readSettings(db)
+  if (!preview) return null
+  if (!goLiveAt) return 'Starts at launch'
+  const launch = dateInZone(new Date(goLiveAt), capitalZone('KE'))
+  return `Starts ${longDate(launch > firstDay ? launch : firstDay)}`
+}
+
+const summary = async (db: Db, row: typeof contests.$inferSelect) => ({
+  starts: await startsLine(db, row.firstDay),
   code: row.code,
   partnerName: row.partnerName,
   prize: row.prize,
@@ -68,14 +81,16 @@ async function runningRows(db: Db, now: Date) {
 
 /** The contests whose last day has not ended, soonest ending first: what the landing page lists. */
 export async function runningContests(db: Db, now: Date) {
-  return (await runningRows(db, now)).map(summary)
+  return Promise.all((await runningRows(db, now)).map((row) => summary(db, row)))
 }
 
 /** What anyone may read about a contest, and whether the asker is in it. Null for no such code. */
 export async function contestPage(db: Db, who: Who, code: string, now: Date) {
   const row = await byCode(db, code)
   if (!row) return null
+  const starts = await startsLine(db, row.firstDay)
   return {
+    starts,
     code: row.code,
     id: row.id,
     partnerName: row.partnerName,
@@ -91,7 +106,8 @@ export async function contestPage(db: Db, who: Who, code: string, now: Date) {
     hasLogo: row.logoKey !== null,
     ended: ended(row, now),
     member: who ? await memberOf(db, row.id, who.userId) : false,
-    board: await contestBoard(db, row, who?.userId ?? null, now),
+    // a challenge that has not started has no board
+    board: starts ? null : await contestBoard(db, row, who?.userId ?? null, now),
     myPrize: who ? await prizeOf(db, row.id, who.userId) : null,
   }
 }
@@ -115,6 +131,7 @@ export async function joinContest(
   const row = await byCode(db, code)
   if (!row) throw new Error(CONTEST_NOT_FOUND)
   if (ended(row, who.now)) throw new Error(CONTEST_ENDED)
+  if ((await readSettings(db)).preview) throw new Error(CONTEST_NOT_OPEN)
 
   const [account] = await db.select().from(user).where(eq(user.id, who.userId))
   if (!account || account.isAnonymous) throw new Error(JOIN_NEEDS_ACCOUNT)
@@ -183,8 +200,9 @@ export async function myContests(
     .where(eq(contestMembers.userId, who.userId))
     .orderBy(desc(contests.lastDay), contests.id)
   const withBoard = async (row: typeof contests.$inferSelect) => {
-    const board = await contestBoard(db, row, who.userId, who.now)
-    return { ...summary(row), ended: ended(row, who.now), board, place: board?.place ?? null }
+    const info = await summary(db, row)
+    const board = info.starts ? null : await contestBoard(db, row, who.userId, who.now)
+    return { ...info, ended: ended(row, who.now), board, place: board?.place ?? null }
   }
   const ids = new Set(own.map((o) => o.row.id))
   const open = country

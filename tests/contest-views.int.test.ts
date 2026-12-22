@@ -6,6 +6,7 @@ import { contestPage, hintWarning, myContests } from '~/features/contests/contes
 import { createDb } from '~/shared/db/client'
 import { databaseUrl } from '~/shared/db/url'
 
+import { launched, removeSettings } from './setup/launched'
 import { contestFixture, type Row } from './setup/contest-fixture'
 
 const db = createDb(databaseUrl())
@@ -19,6 +20,7 @@ let roundId: number
 let made: number[] = []
 
 beforeEach(async () => {
+  await launched(db)
   const one = (code: string, country: string, partnerName: string) =>
     fx.contest({
       code,
@@ -38,7 +40,10 @@ beforeEach(async () => {
   ;({ roundId, entryId } = await fx.round(DAY))
 })
 
-afterEach(() => fx.remove())
+afterEach(async () => {
+  await removeSettings(db)
+  await fx.remove()
+})
 
 afterAll(async () => {
   await fx.end()

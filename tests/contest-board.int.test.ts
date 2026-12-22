@@ -9,6 +9,7 @@ import { createDb } from '~/shared/db/client'
 import { contestMembers, plays } from '~/shared/db/schema'
 import { databaseUrl } from '~/shared/db/url'
 
+import { launched, removeSettings } from './setup/launched'
 import { contestFixture } from './setup/contest-fixture'
 
 const db = createDb(databaseUrl())
@@ -22,12 +23,16 @@ let entryId: number
 let roundId: number
 
 beforeEach(async () => {
+  await launched(db)
   contestId = await fx.contest({ firstDay: '2026-04-01', lastDay: '2026-04-07' })
   for (const id of ['ann', 'bob', 'cat', 'dan']) await fx.user(id)
   ;({ roundId, entryId } = await fx.round(DAY))
 })
 
-afterEach(() => fx.remove())
+afterEach(async () => {
+  await removeSettings(db)
+  await fx.remove()
+})
 
 afterAll(async () => {
   await fx.end()

@@ -1,5 +1,5 @@
 // What a visitor without an account sees at `/` during the preview (PRD §3.15): what the game
-// is and the way to sign up. The running contests are listed under it.
+// is and the way to sign up. The contests that have not ended are listed under it.
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
@@ -22,6 +22,7 @@ export type RunningContest = {
   city: string
   countryName: string
   lastDay: string
+  starts: string | null
 }
 
 export function Landing({
@@ -92,8 +93,8 @@ export function Landing({
           </Button>
           <p className="text-[13px]">Already joined? The same button signs you in.</p>
           {contests.length > 0 && (
-            <section aria-label="Running challenges" className="flex flex-col gap-2">
-              <h2 className="text-lg font-extrabold">Running challenges</h2>
+            <section aria-label="Challenges" className="flex flex-col gap-2">
+              <h2 className="text-lg font-extrabold">Challenges</h2>
               <ul className="flex flex-col gap-2">
                 {contests.map((c) => (
                   <li key={c.code}>
@@ -104,7 +105,7 @@ export function Landing({
                     >
                       {c.partnerName}
                       <span className="block text-sm font-normal">
-                        {c.prize} · {c.city}, {c.countryName} ·{' '}
+                        {c.prize} · {c.city}, {c.countryName} · {c.starts && `${c.starts} · `}
                         <span className="whitespace-nowrap">to {c.lastDay}</span>
                       </span>
                     </Link>
