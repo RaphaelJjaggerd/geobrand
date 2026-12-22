@@ -4520,6 +4520,11 @@ sign-off line from the owner is in that card's Log, e.g.
   Tests, each seen failing with the named break:
   - a guest's round after a `?ref=` visit, phone and web: `ref: cookieRef(...)` removed from `startRound` in `functions.ts`.
   - practice play, and places play: `ref` removed from the insert in `countedPlay`.
+  Review: approved 2026-12-22 (baffe0c). `bash scripts/verify.sh` passed as a whole on the reviewer's run (1,147 tests), with the postgres and r2 stand-ins up. Runtime: full `bash scripts/smoke.sh`: 396 passed, 3 skipped, 1 failed (the last minor below); the new `?ref=` round case and the Promoters table case passed on phone and web. The returned `[must]` is fixed. Both logged breaks were made again in a throwaway worktree: with `ref: cookieRef(...)` removed from `startRound`, the end-to-end case fails on phone and on web at its own assertion (no play with the ref); with `ref` removed from the insert in `countedPlay`, the practice and the places case both fail (null where the ref is expected). The guest is made before the link is opened and the round is started on the screen, as the return asked. No product code changed. Both earlier minors are handled: the email is logged as a deviation for the owner, and 11.1's log has the consent question.
+  Spec: no findings.
+  Standards:
+  - [minor] `e2e/promoter-ref.spec.ts:26` closes the database but leaves its play behind, against the standard that a case removes the plays it makes. Each run adds two `e2e-play-*` plays to the smoke database, which is kept between runs, so they show as rows in the Promoters table and in later `admin-promoters` shots. Delete the plays with that ref in the `finally`.
+  - [minor] `e2e/logos-phones.spec.ts:49` timed out on `iphone` in the full smoke run again, waiting for `logo-file`, then passed 3 of 3 alone: the second full run in a row on review. This card does not touch it and the cause is still not found. For the phase gate (10C.G): find the cause, do not rerun past it.
 
 ## 10C.3a Play with friends is locked in the preview (owner, 2026-12-22)
 - Read: PRD §3.15, §3.8
