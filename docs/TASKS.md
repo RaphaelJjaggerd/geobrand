@@ -4463,6 +4463,12 @@ sign-off line from the owner is in that card's Log, e.g.
   - closed share sheet copies nothing: the cancel check removed.
   - clipboard without a share sheet: nothing written.
   - text to copy by hand: box hidden.
+  Review: approved 2026-12-22 (add2fb9). `bash scripts/verify.sh` passed as a whole on the reviewer's run. Runtime: every spec of `scripts/smoke.sh` ran, in three parts plus `globe-perf` alone, in throwaway worktrees with their own ports, bucket and copy of the smoke database (only those settings changed; one shared build): 393 passed, 3 skipped, with "a new account gets one game, then the waitlist screen..." on phone and web. Nine breaks by the reviewer in `waitlist.server.ts`: tie-break, sign-up order, guest, admin, unverified and banned filters, first finished, and the player filter each failed the test they belong to; the ninth is the first minor below. The end-to-end breaks in the log were not rerun. Both named shots opened: nothing clips on web; on the phone both buttons are clear of the tabs and only the footer runs under them, as logged.
+  Spec:
+  - [minor] No test covers "their one game" being a daily round: with `eq(plays.mode, 'daily')` removed (`src/features/play/waitlist.server.ts:54`) `waitlist.int.test.ts` still passed 9 of 9. An account that played practice before 10C.1 locked it would then be shown that score. The code is right; a practice play finished earlier in the "first game finished" case would hold it.
+  Standards:
+  - [minor] Possible duplicated code: the clipboard half of `ShareScore` (`src/features/play/WaitlistCard.tsx:53`: copied or failed, the text box to copy by hand) repeats `Results.tsx:58`. The log says it works "as on the results screen" but not that it is a copy, or why.
+  - [minor] Possible duplicated code: "not a guest" is written out again in `waitlist.server.ts:31`, as in `golive.server.ts:26` and `rollup.server.ts:97`; it could sit beside `notBanned`.
 
 ## 10C.3 Promoter links: ?ref= links counted in Admin, so the owner sees what each promoter brought in (owner, 2026-12-22)
 - Read: PRD §3.15, §3.9
