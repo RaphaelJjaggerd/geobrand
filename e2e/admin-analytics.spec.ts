@@ -117,7 +117,7 @@ test('the dashboard shows headline numbers, a chart and panels, and the range pi
       ).toContainText(/[+-]?\d+% on the range before/)
     }
     // the chart's caption gives the day's players and plays
-    await expect(page.getByRole('figure')).toContainText(/\d+ players, \d+ plays/)
+    await expect(page.getByRole('figure')).toContainText(/[\d,]+ players?, [\d,]+ plays?/)
     // the panels with nothing to count still draw; Kinds of play holds the practice play
     await expect(page.getByRole('region', { name: 'Challenges joined' })).toBeVisible()
     await expect(
@@ -134,7 +134,7 @@ test('the dashboard shows headline numbers, a chart and panels, and the range pi
     await page.getByTestId('day').nth(60).hover()
     await page.getByRole('link', { name: '7 days' }).click()
     await expect(page.getByTestId('day')).toHaveCount(7)
-    await expect(page.getByRole('figure')).toContainText(/\d+ players, \d+ plays/)
+    await expect(page.getByRole('figure')).toContainText(/[\d,]+ players?, [\d,]+ plays?/)
     await expect(page.getByText('Something went wrong')).toHaveCount(0)
   } finally {
     await db`delete from plays where client_date = '2001-01-02'`

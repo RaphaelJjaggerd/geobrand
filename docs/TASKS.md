@@ -4788,10 +4788,25 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0e Admin button: admin accounts get a link to Admin on every player page (owner, 2026-12-22)
 - Read: PRD §3.9, §3.12
 - Done when: A signed-in admin account sees an Admin link in the top bar (or account menu on phones) on every player page, going to `/admin`. A player, a guest and a signed-out visitor never see it, and the server never sends it to them. Checks: integration or component test that the link shows for an admin only; runtime (e2e, phone and desktop): an admin clicks it and lands on the Admin overview, a player has no link.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: owner: wants an Admin button so they do not type the URL each time.
+  2026-12-22: Built. `AdminLink` (`src/features/account/AdminLink.tsx`), drawn by `__root.tsx` on every page outside `/admin` and `/dev`: a small "Admin" tab hanging from the top edge, the same on phone and web. It asks `/api/admin-link` (`src/routes/api/admin-link.ts`), which answers `/admin` to an admin and `null` to everyone else, not to be cached. The admin server functions still check the role themselves.
+  Decisions the PRD left open: one tab for every page rather than a place in a header or the account menu, since only Today has either; 16 px tall, the least top padding a page has, so it covers no control (at 24 px the e2e found it over "Back to Today" on the phone legal pages, and the Rooms title ran under it). That is a small tap target, on admin accounts only. A server route rather than a server function, so the test can call it over HTTP. "The server never sends it to them" means the address: the component's code is in the bundle for everyone, as the Admin routes are. Every page load now makes one more request, guests included.
+  Outside the card: `e2e/admin-analytics.spec.ts` failed the full smoke run on both profiles because the chart read "947 players, 1,062 plays" and `\d+ plays` cannot match the comma. The smoke database is never emptied, so its counts only grow. Both patterns now allow the comma.
+  Screenshots opened: `Logs/screens/phone-admin-link-today.png`, `phone-admin-link-challenges.png`, `phone-admin-link-rooms.png`, `phone-admin-link-practice.png` and `Logs/screens/web-admin-link-today.png`. The e2e visits Today, Archive, Stats, Challenges, Plus, Rooms, Privacy and Practice; the daily play screen, the results, a challenge page and password reset were not visited (the same root component draws the tab there).
+  Stubs: none. Wishes: a smoke database that starts empty on each run.
+  Tests seen failing, one line each (`admin-link.int.test.ts`, `admin-link.spec.ts`):
+  - sends the address to an admin: with the route answering `null` to all.
+  - no address to a player, and to a guest: with the route answering `/admin` to any session.
+  - no address to a signed-out visitor: with the route answering `/admin` to all.
+  - not cacheable (all four cases): with `cache-control: public`.
+  - e2e, the admin sees the link: with the route answering `null`, failed `toBeVisible` on both profiles.
+  - e2e, the click lands on Admin: with the link pointing at `/stats`, failed `toHaveURL` on both profiles.
+  - e2e, the link covers no control: with the 24 px tab, failed on `/privacy` on the phone.
+  - e2e, no link for a player, guest or visitor: with the route answering `/admin` to all, failed `toHaveCount(0)` on both profiles.
+  `bash scripts/smoke.sh`, full run: 401 passed, 3 skipped, 2 failed (the analytics pattern above); after the fix `admin-analytics.spec.ts` and `admin-link.spec.ts`: 12 passed. `bash scripts/verify.sh` passed with this entry.
 
 ## 11.0f Clear test data: one Admin action, only in the preview, wipes test players and their data before real players arrive (owner, 2026-12-22)
 - Read: PRD §3.9, §3.15, §3.3

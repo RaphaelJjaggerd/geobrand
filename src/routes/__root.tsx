@@ -1,7 +1,7 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
+import { createRootRoute, HeadContent, Outlet, Scripts, useLocation } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-import { ensureGuest } from '~/features/account'
+import { AdminLink, ensureGuest } from '~/features/account'
 import { ADSENSE_PUBLISHER } from '~/features/ads'
 
 import appCss from '../styles.css?url'
@@ -25,12 +25,18 @@ function Root() {
     ensureGuest().catch((error: unknown) => console.error(error))
   }, [])
 
+  // player pages only: Admin has its own menu, and the dev pages are not for players
+  const playerPage = useLocation({
+    select: ({ pathname }) => !/^\/(admin|dev)(\/|$)/.test(pathname),
+  })
+
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body>
+        {playerPage && <AdminLink />}
         <Outlet />
         <Scripts />
       </body>

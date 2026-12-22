@@ -1,4 +1,5 @@
 export { AccountSheet } from './AccountSheet'
+export { AdminLink } from './AdminLink'
 export { auth, beforeAccountDelete } from './auth'
 export { caller } from './caller'
 export { authClient, createEnsureGuest, createGuestClient, ensureGuest } from './guest'
