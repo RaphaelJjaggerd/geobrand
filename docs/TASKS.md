@@ -4629,6 +4629,12 @@ sign-off line from the owner is in that card's Log, e.g.
   - page start date: the first day shown instead.
   - no Join button: button shown.
   - Challenges list start line: line removed.
+  Review: approved 2026-12-22 (0e6a42d). `bash scripts/verify.sh` passed as a whole on the reviewer's run (postgres, typecheck, test, lint, routes, secrets, screens, closing-log), with the postgres and r2 stand-ins up. Every smoke test was run, in parts: three shards in separate worktrees with fresh databases (388 passed, 1 skipped, 9 failed), then `globe-perf` and the four spec files with failures in the normal smoke environment (20 passed, 2 skipped, none failed). Together: 399 passed, 3 skipped, as logged. "a challenge says when it starts and cannot be joined yet" passed on phone and web. The nine failures came from the fresh databases: the archive, Paystack and Stripe cases need past rounds, which those do not hold, and `facts.spec.ts` is noted below. The reviewer viewed the phone challenge page, both Challenges lists and the web landing shot.
+  Spec: no `[must]`. The criterion's admin clause has no test named in the log, but is covered: with `saveContest` made to refuse during the preview, `tests/contests.int.test.ts` failed on create and on edit (it runs with no settings row, so the preview is on).
+  - [minor] `src/features/contests/contests.server.ts:204`: "a challenge that has not started shows no board" is tested on the challenge page only. With `myContests` made to read the board during the preview, no integration test failed. Add the case for a member's own challenge and an open one.
+  Standards: no `[must]`.
+  - [minor] `src/core/dates.ts:39`: `longDate` repeats the format of `kenyaDate` (`src/features/play/countdown.ts:35`), which the landing page uses for the same go-live date, and shares its name with a different `longDate` in `src/features/archive/Archive.tsx:23`. The log does not mention either. `kenyaDate` could be `longDate(dateInZone(...))`.
+  - [minor] Older than this card: `e2e/facts.spec.ts:39` finds a row by `hasText` of the entry's name, which matches any row containing it. It failed on a fresh database whose round held the brand "On". Match the name exactly.
 
 ## 10C.G Phase 10C gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
