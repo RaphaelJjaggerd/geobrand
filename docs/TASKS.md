@@ -4386,7 +4386,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.1 The preview is a waitlist: joining gives one game, then the player waits for launch (owner, 2026-12-22)
 - Read: PRD §3.15, §3.3
 - Done when: During the preview a signed-up player can play that day's daily round once (the full reveal and result screen as now); after it, and on every later visit, they get the waitlist screen (10C.2) instead of a new round. Practice, Archive and Places are locked in the preview with a line saying they open at launch. Admin accounts are not limited. The landing page's call to action says the player joins the waitlist and gets one game now, with the go-live date. After go-live nothing is limited. Checks: integration test that a second daily play in the preview is refused; runtime (e2e, phone and web) that a new account plays one round, then sees the waitlist screen on reload and the next day.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-22: owner (waitlist round): Q1 one game is that day's daily round; Q2 sign up first (the waitlist is leaving your email; the first players are people the owner asked personally); Q7 go-live is 1 January 2027 00:00 Kenya time, set by the owner in Admin Settings; Plus, ads and Google sign-in stay off until signed off on 11.2.
@@ -4420,6 +4420,13 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] Possible duplicated code: the same loader (`lockedUntilLaunch().catch(...)`, with its comment) is written three times, in `src/routes/archive.tsx`, `places.tsx` and `practice.tsx`. One shared loader beside `lockedUntilLaunch` would do.
   - [minor] Possible duplicated code: `PlayScreen.tsx:161` and `:164` are two branches with the same body (go to `/`, replace).
   - [minor] The log names the locked screen's shot on web only. The reviewer opened `phone-waitlist-locked.png`, and nothing clips.
+  2026-12-22: fixed the return. The `[must]`: a unit test gives `kenyaDate` both sides of Kenya's midnight (`2026-12-31T21:00:00Z` is "1 January 2027", a minute earlier "31 December 2026"), and `e2e/preview.spec.ts` sets `goLiveAt` to `2099-12-31T21:00:00Z` and expects "opens to everyone on 1 January 2100.". The minors: one loader, `askLocked`, for the three locked routes; the two `PlayScreen.tsx` branches that go to `/` are one. `/play?date=` in the preview leads to the locked Archive (not in the first log), and the end-to-end case now checks it.
+  Open, for the owner before 10C.G: Play friends (rooms) is still not locked for a waitlisted player. Stubs: none new. Wish: none new.
+  Shots viewed: `Logs/screens/phone-waitlist-locked.png`, `Logs/screens/web-waitlist-locked.png`.
+  Tests, each seen failing with the named break:
+  - `kenyaDate` unit: zone set to UTC (got "31 December 2026"); zone removed, host in Auckland (got "1 January 2027" for the minute before).
+  - landing go-live date, end to end, phone and web: zone set to UTC.
+  - `/play?date=` to the Archive, phone and web: the redirect removed (stayed on `/play`).
 
 ## 10C.2 Waitlist screen: the one game's score, the countdown to launch, the player's place on the list, and Share (owner, 2026-12-22)
 - Read: PRD §3.15

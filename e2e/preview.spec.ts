@@ -152,13 +152,14 @@ test('a new account gets one game, then the waitlist screen, today and the next 
       .evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)))
     await page.screenshot({ path: `Logs/screens/${name}-${screen}.png` })
   }
-  const goLiveAt = new Date(Date.now() + 30 * 86_400_000).toISOString()
+  // midnight in Kenya, so the day there is one later than in UTC; far enough ahead never to pass
+  const goLiveAt = '2099-12-31T21:00:00.000Z'
   await setPreview(request, true, { goLiveAt })
   try {
     await open(page)
     // the landing page says what joining gives, and when the game opens
     await expect(page.getByText('you get one game now')).toBeVisible()
-    await expect(page.getByText(/opens to everyone on \d{1,2} \w+ \d{4}/)).toBeVisible()
+    await expect(page.getByText('opens to everyone on 1 January 2100.')).toBeVisible()
     await page.getByRole('button', { name: 'Join the waitlist' }).click()
     await signInByLink(page, request, `waitlist-${name}-${Date.now()}@example.com`)
 
@@ -176,6 +177,10 @@ test('a new account gets one game, then the waitlist screen, today and the next 
       await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible()
     }
     await page.screenshot({ path: `Logs/screens/${name}-waitlist-locked.png` })
+    // a past round asked for by its address leads to the locked Archive
+    await page.goto(`/play?date=${nairobiDay(-1)}`)
+    await expect(page).toHaveURL('/archive')
+    await expect(page.getByTestId('locked')).toBeVisible()
 
     await open(page)
     await page.getByRole('button', { name: 'Play today' }).click()

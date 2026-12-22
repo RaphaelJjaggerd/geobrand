@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { shortDate, untilGoLive, untilNextRound } from './countdown'
+import { kenyaDate, shortDate, untilGoLive, untilNextRound } from './countdown'
 
 // far from UTC, so a UTC-for-local mistake cannot pass on a UTC host
 process.env.TZ = 'Pacific/Auckland'
@@ -27,6 +27,14 @@ describe('untilGoLive', () => {
     expect(untilGoLive('2026-12-20T10:00:59Z', now)).toBeNull()
     expect(untilGoLive('2026-12-20T10:00:00Z', now)).toBeNull()
     expect(untilGoLive('2026-12-19T10:00:00Z', now)).toBeNull()
+  })
+})
+
+describe('kenyaDate', () => {
+  // the host here is in Auckland, where both instants are already 1 January
+  it('names the day in Kenya, on both sides of its midnight', () => {
+    expect(kenyaDate('2026-12-31T21:00:00Z')).toBe('1 January 2027')
+    expect(kenyaDate('2026-12-31T20:59:00Z')).toBe('31 December 2026')
   })
 })
 

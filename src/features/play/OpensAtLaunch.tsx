@@ -3,9 +3,18 @@ import { useNavigate } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'
 
 import { PREVIEW_LOCKED } from '~/core/preview'
+import { lockedUntilLaunch } from './functions'
 import { Button } from '~/shared/ui/Button'
 import { Panel } from '~/shared/ui/Panel'
 import { Shell } from '~/shared/ui/Shell'
+
+// The locked screens' loader: asked first, so a locked screen never starts loading. When the
+// question fails the screen opens as usual; the server refuses the play anyway.
+export const askLocked = () =>
+  lockedUntilLaunch().catch((error: unknown) => {
+    console.error(error)
+    return false
+  })
 
 export function OpensAtLaunch({
   title,

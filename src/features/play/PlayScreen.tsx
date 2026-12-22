@@ -157,11 +157,12 @@ export function PlayScreen({
         setEntry(next)
       })
       .catch((error: unknown) => {
-        // the preview shuts a guest out: the landing page asks them to sign up
-        if (error instanceof Error && error.message === PREVIEW_NEEDS_ACCOUNT)
-          return void navigate({ to: '/', replace: true })
-        // the one game is used: Today shows the waitlist
-        if (error instanceof Error && error.message === PREVIEW_ONE_GAME)
+        // the preview shuts a guest out (the landing page asks them to sign up), or the one game
+        // is used (Today shows the waitlist)
+        if (
+          error instanceof Error &&
+          [PREVIEW_NEEDS_ACCOUNT, PREVIEW_ONE_GAME].includes(error.message)
+        )
           return void navigate({ to: '/', replace: true })
         // a replay asked for by its address: the Archive says when it opens
         if (date && error instanceof Error && error.message === PREVIEW_LOCKED)
