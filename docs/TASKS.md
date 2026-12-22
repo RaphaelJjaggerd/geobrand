@@ -4545,6 +4545,10 @@ sign-off line from the owner is in that card's Log, e.g.
   `e2e/preview.spec.ts`, phone and web, with the `/rooms` lock removed
   - "a new account gets one game": failed at the Play friends button (its first form passed there, on Today's own locked line; it now waits for "Back to Today").
   - "a guest gets the landing page": failed at the room link.
+  Review: approved 2026-12-22 (4e77b2b). `bash scripts/verify.sh` passed as a whole on the reviewer's run, with the postgres and r2 stand-ins up. Runtime: every spec of `scripts/smoke.sh` passed: 397 passed, 3 skipped, run as three parallel parts in throwaway worktrees (own ports, bucket and a copy of the smoke database each; only those settings changed), and `globe-perf` alone afterwards. Shots opened from that run: `phone-waitlist-rooms.png`, `web-waitlist-rooms.png`, `phone-waitlist-today.png`; nothing clips. Six breaks by the reviewer each failed the test they belong to: no check in `createRoom`; none in `joinRoom`; `waitlisted` true for admins; `waitlisted` ignoring the `preview` setting; no lock on `/rooms` (both e2e tests, phone and web); and no lock on `/rooms?join=` only, which the logged break did not reach for a waitlisted player (`preview.spec.ts:197`, phone and web).
+  Spec: no findings. The refusal is on the server, admins and launched games pass, and the button and a room link both show the message.
+  Standards:
+  - [minor] `src/features/play/functions.ts:98`: the comment on `lockedUntilLaunch` still says "Practice, Archive and Places"; it now locks Play friends too. The two sibling comments were updated.
 
 ## 10C.4 Launch email: at go-live, everyone on the waitlist is told the game is live, within Resend's free daily limit (owner, 2026-12-22)
 - Read: PRD §3.15, §3.6
