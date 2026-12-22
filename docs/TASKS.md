@@ -4678,6 +4678,13 @@ sign-off line from the owner is in that card's Log, e.g.
   - AGENTS.md: nothing added or deleted, no new navigation line.
   Step 4, limits: no new cards. Lines at HEAD plus this change: product `src` and `rooms` 24,094 (tests and the generated route tree left out), tests 22,757, tooling `scripts/` 1,024.
   Step 5, decisions: the above. Stubs: none. Wish: none new. No screen changed. Tests, each seen failing: "counts a late delivery in the day", answered and lost again, both failed before the fix (70 sent, 69 expected); answered fails again with the late retry's time not stored, lost again with `failedAt` left out of the count. `bash scripts/smoke.sh`, full run: 399 passed, 3 skipped. `bash scripts/verify.sh` passed.
+  Review: approved 2026-12-22 (a323590). `bash scripts/verify.sh` passed as a whole on the reviewer's run, with the postgres and r2 stand-ins up. The gate names no runtime check; the reviewer ran `bash scripts/smoke.sh` on `facts.spec.ts` and `logos-phones.spec.ts` (4 passed; iphone 6.5 s) and on `globe-perf.spec.ts` alone, since every test now records a trace (2 passed, 2 skipped by project). The full smoke run was not repeated. All five steps are logged. The wishes, returns and open findings were read against the 10C logs, and the test and tooling line counts match (22,757 and 1,024).
+  The launch email fix was checked in throwaway worktrees with their own databases. Both logged breaks fail the case they belong to, and the old code fails both cases. A break of the reviewer's, counting refused rows too, fails "gives its place back". A probe with 200 accounts and Resend down from go-live for 1, 35, 180 and 660 minutes gave at most 70 deliveries in any 24 hours each time (the old code gave 71, 105, 130 and 130), and each account got one. PRD §3.10's "at most 70 in any 24 hours" now holds in these cases.
+  Spec: no `[must]`.
+  - [minor] The log drops "the date written two ways on a challenge page" under "no player or admin would hit it", but every player who opens a challenge before launch sees it (`src/features/contests/ContestPage.tsx:81`, `ContestsPage.tsx:25`). It is cosmetic, and 11.0's log carries it only as a remark, not as work. Fix it with 11.0, or say it is accepted.
+  - [minor] The `logos-phones.spec.ts` timeout still has no cause. The log says so plainly, and a failing run now keeps its trace; if it comes back, open the trace before rerunning.
+  Standards: no `[must]`.
+  - [minor] `src/features/play/functions.ts:98`: the comment on `lockedUntilLaunch` still leaves out Play friends. The gate dropped it, but it is a one-line fix for the next card that touches the file.
 
 # Phase 11: Launch
 
