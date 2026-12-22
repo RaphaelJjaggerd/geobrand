@@ -40,7 +40,8 @@ export async function queueLaunchMails(db: Db, now: Date) {
  *
  * A row holds `sentAt` when it has a place in a day's share, and `failedAt` when its last try
  * failed. With both, that try got no answer and the message may have gone: it keeps its place
- * and its first `sentAt`, and is tried again only while Resend still knows the key.
+ * and its first `sentAt`, and is tried again only while Resend still knows the key. It may
+ * have gone at any try, so it stays in the day until both times are a day old.
  */
 function claim(db: Db, now: Date) {
   return db.transaction(async (tx) => {
@@ -68,7 +69,12 @@ function claim(db: Db, now: Date) {
       const [recent] = await tx
         .select({ n: count() })
         .from(launchMails)
-        .where(gt(launchMails.sentAt, ago(DAY)))
+        .where(
+          and(
+            isNotNull(launchMails.sentAt),
+            or(gt(launchMails.sentAt, ago(DAY)), gt(launchMails.failedAt, ago(DAY))),
+          ),
+        )
       if (recent!.n >= A_DAY) return null
       next = await first(isNull(launchMails.sentAt))
     }
@@ -104,6 +110,10 @@ export async function sendLaunchMails(db: Db, now: Date, pause = 600) {
         .where(eq(launchMails.userId, next.userId))
       console.error(`launch mail: stopped after ${sent}:`, (error as Error).message)
       break
+    }
+    // a late retry counts in the day from when it went, not from its first try
+    if (next.unanswered) {
+      await db.update(launchMails).set({ sentAt: now }).where(eq(launchMails.userId, next.userId))
     }
     sent++
     await new Promise((done) => setTimeout(done, pause))

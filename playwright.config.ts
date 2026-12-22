@@ -55,7 +55,8 @@ const env = (at: number) => ({
 export default defineConfig({
   testDir: 'e2e',
   workers: 1, // one server and one database
-  use: { baseURL },
+  // a failure that does not repeat still shows which page was on screen (10C.G)
+  use: { baseURL, trace: 'retain-on-failure' },
   projects: [
     {
       name: 'phone',

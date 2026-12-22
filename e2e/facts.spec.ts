@@ -35,16 +35,18 @@ test("the result screen shows an entry's fact under its row, and nothing for an 
     const named = await db<{ id: number; name: string }[]>`
       select id, name from entries where id = any(${ids})`
     const nameOf = (id: number) => named.find((n) => n.id === id)!.name
+    // the whole name: "On" is also part of other names and places
+    const rowOf = (id: number) => rows.filter({ has: page.getByText(nameOf(id), { exact: true }) })
     for (const id of ids.slice(0, 4)) {
-      const row = rows.filter({ hasText: nameOf(id) })
+      const row = rowOf(id)
       await expect(row).toHaveCount(1)
       await expect(row.getByTestId('fact')).toContainText(`Seeded fact ${id}.`)
     }
-    const fetched = rows.filter({ hasText: nameOf(ids[0]!) })
+    const fetched = rowOf(ids[0]!)
     await expect(fetched.getByRole('link', { name: 'Wikipedia' })).toHaveCount(1)
     await expect(page.getByRole('link', { name: 'Wikipedia' })).toHaveCount(1)
     // the row of the entry with no fact has no fact in it
-    await expect(rows.filter({ hasText: nameOf(ids[4]!) }).getByTestId('fact')).toHaveCount(0)
+    await expect(rowOf(ids[4]!).getByTestId('fact')).toHaveCount(0)
   } finally {
     await db`update entries set fact = null, fact_source = null where id = any(${ids})`
     await db.end()

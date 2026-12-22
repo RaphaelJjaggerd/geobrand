@@ -4639,7 +4639,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.G Phase 10C gate
 - Read: PRD §8, docs/STANDARDS.md, scripts/verify.sh
 - Done when: all five steps below are logged, even if a decision is "nothing"
-- Status: todo
+- Status: done
 - Retries: 0
 - Steps:
   1. Wishes: read every task log in this phase and list each "wish the project had X".
@@ -4665,6 +4665,19 @@ sign-off line from the owner is in that card's Log, e.g.
      park any that fails. Log tooling and product line counts.
   5. Log every decision, including "nothing".
 - Log:
+  2026-12-22: gate run.
+  Step 1, wishes: (a) one shared integration-test settings row for "launched" (10C.1); (b) a shared "break it and see it fail" script (10C.2, 10C.3, 10C.3a, 10C.4, 10C.5); (c) one helper that empties every integration-test table (10C.3). The three retries logged no new wish. (a) is partly met: 10C.5 added `tests/setup/launched.ts`.
+  Step 2, parked list: no wish matches a §8 trigger. CI's trigger (a remote exists) is still met; it stays parked for the reason 9B.G gave. No wish is a gap in what shipped.
+  Step 3, retro. No card was `blocked`. Returns, one each: 10C.1 (no test checked which go-live date the landing page shows), 10C.3 (plays checked only for a daily play, and never from a visit), 10C.4 (only the button's way of going live tested; a send with no answer delivered twice).
+  - Judgement: STANDARDS gained two lines (a rule reached by more than one path is tested down each path; a send with no answer is tested by counting deliveries and the day's quota) and one clause (a date is compared exactly).
+  - Mechanical: none. The wishes are tooling friction no player or admin would hit (limit 2). (b) has now been asked for by five cards; the owner can overrule.
+  - Open findings. Fixed here: the launch email's cap (10C.4 second review). A retry kept the time of its first try, so a message delivered hours later left the day early, and after a long outage Resend could get more than its 100 a day, which would stop sign-in links. A late retry now counts from when it went, and a row with no answer counts until both its times are a day old (`launch-mail.server.ts`). Also `facts.spec.ts` now finds a result row by the entry's whole name (10C.5 review saw the flake 10B.G said to fix if seen). Carried: 10C.5's note on a challenge's last day, added to 11.0's log. Already carried: the `ref` cookie consent question (11.1's log).
+  - Not found: the cause of `logos-phones.spec.ts` timing out on `iphone` in two of 10C.3's review runs, waiting for `logo-file` after the entry page had gone network-idle. It passed here: 4 runs of 4 alone (about 6 s of its 30 s) and in a full smoke run (6.3 s), and later review runs that day logged no such failure. Those two runs' traces were not kept. `playwright.config.ts` now keeps a trace for any failing test. The page is server-drawn, so a missing file input suggests another page was served (a 404, the list, or an error page); not shown.
+  - Dropped, no player or admin would hit it: 10C.1's two `/archive` branches and `archive.spec.ts` failing on a newly created smoke database (it passes on the kept one); 10C.2's daily-only score with no test and two small copies; 10C.3's `e2e-play-*` rows left in the smoke database; 10C.3a's stale comment on `lockedUntilLaunch`; 10C.4's untested 408 and untested job schedule (the builder saw the real scheduler send); 10C.5's untested `myContests` board, the second `longDate` and the date written two ways on a challenge page.
+  - For the owner, from the phase's logs: add the two `ref` sentences by hand if the privacy text was edited in Admin (10C.3); the sign-in email shows the `ref` name in its link (10C.3); if Resend is unreachable for over 12 hours at launch, those tried then (at most 70) get no launch email (10C.4).
+  - AGENTS.md: nothing added or deleted, no new navigation line.
+  Step 4, limits: no new cards. Lines at HEAD plus this change: product `src` and `rooms` 24,094 (tests and the generated route tree left out), tests 22,757, tooling `scripts/` 1,024.
+  Step 5, decisions: the above. Stubs: none. Wish: none new. No screen changed. Tests, each seen failing: "counts a late delivery in the day", answered and lost again, both failed before the fix (70 sent, 69 expected); answered fails again with the late retry's time not stored, lost again with `failedAt` left out of the count. `bash scripts/smoke.sh`, full run: 399 passed, 3 skipped. `bash scripts/verify.sh` passed.
 
 # Phase 11: Launch
 
@@ -4777,6 +4790,7 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-21: owner: no lawyer check; the owner takes the legal risk. The ban-reason privacy point below is handled by 11.0c.
   2026-12-21: from 10.G (10.0c review): an admin-typed ban reason is kept in the `player.ban` and `player.unban` audit rows and survives `player.delete`, and it may name the player. The live privacy text (`src/core/legal.ts:24`) says what stays after deletion is kept "with your name removed". The lawyer reads that sentence and the owner decides: reword the privacy text, or tell admins not to name players in a ban reason, or scrub the reason when the player is deleted (a new card).
   2026-12-22: set back to todo so the loop can build Phase 10C first; it blocks here again until the prize sign-off. Challenges now open at launch (10C.5), so the page check happens on or after 1 January 2027.
+  2026-12-22: from 10C.5 (via 10C.G): when making the challenge, set its last day after 1 January 2027, or its page reads as starting after it ends. The page writes the last day as `2027-01-31` beside a start written "1 January 2027".
 
 ## 11.1 Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (AdSense or Ad Manager "Privacy & messaging", IAB TCF) loads before any ad request there, the live ad provider passes the answer on, and the privacy text names it (from 8.1)
 - Precondition (human): the Google ad account approved (OQ5) and its GDPR message published in Privacy & messaging. `/task` blocks here until a dated sign-off line from the owner appears in Log.

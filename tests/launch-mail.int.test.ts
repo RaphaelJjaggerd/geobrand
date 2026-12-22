@@ -306,6 +306,25 @@ describe('the launch email', () => {
     expect(world.to(0).delivered).toBe(1)
   })
 
+  it.each([
+    ['answered', 'ok' as const],
+    ['lost again', 'lost' as const],
+  ])('counts a late delivery in the day, when the retry is %s', async (_name, then) => {
+    await accounts(140)
+    await goLive()
+    let failure: 'down' | 'lost' | 'ok' = 'down'
+    const world = resend((to) => (to === email(0) ? failure : 'ok'))
+
+    await world.send(now)
+    await world.send(later(0.1))
+    failure = then
+    await world.send(later(11))
+    expect(world.to(0).delivered).toBe(1)
+
+    // the 69 sent in the first hour have left the day, the one delivered at 11 hours has not
+    expect(await world.send(later(24.2))).toBe(69)
+  })
+
   it('takes a retry once when two runs overlap', async () => {
     await accounts(1)
     await goLive()
