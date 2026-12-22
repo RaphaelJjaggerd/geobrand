@@ -4,8 +4,9 @@
 import { and, count, countDistinct, desc, gte, isNotNull, isNull, lt, sql } from 'drizzle-orm'
 
 import { addDays } from '~/core/dates'
+import { onTheList } from '~/shared/db/on-the-list'
 import { isPlusBuy } from '~/shared/db/plus-buy'
-import { contestMembers, contests, guesses, payments, plays } from '~/shared/db/schema'
+import { contestMembers, contests, guesses, payments, plays, user } from '~/shared/db/schema'
 
 import type { Db } from './guard.server'
 import type { Range } from './inputs'
@@ -137,6 +138,39 @@ async function contestJoins(db: Db, from: Date, to: Date) {
   return panel(rows)
 }
 
+/**
+ * What each promoter link brought (§3.15): accounts signed up and on the list, and plays of
+ * every kind. The plays with and without a ref add up to the Plays headline. "No ref" last.
+ */
+async function promoters(db: Db, now: Date, from: Date, to: Date) {
+  const signUps = await db
+    .select({ ref: user.ref, n: count() })
+    .from(user)
+    .where(and(onTheList(now), gte(user.createdAt, from), lt(user.createdAt, to)))
+    .groupBy(user.ref)
+  const played = await db
+    .select({ ref: plays.ref, n: count() })
+    .from(plays)
+    .where(inRange(from, to))
+    .groupBy(plays.ref)
+  const byRef = new Map<string | null, { ref: string | null; signUps: number; plays: number }>()
+  const row = (ref: string | null) => {
+    const found = byRef.get(ref) ?? { ref, signUps: 0, plays: 0 }
+    byRef.set(ref, found)
+    return found
+  }
+  row(null)
+  for (const { ref, n } of signUps) row(ref).signUps = n
+  for (const { ref, n } of played) row(ref).plays = n
+  return [...byRef.values()].sort(
+    (x, y) =>
+      Number(x.ref === null) - Number(y.ref === null) ||
+      y.signUps - x.signUps ||
+      y.plays - x.plays ||
+      x.ref!.localeCompare(y.ref!),
+  )
+}
+
 /** Players with a round open that moved a moment ago. */
 async function playingNow(db: Db, now: Date) {
   const since = new Date(now.getTime() - NOW_WINDOW_MINUTES * 60_000)
@@ -192,6 +226,7 @@ export async function dashboard(db: Db, now: Date, days: Range) {
     devices: await devices(db, from, to),
     modes: await modes(db, from, to),
     contests: await contestJoins(db, from, to),
+    promoters: await promoters(db, now, from, to),
     playingNow: await playingNow(db, now),
   }
 }

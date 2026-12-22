@@ -4473,10 +4473,38 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.3 Promoter links: ?ref= links counted in Admin, so the owner sees what each promoter brought in (owner, 2026-12-22)
 - Read: PRD §3.15, §3.9
 - Done when: A link with `?ref=<name>` (lower-case letters, digits and dashes, at most 32; anything else is ignored) is remembered from the first visit (first ref wins, kept 30 days) and saved on the account when that visitor signs up, and on their plays. Admin Analytics has a Promoters table: for each ref, sign-ups and plays in the chosen date range, plus "no ref". Nothing about the ref is shown to players. The privacy text names the ref if it is kept on the account. Checks: integration test that a sign-up after a ref visit carries it and a later different ref does not replace it; runtime (e2e) that the Admin table counts a ref sign-up.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: owner: Q5 yes. The owner's first promoter is a client sharing it with friends and family over the holidays.
+  2026-12-22: built. `src/server.ts` sets a `ref` cookie (30 days, HttpOnly, first one wins) on any GET with a valid `?ref=`; it is set by the server because Safari keeps a script's cookie 7 days. The account takes it in the create hook (`user.ref`), a play takes the account's ref and else the cookie's (`plays.ref`), and guest linking gives the guest's unmarked plays the account's. Admin Analytics has the Promoters table (`dashboard.server.ts`). Migration `0025_square_sentry.sql`. The privacy draft names the cookie and the name kept on the account and rounds.
+  Decisions the PRD left open: a sign-in link carries the asking browser's ref in the link itself, so an account whose link is opened in another browser still counts, and that browser gets the cookie; the page it lands on does not show the ref. A sign-up is counted as the waitlist counts a person (verified email, not a guest, admin or banned; the rule is now `shared/db/on-the-list.ts`, used by both). "Plays" is every kind, so the column adds up to the Plays headline; a deleted account's plays drop out of both. The date range is the screen's 7, 30 or 90 days. The ref is never sent to the player (`returned: false`) and `/update-user` cannot set it.
+  Deviation: PRD §3.15, row Consent, says the preview needs no consent because the only cookie is the strictly necessary sign-in one. This card adds a `ref` cookie because it asks for the ref to be kept 30 days from the first visit (owner, Q5). That cookie is not strictly necessary, so under EU and UK cookie rules it may need consent: for the owner to decide, with 11.1.
+  For the owner: if the privacy text has been edited in Admin Settings, the edited text is shown instead of the draft and needs the two sentences about the ref added by hand.
+  Also changed: `tests/delete-cancel.int.test.ts` counted every row of `plays` without clearing the table, so it failed or passed by file order (seen failing twice in full runs here); it now clears it.
+  Stubs: none. Wish: a shared "break it and see it fail" script (as 10C.2); one helper that empties every integration-test table, so no file counts another's rows.
+  Runtime: full `bash scripts/smoke.sh`: 395 passed, 3 skipped. Shots viewed: `Logs/screens/phone-admin-promoters.png`, `Logs/screens/web-admin-promoters.png`.
+  Tests, each seen failing with the named break:
+  `features/account/ref.int.test.ts`
+  - keeps the first ref for 30 days: the existing-cookie check removed; 30 days made 7.
+  - ignores ref=Amina, a_b, a%20b, 33 characters: any name accepted. The empty value: a name of no characters allowed and the cookie written for it.
+  - takes a ref of 32 characters: the limit made 31.
+  - carries the first ref, not a later one: the existing-cookie check removed; the create hook leaving out the ref.
+  - through a guest and a password sign-up: the create hook leaving out the ref.
+  - sign-in link opened in another browser: no ref put in the link.
+  - none without a ref visit, whatever the player sends: `input: false` removed.
+  - the guest's earlier plays: the coalesce in guest linking removed.
+  - is not told its ref: `returned: false` removed.
+  - keeps the ref it was made with at a later sign-in: the create hook leaving out the ref.
+  `features/play/ref.int.test.ts`
+  - the account's before the cookie's: order swapped.
+  - the cookie's where the account has none: cookie ignored.
+  - none without either: a ref made up where there is none.
+  `features/admin/analytics.int.test.ts`
+  - counts by ref, no ref last: sign-ups of all time; sign-ups unfiltered; plays of all time; "no ref" not sorted last.
+  - a no ref row with nothing to count: the empty row not made.
+  `core/ref.test.ts`: the privacy sentence changed.
+  `e2e/admin-analytics.spec.ts` "a sign-up through a ?ref= link counts", phone and web: sign-ups counted as 0.
 
 ## 10C.4 Launch email: at go-live, everyone on the waitlist is told the game is live, within Resend's free daily limit (owner, 2026-12-22)
 - Read: PRD §3.15, §3.6

@@ -125,6 +125,8 @@ export const plays = pgTable(
     device: text('device', { enum: DEVICES }),
     // set for brands practice; null where roundId gives the entries
     entryIds: integer('entry_ids').array(),
+    // the player's promoter link (§3.15), kept here when the account is deleted
+    ref: text('ref'),
   },
   (table) => [
     uniqueIndex('plays_daily_once')

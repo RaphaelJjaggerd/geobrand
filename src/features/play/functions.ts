@@ -3,6 +3,7 @@ import { createServerFn, createServerOnlyFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 
 import { deviceOf } from '~/core/device'
+import { cookieRef } from '~/core/ref'
 import { adsRunning } from '~/core/settings'
 import { auth, caller } from '~/features/account'
 import { db } from '~/shared/db/client'
@@ -32,6 +33,7 @@ export const startRound = createServerFn({ method: 'POST' })
         ...(await caller()),
         ipCountry: ipCountry(getRequestHeaders()),
         device: deviceOf(getRequestHeaders().get('user-agent')),
+        ref: cookieRef(getRequestHeaders().get('cookie')),
       },
       data,
     ),

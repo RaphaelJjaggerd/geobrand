@@ -9,11 +9,11 @@ export type LegalPage = (typeof LEGAL_PAGES)[number]
 export const CONTACT_PLACEHOLDER = '[contact address: the owner adds it before launch]'
 
 export const DEFAULT_LEGAL_TEXTS: Record<LegalPage, string> = {
-  privacy: `You can play without an account. The first time you open the game it makes a guest account for you and keeps a cookie so it knows you next time. A guest with no play for 90 days is deleted.
+  privacy: `You can play without an account. The first time you open the game it makes a guest account for you and keeps a cookie so it knows you next time. A guest with no play for 90 days is deleted. If you came through a link that names who sent you (it has ?ref= in it), a cookie keeps that name for 30 days.
 
 ## What we keep
 
-Your rounds, guesses and scores, your results and nickname in rooms, any answer you report, your daily use of hints and practice, and the country your connection is in (looked up from your IP address, to show us where players are from; the address itself is not stored). With an account we also keep your email address and how you signed in (Google, Facebook, a link by email, or a password).
+Your rounds, guesses and scores, your results and nickname in rooms, any answer you report, your daily use of hints and practice, and the country your connection is in (looked up from your IP address, to show us where players are from; the address itself is not stored). The name from the link you came through is kept on your account and your rounds, to count what each link brought. With an account we also keep your email address and how you signed in (Google, Facebook, a link by email, or a password).
 
 ## Who else sees it
 

@@ -30,6 +30,8 @@ const owner: AdminCaller = { userId: 'owner', role: 'admin', now: new Date('2026
 beforeEach(async () => {
   state.fail = false
   state.cancelled = []
+  // plays too: a row left by another file would be counted here
+  await db().execute(sql`delete from plays`)
   await db().execute(sql`truncate audit_log, entitlements restart identity cascade`)
   await db().execute(sql`delete from "user"`)
   await db()

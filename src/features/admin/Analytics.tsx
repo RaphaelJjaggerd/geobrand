@@ -298,6 +298,21 @@ export function Analytics() {
         />
       </div>
 
+      <Section
+        title="Promoters"
+        note="What each ?ref= link brought in these days: accounts on the list that signed up, and plays of every kind."
+      >
+        <Table
+          heads={['Ref', 'Sign-ups', 'Plays']}
+          rows={d.promoters.map((p) => [
+            p.ref ?? '',
+            p.ref ?? 'no ref',
+            number.format(p.signUps),
+            number.format(p.plays),
+          ])}
+        />
+      </Section>
+
       <h2 className="mt-8 text-2xl font-extrabold">Entries, rounds and returns by kind of play</h2>
       <nav aria-label="Kind of play" className="mt-3 flex flex-wrap gap-2">
         {PLAY_MODES.map((mode) => (

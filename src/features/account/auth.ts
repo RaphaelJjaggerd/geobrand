@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { admin, anonymous, magicLink } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
 
+import { cookieRef, REF, urlRef } from '~/core/ref'
 import { db } from '~/shared/db/client'
 import * as schema from '~/shared/db/schema'
 import { mail } from '~/shared/platform/mail'
@@ -41,6 +42,8 @@ const createAuth = () =>
       // create hook below, whatever the sign-up sent.
       additionalFields: {
         nickname: { type: 'string', required: false, validator: { input: nicknameInput } },
+        // set by the create hook only, and never sent to the player (§3.15)
+        ref: { type: 'string', required: false, input: false, returned: false },
       },
       // The foreign keys keep or drop what the user did (PRD §3.3). With no password sent,
       // Better Auth refuses a session over a day old.
@@ -103,7 +106,7 @@ const createAuth = () =>
     databaseHooks: {
       user: {
         create: {
-          before: async (created) => {
+          before: async (created, context) => {
             // guests have no nickname
             const nickname = created.isAnonymous
               ? undefined
@@ -113,7 +116,11 @@ const createAuth = () =>
             const role = created.emailVerified
               ? roleFor(created.email, typeof created.role === 'string' ? created.role : null)
               : created.role
-            return { data: { ...created, nickname, role } }
+            // a sign-in link carries the asking browser's ref, whichever browser opens it
+            const url = context?.request?.url
+            const ref =
+              (url ? urlRef(url) : null) ?? cookieRef(context?.headers?.get('cookie')) ?? undefined
+            return { data: { ...created, nickname, role, ref } }
           },
         },
         // an owner who signed up with a password becomes admin when the address is verified
@@ -156,12 +163,16 @@ const createAuth = () =>
       adminPlugin,
       magicLink({
         expiresIn: MAGIC_LINK_MINUTES * 60,
-        sendMagicLink: ({ email, url }) =>
-          mail().send({
+        sendMagicLink: ({ email, url }, context) => {
+          const link = new URL(url)
+          const ref = cookieRef(context?.headers?.get('cookie'))
+          if (ref) link.searchParams.set(REF, ref)
+          return mail().send({
             to: email,
             subject: 'Your sign-in link',
-            text: `Open this link to sign in:\n${url}\n\nIt works once and expires in ${MAGIC_LINK_MINUTES} minutes.`,
-          }),
+            text: `Open this link to sign in:\n${link}\n\nIt works once and expires in ${MAGIC_LINK_MINUTES} minutes.`,
+          })
+        },
       }),
     ],
   })

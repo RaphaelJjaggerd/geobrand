@@ -24,6 +24,8 @@ export const user = pgTable('user', {
   banReason: text('ban_reason'),
   banExpires: at('ban_expires'),
   nickname: text('nickname'),
+  // the promoter link the account was made from (§3.15)
+  ref: text('ref'),
 })
 
 const userId = () =>

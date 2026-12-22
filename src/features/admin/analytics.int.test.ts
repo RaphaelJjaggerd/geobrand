@@ -361,3 +361,54 @@ describe('with nothing played', () => {
     })
   })
 })
+
+describe('the Promoters table', () => {
+  type Account = Partial<typeof user.$inferInsert> & { id: string; at: string }
+  const addAccounts = (...list: Account[]) =>
+    db.insert(user).values(
+      list.map(({ at, ...rest }) => ({
+        name: rest.id,
+        email: `${rest.id}@example.com`,
+        emailVerified: true,
+        createdAt: new Date(at),
+        ...rest,
+      })),
+    )
+
+  it('counts sign-ups and plays of the range by ref, no ref last', async () => {
+    await addAccounts(
+      { id: 'a1', at: '2026-03-09T10:00:00Z', ref: 'amina' },
+      { id: 'a2', at: '2026-03-09T11:00:00Z', ref: 'amina' },
+      { id: 'b1', at: '2026-03-04T00:00:00Z', ref: 'brian' },
+      { id: 'n1', at: '2026-03-09T12:00:00Z' },
+      // before the 7 days, which start on the 4th
+      { id: 'b0', at: '2026-03-03T23:59:59Z', ref: 'brian' },
+      // not on the list: a guest, an unverified address, an admin, a banned account
+      { id: 'g', at: '2026-03-09T12:00:00Z', ref: 'amina', isAnonymous: true },
+      { id: 'u', at: '2026-03-09T12:00:00Z', ref: 'amina', emailVerified: false },
+      { id: 'o', at: '2026-03-09T12:00:00Z', ref: 'amina', role: 'admin' },
+      { id: 'x', at: '2026-03-09T12:00:00Z', ref: 'amina', banned: true },
+    )
+    await addPlays(
+      { userId: 'g', at: '2026-03-09T10:00:00Z', ref: 'amina', mode: 'practice' },
+      { userId: 'b0', at: '2026-03-09T10:00:00Z', ref: 'brian' },
+      { userId: 'b0', at: '2026-03-10T10:00:00Z', ref: 'brian', mode: 'places' },
+      { userId: 'b0', at: '2026-03-03T10:00:00Z', ref: 'brian' },
+      { userId: 'n1', at: '2026-03-09T10:00:00Z' },
+      // a ref with plays and no sign-up
+      { userId: 'g', at: '2026-03-09T10:00:00Z', ref: 'carol', mode: 'places' },
+    )
+    const { dashboard } = await adminActions.analytics(db, owner, 'daily', 7)
+    expect(dashboard.promoters).toEqual([
+      { ref: 'amina', signUps: 2, plays: 1 },
+      { ref: 'brian', signUps: 1, plays: 2 },
+      { ref: 'carol', signUps: 0, plays: 1 },
+      { ref: null, signUps: 1, plays: 1 },
+    ])
+  })
+
+  it('has a no ref row with nothing to count', async () => {
+    const { dashboard } = await analytics()
+    expect(dashboard.promoters).toEqual([{ ref: null, signUps: 0, plays: 0 }])
+  })
+})

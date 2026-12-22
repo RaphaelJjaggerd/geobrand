@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
 
 import { db } from '~/shared/db/client'
-import { dailyUsage, guesses, plays, reports, roomResults, rooms } from '~/shared/db/schema'
+import { dailyUsage, guesses, plays, reports, roomResults, rooms, user } from '~/shared/db/schema'
 
 /**
  * Moves what a guest did to the account they signed in to (PRD §3.6). Where both have a
@@ -26,7 +26,14 @@ export async function linkGuest(guestId: string, accountId: string) {
           inArray(plays.roundId, playedRounds),
         ),
       )
-    await tx.update(plays).set({ userId: accountId }).where(eq(plays.userId, guestId))
+    // a play made before the guest had a ref takes the account's (§3.15)
+    await tx
+      .update(plays)
+      .set({
+        userId: accountId,
+        ref: sql`coalesce(${plays.ref}, (select ${user.ref} from ${user} where ${user.id} = ${accountId}))`,
+      })
+      .where(eq(plays.userId, guestId))
     await tx.update(guesses).set({ userId: accountId }).where(eq(guesses.userId, guestId))
 
     const reportedEntries = tx

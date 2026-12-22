@@ -58,8 +58,15 @@ export async function startRound(
     now,
     ipCountry,
     device = null,
+    ref: cookie = null,
     random = Math.random,
-  }: Caller & { ipCountry: string | null; device?: Device | null; random?: () => number },
+  }: Caller & {
+    ipCountry: string | null
+    device?: Device | null
+    /** The ref of the browser's cookie (§3.15). */
+    ref?: string | null
+    random?: () => number
+  },
   input: unknown,
 ) {
   const start = startInput.parse(input)
@@ -69,6 +76,9 @@ export async function startRound(
   if (held && mode !== 'daily') throw new Error(PREVIEW_LOCKED)
   const today = start.mode === 'daily' ? start.date : start.today
   if (!isLocalDate(today, now)) throw new Error('That date is not today anywhere')
+  // the account's ref, which came first, before this browser's
+  const [account] = await db.select({ ref: user.ref }).from(user).where(eq(user.id, userId))
+  const ref = account?.ref ?? cookie
   if (start.mode === 'practice' || start.mode === 'places') {
     // places have no entries: the browser picks them (§3.4)
     const entryIds = start.mode === 'practice' ? await practicePick(db, today, random) : null
@@ -78,6 +88,7 @@ export async function startRound(
       tz,
       ipCountry,
       device,
+      ref,
     })
     return { playId: play.id, idx: 0 }
   }
@@ -99,6 +110,7 @@ export async function startRound(
     tz,
     ipCountry,
     device,
+    ref,
   }
   const play =
     mode === 'archive'
@@ -159,12 +171,14 @@ async function countedPlay(
     tz,
     ipCountry,
     device,
+    ref,
   }: {
     mode: 'practice' | 'places'
     entryIds: number[] | null
     tz: string | undefined
     ipCountry: string | null
     device: Device | null
+    ref: string | null
   },
 ) {
   const limit = (await readSettings(db)).practicePerDay
@@ -193,6 +207,7 @@ async function countedPlay(
         ipCountry,
         device,
         entryIds,
+        ref,
       })
       .returning()
     return made!

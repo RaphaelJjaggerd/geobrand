@@ -1,8 +1,8 @@
 // What the waitlist screen says about one player (PRD §3.15). Server only.
-import { and, eq, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
-import { notBanned } from '~/shared/db/not-banned'
+import { onTheList } from '~/shared/db/on-the-list'
 import { user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 
@@ -25,14 +25,7 @@ export async function waitlistPlace(db: Db, { userId, now }: Caller) {
           .as('place'),
       })
       .from(user)
-      .where(
-        and(
-          eq(user.emailVerified, true),
-          or(isNull(user.isAnonymous), eq(user.isAnonymous, false)),
-          or(isNull(user.role), ne(user.role, 'admin')),
-          notBanned(now),
-        ),
-      ),
+      .where(onTheList(now)),
   )
   const [mine] = await db
     .with(list)

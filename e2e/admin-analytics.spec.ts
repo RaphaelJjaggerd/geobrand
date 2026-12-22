@@ -141,3 +141,45 @@ test('the dashboard shows headline numbers, a chart and panels, and the range pi
     await db.end()
   }
 })
+
+test('a sign-up through a ?ref= link counts in the Promoters table', async ({
+  page,
+  request,
+  browser,
+}, testInfo) => {
+  // the phone and web runs share the database: each has its own ref
+  const ref = `e2e-${testInfo.project.name}-${Date.now().toString(36)}`.toLowerCase()
+  const email = `${ref}@example.com`
+  // a visitor of their own, in this project's viewport
+  const visitor = await browser.newContext(testInfo.project.use)
+  const db = postgres(process.env.DATABASE_URL!, { max: 1 })
+  try {
+    const theirs = await visitor.newPage()
+    await theirs.goto(`/?ref=${ref}`)
+    // a later link does not replace the first
+    await theirs.goto('/?ref=e2e-later')
+    const asked = await theirs.request.post('/api/auth/sign-in/magic-link', {
+      data: { email, callbackURL: '/' },
+      headers: { origin: new URL(theirs.url()).origin },
+    })
+    expect(asked.ok()).toBe(true)
+    const mail = await request.get(`/api/test/mail?to=${email}`)
+    const { text } = (await mail.json()) as { text: string }
+    await theirs.goto(text.match(/https?:\/\/\S+/)![0])
+
+    await signInAsOwner(page, request)
+    await page.goto('/admin/analytics?days=7')
+    const rows = page.locator('section', { hasText: 'Promoters' }).getByRole('row')
+    await expect(rows.filter({ hasText: ref }).getByRole('cell')).toHaveText(['1', '0'])
+    await expect(rows.filter({ hasText: 'e2e-later' })).toHaveCount(0)
+    await expect(rows.filter({ hasText: 'no ref' })).toHaveCount(1)
+    await page.screenshot({
+      path: `Logs/screens/${testInfo.project.name}-admin-promoters.png`,
+      fullPage: true,
+    })
+  } finally {
+    await visitor.close()
+    await db`delete from "user" where email = ${email}`
+    await db.end()
+  }
+})
