@@ -26,7 +26,8 @@ export const launchMails = pgTable('launch_mails', {
   userId: text('user_id')
     .primaryKey()
     .references(() => user.id, { onDelete: 'cascade' }),
-  // set just before the message goes; null = still to send
+  // set just before the message first goes; null = still to send. With `failedAt` too, the
+  // last try got no answer
   sentAt: at('sent_at'),
   failedAt: at('failed_at'),
 })

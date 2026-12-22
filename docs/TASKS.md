@@ -4553,7 +4553,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.4 Launch email: at go-live, everyone on the waitlist is told the game is live, within Resend's free daily limit (owner, 2026-12-22)
 - Read: PRD §3.15, §3.6
 - Done when: When the site goes live (by date, by count or Go live now), a job emails each waitlist account (verified email, not banned) once: GeoBrand is live and today's round is ready, with the link, and a line that they get it once because they joined the waitlist. It sends in list order, at most 70 a day so 30 of Resend's free 100 a day stay for sign-in links, and carries on the next day until everyone has had it; a restart or a second go-live never sends twice. Checks: integration test with the mail stub and a moved clock: 150 accounts get 70, then 70, then 10, nobody twice, banned and unverified skipped.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-22: owner: Q6 yes, spread over days rather than a paid Resend plan. Resend's free plan allows 100 emails a day and 3,000 a month (checked by the planner); sign-in links share that limit.
@@ -4582,6 +4582,21 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - Both `[must]`s also break project standards: a done criterion is covered clause by clause, and a test fails when the thing it is named for breaks. Testing one of several paths into the same rule recurs (11.0c's two delete paths, 10C.3's kinds of play): for the phase gate.
   - [minor] No test that stays in the repo covers the `launch-mail` schedule in `jobs.ts`; the temporary one was removed. The other jobs have none either, so this is for the gate, not this card.
+  2026-12-22: fixed the return. First `[must]`: the tests now also go live through `goLiveIfDue`, by time and by sign-up count. Second `[must]` (reproduced: one account got the email twice): a send now ends one of two ways. Refused by Resend (a 4xx other than 408 and 409, `MailRefused` in `mail.ts`): it certainly did not go, so it gives up its place in the day and is tried again after an hour. No answer (timeout, network error, 5xx, 408, 409): it keeps its place in the day, is tried again hourly ahead of new accounts even when the 70 are used, and is not tried more than 12 hours after the first try, well inside Resend's 24 hours. No migration: a row with both `sentAt` and `failedAt` is one with no answer, and `schema.ts` says so. The minors: a test for the list being fixed at go-live, and the `launch-mail` row in PRD §3.10.
+  Decisions the PRD left open: 12 hours of retries. A later refusal of a send that once had no answer changes nothing, since the first try may have gone.
+  For the owner: if Resend cannot be reached for more than 12 hours, the accounts tried in that time (at most 70) are not emailed. Their rows in `launch_mails` keep both `sent_at` and `failed_at`. Missing one message was chosen over sending it twice.
+  Stubs: none. Wish: none new. No screen changed. Runtime: `bash scripts/smoke.sh` on the go-live, preview, preview-days and sign-in specs: 54 passed.
+  Tests, each seen failing with the named break (`tests/launch-mail.int.test.ts`):
+  - sent when live at the go-live time: that path not queueing.
+  - sent when live at the sign-up count: that path not queueing.
+  - the list as it stood at go-live: no filter at queue time.
+  - delivers once after a lost answer, 100 accounts: a failed try giving its place back (also seen on the code before this fix).
+  - delivers once after a try that never left, 100 accounts: retries held behind the day's cap.
+  - holds its place after no answer, a server error, still in flight: a failed try giving its place back; 500 counted as a refusal; 409 counted as a refusal.
+  - gives its place back when refused: every failed try keeping its place.
+  - tried for 12 hours only, going on failing: no limit; a limit of 13 hours.
+  - tried for 12 hours only, then refused: a later refusal freeing the row.
+  - a retry taken once by two runs: the retry not claimed.
 
 ## 10C.5 Challenges open at launch: during the preview their pages say when they start, and joining waits (owner, 2026-12-22)
 - Read: PRD §3.15

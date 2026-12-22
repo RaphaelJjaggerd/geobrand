@@ -7,6 +7,9 @@ export type Message = { to: string; subject: string; text: string; idempotencyKe
 import { secret } from './secrets'
 export type Mail = { send: (message: Message) => Promise<void> }
 
+/** Resend answered that it will not send this message, so it certainly did not go. */
+export class MailRefused extends Error {}
+
 // The newest 500 messages only, so a server running on the local mailer does not grow forever.
 const KEPT = 500
 const all: Message[] = []
@@ -47,7 +50,12 @@ const resendMail = (apiKey: string, from: string): Mail => ({
         body: JSON.stringify({ from, to, subject, text }),
         signal: AbortSignal.timeout(10_000),
       })
-      if (!response.ok) throw new Error(`${response.status} ${await response.text()}`)
+      if (!response.ok) {
+        const reason = `${response.status} ${await response.text()}`
+        // not 408 or 409: an earlier try with the same key may still be going out
+        const refused = response.status < 500 && ![408, 409].includes(response.status)
+        throw refused ? new MailRefused(reason) : new Error(reason)
+      }
     } catch (error) {
       // the message's text is left out: it holds a link that signs in
       console.error(`[mail] Resend did not send "${subject}": ${(error as Error).message}`)

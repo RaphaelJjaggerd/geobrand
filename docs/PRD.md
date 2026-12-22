@@ -355,6 +355,7 @@ admin is the only way to change entries.
 | nightly | 03:00 UTC | Roll guesses into `entryStats`, and the UTC day that just ended into `dailyStats` with an upsert, so a re-run changes nothing; delete stale guests | M4 |
 | nightly | 03:00 UTC | Expire passes and send reminder emails | M6 |
 | nightly | 03:00 UTC | Close rooms left open for more than a day (a service restart lost them) | M7 |
+| launch-mail | every minute | After go-live, send the launch email to the waitlist in list order, at most 70 in any 24 hours; a send with no answer is tried again for 12 hours (§3.15) | M10C |
 | factcheck | on demand (admin) and from the command line | Check entries against Wikidata; results land in the review queue. For a brand with no `domain`, fill it from the matched item's official website (Wikidata P856); a filled domain is never overwritten | M3 |
 
 The app runs as a single instance, so pg-boss's schedule runs once. pg-boss

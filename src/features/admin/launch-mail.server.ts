@@ -1,10 +1,10 @@
 // The launch email (PRD §3.15): going live puts everyone on the waitlist in a queue, and a job
 // sends it in list order, a few a day.
-import { and, count, eq, gt, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, count, eq, gt, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm'
 
 import { onTheList } from '~/shared/db/on-the-list'
 import { launchMails, user } from '~/shared/db/schema'
-import { mail } from '~/shared/platform/mail'
+import { mail, MailRefused } from '~/shared/platform/mail'
 import { appOrigin } from '~/shared/platform/origin'
 
 import type { Db } from './guard.server'
@@ -12,8 +12,10 @@ import type { Db } from './guard.server'
 /** Resend's free plan sends 100 a day; the other 30 stay for sign-in links. */
 const A_DAY = 70
 const DAY = 24 * 60 * 60 * 1000
-/** A refused message waits this long, so the ones behind it get their turn. */
+/** A failed message waits this long, so the ones behind it get their turn. */
 const RETRY_AFTER = 60 * 60 * 1000
+/** With no answer, the last try is this long after the first: Resend keeps a key 24 hours. */
+const RETRY_FOR = 12 * 60 * 60 * 1000
 
 /** Everyone on the list now, once each: an account already queued keeps its row. */
 export async function queueLaunchMails(db: Db, now: Date) {
@@ -35,34 +37,47 @@ export async function queueLaunchMails(db: Db, now: Date) {
 /**
  * Takes the next account and marks it sent before its message goes, so a restart cannot send
  * it again. Null when the day's share is used or nobody is waiting.
+ *
+ * A row holds `sentAt` when it has a place in a day's share, and `failedAt` when its last try
+ * failed. With both, that try got no answer and the message may have gone: it keeps its place
+ * and its first `sentAt`, and is tried again only while Resend still knows the key.
  */
 function claim(db: Db, now: Date) {
   return db.transaction(async (tx) => {
     // one claim at a time, so two runs cannot both take the last place of the day
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('launch-mail'))`)
-    // any 24 hours, not a calendar day, whatever Resend counts by
-    const [recent] = await tx
-      .select({ n: count() })
-      .from(launchMails)
-      .where(gt(launchMails.sentAt, new Date(now.getTime() - DAY)))
-    if (recent!.n >= A_DAY) return null
-    const retry = new Date(now.getTime() - RETRY_AFTER)
-    const [next] = await tx
-      .select({ userId: user.id, email: user.email })
-      .from(launchMails)
-      .innerJoin(user, eq(user.id, launchMails.userId))
-      .where(
-        and(
-          isNull(launchMails.sentAt),
-          or(isNull(launchMails.failedAt), lte(launchMails.failedAt, retry)),
-          onTheList(now),
-        ),
-      )
-      .orderBy(user.createdAt, user.id)
-      .limit(1)
+    const ago = (ms: number) => new Date(now.getTime() - ms)
+    const rested = or(isNull(launchMails.failedAt), lte(launchMails.failedAt, ago(RETRY_AFTER)))
+    const first = async (which: SQL | undefined) => {
+      const [row] = await tx
+        .select({ userId: user.id, email: user.email, sentAt: launchMails.sentAt })
+        .from(launchMails)
+        .innerJoin(user, eq(user.id, launchMails.userId))
+        .where(and(which, rested, onTheList(now)))
+        .orderBy(user.createdAt, user.id)
+        .limit(1)
+      return row
+    }
+
+    // first those with no answer: they have their place already
+    let next = await first(
+      and(isNotNull(launchMails.failedAt), gt(launchMails.sentAt, ago(RETRY_FOR))),
+    )
+    if (!next) {
+      // any 24 hours, not a calendar day, whatever Resend counts by
+      const [recent] = await tx
+        .select({ n: count() })
+        .from(launchMails)
+        .where(gt(launchMails.sentAt, ago(DAY)))
+      if (recent!.n >= A_DAY) return null
+      next = await first(isNull(launchMails.sentAt))
+    }
     if (!next) return null
-    await tx.update(launchMails).set({ sentAt: now }).where(eq(launchMails.userId, next.userId))
-    return next
+    await tx
+      .update(launchMails)
+      .set({ sentAt: next.sentAt ?? now, failedAt: null })
+      .where(eq(launchMails.userId, next.userId))
+    return { userId: next.userId, email: next.email, unanswered: next.sentAt !== null }
   })
 }
 
@@ -81,9 +96,11 @@ export async function sendLaunchMails(db: Db, now: Date, pause = 600) {
         idempotencyKey: `launch-${next.userId}`,
       })
     } catch (error) {
+      // a refusal says nothing about an earlier try that got no answer
+      const notSent = error instanceof MailRefused && !next.unanswered
       await db
         .update(launchMails)
-        .set({ sentAt: null, failedAt: now })
+        .set({ failedAt: now, ...(notSent && { sentAt: null }) })
         .where(eq(launchMails.userId, next.userId))
       console.error(`launch mail: stopped after ${sent}:`, (error as Error).message)
       break

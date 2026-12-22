@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { adminActions } from '~/features/admin/admin.server'
+import { goLiveIfDue } from '~/features/admin/golive.server'
 import { sendLaunchMails } from '~/features/admin/launch-mail.server'
 import { createDb } from '~/shared/db/client'
 import { launchMails, settings, user } from '~/shared/db/schema'
@@ -39,6 +40,42 @@ const send = (at: Date) => sendLaunchMails(db, at, 0)
 const toPreview = async () => {
   await db.update(settings).set({ json: { round1Date: '2026-12-01', preview: true } })
   clearSettingsCache()
+}
+
+/**
+ * Resend: one delivery per key in 24 hours. `answer` says what becomes of a try: 'ok';
+ * 'lost' (delivered, but no answer gets back); 'down' (no answer, nothing delivered); or an
+ * HTTP status it refuses with.
+ */
+function resend(answer: (to: string) => 'ok' | 'lost' | 'down' | number) {
+  vi.stubEnv('RESEND_API_KEY', 're_test_key')
+  const world = { at: now, tries: [] as { to: string; at: Date }[], delivered: [] as string[] }
+  const keys = new Map<string, number>()
+  vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    const { to } = JSON.parse(init.body as string) as { to: string }
+    world.tries.push({ to, at: world.at })
+    const what = answer(to)
+    if (typeof what === 'number') return new Response('no', { status: what })
+    if (what === 'down') throw new Error('timed out')
+    const key = new Headers(init.headers).get('idempotency-key')!
+    if (!(world.at.getTime() - (keys.get(key) ?? -Infinity) < 24 * HOUR)) {
+      keys.set(key, world.at.getTime())
+      world.delivered.push(to)
+    }
+    if (what === 'lost') throw new Error('timed out')
+    return new Response('{}')
+  })
+  return {
+    ...world,
+    send: (at: Date) => {
+      world.at = at
+      return send(at)
+    },
+    to: (i: number) => ({
+      tries: world.tries.filter((t) => t.to === email(i)).map((t) => t.at),
+      delivered: world.delivered.filter((d) => d === email(i)).length,
+    }),
+  }
 }
 
 beforeEach(async () => {
@@ -79,6 +116,19 @@ describe('the launch email', () => {
     expect(had(150)).toEqual(Array(150).fill(1))
   })
 
+  it.each([
+    ['at the go-live time', { goLiveAt: now.toISOString() }],
+    ['at the sign-up count', { goLiveSignups: 2 }],
+  ])('is sent when the site goes live %s', async (_name, condition) => {
+    await accounts(2)
+    await db.update(settings).set({ json: { round1Date: '2026-12-01', ...condition } })
+    clearSettingsCache()
+
+    expect(await goLiveIfDue(db, now)).toBe(true)
+    await send(now)
+    expect(had(2)).toEqual([1, 1])
+  })
+
   it('says the game is live, gives the link, and why it came', async () => {
     await accounts(1)
     await goLive()
@@ -103,6 +153,15 @@ describe('the launch email', () => {
     expect(had(5)).toEqual([1, 0, 0, 0, 0])
     // the owner has the go-live notice only
     expect(messagesTo('owner@example.com')).toHaveLength(1)
+  })
+
+  it('keeps to the list as it stood at go-live', async () => {
+    await accounts(1, { emailVerified: false })
+    await goLive()
+    await db.execute(sql`update "user" set email_verified = true where id = 'p0'`)
+
+    expect(await send(now)).toBe(0)
+    expect(had(1)).toEqual([0])
   })
 
   it('skips an account banned after go-live', async () => {
@@ -188,5 +247,75 @@ describe('the launch email', () => {
 
     await send(now)
     expect(keys).toEqual(['launch-p0', 'launch-p1'])
+  })
+
+  it.each(['lost' as const, 'down' as const])(
+    'delivers once after a try is %s, with more accounts than a day takes',
+    async (failure) => {
+      await accounts(100)
+      await goLive()
+      let fail = true
+      const world = resend((to) => (to === email(0) && fail ? failure : 'ok'))
+
+      await world.send(now)
+      fail = false
+      for (let hour = 0; hour <= 72; hour++) await world.send(later(hour + 1 / 60))
+
+      expect(Array.from({ length: 100 }, (_, i) => world.to(i).delivered)).toEqual(
+        Array(100).fill(1),
+      )
+    },
+  )
+
+  it.each([
+    ['no answer', 'down' as const],
+    ['a server error', 500],
+    ['the same message still in flight', 409],
+  ])('holds its place in the day after %s', async (_name, failure) => {
+    await accounts(71)
+    await goLive()
+    const world = resend((to) => (to === email(0) ? failure : 'ok'))
+
+    await world.send(now)
+    expect(await world.send(later(0.1))).toBe(69)
+  })
+
+  it('gives its place back when Resend refuses it', async () => {
+    await accounts(71)
+    await goLive()
+    const world = resend((to) => (to === email(0) ? 422 : 'ok'))
+
+    await world.send(now)
+    expect(await world.send(later(0.1))).toBe(70)
+  })
+
+  it.each([
+    ['goes on failing', 'down' as const],
+    ['is then refused', 429],
+  ])('tries a lost answer again for 12 hours only, when it %s', async (_name, then) => {
+    await accounts(1)
+    await goLive()
+    let failure: 'lost' | 'down' | number = 'lost'
+    const world = resend(() => failure)
+
+    await world.send(now)
+    failure = then
+    for (let hour = 1; hour <= 48; hour++) await world.send(later(hour))
+
+    expect(world.to(0).tries).toEqual(Array.from({ length: 12 }, (_, hour) => later(hour)))
+    expect(world.to(0).delivered).toBe(1)
+  })
+
+  it('takes a retry once when two runs overlap', async () => {
+    await accounts(1)
+    await goLive()
+    let failure: 'down' | 'ok' = 'down'
+    const world = resend(() => failure)
+    await world.send(now)
+    failure = 'ok'
+
+    const [a, b] = await Promise.all([world.send(later(2)), world.send(later(2))])
+    expect(a! + b!).toBe(1)
+    expect(world.to(0).tries).toHaveLength(2)
   })
 })
