@@ -4506,6 +4506,14 @@ sign-off line from the owner is in that card's Log, e.g.
   `core/ref.test.ts`: the privacy sentence changed.
   `e2e/admin-analytics.spec.ts` "a sign-up through a ?ref= link counts", phone and web: sign-ups counted as 0.
 
+## 10C.3a Play with friends is locked in the preview (owner, 2026-12-22)
+- Read: PRD §3.15, §3.8
+- Done when: During the preview a waitlisted player who opens Play with friends, creates a room, or follows a room link or QR code gets the waitlist screen's message that rooms open at launch, and cannot create or join a room (refused on the server, not only hidden). Admin accounts are not limited, and after go-live rooms work as before. Checks: integration test that creating and joining a room is refused for a waitlisted player in the preview and allowed after go-live and for an admin; runtime (e2e, phone and desktop): in the preview the Play with friends button and a room link both show the locked message.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: owner: lock Play with friends for waitlisted players in the preview (answers the open question review raised on 10C.1). Rooms open at launch.
+
 ## 10C.4 Launch email: at go-live, everyone on the waitlist is told the game is live, within Resend's free daily limit (owner, 2026-12-22)
 - Read: PRD §3.15, §3.6
 - Done when: When the site goes live (by date, by count or Go live now), a job emails each waitlist account (verified email, not banned) once: GeoBrand is live and today's round is ready, with the link, and a line that they get it once because they joined the waitlist. It sends in list order, at most 70 a day so 30 of Resend's free 100 a day stay for sign-in links, and carries on the next day until everyone has had it; a restart or a second go-live never sends twice. Checks: integration test with the mail stub and a moved clock: 150 accounts get 70, then 70, then 10, nobody twice, banned and unverified skipped.

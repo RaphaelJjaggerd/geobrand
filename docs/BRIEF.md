@@ -99,6 +99,7 @@ friends, rewarded-ad hints and a super-admin.
 - Disqualify reasons are cleared when the account is deleted.
 - Result screen shows a short fact per entry, filled from Wikipedia and editable in Admin.
 - Preview as a waitlist (2026-12-22): sign up first, then one game (that day's daily round), then a waitlist screen with score, countdown, place on the list and Share; challenges open at launch; promoter links counted in Admin; one launch email to the list, at most 70 a day; go-live 1 January 2027 00:00 Kenya time, set by the owner; Plus, ads and Google sign-in wait for the launch checklist. Replaces Q15, Q16 and the preview part of Q23.
+- Play with friends in the preview (2026-12-22): locked for waitlisted players; rooms open at launch
 - Logos: none until the owner adds a logo.dev key; cards keep the initials badge and the name.
 - Facts: the planner writes them for the owner; the Wikipedia fill stays for gaps.
 
