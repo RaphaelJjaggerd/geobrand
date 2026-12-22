@@ -4427,6 +4427,12 @@ sign-off line from the owner is in that card's Log, e.g.
   - `kenyaDate` unit: zone set to UTC (got "31 December 2026"); zone removed, host in Auckland (got "1 January 2027" for the minute before).
   - landing go-live date, end to end, phone and web: zone set to UTC.
   - `/play?date=` to the Archive, phone and web: the redirect removed (stayed on `/play`).
+  Review: approved 2026-12-22 (19e7f53). `bash scripts/verify.sh` passed as a whole on the reviewer's run (1,116 tests). Runtime: `bash scripts/smoke.sh` on the preview, preview-days, go-live and play specs: 24 passed, with "a new account gets one game" on phone and web; on the archive spec: 10 passed. The places, practice, today and round specs passed in a separate worktree with its own port and database (the full smoke run was not repeated; the first review ran it). The `[must]` is met: with `kenyaDate` in UTC the unit test got "31 December 2026", and `preview.spec.ts:162` failed on phone and web. With the locked-Archive redirect removed, `preview.spec.ts:182` failed on phone and web (stayed on `/play?date=`). Both breaks were made in throwaway worktrees. Both named shots opened: nothing clips. The three duplicated-code and redirect minors are fixed.
+  Spec:
+  - [minor] Still open for the owner before 10C.G: a waitlisted player can play any number of games through Play friends, while PRD §3.15 says they wait for launch after one. The log says so.
+  Standards:
+  - [minor] Possible duplicated code: in `PlayScreen.tsx:168` and `:174` two branches still have the same body (go to `/archive`, replace); `PREVIEW_LOCKED` could join the `REFUSALS` check.
+  - [minor] Not from this card: `e2e/archive.spec.ts` fails on a newly created smoke database. Its Round 1 date is about today, so the rounds 3 and 8 days ago get numbers below 1 and the Archive does not list them (4 failures in the reviewer's fresh database, none in the usual one). The spec should set the Round 1 date it needs.
 
 ## 10C.2 Waitlist screen: the one game's score, the countdown to launch, the player's place on the list, and Share (owner, 2026-12-22)
 - Read: PRD §3.15
