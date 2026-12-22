@@ -4789,7 +4789,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.15
 - Done when: Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked in production.
-- Status: todo
+- Status: blocked
 - Retries: 0
 - Log:
   2026-12-22: blocked, waiting for: the first partner's prize agreed (no dated sign-off line from the owner).
@@ -4798,6 +4798,7 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-21: from 10.G (10.0c review): an admin-typed ban reason is kept in the `player.ban` and `player.unban` audit rows and survives `player.delete`, and it may name the player. The live privacy text (`src/core/legal.ts:24`) says what stays after deletion is kept "with your name removed". The lawyer reads that sentence and the owner decides: reword the privacy text, or tell admins not to name players in a ban reason, or scrub the reason when the player is deleted (a new card).
   2026-12-22: set back to todo so the loop can build Phase 10C first; it blocks here again until the prize sign-off. Challenges now open at launch (10C.5), so the page check happens on or after 1 January 2027.
   2026-12-22: from 10C.5 (via 10C.G): when making the challenge, set its last day after 1 January 2027, or its page reads as starting after it ends. The page writes the last day as `2027-01-31` beside a start written "1 January 2027".
+  2026-12-22: blocked, waiting for: the first partner's prize agreed (no dated sign-off line from the owner).
 
 ## 11.1 Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (AdSense or Ad Manager "Privacy & messaging", IAB TCF) loads before any ad request there, the live ad provider passes the answer on, and the privacy text names it (from 8.1)
 - Precondition (human): the Google ad account approved (OQ5) and its GDPR message published in Privacy & messaging. `/task` blocks here until a dated sign-off line from the owner appears in Log.
