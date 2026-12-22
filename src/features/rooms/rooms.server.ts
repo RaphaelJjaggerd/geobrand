@@ -8,10 +8,10 @@ import { addDays, isPastEverywhere } from '~/core/dates'
 import { standingRow } from '~/core/rooms-wire'
 import { pickRound } from '~/core/picking'
 import { pickPlaces } from '~/core/places'
-import { PREVIEW_NEEDS_ACCOUNT } from '~/core/preview'
+import { PREVIEW_LOCKED, PREVIEW_NEEDS_ACCOUNT } from '~/core/preview'
 import { placesSet } from '~/shared/db/places-set'
 import { hasPlus } from '~/shared/db/plus'
-import { shutByPreview } from '~/shared/db/preview'
+import { shutByPreview, waitlisted } from '~/shared/db/preview'
 import { categories, entries, roomResults, rooms, rounds, user } from '~/shared/db/schema'
 import { readSettings } from '~/shared/db/settings'
 import type { Geo } from '~/shared/geo/engine/geo'
@@ -91,6 +91,7 @@ export async function createRoom(
     .where(eq(user.id, who.userId))
   // a guest cannot host (§3.6)
   if (!host || host.isAnonymous) throw new Error(NEEDS_ACCOUNT)
+  if (await waitlisted(db, who.userId)) throw new Error(PREVIEW_LOCKED)
 
   const plus = await hasPlus(db, who.userId, who.now)
   if (input.size > (plus ? settings.roomSizePlus : settings.roomSizeFree))
@@ -128,6 +129,7 @@ export async function createRoom(
 export async function joinRoom(db: Db, who: Caller, input: z.infer<typeof joinInput>, link: Link) {
   await rooming(db)
   if (await shutByPreview(db, who.userId)) throw new Error(PREVIEW_NEEDS_ACCOUNT)
+  if (await waitlisted(db, who.userId)) throw new Error(PREVIEW_LOCKED)
   const [room] = await db
     .select()
     .from(rooms)

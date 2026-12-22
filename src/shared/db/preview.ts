@@ -16,8 +16,8 @@ export async function shutByPreview(db: Db, userId: string | null) {
 }
 
 /**
- * Whether the preview holds this user to the waitlist rules: one game, and Practice, Archive
- * and Places locked. Everyone but an admin, while the preview is on.
+ * Whether the preview holds this user to the waitlist rules: one game, and Practice, Archive,
+ * Places and Play friends locked. Everyone but an admin, while the preview is on.
  */
 export async function waitlisted(db: Db, userId: string | null) {
   if (!(await readSettings(db)).preview) return false

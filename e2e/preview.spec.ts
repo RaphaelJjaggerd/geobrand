@@ -68,6 +68,10 @@ test('a guest gets the landing page, and plays after signing up', async ({
       '/challenge/E2ELAND',
     )
 
+    // a room's link says rooms open at launch
+    await page.goto('/rooms?join=LIME-42')
+    await expect(page.getByTestId('locked')).toBeVisible()
+
     // a round asked for by its address sends a guest to the landing page
     await page.goto('/play')
     await expect(page).toHaveURL('/')
@@ -173,7 +177,7 @@ test('a new account gets one game, then the waitlist screen with its score, coun
     const card = page.getByTestId('today-card')
     await expect(card).toBeVisible()
     await expect(page.getByTestId('locked')).toHaveText(
-      'Practice, Archive and Places open at launch.',
+      'Practice, Archive, Places and Play friends open at launch.',
     )
     await expect(page.getByRole('button', { name: 'Practice', exact: true })).toHaveCount(0)
     await shot('waitlist-today')
@@ -183,6 +187,18 @@ test('a new account gets one game, then the waitlist screen with its score, coun
       await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible()
     }
     await page.screenshot({ path: `Logs/screens/${name}-waitlist-locked.png` })
+    // the Play friends button, and a room's link (its QR code holds the same), are locked too
+    await open(page)
+    await page.getByRole('button', { name: 'Play friends' }).click()
+    // Today has a locked line of its own: the locked screen is the one with the way back
+    await expect(page.getByRole('button', { name: 'Back to Today' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Start a room' })).toHaveCount(0)
+    await page.goto('/rooms?join=LIME-42')
+    await expect(page.getByTestId('locked')).toHaveText(
+      'Practice, Archive, Places and Play friends open at launch.',
+    )
+    await expect(page.getByRole('button', { name: 'Join', exact: true })).toHaveCount(0)
+    await page.screenshot({ path: `Logs/screens/${name}-waitlist-rooms.png` })
     // a past round asked for by its address leads to the locked Archive
     await page.goto(`/play?date=${nairobiDay(-1)}`)
     await expect(page).toHaveURL('/archive')

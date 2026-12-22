@@ -4529,10 +4529,22 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.3a Play with friends is locked in the preview (owner, 2026-12-22)
 - Read: PRD §3.15, §3.8
 - Done when: During the preview a waitlisted player who opens Play with friends, creates a room, or follows a room link or QR code gets the waitlist screen's message that rooms open at launch, and cannot create or join a room (refused on the server, not only hidden). Admin accounts are not limited, and after go-live rooms work as before. Checks: integration test that creating and joining a room is refused for a waitlisted player in the preview and allowed after go-live and for an admin; runtime (e2e, phone and desktop): in the preview the Play with friends button and a room link both show the locked message.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: owner: lock Play with friends for waitlisted players in the preview (answers the open question review raised on 10C.1). Rooms open at launch.
+  2026-12-22: built. `createRoom` and `joinRoom` (`rooms.server.ts`) refuse a waitlisted player with `PREVIEW_LOCKED`; admins and launched games pass (`waitlisted`). `/rooms` shows the same locked screen as Practice, Archive and Places (`OpensAtLaunch`, titled "Play friends"), so the Play friends button, a room link and its QR code all land there.
+  Decisions the PRD left open: one locked line for all four, now "Practice, Archive, Places and Play friends open at launch" (the button's name, not "rooms"), so Today's line under the button is complete. The Play friends button stays and leads to the message. A guest following a room link in the preview sees the locked screen too; before, pressing Join sent them to the landing page. The rooms service does not check the preview: a token handed out before this is deployed still opens that room until it closes.
+  Stubs: none. Wish: a shared "break it and see it fail" script (as 10C.2 and 10C.3).
+  Runtime: full `bash scripts/smoke.sh`: 397 passed, 3 skipped. Shots viewed: `Logs/screens/phone-waitlist-rooms.png`, `Logs/screens/web-waitlist-rooms.png`, `Logs/screens/phone-waitlist-today.png`.
+  Tests, each seen failing with the named break:
+  `tests/preview.int.test.ts`
+  - refuses a new room and a seat: the check removed from `createRoom`; removed from `joinRoom`.
+  - an admin makes a room and takes a seat: `waitlisted` true for admins.
+  - a player makes a room and takes a seat after go-live: `waitlisted` ignoring the `preview` setting.
+  `e2e/preview.spec.ts`, phone and web, with the `/rooms` lock removed
+  - "a new account gets one game": failed at the Play friends button (its first form passed there, on Today's own locked line; it now waits for "Back to Today").
+  - "a guest gets the landing page": failed at the room link.
 
 ## 10C.4 Launch email: at go-live, everyone on the waitlist is told the game is live, within Resend's free daily limit (owner, 2026-12-22)
 - Read: PRD §3.15, §3.6

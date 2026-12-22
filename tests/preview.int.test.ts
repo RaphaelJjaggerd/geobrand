@@ -15,7 +15,7 @@ import { startCheckout } from '~/features/billing/checkout.server'
 import { startPaystackCheckout } from '~/features/billing/paystack-checkout.server'
 import { plusPage } from '~/features/billing/plus.server'
 import { guess, hint, nextEntry, startRound, todayStatus } from '~/features/play/plays.server'
-import { joinRoom } from '~/features/rooms/rooms.server'
+import { createRoom, joinRoom } from '~/features/rooms/rooms.server'
 import { categories, entries, rounds } from '~/features/play/schema'
 import { createDb } from '~/shared/db/client'
 import { rooms, settings, user } from '~/shared/db/schema'
@@ -135,6 +135,11 @@ async function askForAd() {
   return hint(db, { userId: 'ann', now }, { playId, idx: 0, ad: true, date: today })
 }
 
+const create = (userId: string) =>
+  createRoom(db, { userId, now }, { mode: 'brands', size: 4, roundSpec: { kind: 'normal' } }, link)
+
+const addBea = () => db.insert(user).values({ id: 'bea', name: 'Bea', email: 'bea@example.com' })
+
 describe('while preview is on', () => {
   it('refuses a guest a round and lets a signed-in player start one', async () => {
     await expect(start('guest')).rejects.toThrow(PREVIEW_NEEDS_ACCOUNT)
@@ -146,6 +151,23 @@ describe('while preview is on', () => {
 
     await expect(join('guest')).rejects.toThrow(PREVIEW_NEEDS_ACCOUNT)
     expect((await db.select().from(rooms))[0]!.players).toEqual(['ann'])
+  })
+
+  it('refuses a waitlisted player a new room and a seat in one', async () => {
+    await room()
+    await addBea()
+
+    await expect(create('ann')).rejects.toThrow(PREVIEW_LOCKED)
+    await expect(join('bea')).rejects.toThrow(PREVIEW_LOCKED)
+    // the one room is the one made by hand, with nobody new in it
+    expect((await db.select().from(rooms)).map((r) => r.players)).toEqual([['ann']])
+  })
+
+  it('lets an admin make a room and take a seat', async () => {
+    await room()
+
+    expect(await create('owner')).toMatchObject({ token: expect.any(String) })
+    expect(await join('owner')).toMatchObject({ code: 'WORD-10' })
   })
 
   it('refuses a Stripe and a Paystack checkout, and the Plus page says nothing is on sale', async () => {
@@ -253,6 +275,14 @@ describe('once preview is off', () => {
     expect(await start('guest')).toMatchObject({ idx: 0 })
     await join('guest')
     expect((await db.select().from(rooms))[0]!.players).toEqual(['ann', 'guest'])
+  })
+
+  it('lets a player make a room and take a seat in one', async () => {
+    await room()
+    await addBea()
+
+    expect(await create('ann')).toMatchObject({ token: expect.any(String) })
+    expect(await join('bea')).toMatchObject({ code: 'WORD-10' })
   })
 
   it('sells Plus and runs ads', async () => {

@@ -1,4 +1,4 @@
-// What Practice, Places and the Archive show a waitlisted player (PRD §3.15).
+// What Practice, Places, the Archive and Play friends show a waitlisted player (PRD §3.15).
 import { useNavigate } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'
 
