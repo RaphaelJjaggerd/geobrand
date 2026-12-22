@@ -4788,8 +4788,8 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0e Admin button: admin accounts get a link to Admin on every player page (owner, 2026-12-22)
 - Read: PRD §3.9, §3.12
 - Done when: A signed-in admin account sees an Admin link in the top bar (or account menu on phones) on every player page, going to `/admin`. A player, a guest and a signed-out visitor never see it, and the server never sends it to them. Checks: integration or component test that the link shows for an admin only; runtime (e2e, phone and desktop): an admin clicks it and lands on the Admin overview, a player has no link.
-- Status: done
-- Retries: 0
+- Status: todo
+- Retries: 1
 - Log:
   2026-12-22: owner: wants an Admin button so they do not type the URL each time.
   2026-12-22: Built. `AdminLink` (`src/features/account/AdminLink.tsx`), drawn by `__root.tsx` on every page outside `/admin` and `/dev`: a small "Admin" tab hanging from the top edge, the same on phone and web. It asks `/api/admin-link` (`src/routes/api/admin-link.ts`), which answers `/admin` to an admin and `null` to everyone else, not to be cached. The admin server functions still check the role themselves.
@@ -4807,6 +4807,14 @@ sign-off line from the owner is in that card's Log, e.g.
   - e2e, the link covers no control: with the 24 px tab, failed on `/privacy` on the phone.
   - e2e, no link for a player, guest or visitor: with the route answering `/admin` to all, failed `toHaveCount(0)` on both profiles.
   `bash scripts/smoke.sh`, full run: 401 passed, 3 skipped, 2 failed (the analytics pattern above); after the fix `admin-analytics.spec.ts` and `admin-link.spec.ts`: 12 passed. `bash scripts/verify.sh` passed with this entry.
+  Review: returned 2026-12-22 (2905b00). `bash scripts/verify.sh` passed as a whole on the reviewer's run (postgres, typecheck, test, lint, routes, secrets, screens, closing-log). Runtime check: `bash scripts/smoke.sh e2e/admin-link.spec.ts e2e/admin-analytics.spec.ts`, 12 passed on phone and web; the full smoke run was not repeated. The four logged integration breaks each fail the tests they are named for; sources restored. The feature works: a temporary spec, since removed, found the tab for an admin on `/play`, `/reset-password`, `/terms` and an unknown challenge on both profiles. The return is for the e2e, not for the app code.
+  Spec:
+  - [must] `e2e/admin-link.spec.ts:8`: "every player page" is not covered for the play screen, though the comment on line 7 says "and a play screen". For the owner `/practice` spends a free practice round on each visit; after three in a day it redirects to `/plus` (`PlayScreen.tsx:171`), and the smoke database is never emptied. On the reviewer's run `phone-admin-link-practice.png` and `phone-admin-link-plus.png` are the same file byte for byte, as are the two web ones: the test checked Plus twice. With the tab taken off `/play` and `/practice` in `__root.tsx`, all 4 tests still passed. STANDARDS: no assertion that would still pass if the named case were missing; a gap written in the log does not stand in for the test. Fix: visit a play screen that does not run out, assert it is showing (its Leave button or `entry-name`) before looking at the tab, assert each visit stayed on its address, and see the test fail with the tab off the play screen, on both profiles. The no-link test uses the same list, so it needs the same checks.
+  - [minor] `src/features/account/AdminLink.tsx:5`: "the least padding a page has at the top", and the log's "16 px tall, the least top padding a page has", are wrong: the play screen's cards start at 12 px on a phone (`MapShell.tsx:134`). The tab runs 4 px into that row at `/play`. It covers no control there today (Leave is to its left, the pips are lower), so correct the comment and the log.
+  - [minor] The card asks for the link in the top bar, or the account menu on phones; a tab on the top edge is a logged departure. Worth the owner's look, with the 16 px tap target.
+  Standards: no `[must]` beyond the one above.
+  - [minor] `e2e/admin-link.spec.ts:56`: "signed out until the page has made its guest" is a race, since the guest may exist before the link is asked for. The integration test covers signed-out properly; reword the comment.
+  Recurring: a test that passes without reaching the case it names was also 8.3a's finding. For the 11.G gate.
 
 ## 11.0f Clear test data: one Admin action, only in the preview, wipes test players and their data before real players arrive (owner, 2026-12-22)
 - Read: PRD §3.9, §3.15, §3.3
