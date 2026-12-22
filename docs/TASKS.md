@@ -4597,6 +4597,11 @@ sign-off line from the owner is in that card's Log, e.g.
   - tried for 12 hours only, going on failing: no limit; a limit of 13 hours.
   - tried for 12 hours only, then refused: a later refusal freeing the row.
   - a retry taken once by two runs: the retry not claimed.
+  Review: approved 2026-12-22 (8f798f3). `bash scripts/verify.sh` passed as a whole on the reviewer's run (1,172 tests), with the postgres and r2 stand-ins up. The card names no runtime check; the reviewer also ran `bash scripts/smoke.sh` on the go-live, preview, preview-days and sign-in specs: 54 passed. Both returned `[must]`s are fixed. The tests go live by time and by sign-up count, and each fails when only its own path does not queue. A lost answer with 100 accounts is delivered once. Every break in the new log was made again in throwaway worktrees with their own databases, and each failed the test it belongs to. So did three more by the reviewer: retries for 11 hours, a retry moving the first `sentAt`, and no key sent. The earlier minors on the queue filter and PRD §3.10 are done. Spec: no `[must]`. Standards: no `[must]`.
+  Spec:
+  - [minor] "At most 70 in any 24 hours" (the new PRD §3.10 row) does not hold after sends with no answer. A retry keeps its first `sentAt`, so it leaves the count 24 hours after the first try, not after the one that was delivered (`launch-mail.server.ts:61-79`). Seen in a probe with 200 accounts, live at 21:00 UTC and nothing delivered during the outage: 1 minute gave 71 in 24 hours, 35 minutes gave 105. By UTC calendar day, which is how Resend counts (first review), both stayed at 70; an outage of 11 hours gave 130 in one UTC day, which is over the free 100 and would stop sign-in links. It needs Resend to be unreachable for about three hours at the planned launch, so it does not block. Either count the last try as well, or correct the row and tell the owner.
+  Standards:
+  - [minor] 408 as "no answer" has no test: with 408 counted as a refusal (`mail.ts:56`), all 22 tests pass. One more row in the "holds its place" cases would cover it.
 
 ## 10C.5 Challenges open at launch: during the preview their pages say when they start, and joining waits (owner, 2026-12-22)
 - Read: PRD §3.15
