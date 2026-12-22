@@ -4785,11 +4785,35 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `tests/guests.int.test.ts:13` and `src/features/admin/sign-in.int.test.ts:16` call `createServer` themselves, not `startApp`, so their app still starts the jobs (run alone on scratch databases, each left a `nightly` job completed). The log's "every file that calls `startApp`" is exact, but the commit title, "tests that start the app run no jobs", is not. Not a `[must]`: neither file truncates, their `beforeEach` only deletes from `user`, which takes no table lock that `fillRounds` waits on. Set `JOBS=off` for the whole integration project in `vitest.config.ts`, or move both to `startApp`, before one of them gains a truncate.
   - [minor] `tests/start-app.int.test.ts:27`: a fixed 5 s wait before an absence, and the log gives no measured time behind it. The reviewer checked: without the fix, the job was there inside a run that took 5.2 s in all, app start included, so the wait is long enough here. Write the measured time in the comment in place of "within a second or so".
 
+## 11.0e Admin button: admin accounts get a link to Admin on every player page (owner, 2026-12-22)
+- Read: PRD §3.9, §3.12
+- Done when: A signed-in admin account sees an Admin link in the top bar (or account menu on phones) on every player page, going to `/admin`. A player, a guest and a signed-out visitor never see it, and the server never sends it to them. Checks: integration or component test that the link shows for an admin only; runtime (e2e, phone and desktop): an admin clicks it and lands on the Admin overview, a player has no link.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: owner: wants an Admin button so they do not type the URL each time.
+
+## 11.0f Clear test data: one Admin action, only in the preview, wipes test players and their data before real players arrive (owner, 2026-12-22)
+- Read: PRD §3.9, §3.15, §3.3
+- Done when: Admin Settings has a Clear test data action, shown and allowed only while the preview is on, confirmed by typing CLEAR. In one transaction it deletes every account that is not an admin (guests included) with everything that hangs off them (plays, scores, room results, waitlist places, promoter attributions, entitlements, launch-mail queue rows, sessions); deletes the admin accounts' own plays and scores; deletes all analytics data and rollups; deletes challenge joins and winners. It keeps entries and facts, rounds, settings, challenges, logos and the change log, and writes one change-log line with the counts. After go-live the action is refused on the server. Checks: integration test that seeds players, guests, an admin with plays, analytics, a challenge with joins and a winner, runs the clear, and asserts what is gone and what is kept, and that it is refused after go-live and for a non-admin; runtime (e2e): the confirm step, then Admin Analytics and Players show empty.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: owner: the two players and the analytics are all the owner's own test accounts; wants a way to reset before inviting people so the data is not skewed.
+
+## 11.0g Challenge pages write every date the same way ("31 January 2027"), not ISO dates (from 10C.G)
+- Read: PRD §3.15, §3.12
+- Done when: Every date a player sees on challenge pages and the challenges list (start, end, daily boards, prize claim deadline) is written as day, month name, year, like the go-live date beside it; no `YYYY-MM-DD` reaches a player. Checks: unit test of the shared date formatter; runtime (e2e): a challenge page in the preview shows no ISO date.
+- Status: todo
+- Retries: 0
+- Log:
+  2026-12-22: owner: yes (from the 10C.G minor note: "1 January 2027" beside "2027-01-31").
+
 ## 11.0 First real challenge: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.15
 - Done when: Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked in production.
-- Status: blocked
+- Status: todo
 - Retries: 0
 - Log:
   2026-12-22: blocked, waiting for: the first partner's prize agreed (no dated sign-off line from the owner).
@@ -4799,6 +4823,8 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-22: set back to todo so the loop can build Phase 10C first; it blocks here again until the prize sign-off. Challenges now open at launch (10C.5), so the page check happens on or after 1 January 2027.
   2026-12-22: from 10C.5 (via 10C.G): when making the challenge, set its last day after 1 January 2027, or its page reads as starting after it ends. The page writes the last day as `2027-01-31` beside a start written "1 January 2027".
   2026-12-22: blocked, waiting for: the first partner's prize agreed (no dated sign-off line from the owner).
+
+  2026-12-22: planner: back to todo so the loop reaches 11.0e-g; it blocks here again until the owner signs off the agreed prize.
 
 ## 11.1 Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (AdSense or Ad Manager "Privacy & messaging", IAB TCF) loads before any ad request there, the live ad provider passes the answer on, and the privacy text names it (from 8.1)
 - Precondition (human): the Google ad account approved (OQ5) and its GDPR message published in Privacy & messaging. `/task` blocks here until a dated sign-off line from the owner appears in Log.
