@@ -1,6 +1,7 @@
 // Preview mode in the running app (PRD §3.15). The smoke database starts with the preview off;
 // this spec turns it on and off again.
 import { expect, test } from '@playwright/test'
+import postgres from 'postgres'
 
 import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { dropPin, lockButton } from './pin'
@@ -8,9 +9,13 @@ import { setPreview } from './set-preview'
 import { open, signInByLink } from './sign-in-by-link'
 
 const fx = contestFixture(process.env.DATABASE_URL!)
+const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
 
 test.afterEach(() => fx.remove())
-test.afterAll(() => fx.end())
+test.afterAll(async () => {
+  await fx.end()
+  await sql.end()
+})
 
 test('the landing page counts down to a go-live date, and shows no sign-up count', async ({
   page,
@@ -139,7 +144,7 @@ test('the landing globe pops name tags, and none under reduced motion', async ({
   }
 })
 
-test('a new account gets one game, then the waitlist screen, today and the next day', async ({
+test('a new account gets one game, then the waitlist screen with its score, countdown, place and Share, today and the next day', async ({
   page,
   request,
 }, testInfo) => {
@@ -161,7 +166,8 @@ test('a new account gets one game, then the waitlist screen, today and the next 
     await expect(page.getByText('you get one game now')).toBeVisible()
     await expect(page.getByText('opens to everyone on 1 January 2100.')).toBeVisible()
     await page.getByRole('button', { name: 'Join the waitlist' }).click()
-    await signInByLink(page, request, `waitlist-${name}-${Date.now()}@example.com`)
+    const email = `waitlist-${name}-${Date.now()}@example.com`
+    await signInByLink(page, request, email)
 
     // before the game: the other modes are locked, and say until when
     const card = page.getByTestId('today-card')
@@ -191,22 +197,92 @@ test('a new account gets one game, then the waitlist screen, today and the next 
     }
     await expect(page.getByTestId('results-total')).toBeVisible()
 
+    // the pins above miss; a score of its own tells the screen's figure from a fixed one
+    await sql`update plays set total = 1234
+      where user_id = (select id from "user" where email = ${email})`
+    const score = '1,234'
+
+    // a go-live date near enough to read the countdown
+    const day = 86_400_000
+    const soon = new Date(Date.now() + 3 * day + 3_600_000).toISOString()
+    await setPreview(request, true, { goLiveAt: soon })
+
     const waitlist = page.getByRole('heading', { name: "You're on the waitlist" })
     await open(page)
     await expect(waitlist).toBeVisible()
     await expect(page.getByRole('button', { name: /Play today|today's result/ })).toHaveCount(0)
+
+    await expect(page.getByTestId('waitlist-score')).toHaveText(score)
+    await expect(page.getByTestId('go-live-countdown')).toHaveText(/^3 days [01] h \d+ min$/)
+    // the newest account is last on the list: its place is how many the list holds
+    const [list] = await sql`select count(*)::int as n from "user" where email_verified
+      and is_anonymous is not true and role is distinct from 'admin'
+      and (banned is not true or ban_expires <= now())`
+    await expect(page.getByTestId('waitlist-place')).toHaveText(`You're #${list!.n} on the list`)
     await shot('waitlist-done')
+
+    // Share: the share sheet where there is one, else the clipboard
+    await page.evaluate(() => {
+      const seen = { shared: [] as unknown[], copied: [] as string[], cancel: false }
+      Object.assign(window, { seen })
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: async (data: unknown) => {
+          seen.shared.push(data)
+          if (seen.cancel) throw new DOMException('closed', 'AbortError')
+        },
+      })
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async (text: string) => void seen.copied.push(text) },
+      })
+    })
+    const seen = () =>
+      page.evaluate(
+        () => (window as unknown as { seen: { shared: unknown[]; copied: string[] } }).seen,
+      )
+    const message = `I scored ${score} on GeoBrand, can you beat me?`
+    const link = new URL('/', page.url()).href
+    const share = page.getByRole('button', { name: 'Share', exact: true })
+    await share.click()
+    expect(await seen()).toMatchObject({ shared: [{ text: message, url: link }], copied: [] })
+
+    // a closed share sheet copies nothing
+    await page.evaluate(() =>
+      Object.assign((window as unknown as { seen: object }).seen, { cancel: true }),
+    )
+    await share.click()
+    await expect.poll(async () => (await seen()).shared.length).toBe(2)
+    expect((await seen()).copied).toEqual([])
+    await expect(share).toBeVisible()
+
+    await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }))
+    await share.click()
+    await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible()
+    expect((await seen()).copied).toEqual([`${message} ${link}`])
+
+    // a clipboard that refuses leaves the text to be copied by hand
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: () => Promise.reject(new Error('refused')) },
+      }),
+    )
+    await page.getByRole('button', { name: 'Copied!' }).click()
+    await expect(page.getByRole('textbox', { name: 'Share text' })).toHaveValue(
+      `${message} ${link}`,
+    )
+
     // the address of the round leads back to it
     await page.goto('/play')
     await expect(page).toHaveURL('/')
     await expect(waitlist).toBeVisible()
 
     // the next day, on the browser's clock and the server's
-    const day = 86_400_000
     await request.post('/api/test/clock', { data: { offsetMs: day } })
     await page.clock.install({ time: new Date(Date.now() + day) })
     await open(page)
     await expect(waitlist).toBeVisible()
+    await expect(page.getByTestId('go-live-countdown')).toHaveText(/^2 days [01] h \d+ min$/)
     await page.goto('/play')
     await expect(page).toHaveURL('/')
     await expect(waitlist).toBeVisible()

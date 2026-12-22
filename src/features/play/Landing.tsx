@@ -1,7 +1,7 @@
 // What a visitor without an account sees at `/` during the preview (PRD §3.15): what the game
 // is and the way to sign up. The running contests are listed under it.
 import { Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { SignInSheet } from '~/features/account'
 import { Footer } from '~/features/legal'
@@ -11,8 +11,9 @@ import { APP_NAME } from '~/shared/ui/app-name'
 import { Button } from '~/shared/ui/Button'
 import { Globe } from '~/shared/ui/Globe'
 
-import { kenyaDate, untilGoLive } from './countdown'
+import { kenyaDate } from './countdown'
 import { HomeStickers } from './HomeStickers'
+import { useGoLiveCountdown } from './useGoLiveCountdown'
 
 export type RunningContest = {
   code: string
@@ -21,19 +22,6 @@ export type RunningContest = {
   city: string
   countryName: string
   lastDay: string
-}
-
-/** Time to the go-live date, once the browser has the clock (nothing on the server render). */
-function useGoLiveCountdown(goLiveAt: string | null) {
-  const [left, setLeft] = useState<string | null>(null)
-  useEffect(() => {
-    if (!goLiveAt) return setLeft(null)
-    const tick = () => setLeft(untilGoLive(goLiveAt))
-    tick()
-    const timer = setInterval(tick, 10_000)
-    return () => clearInterval(timer)
-  }, [goLiveAt])
-  return left
 }
 
 export function Landing({

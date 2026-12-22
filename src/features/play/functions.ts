@@ -18,6 +18,7 @@ import { logoDevToken, logosOn } from './logo.server'
 import * as places from './places.server'
 import * as plays from './plays.server'
 import * as stickers from './stickers.server'
+import * as waitlist from './waitlist.server'
 
 let geo: Geo | undefined
 const map = createServerOnlyFn(() => (geo ??= loadGeo()))
@@ -109,6 +110,10 @@ export const landingWanted = createServerFn({ method: 'GET' }).handler(async () 
   const waitlist = !landing && (await waitlisted(db(), userId))
   return { landing, goLiveAt, waitlist }
 })
+
+export const waitlistStatus = createServerFn({ method: 'GET' }).handler(async () =>
+  waitlist.waitlistStatus(db(), await caller()),
+)
 
 /** Whether ad hints are running, which decides if the out-of-hints sheet offers an ad (PRD §3.4). */
 export const adsOn = createServerFn({ method: 'GET' }).handler(async () =>

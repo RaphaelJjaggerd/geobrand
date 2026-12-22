@@ -4437,10 +4437,32 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.2 Waitlist screen: the one game's score, the countdown to launch, the player's place on the list, and Share (owner, 2026-12-22)
 - Read: PRD §3.15
 - Done when: The waitlist screen shows the player's score from their one game, the countdown to the go-live date (the existing countdown), "You're #N on the list" (N is the order of sign-up among accounts with a verified email; guests, banned and admin accounts are not counted), and a Share button: the phone's share sheet where there is one, else copy to clipboard, with the text "I scored <score> on GeoBrand, can you beat me?" and the site link (keeping the player's own ref link if 10C.3 gave them one is not needed). Checks: unit test for the place number (ties by sign-up time, the excluded kinds); runtime (e2e, phone and web) that the screen shows score, countdown and place, and Share produces the text.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: owner: Q3 yes.
+  2026-12-22: built. `WaitlistCard.tsx` shows the place ("You're #N on the list"), the score of the one game, the go-live countdown, Share, and the challenges button. The server side is `features/play/waitlist.server.ts` (`waitlistPlace`, `waitlistStatus`). The countdown hook moved out of `Landing.tsx` into `useGoLiveCountdown.ts`, so both screens use it.
+  Decisions the PRD left open: an account that played several preview days before 10C.1 is shown the first game it finished; a game left unfinished shows what was locked in. An expired ban counts as not banned (`notBanned`). Equal sign-up times are ordered by account id. Share uses `navigator.share` wherever the browser has it (some desktop browsers too), else the clipboard; a closed share sheet does nothing; if the clipboard refuses, the text is shown to copy by hand, as on the results screen. The link is the site's own address. The prototype has no waitlist screen (departure): the card keeps the Today card, and Share takes the blue button of the prototype's share. The "unit test for the place number" runs against Postgres, since the number is a query. On the phone the card is now taller than the screen and scrolls under the tabs.
+  Stubs: none. Wish: a shared "break it and see it fail" script, so the logged breaks can be rerun at review.
+  Shots viewed: `Logs/screens/phone-waitlist-done.png`, `Logs/screens/web-waitlist-done.png`.
+  Tests, each seen failing with the named break (`features/play/waitlist.int.test.ts`):
+  - order of sign-up: ordered by id only.
+  - tie in sign-up time: the id tie-break removed.
+  - does not count a guest: the guest filter removed.
+  - does not count a banned account: the ban filter removed.
+  - does not count an admin: the role filter removed.
+  - does not count an unverified email: the email filter removed.
+  - counts a ban that has run out: the filter changed to leave out any banned flag.
+  - score is the first game finished: ordered by latest start.
+  - score of an unfinished game, and nobody else's: unfinished plays left out; the player filter removed.
+  `e2e/preview.spec.ts` "a new account gets one game, then the waitlist screen...", each break run alone and failing its own assertion on phone and web (the spec sets the play's total to 1,234, since its pins score 0):
+  - score: fixed at 0.
+  - countdown: hidden.
+  - place: one too high.
+  - share sheet: never used.
+  - closed share sheet copies nothing: the cancel check removed.
+  - clipboard without a share sheet: nothing written.
+  - text to copy by hand: box hidden.
 
 ## 10C.3 Promoter links: ?ref= links counted in Admin, so the owner sees what each promoter brought in (owner, 2026-12-22)
 - Read: PRD §3.15, §3.9
