@@ -4473,7 +4473,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 10C.3 Promoter links: ?ref= links counted in Admin, so the owner sees what each promoter brought in (owner, 2026-12-22)
 - Read: PRD §3.15, §3.9
 - Done when: A link with `?ref=<name>` (lower-case letters, digits and dashes, at most 32; anything else is ignored) is remembered from the first visit (first ref wins, kept 30 days) and saved on the account when that visitor signs up, and on their plays. Admin Analytics has a Promoters table: for each ref, sign-ups and plays in the chosen date range, plus "no ref". Nothing about the ref is shown to players. The privacy text names the ref if it is kept on the account. Checks: integration test that a sign-up after a ref visit carries it and a later different ref does not replace it; runtime (e2e) that the Admin table counts a ref sign-up.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-22: owner: Q5 yes. The owner's first promoter is a client sharing it with friends and family over the holidays.
@@ -4513,6 +4513,13 @@ sign-off line from the owner is in that card's Log, e.g.
   Standards:
   - The `[must]` above also breaks two project standards: a test meets the conditions the real app does, and a done criterion is covered clause by clause. This recurs (3.3, 3.4, 3.6, 3.8, 4.1a): for the phase gate.
   - [minor] `e2e/logos-phones.spec.ts:49` timed out once on `iphone` in the full smoke run, waiting for `logo-file` on the admin entry page, then passed 3 of 3 when repeated alone. This card does not touch that spec or screen; the cause was not found. For the phase gate if it is seen again.
+  2026-12-22: fixed the return. The `[must]`: `e2e/promoter-ref.spec.ts` makes a guest, then opens `/?ref=`, starts the round on the screen and expects that guest's play to carry the ref while the account has none; `features/play/ref.int.test.ts` also starts a practice and a places play. No product code changed.
+  Deviation, for the owner (first minor): the sign-in email prints its link in plain text ending `&ref=<name>`, so a player can read there the name from the link they used. It stays, so that a link opened in another browser still counts.
+  The consent question for the `ref` cookie is now in 11.1's log.
+  Stubs: none. Wish: none new. No screen changed, so no new shots. Runtime: `bash scripts/smoke.sh e2e/promoter-ref.spec.ts e2e/admin-analytics.spec.ts`: 10 passed.
+  Tests, each seen failing with the named break:
+  - a guest's round after a `?ref=` visit, phone and web: `ref: cookieRef(...)` removed from `startRound` in `functions.ts`.
+  - practice play, and places play: `ref` removed from the insert in `countedPlay`.
 
 ## 10C.3a Play with friends is locked in the preview (owner, 2026-12-22)
 - Read: PRD §3.15, §3.8
@@ -4688,6 +4695,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Retries: 0
 - Log:
   2026-12-19: owner (brief): no banner during the preview; the sign-in cookie is strictly necessary. See 11.2's 2026-12-12 line from 8.1 for what Google requires.
+  2026-12-22: from 10C.3, for the owner: promoter links set a second cookie, `ref` (30 days), which is not strictly necessary and may need consent under EU and UK cookie rules. PRD §3.15, row Consent, still names the sign-in cookie as the only one. The links are in use before this card.
 
 ## 11.2 Launch checklist (was 10.5; spec section 15; was 8.7): final name, factcheck and empty review queue, 360 world-famous entries and spare brands beyond the 540 that 180 days need, keys for Stripe and Paystack (deferred from 6.2 and 6.4 by the owner on 2026-12-11): with test keys and the Stripe CLI, a test-mode purchase unlocks Plus through Stripe and through Paystack (S6); then live payments with one real purchase each and refund, restore tested, legal texts approved and the contact address set on the Admin Settings screen (moved from 8.2 by the owner 2026-12-13), ads approved or flag off, the Facebook app keys set and a real sign-in checked if the facebook flag is on (deferred from 4.1c by the owner on 2026-12-11), a logo.dev account with `LOGO_DEV_TOKEN` set in production (deferred from 3.5 by the owner on 2026-12-09) and the production URL verified in the logo.dev dashboard with the attribution link live, the KES pass prices set, the Round 1 date set to the launch day on the production Admin Settings screen (days before it stay as Preview), the preview turned off, 20 people first
 - Read: PRD §9, §3.15
