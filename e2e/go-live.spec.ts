@@ -20,6 +20,9 @@ test('Go live now asks to confirm, and after it a guest can play', async ({
     await signInAsOwner(owner, context.request)
     await owner.goto('/admin/settings')
     round1 = await owner.getByLabel('Round 1 date').inputValue()
+    // the test data box is there in the preview only
+    const clearTestData = owner.getByRole('button', { name: 'Clear test data' })
+    await expect(clearTestData).toBeVisible()
 
     await open(page)
     await expect(page.getByTestId('today-card')).toHaveCount(0)
@@ -42,6 +45,7 @@ test('Go live now asks to confirm, and after it a guest can play', async ({
     await expect(owner.getByText('The site is live.')).toBeVisible()
     // Admin offers no Preview switch any more
     await expect(owner.getByLabel('Preview', { exact: true })).toHaveCount(0)
+    await expect(clearTestData).toHaveCount(0)
 
     await open(page)
     await page.getByRole('button', { name: 'Play today' }).click()

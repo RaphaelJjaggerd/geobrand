@@ -4833,7 +4833,7 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0f Clear test data: one Admin action, only in the preview, wipes test players and their data before real players arrive (owner, 2026-12-22)
 - Read: PRD §3.9, §3.15, §3.3
 - Done when: Admin Settings has a Clear test data action, shown and allowed only while the preview is on, confirmed by typing CLEAR. In one transaction it deletes every account that is not an admin (guests included) with everything that hangs off them (plays, scores, room results, waitlist places, promoter attributions, entitlements, launch-mail queue rows, sessions); deletes the admin accounts' own plays and scores; deletes all analytics data and rollups; deletes challenge joins and winners. It keeps entries and facts, rounds, settings, challenges, logos and the change log, and writes one change-log line with the counts. After go-live the action is refused on the server. Checks: integration test that seeds players, guests, an admin with plays, analytics, a challenge with joins and a winner, runs the clear, and asserts what is gone and what is kept, and that it is refused after go-live and for a non-admin; runtime (e2e): the confirm step, then Admin Analytics and Players show empty.
-- Status: todo
+- Status: done
 - Retries: 1
 - Log:
   2026-12-22: owner: the two players and the analytics are all the owner's own test accounts; wants a way to reset before inviting people so the data is not skewed.
@@ -4863,6 +4863,14 @@ sign-off line from the owner is in that card's Log, e.g.
   - [minor] `Settings.tsx:153`: the "Cleared ..." line has no `role="status"`, unlike "Saved." in the same file, so a screen reader is not told that the clear finished.
   - [minor] `Settings.tsx:132-135`: Cancel leaves an earlier error on screen, and the Delete button's label does not change during a clear that the log times at about 13 s.
   Recurring: a done-criterion clause with no test was also the finding on 4.1a, 4.1b and the card returned 2026-12-21 (b34f25b). For the 11.G gate.
+  2026-12-28: Review fix. `e2e/go-live.spec.ts` now sees the Clear test data button on Settings before going live and no button once the site is live. No app code changed.
+  Decisions the PRD left open: none. The review's minors (the untested check under the lock, the delete order, `role="status"`, Cancel and the busy label) are left for the 11.G gate.
+  Stubs: none. Wishes: none new.
+  Tests seen failing, one line each:
+  - e2e, the box shown in the preview only: with `settings.preview &&` removed, and with the box never rendered (`false &&`), both profiles each.
+  - e2e, Players empty after the clear (`admin-clear.spec.ts:52`): with accounts kept, both profiles (the reviewer's run).
+  - e2e, Analytics empty after the clear (`admin-clear.spec.ts:60`): with plays kept, both profiles (the reviewer's run).
+  `bash scripts/smoke.sh e2e/go-live.spec.ts e2e/admin-clear.spec.ts`: 4 passed (the full suite was not run again). `bash scripts/verify.sh` passed with this entry.
 
 ## 11.0g Challenge pages write every date the same way ("31 January 2027"), not ISO dates (from 10C.G)
 - Read: PRD §3.15, §3.12
