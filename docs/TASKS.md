@@ -4908,7 +4908,7 @@ sign-off line from the owner is in that card's Log, e.g.
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
 - Read: PRD §3.15
 - Done when: Owner sign-off (human, after the build; a dated line in Log): the first real contest's page checked in production.
-- Status: todo
+- Status: blocked
 - Retries: 0
 - Log:
   2026-12-22: blocked, waiting for: the first partner's prize agreed (no dated sign-off line from the owner).
@@ -4920,6 +4920,7 @@ sign-off line from the owner is in that card's Log, e.g.
   2026-12-22: blocked, waiting for: the first partner's prize agreed (no dated sign-off line from the owner).
 
   2026-12-22: planner: back to todo so the loop reaches 11.0e-g; it blocks here again until the owner signs off the agreed prize.
+  2026-12-28: blocked, waiting for: the first partner's prize agreed (no dated sign-off line from the owner).
 
 ## 11.1 Consent before ads for players in the EEA, the UK and Switzerland: Google's certified consent message (AdSense or Ad Manager "Privacy & messaging", IAB TCF) loads before any ad request there, the live ad provider passes the answer on, and the privacy text names it (from 8.1)
 - Precondition (human): the Google ad account approved (OQ5) and its GDPR message published in Privacy & messaging. `/task` blocks here until a dated sign-off line from the owner appears in Log.
