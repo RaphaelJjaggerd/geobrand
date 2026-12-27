@@ -4833,10 +4833,27 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0f Clear test data: one Admin action, only in the preview, wipes test players and their data before real players arrive (owner, 2026-12-22)
 - Read: PRD §3.9, §3.15, §3.3
 - Done when: Admin Settings has a Clear test data action, shown and allowed only while the preview is on, confirmed by typing CLEAR. In one transaction it deletes every account that is not an admin (guests included) with everything that hangs off them (plays, scores, room results, waitlist places, promoter attributions, entitlements, launch-mail queue rows, sessions); deletes the admin accounts' own plays and scores; deletes all analytics data and rollups; deletes challenge joins and winners. It keeps entries and facts, rounds, settings, challenges, logos and the change log, and writes one change-log line with the counts. After go-live the action is refused on the server. Checks: integration test that seeds players, guests, an admin with plays, analytics, a challenge with joins and a winner, runs the clear, and asserts what is gone and what is kept, and that it is refused after go-live and for a non-admin; runtime (e2e): the confirm step, then Admin Analytics and Players show empty.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: owner: the two players and the analytics are all the owner's own test accounts; wants a way to reset before inviting people so the data is not skewed.
+  2026-12-28: Built. Admin Settings has a "Test data" box under the form, shown only in the preview: Clear test data, then type CLEAR, then Delete test data, and it says how many accounts and plays went. The action is `clearTestData` (`src/features/admin/clear.server.ts`): admin only, the word checked on the server too, preview checked before anything is touched and again under the settings row lock go-live takes. One transaction deletes every play (the admin's and those left by earlier deleted accounts; guesses go with them), room results, challenge joins, winners and settled days, `entryStats`, `dailyStats` and every non-admin account (the foreign keys take sessions, sign-in accounts, entitlements, launch mails, daily usage and reports). One `testdata.clear` audit row holds the counts. Before the transaction, as for one deleted account, `beforeAccountDelete` runs for the accounts that have a paid Plus or a ban or disqualification reason on record: a subscription is cancelled and the reason blanked.
+  Decisions the PRD left open: payments are kept (§3.3, the books keep the money; the card does not list them), so a test payment would still count in Analytics' Plus starts; production has no payment keys yet. All room results go, the admin's too, since they are scores; the room rows stay. Settled challenge days go with the winners, or a day settled in testing would never settle again. The admin's daily usage counters and reports stay. The cleanup above runs outside the transaction, as `deletePlayer` does, so a clear that then fails has already cancelled and blanked.
+  Cost: the first run on the smoke database (19,721 accounts, 6,078 plays) took about 13 s. Cleaning up account by account for all of them did not finish inside the e2e's 30 s, hence only the accounts that need it. The new spec empties the smoke database of accounts and plays; the full suite passes after it.
+  Screenshots opened: `Logs/screens/phone-admin-clear.png` and `Logs/screens/web-admin-clear.png`.
+  Stubs: none. Wishes: none new.
+  Tests seen failing, one line each (`clear.int.test.ts`, `admin-clear.spec.ts`):
+  - leaves the admin and nothing anyone played or joined: with accounts not deleted, and with settled days kept.
+  - keeps the entries, rounds, settings, contests, rooms and the change log: with rooms deleted too.
+  - one change-log line with the counts: with `after: null`.
+  - refused after go-live: with the preview check removed.
+  - refused for a player: with `requireAdmin` removed.
+  - refused without the word: with the input not parsed.
+  - cancels a running subscription: with paid accounts left out of the cleanup.
+  - blanks a disqualify reason: with accounts named in the log left out of the cleanup.
+  - e2e, the confirm step: before the UI existed (no Clear test data button), and with the button enabled for any word (`toBeDisabled`), both profiles.
+  `clearTestData` is also in `admin.int.test.ts`'s registry (refuses non-admins, answers the admin).
+  `bash scripts/smoke.sh`, full run: 405 passed, 3 skipped. `bash scripts/verify.sh` passed with this entry.
 
 ## 11.0g Challenge pages write every date the same way ("31 January 2027"), not ISO dates (from 10C.G)
 - Read: PRD §3.15, §3.12

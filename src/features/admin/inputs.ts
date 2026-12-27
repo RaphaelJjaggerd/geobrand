@@ -54,6 +54,9 @@ export type PaymentsFilter = z.input<typeof paymentsFilter>
 
 // the auth library makes the ids, so they are text
 export const playerId = z.object({ id: z.string().min(1).max(100).refine(noNullByte) })
+/** Clearing the test data takes the word, typed. */
+export const clearTestDataInput = z.object({ confirm: z.literal('CLEAR') })
+
 /** A ban may carry a short reason only the admin reads; empty counts as none. */
 export const BAN_REASON_MAX = 200
 export const playerBan = playerId.extend({

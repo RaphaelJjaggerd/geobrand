@@ -164,6 +164,7 @@ const samples: Record<string, unknown> = {
   revokePlus: { id: 1 },
   closeRoom: { id: 1 },
   goLiveNow: {},
+  clearTestData: { confirm: 'CLEAR' },
 }
 const logRows = () => db.select().from(auditLog)
 

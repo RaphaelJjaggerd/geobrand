@@ -11,6 +11,7 @@ import {
   categoryAdd,
   categoryOrder,
   categoryRename,
+  clearTestDataInput,
   contestDisqualify,
   contestPrize,
   contestRef,
@@ -178,6 +179,10 @@ export const adminSaveSettings = createServerFn({ method: 'POST' })
 export const adminGoLiveNow = createServerFn({ method: 'POST' }).handler(async () =>
   adminActions.goLiveNow(db(), await caller()),
 )
+
+export const adminClearTestData = createServerFn({ method: 'POST' })
+  .validator(clearTestDataInput)
+  .handler(async ({ data }) => adminActions.clearTestData(db(), await caller(), data))
 
 export const adminPlayers = createServerFn({ method: 'GET' })
   .validator(playersFilter)

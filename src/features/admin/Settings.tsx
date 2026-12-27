@@ -13,7 +13,7 @@ import {
 } from '~/core/settings'
 import { Button } from '~/shared/ui/Button'
 
-import { adminGoLiveNow, adminSaveSettings } from './functions'
+import { adminClearTestData, adminGoLiveNow, adminSaveSettings } from './functions'
 
 const route = getRouteApi('/admin/_panel/settings')
 const field = 'h-10 w-full rounded-xl border-3 border-ink bg-paper px-2'
@@ -70,6 +70,95 @@ const toKenyaInput = (iso?: string) =>
   iso ? new Date(Date.parse(iso) + KENYA_MS).toISOString().slice(0, 16) : ''
 const fromKenyaInput = (text: string) =>
   text === '' ? undefined : new Date(Date.parse(`${text}:00Z`) - KENYA_MS).toISOString()
+
+const several = (n: number, word: string) =>
+  `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`
+
+/** Wipes the test players before real ones arrive (card 11.0f). Its own form, outside Settings'. */
+function ClearTestData() {
+  const router = useRouter()
+  const [confirming, setConfirming] = useState(false)
+  const [word, setWord] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState('')
+  const [problem, setProblem] = useState('')
+
+  async function clear(event: FormEvent) {
+    event.preventDefault()
+    // Enter in the field submits too, whatever the button says
+    if (word !== 'CLEAR' || busy) return
+    setBusy(true)
+    setProblem('')
+    try {
+      const counts = await adminClearTestData({ data: { confirm: word } })
+      await router.invalidate()
+      setDone(
+        `Cleared ${several(counts.accounts, 'account')} and ${several(counts.plays, 'play')}.`,
+      )
+      setConfirming(false)
+      setWord('')
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'The change failed')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <form onSubmit={clear} className={`${group} mt-4 max-w-2xl`}>
+      <h2 className="font-extrabold">Test data</h2>
+      <p className="my-2 text-sm">
+        Deletes every account that is not an admin, every play (yours too), room results, challenge
+        joins and winners, and the analytics. Entries, rounds, settings, challenges, payments and
+        the audit log stay. There is no undo.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        {confirming ? (
+          <>
+            <label className="grid gap-1 text-sm font-bold">
+              Type CLEAR to confirm
+              <input
+                value={word}
+                onChange={(event) => setWord(event.target.value)}
+                autoComplete="off"
+                className={field}
+              />
+            </label>
+            <Button type="submit" className="h-10" disabled={word !== 'CLEAR' || busy}>
+              Delete test data
+            </Button>
+            <Button
+              type="button"
+              className="h-10"
+              onClick={() => {
+                setConfirming(false)
+                setWord('')
+              }}
+            >
+              Cancel
+            </Button>
+          </>
+        ) : (
+          <Button
+            type="button"
+            className="h-10"
+            onClick={() => {
+              setDone('')
+              setConfirming(true)
+            }}
+          >
+            Clear test data
+          </Button>
+        )}
+      </div>
+      {done && <p className="mt-2 font-bold">{done}</p>}
+      {problem && (
+        <p role="alert" className="mt-2 font-bold">
+          {problem}
+        </p>
+      )}
+    </form>
+  )
+}
 
 /** The form's fields as settings. An empty number is not a zero; an empty rate is not set. */
 function read(form: FormData, preview: boolean) {
@@ -320,6 +409,7 @@ export function Settings() {
           )}
         </div>
       </form>
+      {settings.preview && <ClearTestData />}
     </>
   )
 }
