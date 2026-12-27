@@ -7,6 +7,7 @@ import { kenyaURL } from '../playwright.config'
 import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { dropPin, lockButton } from './pin'
 import { setPreview } from './set-preview'
+import { words } from './words'
 import { open, signInByLink } from './sign-in-by-link'
 
 const fx = contestFixture(process.env.DATABASE_URL!)
@@ -106,15 +107,20 @@ test.describe('from Kenya', () => {
     // Kenya's midnight that opens 1 January 2100
     await setPreview(request, true, { goLiveAt: '2099-12-31T21:00:00Z' })
     const starts = 'Starts 1 January 2100'
+    const ends = '31 January 2100'
+    const isoDate = /\d{4}-\d{2}-\d{2}/
     try {
       await open(page)
       await expect(page.getByRole('link', { name: /Soon Cafe/ })).toContainText(starts)
+      await expect(page.getByRole('link', { name: /Soon Cafe/ })).toContainText(`to ${ends}`)
+      expect(await words(page)).not.toMatch(isoDate)
       // none of them runs yet, so the list does not say so
       await expect(page.getByRole('heading', { name: 'Challenges', exact: true })).toBeVisible()
 
       await page.goto('/challenge/E2ESOON')
       await expect(page.getByRole('heading', { name: 'Soon Cafe' })).toBeVisible()
-      await expect(page.getByTestId('contest-starts')).toContainText(starts)
+      await expect(page.getByTestId('contest-starts')).toHaveText(`${starts}, until ${ends}`)
+      expect(await words(page)).not.toMatch(isoDate)
       await expect(page.getByText('Joining opens at launch.')).toBeVisible()
       await expect(page.getByRole('button', { name: 'Join', exact: true })).toHaveCount(0)
       await expect(page.getByRole('list', { name: 'Challenge board' })).toHaveCount(0)
@@ -126,6 +132,8 @@ test.describe('from Kenya', () => {
       await signInByLink(page, request, `soon-${testInfo.project.name}-${Date.now()}@example.com`)
       await page.goto('/challenges')
       await expect(page.getByText(starts)).toBeVisible()
+      await expect(page.getByText(`${starts} · until ${ends}`)).toBeVisible()
+      expect(await words(page)).not.toMatch(isoDate)
       await page.screenshot({ path: `Logs/screens/${testInfo.project.name}-challenges-soon.png` })
     } finally {
       await setPreview(request, false, { goLiveAt: null })

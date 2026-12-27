@@ -4879,10 +4879,25 @@ sign-off line from the owner is in that card's Log, e.g.
 ## 11.0g Challenge pages write every date the same way ("31 January 2027"), not ISO dates (from 10C.G)
 - Read: PRD §3.15, §3.12
 - Done when: Every date a player sees on challenge pages and the challenges list (start, end, daily boards, prize claim deadline) is written as day, month name, year, like the go-live date beside it; no `YYYY-MM-DD` reaches a player. Checks: unit test of the shared date formatter; runtime (e2e): a challenge page in the preview shows no ISO date.
-- Status: todo
+- Status: done
 - Retries: 0
 - Log:
   2026-12-22: owner: yes (from the 10C.G minor note: "1 January 2027" beside "2027-01-31").
+  2026-12-28: Built. Every date on the challenge page (first day, last day, the day of a won prize, the board's day), the Challenges page (last day, board day), the landing page's challenge list (last day) and the winner's prize email (the day won) is now written by `longDate` in `src/core/dates.ts`, which the "Starts …" line already used. On the challenge page the two halves of the dates line may now wrap between them: the line could not break, and with a long month name it is wider than a phone.
+  Decisions the PRD left open: the card names a prize claim deadline, but no page shows one as a date (the claim window reads "collect within N days"), so none was added. The prize email is not a challenge page; it was changed too because no `YYYY-MM-DD` should reach a player. Terms and prize text are the admin's own words and are shown as typed. Admin screens keep ISO dates.
+  Stubs: none. Wishes: none new.
+  Screenshots opened: `Logs/screens/phone-challenge-soon.png` (also once with two September dates, to see the wrap), `web-challenge-soon.png`, `phone-contest-prize.png`, `web-contest-prize.png`, `phone-contests.png`, `web-contests.png`, `phone-landing.png`, `web-landing.png`.
+  Tests seen failing, one line each (browser breaks on phone and web):
+  - unit, `longDate` writes day, month name, year: with `month: 'short'`.
+  - challenge page, first day: with `page.firstDay` shown raw.
+  - challenge page, last day, live and preview: with `page.lastDay` shown raw.
+  - challenge page, board day: with `page.board.date` shown raw.
+  - challenge page, day a prize was won: on the old code.
+  - Challenges page, last day: with `item.lastDay` shown raw.
+  - Challenges page, board day: with `board.date` shown raw.
+  - landing list, last day: on the old code.
+  - prize email, day won: on the old code.
+  `bash scripts/smoke.sh`, full run: 405 passed, 3 skipped. That run was before the wrap change; after it the preview, contest, challenges and screens specs were run again: 74 passed. `bash scripts/verify.sh` passed with this entry.
 
 ## 11.0 First real challenge: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.

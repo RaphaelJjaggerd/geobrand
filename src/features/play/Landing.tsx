@@ -3,6 +3,7 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { longDate } from '~/core/dates'
 import { SignInSheet } from '~/features/account'
 import { Footer } from '~/features/legal'
 import type { MapView } from '~/shared/geo/view/map-view'
@@ -106,7 +107,7 @@ export function Landing({
                       {c.partnerName}
                       <span className="block text-sm font-normal">
                         {c.prize} · {c.city}, {c.countryName} · {c.starts && `${c.starts} · `}
-                        <span className="whitespace-nowrap">to {c.lastDay}</span>
+                        <span className="whitespace-nowrap">to {longDate(c.lastDay)}</span>
                       </span>
                     </Link>
                   </li>

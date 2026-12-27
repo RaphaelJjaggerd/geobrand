@@ -54,6 +54,7 @@ describe('a winner prize', () => {
     expect(sent).toHaveLength(1)
     expect(sent[0]?.text).toContain('Code JAVA-7731')
     expect(sent[0]?.text).toContain('14 days')
+    expect(sent[0]?.text).toContain('You won place 1 on 3 April 2026.')
     expect(sent[0]?.text).toMatch(/https?:\/\/\S+\/challenge\/JAVA24/)
     expect(sent[0]?.text).not.toMatch(/contest/i)
     expect(messagesTo('bob@example.com')).toHaveLength(0)

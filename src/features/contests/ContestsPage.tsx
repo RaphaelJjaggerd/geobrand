@@ -3,6 +3,7 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { longDate } from '~/core/dates'
 import { Panel } from '~/shared/ui/Panel'
 import { Shell } from '~/shared/ui/Shell'
 
@@ -22,13 +23,13 @@ function Card({ item }: { item: Item }) {
         </Link>
       </h3>
       <p>
-        Prize: {item.prize} · {item.starts && `${item.starts} · `}until {item.lastDay} · {item.city}
-        , {item.countryName}
+        Prize: {item.prize} · {item.starts && `${item.starts} · `}until {longDate(item.lastDay)} ·{' '}
+        {item.city}, {item.countryName}
       </p>
       {board && (
         <>
           <p className="font-bold">
-            {item.ended ? 'Final day' : 'Today'}'s board · {board.date}
+            {item.ended ? 'Final day' : 'Today'}'s board · {longDate(board.date)}
             {item.place !== null && ` · your place: ${item.place}`}
           </p>
           {board.top.length || board.own ? (

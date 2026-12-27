@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { and, asc, desc, eq, isNotNull, ne } from 'drizzle-orm'
 
+import { longDate } from '~/core/dates'
 import { disqualifyMember } from '~/features/contests'
 import { contestDays, contestMembers, contestWinners, contests, user } from '~/shared/db/schema'
 import { mail } from '~/shared/platform/mail'
@@ -193,7 +194,7 @@ export const contestActions = {
       await mail().send({
         to: row.email,
         subject: `Your prize from ${row.partnerName}`,
-        text: `You won place ${row.place} on ${row.day}.\n\nYour prize: ${data.prize}\n\nCollect it within ${row.claimDays} days. It is also on the challenge page: ${appOrigin()}/challenge/${row.code}\n`,
+        text: `You won place ${row.place} on ${longDate(row.day)}.\n\nYour prize: ${data.prize}\n\nCollect it within ${row.claimDays} days. It is also on the challenge page: ${appOrigin()}/challenge/${row.code}\n`,
       })
     }
   },

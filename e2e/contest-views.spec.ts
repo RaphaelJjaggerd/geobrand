@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test'
 
 import { kenyaURL } from '../playwright.config'
+import { longDate } from '../src/core/dates'
 import { dropPin, lockButton } from './pin'
 import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { sheet, signInByLink } from './sign-in-by-link'
@@ -90,6 +91,13 @@ test('a member is warned before a hint that counts 0, sees their place, and find
   await expect(mine).toBeVisible()
   await expect(page.getByText(/your place: 1/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'E2E Open' })).toBeVisible()
+  // both cards, the joined one and the open one: its end date and the day of its board
+  for (const name of ['E2E View', 'E2E Open']) {
+    const card = page.getByRole('heading', { name }).locator('..')
+    await expect(card).toContainText(`until ${longDate(nairobiDay(30))}`)
+    await expect(card).toContainText(`Today's board · ${longDate(nairobiDay(0))}`)
+  }
+  expect(await words(page)).not.toMatch(/\d{4}-\d{2}-\d{2}/)
   expect(await words(page)).not.toMatch(/contest/i)
   await expect(sheet(page)).toBeHidden()
 })

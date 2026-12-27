@@ -3,6 +3,7 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { longDate } from '~/core/dates'
 import { ensureGuest, SignInSheet, useAccount } from '~/features/account'
 import { Button } from '~/shared/ui/Button'
 import { Panel } from '~/shared/ui/Panel'
@@ -77,8 +78,11 @@ export function ContestPage() {
             <Panel className="flex flex-col gap-2 p-4">
               <p className="text-xl font-bold">Prize: {page.prize}</p>
               <p>
-                <span data-testid="contest-starts" className="whitespace-nowrap">
-                  {page.starts ? `${page.starts}, until` : `${page.firstDay} to`} {page.lastDay}
+                <span data-testid="contest-starts">
+                  <span className="whitespace-nowrap">
+                    {page.starts ? `${page.starts}, until` : `${longDate(page.firstDay)} to`}
+                  </span>{' '}
+                  <span className="whitespace-nowrap">{longDate(page.lastDay)}</span>
                 </span>{' '}
                 · {page.city}, {page.countryName}
               </p>
@@ -95,7 +99,7 @@ export function ContestPage() {
                   Your prize: {page.myPrize.prize}
                 </p>
                 <p>
-                  Won on {page.myPrize.day}. Collect it within {page.claimDays} days.
+                  Won on {longDate(page.myPrize.day)}. Collect it within {page.claimDays} days.
                 </p>
               </Panel>
             )}
@@ -116,7 +120,7 @@ export function ContestPage() {
             {page.board && (
               <Panel className="flex flex-col gap-2 p-4">
                 <h2 className="text-lg font-bold">
-                  {page.ended ? 'Final day' : 'Today'}'s board · {page.board.date}
+                  {page.ended ? 'Final day' : 'Today'}'s board · {longDate(page.board.date)}
                 </h2>
                 {page.board.top.length === 0 && !page.board.own ? (
                   <p>

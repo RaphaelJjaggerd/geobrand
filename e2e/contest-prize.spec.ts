@@ -3,8 +3,10 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 import { kenyaURL } from '../playwright.config'
+import { longDate } from '../src/core/dates'
 import { contestFixture, nairobiDay } from '../tests/setup/contest-fixture'
 import { signInByLink } from './sign-in-by-link'
+import { words } from './words'
 
 test.use({ baseURL: kenyaURL, timezoneId: 'Africa/Nairobi' })
 
@@ -52,7 +54,16 @@ test('the winner sees the voucher and the claim window; another member does not'
   await seed(winner)
   await page.goto('/challenge/E2EPRIZE')
   await expect(page.getByText('Your prize: Voucher PRIZE-4471')).toBeVisible()
-  await expect(page.getByText('Collect it within 21 days.')).toBeVisible()
+  await expect(
+    page.getByText(`Won on ${longDate(nairobiDay(-1))}. Collect it within 21 days.`),
+  ).toBeVisible()
+  await expect(page.getByTestId('contest-starts')).toHaveText(
+    `${longDate(nairobiDay(-3))} to ${longDate(nairobiDay(30))}`,
+  )
+  await expect(
+    page.getByRole('heading', { name: `Today's board · ${longDate(nairobiDay(0))}` }),
+  ).toBeVisible()
+  expect(await words(page)).not.toMatch(/\d{4}-\d{2}-\d{2}/)
   await page.waitForTimeout(600)
   await page.screenshot({ path: `Logs/screens/${testInfo.project.name}-contest-prize.png` })
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, daysBetween, isIsoDate, isLocalDate, isPastEverywhere } from './dates.ts'
+import {
+  addDays,
+  daysBetween,
+  isIsoDate,
+  isLocalDate,
+  isPastEverywhere,
+  longDate,
+} from './dates.ts'
 
 describe('ISO dates', () => {
   it('adds days across month, year and leap day', () => {
@@ -53,5 +60,12 @@ describe('isPastEverywhere', () => {
   it('is true once the date has ended at UTC−12, and not a second before', () => {
     expect(isPastEverywhere('2026-03-09', new Date('2026-03-10T12:00:00Z'))).toBe(true)
     expect(isPastEverywhere('2026-03-09', new Date('2026-03-10T11:59:59Z'))).toBe(false)
+  })
+})
+
+describe('longDate', () => {
+  it('writes a calendar date as day, month name and year', () => {
+    expect(longDate('2027-01-31')).toBe('31 January 2027')
+    expect(longDate('2027-01-01')).toBe('1 January 2027')
   })
 })
