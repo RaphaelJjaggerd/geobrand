@@ -4898,6 +4898,11 @@ sign-off line from the owner is in that card's Log, e.g.
   - landing list, last day: on the old code.
   - prize email, day won: on the old code.
   `bash scripts/smoke.sh`, full run: 405 passed, 3 skipped. That run was before the wrap change; after it the preview, contest, challenges and screens specs were run again: 74 passed. `bash scripts/verify.sh` passed with this entry.
+  Review: approved 2026-12-28 (3ac8e67). `bash scripts/verify.sh` passed as a whole on the reviewer's run (postgres, typecheck, test, lint, routes, secrets, screens, closing-log). Runtime check: the preview, challenges and four contest specs, and the screens spec, side by side in two worktrees with their own ports and copies of the smoke database: 32 and 42 passed on phone and web, with "a challenge says when it starts and cannot be joined yet" among them. The full smoke run was not repeated. Three breaks by the reviewer in a third worktree each failed at their own assertion on phone and web: the challenge page's board day raw (`contest-prize.spec.ts:65`), the Challenges page's last day raw (`contest-views.spec.ts:97`), the landing list's last day raw (`preview.spec.ts:115`). The other logged breaks were not rerun. Opened `phone-challenge-soon.png`, `phone-contests.png` and `web-contest-prize.png`: nothing clips.
+  Spec: no `[must]`. Every date the contest functions return to a player goes through `longDate`; no claim deadline is shown as a date, as logged, and the prize email change is logged.
+  Standards: no `[must]`.
+  - [minor] `src/features/contests/ContestsPage.tsx:26`: the last day can break inside the date ("until 27 January" / "2027" on the phone shot); the challenge page and the landing list keep each date on one line.
+  - [minor] Not from this card: `kenyaDate` (`src/features/play/countdown.ts:35`) writes the same format with its own copy of the options, so the two could drift.
 
 ## 11.0 First real challenge: a partner's prize agreed, then the contest made in Admin and its page checked (split from 10.4 by the owner 2026-12-21)
 - Precondition (human): the first partner's prize agreed. `/task` blocks here until a dated sign-off line from the owner appears in Log.
