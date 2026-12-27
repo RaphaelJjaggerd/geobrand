@@ -4871,6 +4871,10 @@ sign-off line from the owner is in that card's Log, e.g.
   - e2e, Players empty after the clear (`admin-clear.spec.ts:52`): with accounts kept, both profiles (the reviewer's run).
   - e2e, Analytics empty after the clear (`admin-clear.spec.ts:60`): with plays kept, both profiles (the reviewer's run).
   `bash scripts/smoke.sh e2e/go-live.spec.ts e2e/admin-clear.spec.ts`: 4 passed (the full suite was not run again). `bash scripts/verify.sh` passed with this entry.
+  Review: approved 2026-12-28 (ae17a0e). `bash scripts/verify.sh` passed as a whole on the reviewer's run. The returned `[must]` is fixed: with `settings.preview &&` removed, `e2e/go-live.spec.ts:48` fails on its own assertion (expected 0, received 1) on phone and web. Runtime check: the full suite in two halves, side by side, each in its own worktree on a new database: 397 passed, 3 skipped, 8 failed; go-live and admin-clear passed on both profiles. The 8 are four tests on both profiles (`archive.spec.ts:49` and `:83`, `paystack.spec.ts:23`, `stripe.spec.ts:57`) and come from the new databases, not this card: see the minor. In the standard setup (`scripts/smoke.sh` on `geobrand_smoke`) those three specs with go-live and admin-clear: 20 passed.
+  Spec: no `[must]`. The diff is the one test and the log; no app code changed. The first return's minors stay open for the 11.G gate, as logged.
+  Standards: no `[must]`.
+  - [minor] Not from this card: `archive.spec.ts:49` and `:83`, `paystack.spec.ts:23` and `stripe.spec.ts:57` fail on a new smoke database. It holds rounds from two days ago on only, so the past rounds the specs add get numbers below 1 (the archive test waited for "Round -1") and the archive does not list them. They pass on `geobrand_smoke` because it has weeks of rounds. For the 11.G gate.
 
 ## 11.0g Challenge pages write every date the same way ("31 January 2027"), not ISO dates (from 10C.G)
 - Read: PRD §3.15, §3.12
