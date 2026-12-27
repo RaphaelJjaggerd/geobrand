@@ -4824,6 +4824,11 @@ sign-off line from the owner is in that card's Log, e.g.
   - no link on the play screen for a player: with the tab drawn on `/play` for anyone, failed `toHaveCount(0)` at `/play` on both profiles.
   With `/play` left out of the player pages in `__root.tsx`, all four tests also failed, but only by timing out waiting for `/api/admin-link`.
   `bash scripts/smoke.sh e2e/admin-link.spec.ts`: 4 passed on phone and web; the full smoke run was not repeated. `bash scripts/verify.sh` passed with this entry.
+  Review: approved 2026-12-28 (85dfadd). `bash scripts/verify.sh` passed as a whole on the reviewer's run (postgres, typecheck, test, lint, routes, secrets, screens, closing-log). Runtime check: `bash scripts/smoke.sh e2e/admin-link.spec.ts`, 4 passed on phone and web; the full smoke run was not repeated. The returned `[must]` is fixed: the e2e visits `/play`, waits for `entry-name`, and asserts each address. The reviewer broke the link on `/play` only (hidden for the admin, drawn for everyone else): all 4 tests failed, the no-link test at `toHaveCount(0)` on both profiles and the admin test at `toBeVisible` on web (the phone admin failure's detail was cut from the output). Restored. The two new play screenshots show the play screen with the tab clear of Leave and the pips.
+  Spec: no `[must]`.
+  - [minor] Still for the owner, from the first review: the link is a 16 px tab on the top edge, not in the top bar or the phone account menu as the card words it.
+  Standards: no `[must]`.
+  - [minor] `src/features/account/AdminLink.tsx:6`: the reworded comment runs to one line of over 140 characters; wrap it like the lines above it.
 
 ## 11.0f Clear test data: one Admin action, only in the preview, wipes test players and their data before real players arrive (owner, 2026-12-22)
 - Read: PRD §3.9, §3.15, §3.3
